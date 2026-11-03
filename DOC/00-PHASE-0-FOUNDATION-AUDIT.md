@@ -378,7 +378,7 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 - Environment-configured AdminUserSeeder; it refuses to promote an existing non-admin account.
 
 ### Automated verification
-GitHub Actions passed on the verified implementation commit with **52 tests and 270 assertions**. Lookup validation and Admin seeder safety were committed after that run; the final HEAD still needs a fresh green CI result.
+GitHub Actions passed with **55 tests and 280 assertions**, including Lookup validation and Admin seeder safety. All three new Phase 1/2 migrations also completed in the CI database. Latest verified run: [41732291995](https://github.com/mazensabry2712/sms_ark/actions/runs/41732291995).
 
 ### Target-environment handoff
 1. Set SMS_ARK_ADMIN_NAME, SMS_ARK_ADMIN_EMAIL and SMS_ARK_ADMIN_PASSWORD in .env (password minimum 12 characters), then run `php artisan db:seed --class=AdminUserSeeder`.
