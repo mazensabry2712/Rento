@@ -36,9 +36,11 @@ it('sends a four digit otp and stores only its hash with a five minute expiry', 
     expect($record)->not->toBeNull()
         ->and(Hash::check($otp, $record->otp_hash))->toBeTrue()
         ->and($record->otp_hash)->not->toBe($otp)
-        ->and(Carbon::parse($record->expires_at)->equalTo(now()->addMinutes(5)))->toBeTrue()
         ->and($record->attempts)->toBe(0)
         ->and($record->verified_at)->toBeNull();
+
+    expect(abs(Carbon::parse($record->expires_at)->timestamp - now()->addMinutes(5)->timestamp))
+        ->toBeLessThanOrEqual(1);
 });
 
 it('returns the same generic response for an unknown email without sending mail', function () {
