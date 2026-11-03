@@ -35,8 +35,9 @@
 | الهاتف | phone | تعديل |
 | الرقم القومي | national_id | قراءة فقط |
 
-Endpoint: GET/PATCH /api/v1/profile.
-- PATCH يقبل full_name وphone وavatar فقط.
+Endpoints: GET/PATCH /api/v1/profile، وPOST /api/v1/profile/avatar لرفع الصورة.
+- PATCH يقبل full_name وphone فقط.
+- POST /profile/avatar يقبل ملف avatar باستخدام multipart/form-data.
 - national_id لا يقبل في PATCH ولا يتغير من Profile API.
 - يعرض لصاحب الحساب نفسه فقط وفق سياسة العرض؛ لا يظهر في قوائم المستخدمين.
 - API يعيد avatar_url ولا يكشف مسار التخزين.
