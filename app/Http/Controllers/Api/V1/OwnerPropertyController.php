@@ -52,7 +52,7 @@ class OwnerPropertyController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Property draft created successfully.',
+            'message' => 'Property created successfully.',
             'data' => [
                 'property' => new PropertyResource($property->load(['photos', 'amenities'])),
             ],
