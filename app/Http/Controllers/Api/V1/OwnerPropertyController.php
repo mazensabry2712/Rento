@@ -1,0 +1,249 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\StorePropertyRequest;
+use App\Http\Requests\Api\V1\UpdatePropertyAvailabilityRequest;
+use App\Http\Requests\Api\V1\UpdatePropertyRequest;
+use App\Http\Requests\Api\V1\UploadPropertyPhotosRequest;
+use App\Http\Resources\Api\V1\PropertyResource;
+use App\Models\Property;
+use App\Models\PropertyPhoto;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
+
+class OwnerPropertyController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $properties = $request->user()
+            ->properties()
+            ->with(['photos', 'amenities'])
+            ->latest()
+            ->paginate(20);
+
+        return PropertyResource::collection($properties)
+            ->additional(['success' => true])
+            ->response();
+    }
+
+    public function store(StorePropertyRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $amenityIds = $validated['amenities'] ?? [];
+        unset($validated['amenities']);
+
+        $property = DB::transaction(function () use ($request, $validated, $amenityIds): Property {
+            $property = $request->user()->properties()->create($validated);
+
+            if ($amenityIds !== []) {
+                $property->amenities()->sync($amenityIds);
+            }
+
+            return $property;
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Property draft created successfully.',
+            'data' => [
+                'property' => new PropertyResource($property->load(['photos', 'amenities'])),
+            ],
+        ], 201);
+    }
+
+    public function show(Request $request, int $property): JsonResponse
+    {
+        $property = $request->user()
+            ->properties()
+            ->with(['photos', 'amenities'])
+            ->findOrFail($property);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'property' => new PropertyResource($property),
+            ],
+        ]);
+    }
+
+    public function update(UpdatePropertyRequest $request, int $property): JsonResponse
+    {
+        $property = $request->user()->properties()->findOrFail($property);
+        $validated = $request->validated();
+        $amenitiesWereSent = array_key_exists('amenities', $validated);
+        $amenityIds = $validated['amenities'] ?? [];
+        unset($validated['amenities']);
+
+        DB::transaction(function () use ($property, $validated, $amenityIds, $amenitiesWereSent): void {
+            $property->fill($validated);
+
+            if ($property->submitted_at !== null) {
+                $property->forceFill([
+                    'is_approved' => false,
+                    'submitted_at' => now(),
+                    'rejection_reason' => null,
+                    'reviewed_by_admin_id' => null,
+                    'reviewed_at' => null,
+                ]);
+            }
+
+            $property->save();
+
+            if ($amenitiesWereSent) {
+                $property->amenities()->sync($amenityIds);
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Property updated successfully.',
+            'data' => [
+                'property' => new PropertyResource($property->fresh()->load(['photos', 'amenities'])),
+            ],
+        ]);
+    }
+
+    public function submit(Request $request, int $property): JsonResponse
+    {
+        $property = $request->user()->properties()->findOrFail($property);
+
+        if ($property->approval_status === 'pending') {
+            return response()->json([
+                'success' => false,
+                'message' => 'This property is already waiting for review.',
+            ], Response::HTTP_CONFLICT);
+        }
+
+        $property->forceFill([
+            'is_approved' => false,
+            'submitted_at' => now(),
+            'rejection_reason' => null,
+            'reviewed_by_admin_id' => null,
+            'reviewed_at' => null,
+        ])->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Property submitted for review successfully.',
+            'data' => [
+                'property' => new PropertyResource($property->load(['photos', 'amenities'])),
+            ],
+        ]);
+    }
+
+    public function uploadPhotos(UploadPropertyPhotosRequest $request, int $property): JsonResponse
+    {
+        $property = $request->user()->properties()->findOrFail($property);
+        $validated = $request->validated();
+        $createdPhotos = [];
+
+        DB::transaction(function () use ($request, $property, $validated, &$createdPhotos): void {
+            foreach ($request->file('photos', []) as $index => $photo) {
+                $path = $photo->store('properties/'.$property->id, 'public');
+
+                if (! is_string($path)) {
+                    throw new \RuntimeException('A property photo could not be stored.');
+                }
+
+                $createdPhotos[] = $property->photos()->create([
+                    'category' => $validated['category'],
+                    'disk' => 'public',
+                    'storage_path' => $path,
+                    'sort_order' => (int) $property->photos()->count() + $index,
+                    'is_cover' => ! $property->photos()->exists() && $index === 0,
+                ]);
+            }
+
+            $this->sendSubmittedPropertyBackToReview($property);
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Property photos uploaded successfully.',
+            'data' => [
+                'photos' => collect($createdPhotos)->map(fn (PropertyPhoto $photo): array => [
+                    'id' => $photo->id,
+                    'category' => $photo->category,
+                    'url' => Storage::disk($photo->disk)->url($photo->storage_path),
+                    'sort_order' => $photo->sort_order,
+                    'is_cover' => $photo->is_cover,
+                ]),
+                'approval_status' => $property->fresh()->approval_status,
+            ],
+        ], 201);
+    }
+
+    public function deletePhoto(Request $request, int $property, int $photo): JsonResponse
+    {
+        $property = $request->user()->properties()->findOrFail($property);
+        $propertyPhoto = $property->photos()->findOrFail($photo);
+
+        Storage::disk($propertyPhoto->disk)->delete($propertyPhoto->storage_path);
+        $propertyPhoto->delete();
+        $this->sendSubmittedPropertyBackToReview($property);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Property photo deleted successfully.',
+            'data' => [
+                'approval_status' => $property->fresh()->approval_status,
+            ],
+        ]);
+    }
+
+    public function updateAvailability(UpdatePropertyAvailabilityRequest $request, int $property): JsonResponse
+    {
+        $property = $request->user()->properties()->findOrFail($property);
+
+        if (! $property->is_approved) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Availability can only be changed after approval.',
+            ], Response::HTTP_CONFLICT);
+        }
+
+        $property->update($request->validated());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Property availability updated successfully.',
+            'data' => [
+                'property' => new PropertyResource($property->load(['photos', 'amenities'])),
+            ],
+        ]);
+    }
+
+    public function destroy(Request $request, int $property): JsonResponse
+    {
+        $property = $request->user()->properties()->with('photos')->findOrFail($property);
+
+        foreach ($property->photos as $photo) {
+            Storage::disk($photo->disk)->delete($photo->storage_path);
+        }
+
+        $property->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Property archived successfully.',
+        ]);
+    }
+
+    private function sendSubmittedPropertyBackToReview(Property $property): void
+    {
+        if ($property->submitted_at !== null) {
+            $property->forceFill([
+                'is_approved' => false,
+                'submitted_at' => now(),
+                'rejection_reason' => null,
+                'reviewed_by_admin_id' => null,
+                'reviewed_at' => null,
+            ])->save();
+        }
+    }
+}
