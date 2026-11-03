@@ -83,6 +83,13 @@ class OwnerPropertyController extends Controller
         DB::transaction(function () use ($property, $validated, $amenityIds, $amenitiesWereSent): void {
             $property->fill($validated);
 
+            if ($property->property_type === 'tenant') {
+                $property->forceFill([
+                    'capacity' => null,
+                    'housing_type' => null,
+                ]);
+            }
+
             if ($property->submitted_at !== null) {
                 $property->forceFill([
                     'is_approved' => false,
