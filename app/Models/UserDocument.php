@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Database\Factories\UserDocumentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * @use HasFactory<\Database\Factories\UserDocumentFactory>
+ * @use HasFactory<UserDocumentFactory>
  */
 #[Fillable([
     'user_id',
