@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\OwnerPropertyController;
 use App\Http\Controllers\Api\V1\PasswordResetOtpController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\PropertyPhotoController;
 use App\Http\Controllers\Api\V1\StudentVerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->name('lookups.colleges');
 
     Route::get('/amenities', [AmenityController::class, 'index'])->name('amenities.index');
+    Route::get('/properties/{slug}/photos/{photo}', [PropertyPhotoController::class, 'publicPhoto'])
+        ->whereNumber('photo')
+        ->name('properties.photos.show');
 
     Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(function (): void {
         Route::post('/register', 'register')
@@ -77,19 +81,28 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::delete('/{property}', 'destroy')->whereNumber('property')->name('destroy');
             Route::post('/{property}/submit', 'submit')->whereNumber('property')->name('submit');
             Route::post('/{property}/photos', 'uploadPhotos')->whereNumber('property')->name('photos.store');
-            Route::delete('/{property}/photos/{photo}', 'deletePhoto')->whereNumber('property')->whereNumber('photo')->name('photos.destroy');
-            Route::patch('/{property}/availability', 'updateAvailability')->whereNumber('property')->name('availability.update');
+            Route::get('/{property}/photos/{photo}', [PropertyPhotoController::class, 'owner'])
+                ->whereNumber('property')->whereNumber('photo')->name('photos.show');
+            Route::delete('/{property}/photos/{photo}', 'deletePhoto')
+                ->whereNumber('property')->whereNumber('photo')->name('photos.destroy');
+            Route::patch('/{property}/availability', 'updateAvailability')
+                ->whereNumber('property')->name('availability.update');
         });
 
     Route::middleware(['auth:sanctum', 'role:admin'])
         ->prefix('admin')
         ->name('admin.')
         ->group(function (): void {
-            Route::prefix('properties')->name('properties.')->controller(AdminPropertyModerationController::class)->group(function (): void {
-                Route::get('/pending', 'index')->name('pending');
-                Route::get('/{property}', 'show')->whereNumber('property')->name('show');
-                Route::post('/{property}/approve', 'approve')->whereNumber('property')->name('approve');
-                Route::post('/{property}/reject', 'reject')->whereNumber('property')->name('reject');
+            Route::prefix('properties')->name('properties.')->group(function (): void {
+                Route::get('/{property}/photos/{photo}', [PropertyPhotoController::class, 'admin'])
+                    ->whereNumber('property')->whereNumber('photo')->name('photos.show');
+
+                Route::controller(AdminPropertyModerationController::class)->group(function (): void {
+                    Route::get('/pending', 'index')->name('pending');
+                    Route::get('/{property}', 'show')->whereNumber('property')->name('show');
+                    Route::post('/{property}/approve', 'approve')->whereNumber('property')->name('approve');
+                    Route::post('/{property}/reject', 'reject')->whereNumber('property')->name('reject');
+                });
             });
 
             Route::prefix('student-documents')->name('student-documents.')->controller(AdminStudentVerificationController::class)->group(function (): void {
