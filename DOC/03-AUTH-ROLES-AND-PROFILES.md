@@ -1,74 +1,81 @@
-# 3. Authentication, Roles & Profiles
+# 3. Authentication, Roles, Profiles & Password Security
 
-## اختيار الدور
-شاشة البداية تعرض Student / Tenant / Owner بقيم `student`, `tenant`, `owner`. يتحقق Backend من الدور، ولا يسمح بإنشاء Admin من التسجيل العام.
+## الأدوار
+الأدوار العامة: student وtenant وowner. admin دور داخلي ولا يقبل في Register.
 
-## الحقول المشتركة
-| Field | Type | Validation |
+## Sign Up — الحقول المشتركة
+| Field | القاعدة |
+|---|---|
+| full_name | مطلوب |
+| gender | male أو female |
+| email | بريد صالح وفريد |
+| phone | مطلوب ويخزن كنص |
+| national_id | 14 رقمًا ويخزن مشفرًا |
+| password | 8 أحرف على الأقل وبها حرف ورقم |
+| password_confirmation | يطابق password |
+
+**Student:** يضيف governorate وcollege من Dropdown، وverification_document صورة أو PDF.
+**Tenant:** يضيف governorate من Dropdown فقط.
+**Owner:** لا يرسل governorate أو college أو verification_document.
+
+يمكن أن تكون خيارات Dropdown من Lookup APIs. تحافظ الشاشة على أسماء governorate وcollege؛ تحويل القيم إلى IDs يحتاج تحديث العقد وتنسيق Flutter.
+
+## Login / Logout / Me
+- POST /api/v1/auth/login: email وpassword وremember_me.
+- POST /api/v1/auth/logout: إبطال التوكن الحالي.
+- GET /api/v1/auth/me: بيانات الحساب العامة.
+- يستخدم التطبيق Sanctum Bearer Token.
+- لا ترجع كلمة المرور أو الرقم القومي الخام في استجابات عامة.
+
+## Edit Profile
+| الحقل | المفتاح | الصلاحية |
 |---|---|---|
-| `full_name` | string | Required |
-| `gender` | enum/string | `male` أو `female` |
-| `email` | string | بريد صالح وفريد |
-| `phone` | string | Required، يخزن كنص |
-| `national_id` | string | 14 رقمًا، لا يعامل كعدد حسابي |
-| `password` | string | 8 أحرف على الأقل ويحتوي حرفًا ورقمًا |
-| `password_confirmation` | string | يطابق password |
+| الصورة الشخصية | avatar | رفع/استبدال |
+| الاسم | full_name | تعديل |
+| الهاتف | phone | تعديل |
+| الرقم القومي | national_id | قراءة فقط |
 
-## الحقول حسب الدور
+Endpoint: GET/PATCH /api/v1/profile.
+- PATCH يقبل full_name وphone وavatar فقط.
+- national_id لا يقبل في PATCH ولا يتغير من Profile API.
+- يعرض لصاحب الحساب نفسه فقط وفق سياسة العرض؛ لا يظهر في قوائم المستخدمين.
+- API يعيد avatar_url ولا يكشف مسار التخزين.
+- لا يسمح بتغيير role أو email من هذا المسار.
 
-### Student
-- الحقول المشتركة.
-- `governorate_id`: مطلوب حسب وصف الشاشة.
-- `college_id`: مطلوب.
-- `verification_document`: صورة أو PDF للمؤهل أو كارنيه الجامعة أو خطاب القبول.
+## Change Password
+Endpoint: POST /api/v1/auth/password/change.
+Request: current_password، new_password، new_password_confirmation.
+- يتحقق Backend من كلمة المرور الحالية.
+- الجديدة 8 أحرف على الأقل وبها حرف ورقم.
+- التأكيد يطابق الجديدة.
+- لا يرجع Backend أي كلمة مرور.
+- المقترح إبطال توكنات الأجهزة الأخرى والإبقاء على التوكن الحالي.
+- تطبق Rate Limits لمحاولات الفشل.
 
-### Tenant
-- الحقول المشتركة.
-- `governorate_id`: مطلوب حسب وصف الشاشة.
-- لا توجد كلية أو مستند تحقق طالب في الوصف الحالي.
-
-### Owner
-- الحقول المشتركة.
-- لا يوجد `governorate_id` في التسجيل وفق ملاحظة الميتنج.
-
-يجب حسم ما إذا كانت محافظة Student/Tenant هي محل الإقامة أم المحافظة المرغوبة للبحث. بيانات العقار مستقلة في كل الأحوال.
-
-## Login
-المدخلات `email`, `password`, و`remember_me` اختياري Boolean. إظهار/إخفاء كلمة المرور سلوك واجهة. لا تعتبر قيمة remember_me وحدها سياسة أمان؛ اربطها بعمر التوكن/الجلسة.
-
-## Forgot Password / OTP
-1. طلب استعادة باستخدام البريد.
-2. إصدار OTP مكوّن من 4 أرقام وإرساله للبريد المسجل.
-3. التحقق من `otp_code`.
-4. إصدار reset proof قصير العمر.
-5. إرسال `new_password` و`new_password_confirmation`.
-6. إبطال OTP بعد الاستخدام.
-
-قيم أولية مقترحة تحتاج اعتمادًا: صلاحية 5 دقائق، إعادة إرسال بعد 60 ثانية، حد أقصى 5 محاولات. خزّن Hash للـ OTP، وطبق Rate Limiting. البريد `osoz@gmail.com` في الوصف مثال للشاشة وليس عنوانًا ثابتًا.
+## Forgot Password / OTP / Reset
+- Forgot: POST /api/v1/auth/password/forgot مع email.
+- Verify: POST /api/v1/auth/password/verify-otp مع email وotp_code (4 digits).
+- Reset: POST /api/v1/auth/password/reset مع email وreset_token وnew_password وnew_password_confirmation.
+- reset_token قصير العمر ويصدر فقط بعد نجاح OTP.
+- سياسة التنفيذ الحالية: OTP صالح 5 دقائق، إعادة إرسال بعد 60 ثانية، بحد أقصى 5 محاولات.
+- لا تكشف هل البريد مسجل، ويلزم SMTP صالح لإرسال الرسائل فعليًا.
 
 ## Student Verification
-الحالات المقترحة: `pending`, `approved`, `rejected`. احتفظ بمسار خاص للملف، ووقت الرفع، ومراجع الإدارة، وسبب الرفض. تحقق الطالب مستقل عن موافقة إعلان الشقة.
+- مستند الطالب يحفظ في Private Storage.
+- الحالات: pending / approved / rejected.
+- تحفظ بيانات المراجع ووقت المراجعة وسبب الرفض.
+- إعادة الرفع تعيد الحالة إلى pending.
+- تحقق الطالب مستقل عن مراجعة العقار.
 
-## Profile & Permissions
-- لا يسمح بتغيير `role` من Profile API.
-- تحديث البريد/الهاتف قد يحتاج إعادة تحقق.
-- لا ترجع password أو OTP أو national ID الخام.
-- Owner لا يحتاج محافظة في تسجيله، لكن عقاره له موقع مستقل.
-
-## Role permissions
+## صلاحيات مختصرة
 | العملية | Student | Tenant | Owner | Admin |
 |---|---:|---:|---:|---:|
-| البحث والعرض | ✓ | ✓ | ✓ | ✓ |
-| المفضلة | ✓ | ✓ | ✓ | — |
-| رفع شقة | — | — | ✓ | حسب الصلاحية |
-| تعديل شقته | — | — | ✓ | ✓ |
-| تغيير توفر شقته | — | — | ✓ | ✓ |
-| الإبلاغ | ✓ | ✓ | ✓ | — |
-| تقييم الشقة | يحتاج اعتمادًا | ✓ مبدئيًا | — | — |
-| مراجعة الإعلانات | — | — | — | ✓ |
-| إدارة البلاغات والمحتوى | — | — | — | ✓ |
+| التسجيل بدوره | ✓ | ✓ | ✓ | — |
+| تصفح العقارات | ✓ | ✓ | ✓ | ✓ |
+| تعديل حقول ملفه المسموحة | ✓ | ✓ | ✓ | حسب الصلاحية |
+| Change Password | ✓ | ✓ | ✓ | حسب الصلاحية |
+| رفع مستند طالب | ✓ | — | — | مراجعة |
+| إضافة عقار | — | — | ✓ | حسب الصلاحية |
+| اعتماد عقار | — | — | — | ✓ |
 
-النص الأساسي خص التقييم بالمستأجر؛ لذلك المقترح Tenant فقط في MVP حتى اعتماد أهلية الطالب.
-
-## Validation
-استخدم Form Requests. تحقق من college_id للطالب فقط، وgovernorate_id للطالب/المستأجر فقط، ونوع/حجم/محتوى الملفات. لا تعتمد على Flutter validation وحده.
+كل قواعد التحقق والصلاحيات تنفذ على Backend، ولا يعتمد على Flutter validation وحده.
