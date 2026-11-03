@@ -20,6 +20,7 @@ use Laravel\Sanctum\HasApiTokens;
     'role',
     'gender',
     'phone',
+    'avatar_path',
     'national_id',
     'governorate',
 ])]
@@ -62,5 +63,15 @@ class User extends Authenticatable
     public function documents(): HasMany
     {
         return $this->hasMany(UserDocument::class);
+    }
+
+    /**
+     * Get properties created by this owner.
+     *
+     * @return HasMany<Property, $this>
+     */
+    public function properties(): HasMany
+    {
+        return $this->hasMany(Property::class);
     }
 }
