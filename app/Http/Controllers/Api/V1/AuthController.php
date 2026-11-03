@@ -81,7 +81,7 @@ class AuthController extends Controller
                 'success' => true,
                 'message' => 'Registration completed. Your account is pending administrator approval.',
                 'data' => [
-                    'user' => new UserResource($user),
+                    'user' => new UserResource($user->fresh()->load('studentProfile')),
                 ],
             ], 201);
         } catch (Throwable $exception) {
