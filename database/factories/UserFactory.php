@@ -32,6 +32,7 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
             'role' => UserRole::Tenant,
+            'status' => 'approved',
             'gender' => fake()->randomElement(['male', 'female']),
             'phone' => fake()->numerify('+2010########'),
             'national_id' => fake()->numerify('##############'),
