@@ -37,9 +37,10 @@ OTP أربعة أرقام. Verify يصدر reset_token قصير العمر. Rese
 | Method | Endpoint | Auth | Request |
 |---|---|---|---|
 | GET | /api/v1/profile | Bearer | قراءة الملف |
-| PATCH | /api/v1/profile | Bearer | full_name, phone, avatar |
+| PATCH | /api/v1/profile | Bearer | full_name, phone |
+| POST | /api/v1/profile/avatar | Bearer | avatar (multipart/form-data) |
 
-الاستجابة لصاحب الحساب تعرض full_name وphone وavatar_url وnational_id للقراءة فقط وفق سياسة الأمان. PATCH لا يقبل national_id أو role أو email. رفع avatar عبر multipart/form-data.
+الاستجابة لصاحب الحساب تعرض full_name وphone وavatar_url وnational_id للقراءة فقط وفق سياسة الأمان. PATCH لا يقبل national_id أو role أو email أو avatar. رفع/استبدال الصورة يتم منفصلًا عبر POST /api/v1/profile/avatar باستخدام multipart key avatar.
 
 ## Lookup Dropdowns
 | Method | Endpoint | الاستخدام |
@@ -63,6 +64,7 @@ POST /api/v1/profile/verification-document — Student Bearer، multipart key: v
 | PATCH | /api/v1/owner/properties/{id} | تعديل |
 | POST | /api/v1/owner/properties/{id}/submit | إرسال للمراجعة |
 | POST | /api/v1/owner/properties/{id}/photos | رفع صور مصنفة |
+| GET | /api/v1/owner/properties/{id}/photos/{photoId} | عرض صورة خاصة يملكها المستخدم |
 | DELETE | /api/v1/owner/properties/{id}/photos/{photoId} | حذف صورة |
 | PATCH | /api/v1/owner/properties/{id}/availability | available / rented |
 
@@ -78,7 +80,7 @@ Student only: capacity، housing_type (boys/girls).
 | POST | /api/v1/admin/properties/{id}/approve | اعتماد |
 | POST | /api/v1/admin/properties/{id}/reject | رفض مع reason |
 
-تتطلب Admin authorization وتسجيل admin_id ووقت القرار.
+تتطلب Admin authorization وتسجيل admin_id ووقت القرار. وتوجد كذلك مسارات /api/v1/admin/properties/{id}/photos/{photoId} لعرض الصور الخاصة أثناء المراجعة، وGET /api/v1/admin/student-documents ثم approve/reject/{document} لمراجعة إثبات الطالب، وGET/POST/PATCH/DELETE /api/v1/admin/amenities لإدارة المرافق.
 
 ## Public Properties / Search
 | Method | Endpoint | الاستخدام |
@@ -91,4 +93,4 @@ Query fields: property_type، min_price، max_price، city_id عند توفر Lo
 تبقى Endpoints المفضلة والبلاغات والمشاهدات والتقييمات والإشعارات والمحتوى والمعاينات في نطاقها الحالي بالمستندات ذات الصلة.
 
 ## Security
-لا تثق في user_id أو role أو is_approved من العميل. لا ترجع password أو OTP أو national_id في نتائج عامة. تحقق من الملفات والإحداثيات والملكية. استخدم Policies أو Package صلاحيات مع tests لكل دور.
+صور العقارات ترفع إلى private storage. يعاد رابط خاص للمالك صاحب العقار وللإدارة، ورابط عام فقط إذا كان العقار معتمدًا. لا تثق في user_id أو role أو is_approved من العميل. لا ترجع password أو OTP أو national_id في نتائج عامة. تحقق من الملفات والإحداثيات والملكية. استخدم Policies أو Package صلاحيات مع tests لكل دور.
