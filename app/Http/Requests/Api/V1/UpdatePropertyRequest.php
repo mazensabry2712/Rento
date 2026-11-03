@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1;
 
 use App\Enums\UserRole;
+use App\Models\Property;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,6 +19,8 @@ class UpdatePropertyRequest extends FormRequest
      */
     public function rules(): array
     {
+        $effectivePropertyType = $this->effectivePropertyType();
+
         return [
             'title' => ['sometimes', 'required', 'string', 'min:5', 'max:255'],
             'monthly_price' => ['sometimes', 'required', 'numeric', 'gt:0', 'max:99999999'],
@@ -29,19 +32,39 @@ class UpdatePropertyRequest extends FormRequest
             'latitude' => ['sometimes', 'required', 'numeric', 'between:-90,90'],
             'longitude' => ['sometimes', 'required', 'numeric', 'between:-180,180'],
             'capacity' => [
-                'required_if:property_type,student',
-                'prohibited_unless:property_type,student',
+                Rule::prohibitedIf($effectivePropertyType !== 'student'),
+                Rule::requiredIf($this->input('property_type') === 'student'),
                 'integer',
                 'min:1',
                 'max:100',
             ],
             'housing_type' => [
-                'required_if:property_type,student',
-                'prohibited_unless:property_type,student',
+                Rule::prohibitedIf($effectivePropertyType !== 'student'),
+                Rule::requiredIf($this->input('property_type') === 'student'),
                 Rule::in(['boys', 'girls']),
             ],
             'amenities' => ['sometimes', 'array', 'max:50'],
             'amenities.*' => ['integer', 'distinct', 'exists:amenities,id'],
         ];
+    }
+
+    private function effectivePropertyType(): ?string
+    {
+        $requestedType = $this->input('property_type');
+
+        if (is_string($requestedType)) {
+            return $requestedType;
+        }
+
+        $propertyId = $this->route('property');
+
+        if (! is_numeric($propertyId) || $this->user() === null) {
+            return null;
+        }
+
+        return Property::query()
+            ->where('user_id', $this->user()->getKey())
+            ->whereKey((int) $propertyId)
+            ->value('property_type');
     }
 }
