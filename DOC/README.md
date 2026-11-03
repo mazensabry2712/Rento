@@ -33,6 +33,11 @@
 | [17](17-GLOSSARY.md) | قاموس المصطلحات |
 | [18](18-SCREEN-FIELD-MAPPING.md) | خريطة حقول الشاشات |
 
+## Postman
+- [Postman Collection](../postman/SMS-Ark-API.postman_collection.json): اختبار الـAPI المنفذ، دورة موافقة الحسابات والعقارات، مراجعة مستند الطالب، والحظر.
+- [Local Environment](../postman/SMS-Ark-Local.postman_environment.json): إعدادات Postman المحلية؛ أدخل كلمة مرور Admin محليًا ولا ترفعها إلى Git.
+- [Postman Guide](../postman/README.md): خطوات الاستيراد وترتيب الاختبارات وقراءة OTP محليًا.
+
 ## المشروع
 - Repository: mazensabry2712/sms_ark
 - Branch: main
