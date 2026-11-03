@@ -42,15 +42,16 @@ location_map عنصر واجهة فقط؛ لا يرسل Flutter كائن خري�
 - Amenities منظمة بعلاقة Many-to-Many.
 
 ## نموذج بيانات العقار
-الجدول المستهدف properties ويرتبط بالمالك عبر user_id. الحقول: user_id، title، monthly_price، rooms_count، bathrooms_count، property_type، district، notes، latitude، longitude، capacity وhousing_type لعقار الطالب، approval_status، rejection_reason، reviewed_by_admin_id، reviewed_at، availability_status، slug، timestamps.
+الجدول المستهدف properties ويرتبط بالمالك عبر user_id. الحقول: user_id، title، monthly_price، rooms_count، bathrooms_count، property_type، district، notes، latitude، longitude، capacity وhousing_type لعقار الطالب، is_approved، rejection_reason، reviewed_by_admin_id، reviewed_at، availability_status، slug، timestamps.
 
 ## دورة المراجعة
-- pending: ينتظر الإدارة.
-- approved: موافق عليه.
-- rejected: مرفوض مع سبب.
-- is_approved في API قيمة Boolean مشتقة من approval_status = approved، وليست مصدر حالة مستقل.
+- is_approved حقل Boolean في قاعدة البيانات؛ true يعني Approved.
+- عند is_approved=false وreviewed_at فارغ تكون الحالة Pending.
+- عند is_approved=false وreviewed_at موجود وrejection_reason موجود تكون الحالة Rejected.
+- يعيد API approval_status كقيمة مشتقة: pending / approved / rejected.
+- عند إعادة إرسال إعلان مرفوض، يصفر Backend reviewed_at وrejection_reason ويعيد is_approved=false.
 - لا يستطيع المالك اعتماد إعلانه.
-- Availability مستقلة عن Approval، وقيمها available / rented.
+- Availability مستقلة عن الموافقة، وقيمها available / rented.
 - Availability لا تظهر في نموذج الإضافة الأول.
 - بعد موافقة الإدارة يمكن للمالك أو الإدارة تغيير التوفر وفق الصلاحية.
 
