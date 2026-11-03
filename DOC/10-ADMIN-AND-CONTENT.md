@@ -4,6 +4,9 @@
 يمكن استخدام Admin Package جاهز بدل بناء اللوحة يدويًا. لا توجد حزمة محددة معتمدة في هذا المستند. قبل الاختيار، تحقق من توافق Laravel 13 وPHP والترخيص والصيانة والاعتماديات وإمكانية حماية كل إجراء واختباره.
 
 ## مهام الإدارة
+- مراجعة حسابات التسجيل الجديدة لكل الأدوار.
+- اعتماد الحسابات pending أو إيقاف الحسابات blocked مع سبب.
+- متابعة من سجل الدخول ومن لم يسجل؛ last_login_at يوضح آخر دخول ناجح.
 - مراجعة مستندات الطلاب.
 - مراجعة إعلانات العقارات الجديدة والتعديلات التي تحتاج مراجعة.
 - Approve / Reject مع سبب.
@@ -11,10 +14,19 @@
 - إدارة المستخدمين والـ Lookup data والـ Amenities.
 - البلاغات والإعلانات والنصائح القانونية وفق المراحل الموجودة أصلًا.
 
-## مراجعة العقار
-قائمة المراجعة تعرض: عنوان الإعلان، المالك، monthly_price، property_type، rooms_count، bathrooms_count، district، latitude/longitude، capacity وhousing_type لعقار الطلاب، الصور والمرافق والملاحظات وتاريخ الإرسال.
+## إدارة حسابات المستخدمين
+- الحالات: pending / approved / blocked.
+- حسابات Register تبدأ pending ولا تحصل على Token.
+- يمكن البحث والتصفية بالدور والحالة وآخر دخول.
+- Approve يفعّل الحساب أو يعيد تفعيله.
+- Block يتطلب سببًا ويحذف جميع Tokens فورًا.
+- تسجل status_changed_by_admin_id وstatus_changed_at وblocked_reason.
+- لا يسمح بإدارة حسابات Admin من هذه الواجهات.
 
-الإجراءات: Approve، Reject مع reason، فتح التفاصيل، وتسجيل admin_id وreviewed_at والقرار وسبب الرفض.
+## مراجعة العقار
+الحالات: pending / approved / cancelled. قائمة المراجعة تعرض: عنوان الإعلان، المالك، monthly_price، property_type، rooms_count، bathrooms_count، district، latitude/longitude، capacity وhousing_type لعقار الطلاب، الصور والمرافق والملاحظات وتاريخ الإرسال.
+
+الإجراءات: Approve، Cancel مع reason، فتح التفاصيل، وتسجيل admin_id وreviewed_at والقرار وسبب الرفض.
 لا يقبل Backend is_approved أو approval_status من Flutter كعملية اعتماد.
 
 ## مراجعة مستند الطالب
