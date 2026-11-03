@@ -47,16 +47,16 @@
 | longitude | Longitude |
 | capacity | مطلوب لعقار student فقط |
 | housing_type | boys أو girls لعقار student فقط |
-| approval_status | pending / approved / rejected |
+| is_approved | Boolean، default false؛ true بعد موافقة الإدارة |
 | rejection_reason | سبب الرفض |
 | reviewed_by_admin_id | المسؤول الذي راجع العقار |
 | reviewed_at | وقت المراجعة |
-| is_approved | Boolean مشتق في API من approval_status |
+| approval_status | قيمة API مشتقة من is_approved وreviewed_at وrejection_reason |
 | availability_status | available / rented |
 | slug | رابط فريد عند تفعيل Deep Links |
 | timestamps | created_at / updated_at |
 
-approval_status هو مصدر الحقيقة. is_approved قيمة API مشتقة ولا تخزن كمصدر حالة ثانٍ مستقل. لا تظهر العقارات Pending أو Rejected للعامة.
+is_approved هو حقل قاعدة البيانات الأساسي: true يعني Approved. عند false وreviewed_at فارغ تكون الحالة Pending؛ وعند false وreviewed_at موجود وrejection_reason موجود تكون Rejected. يعيد API approval_status كقيمة مشتقة (pending / approved / rejected). يعاد ضبط reviewed_at وrejection_reason عند إعادة الإرسال. لا تظهر Pending أو Rejected للعامة.
 
 ## property_photos
 id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، storage_path، sort_order، is_cover، timestamps.
