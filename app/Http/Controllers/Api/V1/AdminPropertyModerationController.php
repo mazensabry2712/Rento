@@ -79,7 +79,7 @@ class AdminPropertyModerationController extends Controller
         if ($property->status !== 'pending' || $property->submitted_at === null) {
             return response()->json([
                 'success' => false,
-                'message' => 'Only pending properties can be rejected.',
+                'message' => 'Only pending properties can be cancelled.',
             ], Response::HTTP_CONFLICT);
         }
 
