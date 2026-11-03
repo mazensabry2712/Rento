@@ -27,7 +27,7 @@ class PropertyPhotoController extends Controller
         return $this->privatePhotoResponse($propertyPhoto);
     }
 
-    public function public(string $slug, int $photo): Response
+    public function publicPhoto(string $slug, int $photo): Response
     {
         $property = Property::query()
             ->where('slug', $slug)
