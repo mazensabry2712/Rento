@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 uses(LazilyRefreshDatabase::class);
 
 it('lists pending users, approves an account and records its first login', function () {
-    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $admin = User::factory()->create(['role' => 'admin']);
     $pending = User::factory()->create([
         'email' => 'awaiting@example.com',
         'password' => 'SecurePass123',
