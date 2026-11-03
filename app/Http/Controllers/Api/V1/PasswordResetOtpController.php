@@ -20,9 +20,6 @@ class PasswordResetOtpController extends Controller
 {
     private const GENERIC_FORGOT_MESSAGE = 'If the account exists, a password reset code has been sent.';
 
-    /**
-     * Send a short-lived password reset code without revealing whether an email exists.
-     */
     public function forgot(ForgotPasswordOtpRequest $request): JsonResponse
     {
         $email = mb_strtolower($request->validated('email'));
@@ -40,8 +37,9 @@ class PasswordResetOtpController extends Controller
                 }
 
                 $now = now();
-                $existingRecord = DB::table('password_reset_otps')
+                $existingRecord = DB::table('password_resets')
                     ->where('email', $email)
+                    ->where('purpose', 'password_reset')
                     ->first();
 
                 $canSendAnotherCode = $existingRecord === null
@@ -57,8 +55,8 @@ class PasswordResetOtpController extends Controller
                     $otp = (string) random_int(1000, 9999);
                 }
 
-                DB::table('password_reset_otps')->updateOrInsert(
-                    ['email' => $email],
+                DB::table('password_resets')->updateOrInsert(
+                    ['email' => $email, 'purpose' => 'password_reset'],
                     [
                         'otp_hash' => Hash::make($otp),
                         'expires_at' => $now->copy()->addMinutes(5),
@@ -86,18 +84,16 @@ class PasswordResetOtpController extends Controller
         ]);
     }
 
-    /**
-     * Verify the code and issue a short-lived, one-time reset token.
-     */
     public function verify(VerifyPasswordResetOtpRequest $request): JsonResponse
     {
         $validated = $request->validated();
         $email = mb_strtolower($validated['email']);
-        $otp = $validated['otp'];
+        $otpCode = $validated['otp_code'];
 
-        $resetToken = DB::transaction(function () use ($email, $otp): ?string {
-            $record = DB::table('password_reset_otps')
+        $resetToken = DB::transaction(function () use ($email, $otpCode): ?string {
+            $record = DB::table('password_resets')
                 ->where('email', $email)
+                ->where('purpose', 'password_reset')
                 ->lockForUpdate()
                 ->first();
 
@@ -110,9 +106,9 @@ class PasswordResetOtpController extends Controller
                 return null;
             }
 
-            if (! Hash::check($otp, $record->otp_hash)) {
-                DB::table('password_reset_otps')
-                    ->where('email', $email)
+            if (! Hash::check($otpCode, $record->otp_hash)) {
+                DB::table('password_resets')
+                    ->where('id', $record->id)
                     ->increment('attempts', 1, ['updated_at' => now()]);
 
                 return null;
@@ -120,8 +116,8 @@ class PasswordResetOtpController extends Controller
 
             $plainTextResetToken = Str::random(64);
 
-            DB::table('password_reset_otps')
-                ->where('email', $email)
+            DB::table('password_resets')
+                ->where('id', $record->id)
                 ->update([
                     'verified_at' => now(),
                     'reset_token_hash' => Hash::make($plainTextResetToken),
@@ -134,7 +130,7 @@ class PasswordResetOtpController extends Controller
 
         if ($resetToken === null) {
             throw ValidationException::withMessages([
-                'otp' => 'The verification code is invalid or expired.',
+                'otp_code' => 'The verification code is invalid or expired.',
             ]);
         }
 
@@ -147,17 +143,15 @@ class PasswordResetOtpController extends Controller
         ]);
     }
 
-    /**
-     * Change the account password and revoke all previously issued API tokens.
-     */
     public function reset(ResetPasswordRequest $request): JsonResponse
     {
         $validated = $request->validated();
         $email = mb_strtolower($validated['email']);
 
         $passwordWasReset = DB::transaction(function () use ($email, $validated): bool {
-            $record = DB::table('password_reset_otps')
+            $record = DB::table('password_resets')
                 ->where('email', $email)
+                ->where('purpose', 'password_reset')
                 ->lockForUpdate()
                 ->first();
 
@@ -182,13 +176,13 @@ class PasswordResetOtpController extends Controller
             }
 
             $user->forceFill([
-                'password' => $validated['password'],
+                'password' => $validated['new_password'],
             ])->save();
 
             $user->tokens()->delete();
 
-            DB::table('password_reset_otps')
-                ->where('email', $email)
+            DB::table('password_resets')
+                ->where('id', $record->id)
                 ->delete();
 
             return true;
