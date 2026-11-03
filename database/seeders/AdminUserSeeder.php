@@ -38,6 +38,7 @@ class AdminUserSeeder extends Seeder
         $admin->forceFill([
             'full_name' => $name,
             'role' => UserRole::Admin,
+            'status' => 'approved',
             'gender' => 'male',
             'phone' => '',
             'governorate' => null,
