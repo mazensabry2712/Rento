@@ -1,117 +1,67 @@
 # 14. Implementation Plan
 
 ## طريقة العمل
-- التطوير على `main` وفق طريقة العمل المتفق عليها للمشروع.
-- افحص الملفات المجاورة والـ conventions قبل كل تغيير.
-- لا تضف Dependencies بلا حاجة وموافقة.
-- نفذ Feature صغيرة قابلة للاختبار.
-- لا تعتبر الميزة منجزة دون Backend tests ومطابقة عقد Flutter.
-- راجع قاعدة البيانات قبل إنشاء Migrations.
-- لا تغيّر أجزاء تعمل دون سبب.
+- التطوير على main.
+- مرجع أسماء الحقول: DOC/18.
+- عقد API: DOC/09.
+- Packages مسموحة بعد مراجعة توافقها وترخيصها وصيانتها.
+- لا تعتبر الميزة مكتملة بمجرد تثبيت Package أو إنشاء Route.
+- كل Feature تحتاج Validation وAuthorization واختبارات.
+- المراحل الأخرى تظل كما هي ولا تتوسع بهذا التحديث.
 
 ## Phase 0 — Foundation Audit
+التقرير التاريخي في 00-PHASE-0-FOUNDATION-AUDIT.md، مع ملحق يصف التقدم الذي حدث بعده.
 
-**Current status:** Static audit, local environment, MySQL database creation, and all 3 default Laravel migrations completed successfully on 2026-11-03. Flutter source/API contract review and architecture approvals remain before formal closure.
+## Phase 1 — Accounts, Profiles & Security
+- Role Selection: student / tenant / owner.
+- التسجيل حسب الدور وحقوله المحددة.
+- Login/logout/me وSanctum.
+- Forgot Password OTP وReset.
+- Change Password باستخدام current_password.
+- Edit Profile: avatar وfull_name وphone؛ national_id readonly.
+- رفع ومراجعة مستند الطالب.
+- Dropdown data للمحافظة والكلية.
+- SMTP فعلي لاختبار وصول OTP.
 
-التقرير التفصيلي: [00-PHASE-0-FOUNDATION-AUDIT.md](00-PHASE-0-FOUNDATION-AUDIT.md)
+معايير الإغلاق:
+- Validation حسب الدور.
+- عدم تغيير national_id أو role.
+- اختبار avatar والمستند الخاص.
+- اختبار OTP expiry/resend/attempts/reset.
+- اختبار Change Password والتوكنات.
+- مطابقة Flutter Contract.
 
-### Findings
-- Laravel 13.40.0 مقفول في composer.lock، وPHP constraint هو `^8.3`.
-- لا يوجد `routes/api.php` أو Sanctum أو API endpoints.
-- قيمة `database.default` الفعالة محليًا أصبحت `mysql` بعد تعديل إعداد البيئة؛ أما config fallback و`.env.example` فما زالا يعرضان SQLite. ملف `.env` الحقيقي غير موجود في GitHub.
-- توجد migrations الافتراضية فقط ولا يوجد Business Schema.
-- Flutter source غير موجود في هذا الريبو.
-- إعداد timezone الحالي UTC، وMail default في .env.example هو log.
-- لا توجد لوحة إدارة أو حزمة Admin.
+## Phase 2 — Property Management
+- properties schema وعلاقات المالك.
+- Owner-only create/update/delete.
+- Add Property: title, monthly_price, rooms_count, bathrooms_count, property_type, district, notes, latitude, longitude.
+- Student only: capacity وhousing_type.
+- الصور والمرافق.
+- Draft وSubmit.
+- Pending / Approved / Rejected.
+- is_approved مشتق في API.
+- Admin Package مناسب أو لوحة خفيفة.
+- Availability مستقلة عن Approval ولا تظهر في نموذج الإضافة الأول.
 
-### Local verification received (2026-11-03)
-- PHP 8.4.27 عبر Laravel Herd; Composer 2.10.1.
-- Laravel 13.40.0 مطابق للـ lock file.
-- Node 26.4.0 وnpm 11.17.0.
-- route:list يعرض 5 routes افتراضية فقط؛ لا توجد API routes للمنتج.
-- قاعدة MySQL المحلية `sms_ark` أُنشئت بنجاح.
-- `php artisan migrate:status`: الملفات الثلاثة الافتراضية كلها `[1] Ran` (Batch 1).
-- `php artisan test --compact`: 2 passed (2 assertions).
-- npm dependency tree يعرض missing optional `@laravel/multiplex` فقط.
-- `npm run build` ناجح، مع تحذير غير مؤثر عن optional `fontaine`.
-- لم يتم تثبيت Dependencies أو تعديل كود التطبيق ضمن Phase 0. المطور غيّر إعداد قاعدة البيانات المحلية إلى MySQL خارج Git.
-
-### Recommended architecture
-- Laravel API-first تحت `/api/v1` لتطبيق Flutter.
-- Web fallback لروابط الشقق العامة.
-- لوحة Admin بسيطة باستخدام Blade/Tailwind الموجودين.
-- Sanctum لتوثيق Flutter بعد مراجعة الحزمة وتثبيتها في Phase 1.
-- Role field + Policies كبداية؛ لا نضيف حزمة صلاحيات إضافية دون احتياج.
-- تأكيد MySQL/MariaDB وبيئة التشغيل الفعلية قبل اعتماد قاعدة الإنتاج.
-- تخزين المستندات الخاصة في Private disk.
-
-### Remaining exit checks
-1. مراجعة مصدر Flutter الفعلي ومطابقة أسماء الحقول والـ response contract.
-2. اعتماد توصيات API/Admin/Database/Deep Links.
-3. بعد ذلك نغلق Phase 0 ونبدأ Phase 1.
-
-تفاصيل نتائج الجهاز المحلي: [00-PHASE-0-FOUNDATION-AUDIT.md](00-PHASE-0-FOUNDATION-AUDIT.md).
-
-## Phase 1 — Authentication & Profiles
-- Roles.
-- Registration validation حسب الدور.
-- Login/logout/me.
-- Sanctum أو المصادقة المعتمدة.
-- Forgot Password OTP.
-- Student document upload/review.
-- Profile.
-- Lookups للمحافظة/المدينة/الجامعة/الكلية.
-
-الاختبارات: دور غير صالح، الحقول حسب الدور، بريد مكرر، OTP منتهي، Rate limits، صلاحيات المستند.
-
-## Phase 2 — Apartment Management
-- تصميم Migrations والعلاقات.
-- Models/Factories.
-- Owner create/update.
-- صور مصنفة.
-- Amenities.
-- Location.
-- Utility notes.
-- Featured marker.
-- Approval lifecycle.
-- Availability lifecycle.
-
-الاختبارات: منع تعديل شقة الغير، منع ظهور غير المعتمد، اعتماد الإدارة فقط، Availability ليست ضمن إنشاء الإعلان.
+معايير الإغلاق:
+- منع غير المالك من الإضافة.
+- منع تعديل عقار الغير.
+- التحقق من الحقول الشرطية للطالب.
+- منع ظهور Pending/Rejected للعامة.
+- الإدارة وحدها تعتمد العقار.
+- اختبارات الصور والمرافق والمراجعة والتوفر.
 
 ## Phase 3 — Search & Discovery
-- قائمة الشقق.
-- City/budget/beds/rooms/section filters.
-- Sorting.
-- Pagination.
-- Map details.
-- Deep link slug.
-
-الاختبارات: الفلاتر المنفردة والمجتمعة، الفرز، Pagination، استبعاد غير المعتمد.
+تبقى كما هي: قائمة العقارات المعتمدة، البحث والفلاتر، Sorting، Pagination، التفاصيل والخريطة والروابط حسب الخطة.
 
 ## Phase 4 — Engagement
-- Favorites.
-- Reports.
-- Manual admin reports.
-- Views مع deduplication.
-- Apartment reviews.
-- Deep-link fallback.
-
-الاختبارات: التكرار والصلاحيات والتقييم الذاتي ومعالجة البلاغات والمشاهدات المكررة.
+تبقى كما هي: Favorites، Reports، Manual Admin Flags، Views مع deduplication، Reviews وDeep-link fallback.
 
 ## Phase 5 — Notifications & CMS
-- Database notifications.
-- Push provider/device tokens عند اختياره.
-- Ads Tab.
-- Legal Tips CMS.
-- Admin controls.
+تبقى كما هي: Database/Push Notifications، Ads Tab، Legal Tips، Admin controls.
 
 ## Phase 6 — Advanced Roadmap
-ترتيب مقترح: معاينات، فلاتر الجامعة/المحافظة، Roommate Matching، فيديو، خريطة المنطقة، تقييمات المالك/الإعلان، SaaS، المقارنة عند إعادة اعتمادها، ثم السمسرة بعد قرار تجاري.
+تبقى كما هي في DOC/12: المعاينات، الفلاتر المتقدمة، Roommate Matching، الفيديو، خريطة المنطقة، التقييمات المتقدمة، SaaS، والوسيط وفق قرار المنتج.
 
 ## Quality Gates
-- Pint.
-- Feature tests وAuthorization/Validation tests.
-- مراجعة N+1 واستعلامات البحث.
-- مراجعة خصوصية الملفات.
-- تحديث API docs.
-- اختبار Flutter على الأجهزة المتاحة.
+Feature tests، authorization لكل دور، validation للحقول الشرطية، حماية الملفات، مراجعة الأداء، مراجعة API Contract مع Flutter، والتحقق من Package قبل اعتمادها.
