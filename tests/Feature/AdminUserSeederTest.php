@@ -23,6 +23,7 @@ it('creates an admin account from environment-backed configuration', function ()
         ->firstOrFail();
 
     expect($admin->role)->toBe(UserRole::Admin)
+        ->and($admin->status)->toBe('approved')
         ->and($admin->full_name)->toBe('Configured SMS Ark Admin')
         ->and(Hash::check('StrongAdminPassword123', $admin->password))->toBeTrue();
 });
