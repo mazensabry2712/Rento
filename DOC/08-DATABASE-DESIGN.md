@@ -1,122 +1,91 @@
 # 8. Database Design — Logical Schema
 
-> تصميم منطقي مبدئي للمراجعة قبل إنشاء Migrations. أسماء الحقول والعلاقات قابلة للتعديل بعد مطابقة Flutter. لا يعني أن الجداول موجودة بالفعل.
+> التصميم التالي يطابق تفاصيل الشاشات المرسلة. وجوده في DOC لا يعني أن كل الجداول والأعمدة مطبقة في قاعدة البيانات الحالية.
 
-## Core tables
+## users
+يحفظ حسابات student وtenant وowner، مع admin داخلي.
 
-### users
-- id
-- role: student / tenant / owner
-- full_name
-- gender: male / female
-- email (unique)
-- phone
-- national_id_encrypted
-- national_id_hash (اختياري لمنع التكرار دون كشف القيمة)
-- password
-- governorate_id (nullable؛ يتحقق من إلزاميته حسب الدور)
-- email_verified_at
-- timestamps
+| العمود | المعنى |
+|---|---|
+| id | Primary key |
+| full_name | الاسم بالكامل |
+| role | student / tenant / owner / admin |
+| gender | male / female |
+| email | بريد فريد |
+| phone | رقم الهاتف |
+| national_id | رقم قومي مشفر |
+| password | Password Hash |
+| governorate | قيمة اختيار المحافظة للطالب والمستأجر |
+| college | قيمة اختيار الكلية للطالب |
+| avatar_path | مسار الصورة الشخصية |
+| email_verified_at | وقت تأكيد البريد عند تفعيل الرحلة |
+| timestamps | created_at / updated_at |
 
-الرقم القومي بيانات حساسة. لا تخزنه Plain Text. إذا احتجنا Unique، لا نستخدم unique index على قيمة Laravel encrypted المتغيرة؛ ندرس HMAC/hash منفصلًا مع مراجعة أمنية.
+قواعد: لا يقبل admin في التسجيل العام؛ national_id مشفر ولا يقبل التعديل؛ avatar_path داخلي ويعاد avatar_url؛ governorate وcollege هما مفاتيح عقد الشاشة الحالي ويمكن تطبيعهما مستقبلًا إلى Lookup IDs مع تنسيق Flutter.
 
-### Lookups
-**governorates:** id, name_ar, name_en, is_active.
+## student_profiles وuser_documents
+يمكن إبقاء معلومات الطالب ومستنداته بجداول تابعة:
+- student_profiles: user_id، college أو college_id، verification_status، verified_at، verified_by_admin_id، rejection_reason.
+- user_documents: user_id، document_type، disk، storage_path، original_name، mime_type، size_bytes، review_status، reviewed_by_admin_id، reviewed_at، rejection_reason.
+المستندات في private storage ولا تعرض كرابط عام.
 
-**cities:** id, governorate_id, name_ar, name_en, is_active. تبدأ البيانات بأسيوط وأسيوط الجديدة وفق اعتماد بيانات المدن.
+## properties
+يرتبط العقار بالمالك عبر user_id؛ Backend يستخرج القيمة من المستخدم المصادق عليه ولا يثق بقيمة العميل.
 
-**universities:** id, name_ar, name_en, governorate_id nullable, is_active.
+| العمود | المعنى |
+|---|---|
+| id | Primary key |
+| user_id | FK إلى users.id |
+| title | عنوان الإعلان |
+| monthly_price | السعر الشهري EGP |
+| rooms_count | عدد الغرف |
+| bathrooms_count | عدد الحمامات |
+| property_type | student أو tenant |
+| district | الحي/الموقع النصي |
+| notes | ملاحظات اختيارية |
+| latitude | Latitude |
+| longitude | Longitude |
+| capacity | مطلوب لعقار student فقط |
+| housing_type | boys أو girls لعقار student فقط |
+| approval_status | pending / approved / rejected |
+| rejection_reason | سبب الرفض |
+| reviewed_by_admin_id | المسؤول الذي راجع العقار |
+| reviewed_at | وقت المراجعة |
+| is_approved | Boolean مشتق في API من approval_status |
+| availability_status | available / rented |
+| slug | رابط فريد عند تفعيل Deep Links |
+| timestamps | created_at / updated_at |
 
-**colleges:** id, university_id, name_ar, name_en, is_active.
+approval_status هو مصدر الحقيقة. is_approved قيمة API مشتقة ولا تخزن كمصدر حالة ثانٍ مستقل. لا تظهر العقارات Pending أو Rejected للعامة.
 
-### student_profiles
-- user_id (unique FK)
-- college_id
-- verification_status
-- verified_at
-- verified_by_admin_id
-- rejection_reason
+## property_photos
+id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، storage_path، sort_order، is_cover، timestamps.
+كل صورة مرتبطة بعقار واحد وفئة واحدة. لا يقبل API storage_path من Flutter.
 
-### user_documents
-- id, user_id, document_type
-- storage_path (private)
-- original_name, mime_type, size
-- review_status, reviewed_by_admin_id, reviewed_at, rejection_reason
+## amenities وamenity_property
+- amenities: id، name_ar، name_en، icon، is_active.
+- pivot: property_id، amenity_id، unique pair.
 
-## Apartment tables
+## password_resets
+جدول مستهدف لإدارة OTP واستعادة كلمة المرور، ويمكن توسيعه لتأكيد البريد عند اعتماد رحلة Email Verification.
+أعمدة مقترحة: id، email، purpose (password_reset أو email_verification)، otp_hash، expires_at، sent_at، attempts، verified_at، reset_token_hash، reset_token_expires_at، timestamps.
 
-### apartments
-- id, owner_id
-- city_id, governorate_id
-- slug (unique)
-- title, description
-- monthly_rent (decimal)
-- beds_count, rooms_count, capacity
-- target_gender, target_audience
-- district, address, latitude, longitude
-- featured_marker
-- utility_notes
-- approval_status: pending / approved / rejected
-- availability_status: available / rented
-- rejection_reason, approved_by_admin_id, approved_at
-- views_count (default 0), published_at
-- timestamps / soft deletes حسب سياسة الحذف
+قواعد: Hash فقط للرموز، صلاحية ومحاولات وإعادة إرسال محدودة، ولا تكشف هل البريد مسجل. لا توجد شاشة مستقلة لتأكيد البريد ضمن الشاشات الحالية؛ purpose=email_verification اختياري عند اعتماد الرحلة.
 
-### apartment_photos
-- id, apartment_id
-- category: main / bedroom / bathroom / kitchen / elevator / other
-- storage_path, sort_order, is_cover
-- timestamps
+ملاحظة توافق: الكود الحالي في main يستخدم password_reset_otps ومفتاح otp في Verify API، وليس password_resets/purpose. التوثيق يصف الهدف؛ مواءمة الكود وقاعدة البيانات تحتاج مهمة مستقلة.
 
-### amenities / apartment_amenity
-amenities: id, name_ar, name_en, icon, is_active.
-Pivot: apartment_id, amenity_id, unique pair.
+## الجداول الأخرى
+تبقى جداول Favorites وReports وViews وReviews وNotifications وAds وLegal Tips والمعاينات كما في المستندات 06 و07 و10 دون توسيع في هذا التحديث.
 
-### favorites
-id, user_id, apartment_id؛ unique pair؛ timestamps.
-
-### apartment_views
-id, apartment_id, user_id nullable, visitor_key nullable, viewed_at. آلية منع التكرار تحدد عند التنفيذ.
-
-### apartment_reports
-id, apartment_id, reporter_id nullable, created_by_admin_id nullable, reason, description, status, admin_note, resolved_by_admin_id, resolved_at, timestamps.
-
-### apartment_reviews
-id, apartment_id, reviewer_id, rating, review_text, moderation_status, timestamps. يمكن فرض unique(reviewer_id, apartment_id) إذا اعتُمدت مراجعة واحدة لكل مستخدم.
-
-## Notifications & CMS
-- notifications: Laravel database notifications structure.
-- device_tokens: user_id, platform, token (إذا اعتمد Push).
-- ads: محتوى تبويب الإعلانات.
-- legal_articles أو legal_tips: العنوان والمحتوى والنشر والترتيب.
-- admin_audit_logs: تغييرات المراجعة والحالات والبلاغات.
-
-## Advanced tables
-- apartment_availability_slots.
-- viewing_requests.
-- roommate_profiles / roommate_requests.
-- apartment_videos أو media table موحدة.
-- companies / company_users / company_subscriptions / company_apartments في مرحلة SaaS.
-- owner_reviews / listing_reviews عند اعتماد تقييم المالك والإعلان.
-- لا تنشئ apartment_comparisons قبل إعادة اعتماد المقارنة.
-
-## العلاقات
-- User 1—N Apartments (owner).
-- User 1—1 StudentProfile (Student فقط).
+## العلاقات والقيود
+- User 1—N Properties.
+- Property 1—N PropertyPhotos.
+- Property N—N Amenities.
+- User 1—1 StudentProfile عند student.
 - User 1—N UserDocuments.
-- City N—1 Governorate.
-- College N—1 University.
-- Apartment 1—N Photos.
-- Apartment N—N Amenities.
-- User N—N Apartments عبر Favorites.
-- Apartment 1—N Views / Reports / Reviews / ViewingRequests.
-
-## قواعد سلامة البيانات
-- Foreign keys وunique constraints.
-- unique(email), unique(slug).
-- unique(user_id, apartment_id) للمفضلة.
-- unique(apartment_id, amenity_id).
-- قيود تمنع الإيجار والعدادات السالبة.
-- Indexes حسب استعلامات البحث الفعلية.
-- استخدم transactions في العمليات المركبة والموافقة.
-- لا تخزن قيمة مشتقة مرتين دون سبب أداء وآلية مزامنة.
+- unique email.
+- Foreign keys وindexes على user_id وapproval_status وproperty_type وmonthly_price.
+- capacity وhousing_type مطلوبان فقط عند property_type=student.
+- rooms_count وbathrooms_count لا يقبلان السالب.
+- latitude بين -90 و90 وlongitude بين -180 و180.
+- استخدم transactions في إنشاء العقار مع الصور والمرافق وفي مراجعة الإعلان.
