@@ -1,68 +1,48 @@
-# 2. Functional Requirements — المتطلبات
+# 2. Functional Requirements — المتطلبات الوظيفية
 
-## نطاق MVP
+هذا المستند يوثق شاشات Flutter التي أرسلها صاحب المنتج. راجع DOC/18 لتطابق أسماء الحقول.
 
-| ID | الوحدة | المتطلب |
-|---|---|---|
-| MVP-01 | Role Selection | اختيار طالب أو مستأجر أو مالك |
-| MVP-02 | Authentication | التسجيل والدخول والخروج واستعادة كلمة المرور |
-| MVP-03 | Profiles | ملف شخصي مع Gender |
-| MVP-04 | Student Verification | رفع مؤهل/كارنيه/خطاب قبول |
-| MVP-05 | Owner Listing | زر رفع شقة للمالك |
-| MVP-06 | Moderation | Pending ثم موافقة/رفض الإدارة |
-| MVP-07 | Apartment Details | البيانات والصور المصنفة والمرافق |
-| MVP-08 | Availability | Available / Rented بعد النشر |
-| MVP-09 | Search | البحث عن الشقق |
-| MVP-10 | Filters | المدينة والميزانية والأسرة/الغرف والقسم |
-| MVP-11 | Sorting | الأحدث، السعر تصاعدي/تنازلي، الأكثر مشاهدة |
-| MVP-12 | Favorites | إضافة/إزالة المفضلة |
-| MVP-13 | Reports | الإبلاغ عن أي شقة |
-| MVP-14 | Manual Flag | الإدارة تضيف شكوى يدويًا |
-| MVP-15 | Views | عداد مشاهدات الشقة |
-| MVP-16 | Map | موقع الشقة على الخريطة |
-| MVP-17 | Deep Links | رابط قابل للمشاركة لكل شقة |
-| MVP-18 | Featured Marker | المالك يختار علامة مميزة؛ نوع العلامة يحتاج اعتمادًا |
-| MVP-19 | Utility Notes | شرح نظام الكهرباء والمياه والصيانة |
-| MVP-20 | Reviews | المستأجر يقيّم الشقة ويكتب مراجعة |
-| MVP-21 | Notifications | إشعار المالك بنتيجة مراجعة الإعلان |
-| MVP-22 | Legal Tips | نصائح وإرشادات قانونية للطلاب |
-| MVP-23 | Ads Tab | تبويب الإعلانات حسب ملاحظة الميتنج |
-| MVP-24 | Profile UI | تطوير شاشة البروفايل |
+## 1. Welcome / Role Selection
+الاختيارات: student (أنا طالب)، tenant (أنا مستأجر)، owner (أنا مالك عقار). لا يحتاج الاختيار Endpoint مستقلًا؛ Flutter يرسل role المختار في Register. Backend يرفض أي دور آخر.
 
-### الفلاتر والترتيب
-- المدينة: أسيوط وأسيوط الجديدة كبداية.
-- الميزانية: حد أدنى وحد أقصى.
-- القسم: سكن طلاب/طالبات، مع تثبيت القيم النهائية حسب Flutter.
-- الطالب يبحث بعدد الأسرة.
-- المستأجر يبحث بعدد الغرف.
-- Sorting: newest, price ascending, price descending, most viewed.
-- المقارنة بين شقتين مستبعدة من MVP.
+## 2. Login
+الحقول: email، password، remember_me (Boolean). عناصر الواجهة: إظهار/إخفاء password، رابط Forgot Password، ورابط Sign Up.
+Endpoint: POST /api/v1/auth/login.
 
-### قواعد الحساب
-- الأدوار: Student / Tenant / Owner.
-- Gender مطلوب لكل مستخدم.
-- الطالب: محافظة وكلية ومستند تحقق.
-- المستأجر: محافظة.
-- المالك: لا يطلب منه governorate في التسجيل.
-- محافظة المستخدم/الكلية لا تحلان محل موقع الشقة.
+## 3. Sign Up
+**Student:** full_name، gender (male/female)، email، phone، national_id (14 رقمًا)، password، password_confirmation، governorate (Dropdown)، college (Dropdown)، verification_document (صورة أو PDF).
 
-## Advanced / Later
-| ID | الميزة | الحالة |
-|---|---|---|
-| ADV-01 | فلتر الجامعة والمحافظة | لاحقًا |
-| ADV-02 | اختر شريك: لديه شقة / يبحث عن شقة | لاحقًا |
-| ADV-03 | رفع فيديو للشقة | لاحقًا |
-| ADV-04 | خريطة المنطقة والخدمات | لاحقًا |
-| ADV-05 | حجز معاينة مع موافقة المالك | لاحقًا |
-| ADV-06 | تقييم المالك والإعلان بالإضافة للشقة | لاحقًا |
-| ADV-07 | أوقات معاينة يحددها المالك | لاحقًا |
-| ADV-08 | مقارنة شقتين | مؤجلة لتعارض الملاحظات |
-| ADV-09 | SaaS لشركات العقارات | لاحقًا |
-| ADV-10 | التعاون مع السمسار | قيد النقاش |
+**Tenant:** full_name، gender، email، phone، national_id، password، password_confirmation، governorate (Dropdown).
 
-## قواعد عامة
-- لا تعرض Pending أو Rejected للعامة.
-- لا تسمح للمالك بتعديل شقة لا تخصه.
-- Availability لا تظهر في فورم الرفع.
-- Gender للمستخدم مستقل عن الفئة المستهدفة للشقة.
-- كل تغيير إداري في الحالة يسجل الفاعل والتوقيت.
+**Owner:** full_name، gender، email، phone، national_id، password، password_confirmation. لا يطلب governorate أو college أو verification_document من Owner.
+Endpoint: POST /api/v1/auth/register.
+
+## 4. Password Management
+- Forgot Password: email. POST /api/v1/auth/password/forgot.
+- Verify OTP: otp_code من 4 أرقام. مؤقت إعادة الإرسال يعرض الوقت المتبقي؛ المثال المرئي 00:56. Backend يفرض إعادة إرسال بعد 60 ثانية. POST /api/v1/auth/password/verify-otp.
+- Reset Password: new_password وnew_password_confirmation، 8 أحرف على الأقل وتحتوي حرفًا ورقمًا. يتطلب reset_token يصدر بعد OTP. POST /api/v1/auth/password/reset.
+- Change Password: current_password وnew_password وnew_password_confirmation. POST /api/v1/auth/password/change؛ يتطلب مستخدمًا مصادقًا عليه.
+
+Change Password مستقلة عن Forgot/Reset Password.
+
+## 5. Edit Profile
+avatar صورة شخصية قابلة للرفع والاستبدال؛ full_name الاسم بالكامل؛ phone رقم الهاتف؛ national_id يظهر 14 رقمًا للقراءة فقط مع Lock Icon. زر Save Changes يرسل الحقول القابلة للتعديل فقط.
+GET/PATCH /api/v1/profile. يستخدم PATCH multipart/form-data عند رفع avatar. لا يقبل Backend national_id في PATCH.
+
+## 6. Add Property — Owner Only
+تنبيه أعلى الشاشة: «لن يظهر للطلاب/المستأجرين قبل الموافقة».
+
+**الحقول المشتركة:** title عنوان الإعلان؛ monthly_price السعر الشهري بالجنيه؛ rooms_count عدد الغرف؛ bathrooms_count عدد الحمامات؛ property_type student أو tenant؛ district الحي؛ notes ملاحظات اختيارية؛ location_map عنصر UI يحدد الموقع ويُرسل إلى API كـ latitude وlongitude.
+
+**عقار Student فقط:** capacity سعة الأفراد، وhousing_type بقيمة boys أو girls. عقار tenant لا يطلب الحقلين.
+
+زر Next ينقل للخطوة التالية ولا يعني اعتماد الإعلان. Availability لا تظهر في شاشة الإضافة الأولى. عند الإرسال النهائي يدخل الإعلان Pending ولا يظهر قبل موافقة الإدارة.
+
+## 7. Database Scope
+- users: حسابات الأدوار الثلاثة وبيانات المحافظة والكلية ومستند التحقق والصورة الشخصية.
+- properties: عقارات مرتبطة بالمالك عبر user_id وبيانات السعر والغرف والحمامات والنوع والموقع والحقول الشرطية والحالة.
+- password_resets: سجلات OTP واستعادة كلمة المرور، مع إمكانية دعم email_verification عند اعتماد رحلته.
+- جداول مساندة للصور والمرافق كما في DOC/08.
+
+## 8. المراحل الأخرى
+تبقى Search وFavorites وReports وViews وReviews وNotifications وAds وLegal Tips وDeep Links وViewing Appointments والميزات المتقدمة حسب المستندات الحالية وخطة التنفيذ؛ لم يتم تغيير نطاقها.
