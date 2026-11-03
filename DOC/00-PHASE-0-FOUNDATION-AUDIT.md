@@ -106,7 +106,7 @@
 - Feature test يتأكد أن الصفحة الرئيسية ترجع 200.
 - Unit test افتراضي يتأكد أن true تساوي true.
 
-Pest مهيأ، لكن التغطية الحالية لا تختبر تسجيل المستخدمين أو API أو الصلاحيات أو قواعد الشقق. لم يتم تشغيل الاختبارات أثناء هذا الفحص.
+Pest مهيأ، لكن التغطية الحالية لا تختبر تسجيل المستخدمين أو API أو الصلاحيات أو قواعد الشقق. في التحقق المحلي بتاريخ 2026-11-03، نجح `php artisan test --compact` بنتيجة 2 passed و2 assertions؛ الاختباران ما زالا اختبارات Laravel starter الافتراضية.
 
 ## 4. Configuration Findings
 
@@ -288,8 +288,8 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 | PHP / Composer / Laravel versions | Verified |
 | Composer direct dependencies | Verified |
 | Existing routes | Verified |
-| Existing migrations status | MySQL database was created by Laravel and all 3 default migrations completed successfully; a post-migration `migrate:status` confirmation is still useful |
-| Automated tests | 2 passed |
+| Existing migrations status | Verified — all 3 default migrations show `[1] Ran` on MySQL |
+| Automated tests | Verified — 2 passed (2 assertions) on 2026-11-03 |
 | Node / npm versions | Verified |
 | NPM package tree | Completed with one unmet optional dependency |
 | Production asset build | Passed with non-fatal fontaine warning |
@@ -303,9 +303,9 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 - `0001_01_01_000001_create_cache_table`
 - `0001_01_01_000002_create_jobs_table`
 
-كلها ظهرت بحالة `DONE`. لم يتم تنفيذ أي Business migrations خاصة بسمسارك حتى الآن.
+تم التحقق بعد التنفيذ باستخدام `php artisan migrate:status`، وظهرت الملفات الثلاثة كلها بحالة `[1] Ran`. كما نجح `php artisan test --compact` بنتيجة `2 passed (2 assertions)`.
 
-**تأكيد اختياري أخير:** نفّذ `php artisan migrate:status` للتأكد من ظهور الثلاثة `Ran`. لا تنفّذ `migrate:fresh` أو `db:wipe`؛ لا داعي لمسح قاعدة البيانات.
+لم يتم تنفيذ أي Business migrations خاصة بسمسارك حتى الآن. لا تنفّذ `migrate:fresh` أو `db:wipe`؛ لا داعي لمسح قاعدة البيانات.
 
 ### Flutter integration
 
@@ -338,15 +338,16 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 | Framework/dependency inventory | Done |
 | Local PHP/Composer/Node/npm verification | Done |
 | Existing route/model/migration review | Done |
-| Existing migrations status | Previously verified before switching the active local driver; re-check against MySQL is pending |
+| Existing migrations status | Done — MySQL reports all 3 default migrations as `[1] Ran` |
 | Automated tests | Done — 2 passed |
 | Vite production build | Done — passed with non-fatal warning |
 | Active local database driver | Verified — `mysql` |
 | MySQL connectivity | Verified — Laravel created the database and connected successfully |
 | Default Laravel migrations | Verified — 3 completed successfully |
-| Post-migration `migrate:status` output | Not yet received |
+| Post-migration `migrate:status` output | Received — all 3 show `[1] Ran` |
+| Latest automated tests | Verified — 2 passed (2 assertions) |
 | Flutter screen/source contract verification | Pending Flutter source |
 | Final approval of recommended architecture | Pending product owner |
 | Start Phase 1 | After remaining checks and approvals |
 
-**Phase 0 status: Local environment, MySQL database creation, and the 3 default Laravel migrations are verified. Flutter source/API contract review and architecture approvals remain before formal closure.**
+**Phase 0 status: Local environment, MySQL connection/database, all 3 default migrations, and the 2 existing automated tests are verified. Flutter source/API contract review and architecture approvals remain before formal closure.**
