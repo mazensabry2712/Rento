@@ -39,7 +39,7 @@
 - الصور والمرافق.
 - Draft وSubmit.
 - Pending / Approved / Rejected.
-- is_approved مشتق في API.
+- is_approved Boolean في جدول properties، وapproval_status قيمة API مشتقة من بيانات المراجعة.
 - Admin Package مناسب أو لوحة خفيفة.
 - Availability مستقلة عن Approval ولا تظهر في نموذج الإضافة الأول.
 
