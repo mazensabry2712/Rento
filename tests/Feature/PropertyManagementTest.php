@@ -1,0 +1,219 @@
+<?php
+
+use App\Models\Amenity;
+use App\Models\Property;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+uses(LazilyRefreshDatabase::class);
+
+function propertyPayload(array $overrides = []): array
+{
+    return array_merge([
+        'title' => 'Student apartment near campus',
+        'monthly_price' => 3500,
+        'rooms_count' => 3,
+        'bathrooms_count' => 1,
+        'property_type' => 'tenant',
+        'district' => 'Asyut',
+        'notes' => 'Close to public transport.',
+        'latitude' => 27.18096,
+        'longitude' => 31.18368,
+    ], $overrides);
+}
+
+it('allows an owner to create a property draft with its amenities', function () {
+    $owner = User::factory()->owner()->create();
+    $amenity = Amenity::query()->create([
+        'name_ar' => 'إنترنت',
+        'name_en' => 'Internet',
+        'is_active' => true,
+    ]);
+    $token = $owner->createToken('owner-device');
+
+    $this->withToken($token->plainTextToken)
+        ->postJson('/api/v1/owner/properties', propertyPayload([
+            'amenities' => [$amenity->id],
+        ]))
+        ->assertCreated()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.property.property_type', 'tenant')
+        ->assertJsonPath('data.property.approval_status', 'draft')
+        ->assertJsonPath('data.property.is_approved', false);
+
+    $property = Property::query()->firstOrFail();
+
+    expect($property->user_id)->toBe($owner->id)
+        ->and($property->amenities()->whereKey($amenity->id)->exists())->toBeTrue();
+
+    $this->assertDatabaseHas('properties', [
+        'id' => $property->id,
+        'monthly_price' => 3500,
+        'rooms_count' => 3,
+        'bathrooms_count' => 1,
+        'property_type' => 'tenant',
+        'is_approved' => false,
+    ]);
+});
+
+it('requires capacity and housing type for student properties', function () {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('owner-device');
+
+    $this->withToken($token->plainTextToken)
+        ->postJson('/api/v1/owner/properties', propertyPayload([
+            'property_type' => 'student',
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['capacity', 'housing_type']);
+
+    $this->assertDatabaseCount('properties', 0);
+});
+
+it('stores student-only property fields when a student property is created', function () {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('owner-device');
+
+    $this->withToken($token->plainTextToken)
+        ->postJson('/api/v1/owner/properties', propertyPayload([
+            'property_type' => 'student',
+            'capacity' => 4,
+            'housing_type' => 'girls',
+        ]))
+        ->assertCreated()
+        ->assertJsonPath('data.property.capacity', 4)
+        ->assertJsonPath('data.property.housing_type', 'girls');
+});
+
+it('does not allow tenants to create properties', function () {
+    $tenant = User::factory()->create();
+    $token = $tenant->createToken('tenant-device');
+
+    $this->withToken($token->plainTextToken)
+        ->postJson('/api/v1/owner/properties', propertyPayload())
+        ->assertForbidden();
+
+    $this->assertDatabaseCount('properties', 0);
+});
+
+it('prevents an owner from viewing or updating another owners property', function () {
+    $owner = User::factory()->owner()->create();
+    $anotherOwner = User::factory()->owner()->create();
+    $property = $anotherOwner->properties()->create(propertyPayload());
+    $token = $owner->createToken('owner-device');
+
+    $this->withToken($token->plainTextToken)
+        ->getJson('/api/v1/owner/properties/'.$property->id)
+        ->assertNotFound();
+
+    $this->withToken($token->plainTextToken)
+        ->patchJson('/api/v1/owner/properties/'.$property->id, [
+            'title' => 'Unauthorized title update',
+        ])
+        ->assertNotFound();
+
+    expect($property->fresh()->title)->toBe('Student apartment near campus');
+});
+
+it('submits a draft for review and allows only an admin to approve it', function () {
+    $owner = User::factory()->owner()->create();
+    $admin = User::factory()->create(['role' => 'admin']);
+    $ownerToken = $owner->createToken('owner-device');
+    $adminToken = $admin->createToken('admin-device');
+    $property = $owner->properties()->create(propertyPayload());
+
+    $this->withToken($ownerToken->plainTextToken)
+        ->postJson('/api/v1/owner/properties/'.$property->id.'/submit')
+        ->assertOk()
+        ->assertJsonPath('data.property.approval_status', 'pending');
+
+    $this->withToken($ownerToken->plainTextToken)
+        ->postJson('/api/v1/admin/properties/'.$property->id.'/approve')
+        ->assertForbidden();
+
+    $this->withToken($adminToken->plainTextToken)
+        ->postJson('/api/v1/admin/properties/'.$property->id.'/approve')
+        ->assertOk()
+        ->assertJsonPath('data.property.is_approved', true)
+        ->assertJsonPath('data.property.approval_status', 'approved')
+        ->assertJsonPath('data.property.availability_status', 'available');
+
+    expect($property->fresh()->is_approved)->toBeTrue()
+        ->and($property->fresh()->reviewed_by_admin_id)->toBe($admin->id);
+});
+
+it('allows an admin to reject a pending property with a reason', function () {
+    $owner = User::factory()->owner()->create();
+    $admin = User::factory()->create(['role' => 'admin']);
+    $ownerToken = $owner->createToken('owner-device');
+    $adminToken = $admin->createToken('admin-device');
+    $property = $owner->properties()->create(propertyPayload());
+
+    $this->withToken($ownerToken->plainTextToken)
+        ->postJson('/api/v1/owner/properties/'.$property->id.'/submit')
+        ->assertOk();
+
+    $this->withToken($adminToken->plainTextToken)
+        ->postJson('/api/v1/admin/properties/'.$property->id.'/reject', [
+            'reason' => 'Please provide clearer property photos.',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.approval_status', 'rejected')
+        ->assertJsonPath('data.property.rejection_reason', 'Please provide clearer property photos.');
+
+    expect($property->fresh()->is_approved)->toBeFalse()
+        ->and($property->fresh()->reviewed_at)->not->toBeNull();
+});
+
+it('allows owners to upload multiple categorized photos and update availability only after approval', function () {
+    Storage::fake('public');
+
+    $owner = User::factory()->owner()->create();
+    $admin = User::factory()->create(['role' => 'admin']);
+    $ownerToken = $owner->createToken('owner-device');
+    $adminToken = $admin->createToken('admin-device');
+    $property = $owner->properties()->create(propertyPayload());
+
+    $this->withToken($ownerToken->plainTextToken)
+        ->postJson('/api/v1/owner/properties/'.$property->id.'/availability', [
+            'availability_status' => 'rented',
+        ])
+        ->assertUnprocessable();
+
+    $this->withToken($ownerToken->plainTextToken)
+        ->postJson('/api/v1/owner/properties/'.$property->id.'/submit')
+        ->assertOk();
+
+    $this->withToken($adminToken->plainTextToken)
+        ->postJson('/api/v1/admin/properties/'.$property->id.'/approve')
+        ->assertOk();
+
+    $this->withToken($ownerToken->plainTextToken)
+        ->post('/api/v1/owner/properties/'.$property->id.'/photos', [
+            'category' => 'bedroom',
+            'photos' => [
+                UploadedFile::fake()->image('bedroom-one.jpg'),
+                UploadedFile::fake()->image('bedroom-two.jpg'),
+            ],
+        ], [
+            'Accept' => 'application/json',
+            'Authorization' => 'Bearer '.$ownerToken->plainTextToken,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('success', true);
+
+    $this->assertDatabaseCount('property_photos', 2);
+
+    $this->withToken($ownerToken->plainTextToken)
+        ->patchJson('/api/v1/owner/properties/'.$property->id.'/availability', [
+            'availability_status' => 'rented',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.availability_status', 'rented');
+
+    expect($property->fresh()->approval_status)->toBe('pending');
+
+    Storage::disk('public')->assertExists($property->fresh()->photos()->firstOrFail()->storage_path);
+});
