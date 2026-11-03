@@ -11,9 +11,9 @@ class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
-        $email = trim((string) env('SMS_ARK_ADMIN_EMAIL'));
-        $password = (string) env('SMS_ARK_ADMIN_PASSWORD');
-        $name = trim((string) env('SMS_ARK_ADMIN_NAME', 'SMS Ark Admin'));
+        $email = trim((string) config('sms_ark.admin.email'));
+        $password = (string) config('sms_ark.admin.password');
+        $name = trim((string) config('sms_ark.admin.name', 'SMS Ark Admin'));
 
         if ($email === '' || $password === '') {
             throw new RuntimeException(
