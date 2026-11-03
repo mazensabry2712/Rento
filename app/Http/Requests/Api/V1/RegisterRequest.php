@@ -40,13 +40,13 @@ class RegisterRequest extends FormRequest
             'governorate' => [
                 'required_if:role,student,tenant',
                 'string',
-                'max:100',
+                Rule::in(array_column(config('sms_ark.lookups.governorates', []), 'value')),
                 'prohibited_if:role,owner',
             ],
             'college' => [
                 'required_if:role,student',
                 'string',
-                'max:255',
+                Rule::in(array_column(config('sms_ark.lookups.colleges', []), 'value')),
                 'prohibited_unless:role,student',
             ],
             'verification_document' => [
