@@ -29,6 +29,8 @@ class UserResource extends JsonResource
                 ? null
                 : Storage::disk('public')->url($this->avatar_path),
             'role' => $this->role->value,
+            'status' => $this->status,
+            'last_login_at' => $this->last_login_at,
             'governorate' => $this->governorate,
             'student_profile' => $this->whenLoaded('studentProfile', function (): ?array {
                 if ($this->studentProfile === null) {
