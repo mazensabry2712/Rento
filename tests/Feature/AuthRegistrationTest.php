@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
 
-it('registers a tenant and issues a bearer token without exposing sensitive identity data', function () {
+it('registers a tenant as pending without issuing an API token', function () {
     $payload = [
         'full_name' => 'Mazen Sabry',
         'role' => 'tenant',
@@ -29,7 +29,8 @@ it('registers a tenant and issues a bearer token without exposing sensitive iden
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.user.full_name', 'Mazen Sabry')
         ->assertJsonPath('data.user.role', 'tenant')
-        ->assertJsonPath('data.token_type', 'Bearer')
+        ->assertJsonPath('data.user.status', 'pending')
+        ->assertJsonMissingPath('data.token')
         ->assertJsonMissingPath('data.user.national_id')
         ->assertJsonMissingPath('data.user.password');
 
@@ -38,7 +39,7 @@ it('registers a tenant and issues a bearer token without exposing sensitive iden
     expect($user->national_id)->toBe('29501011234567')
         ->and(DB::table('users')->where('id', $user->id)->value('national_id'))
         ->not->toBe('29501011234567')
-        ->and($response->json('data.token'))->toBeString();
+        ->and($user->status)->toBe('pending');
 
     $this->assertDatabaseHas('users', [
         'id' => $user->id,
@@ -47,7 +48,7 @@ it('registers a tenant and issues a bearer token without exposing sensitive iden
         'governorate' => 'Asyut',
     ]);
 
-    $this->assertDatabaseCount('personal_access_tokens', 1);
+    $this->assertDatabaseCount('personal_access_tokens', 0);
 });
 
 it('registers a student with a pending verification profile and a private document', function () {
@@ -78,6 +79,8 @@ it('registers a student with a pending verification profile and a private docume
     $response
         ->assertCreated()
         ->assertJsonPath('data.user.role', 'student')
+        ->assertJsonPath('data.user.status', 'pending')
+        ->assertJsonMissingPath('data.token')
         ->assertJsonPath('data.user.student_profile.college', 'كلية الحاسبات والمعلومات')
         ->assertJsonPath('data.user.student_profile.verification_status', 'pending');
 
