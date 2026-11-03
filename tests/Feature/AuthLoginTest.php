@@ -23,13 +23,15 @@ it('authenticates a user and issues a seven day token by default', function () {
         ->assertJsonPath('data.user.id', $user->id)
         ->assertJsonPath('data.user.role', 'tenant')
         ->assertJsonPath('data.token_type', 'Bearer')
-        ->assertJsonMissingPath('data.user.national_id');
+        ->assertJsonMissingPath('data.user.national_id')
+        ->assertJsonPath('data.user.status', 'approved');
 
     $this->assertDatabaseCount('personal_access_tokens', 1);
 
     $token = $user->tokens()->firstOrFail();
 
-    expect($token->name)->toBe('Pixel phone')
+    expect($user->fresh()->last_login_at)->not->toBeNull()
+        ->and($token->name)->toBe('Pixel phone')
         ->and($token->expires_at->toDateString())->toBe(now()->addDays(7)->toDateString());
 });
 
@@ -110,3 +112,39 @@ it('returns 401 when a revoked bearer token is used', function () {
         ->getJson('/api/v1/auth/me')
         ->assertUnauthorized();
 });
+
+it('does not allow pending users to log in or issue tokens', function () {
+    $user = User::factory()->create([
+        'email' => 'pending@example.com',
+        'password' => 'SecurePass123',
+        'status' => 'pending',
+    ]);
+
+    $this->postJson('/api/v1/auth/login', [
+        'email' => 'pending@example.com',
+        'password' => 'SecurePass123',
+    ])->assertForbidden()
+        ->assertJsonPath('code', 'account_pending')
+        ->assertJsonPath('data.status', 'pending');
+
+    $this->assertDatabaseCount('personal_access_tokens', 0);
+    expect($user->fresh()->last_login_at)->toBeNull();
+});
+
+it('does not allow blocked users to log in', function () {
+    User::factory()->create([
+        'email' => 'blocked@example.com',
+        'password' => 'SecurePass123',
+        'status' => 'blocked',
+    ]);
+
+    $this->postJson('/api/v1/auth/login', [
+        'email' => 'blocked@example.com',
+        'password' => 'SecurePass123',
+    ])->assertForbidden()
+        ->assertJsonPath('code', 'account_blocked')
+        ->assertJsonPath('data.status', 'blocked');
+
+    $this->assertDatabaseCount('personal_access_tokens', 0);
+});
+
