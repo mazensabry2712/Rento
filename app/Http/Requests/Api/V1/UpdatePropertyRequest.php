@@ -36,7 +36,6 @@ class UpdatePropertyRequest extends FormRequest
                 'max:100',
             ],
             'housing_type' => [
-                'sometimes',
                 'required_if:property_type,student',
                 'prohibited_unless:property_type,student',
                 Rule::in(['boys', 'girls']),
