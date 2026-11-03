@@ -2,16 +2,39 @@
 
 هذا المجلد هو المرجع الموحد لمتطلبات المنتج وشاشات Flutter وتصميم قاعدة البيانات وعقد Backend وخطة التنفيذ. وجود بند هنا لا يعني أنه منفذ في الكود.
 
-## مرجع الشاشات
-- DOC/02: تفاصيل Welcome وLogin وSign Up وPassword Management وEdit Profile وAdd Property.
-- DOC/03: قواعد الحسابات والأمان وتغيير كلمة المرور.
-- DOC/04: نموذج العقار ومراجعته.
-- DOC/08: تصميم قاعدة البيانات المستهدف.
-- DOC/09: عقد REST API.
-- DOC/18: تطابق أسماء حقول Flutter وAPI وDB.
+## ملفات الشاشات والعقد
+- [02 — Functional Requirements](02-FUNCTIONAL-REQUIREMENTS.md): تفاصيل Welcome وLogin وSign Up وPassword Management وEdit Profile وAdd Property.
+- [03 — Accounts & Security](03-AUTH-ROLES-AND-PROFILES.md): قواعد الحسابات والملف الشخصي وكلمات المرور.
+- [04 — Property Management](04-APARTMENTS-AND-LISTING-LIFECYCLE.md): نموذج إضافة العقار والمراجعة.
+- [08 — Database Design](08-DATABASE-DESIGN.md): الجداول والحقول المستهدفة.
+- [09 — API Contract](09-API-CONTRACT.md): Endpoints وRequest/Response.
+- [18 — Screen Field Mapping](18-SCREEN-FIELD-MAPPING.md): مرجع موحد لأسماء حقول Flutter وAPI وDB.
+
+## فهرس المستندات
+| الملف | المحتوى |
+|---|---|
+| [00](00-PHASE-0-FOUNDATION-AUDIT.md) | تقرير التأسيس وملحق الحالة الحالية |
+| [01](01-PROJECT-OVERVIEW.md) | نظرة عامة على المنتج |
+| [02](02-FUNCTIONAL-REQUIREMENTS.md) | المتطلبات الوظيفية والشاشات |
+| [03](03-AUTH-ROLES-AND-PROFILES.md) | الحسابات والملف الشخصي والأمان |
+| [04](04-APARTMENTS-AND-LISTING-LIFECYCLE.md) | إضافة العقار والمراجعة |
+| [05](05-SEARCH-FILTERS-AND-MAPS.md) | البحث والفلاتر والخرائط |
+| [06](06-FAVORITES-REPORTS-VIEWS-REVIEWS.md) | المفضلة والبلاغات والمشاهدات والتقييمات |
+| [07](07-NOTIFICATIONS-AND-VIEWINGS.md) | الإشعارات والمعاينات |
+| [08](08-DATABASE-DESIGN.md) | تصميم قاعدة البيانات |
+| [09](09-API-CONTRACT.md) | REST API Contract |
+| [10](10-ADMIN-AND-CONTENT.md) | لوحة الإدارة والمحتوى |
+| [11](11-SECURITY-AND-PRIVACY.md) | الأمان والخصوصية |
+| [12](12-ADVANCED-ROADMAP.md) | خارطة الميزات المتقدمة |
+| [13](13-DECISIONS-AND-OPEN-QUESTIONS.md) | القرارات والنقاط المفتوحة |
+| [14](14-IMPLEMENTATION-PLAN.md) | خطة التنفيذ والمراحل |
+| [15](15-FLUTTER-BACKEND-INTEGRATION.md) | تكامل Flutter والـ Backend |
+| [16](16-MEETING-NOTES.md) | ملاحظات الاجتماعات والشاشات |
+| [17](17-GLOSSARY.md) | قاموس المصطلحات |
+| [18](18-SCREEN-FIELD-MAPPING.md) | خريطة حقول الشاشات |
 
 ## المشروع
-- Repository: mazen­sabry2712/sms_ark
+- Repository: mazensabry2712/sms_ark
 - Branch: main
 - Backend: Laravel 13
 - Client: Flutter
@@ -26,4 +49,4 @@
 5. لا تخلط users.gender مع property_type أو housing_type.
 6. لا تخلط approval_status مع availability_status.
 7. يمكن استخدام Packages جاهزة بعد التأكد من توافقها مع Laravel 13 والترخيص والصيانة والأمان؛ تثبيتها وحده لا يعني اكتمال الميزة.
-8. بقية مراحل المنتج تظل كما هي في المستندات 06 و07 و12 و14.
+8. بقية مراحل المنتج تظل كما هي في المستندات 05 و06 و07 و12 و14.
