@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Requests\Api\V1;
+
+use App\Enums\UserRole;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+
+class RegisterRequest extends FormRequest
+{
+    /**
+     * Determine whether the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'full_name' => ['required', 'string', 'min:2', 'max:255'],
+            'role' => ['required', 'string', Rule::in(UserRole::publicRegistrationValues())],
+            'gender' => ['required', Rule::in(['male', 'female'])],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['required', 'string', 'max:32'],
+            'national_id' => ['required', 'string', 'digits:14'],
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                Password::min(8)->letters()->numbers(),
+            ],
+            'governorate' => [
+                'required_if:role,student,tenant',
+                'string',
+                'max:100',
+                'prohibited_if:role,owner',
+            ],
+            'college' => [
+                'required_if:role,student',
+                'string',
+                'max:255',
+                'prohibited_unless:role,student',
+            ],
+            'verification_document' => [
+                'required_if:role,student',
+                'file',
+                'mimes:jpg,jpeg,png,pdf',
+                'max:5120',
+                'prohibited_unless:role,student',
+            ],
+            'device_name' => ['sometimes', 'nullable', 'string', 'max:100'],
+        ];
+    }
+}
