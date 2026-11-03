@@ -18,6 +18,7 @@
 - اسم ملف عشوائي.
 - لا تقبل avatar_path أو storage_path من العميل.
 - يعاد avatar_url فقط.
+- رفع الصورة يتم عبر POST /api/v1/profile/avatar، وتستبدل الصورة القديمة بعد نجاح التخزين.
 - امنع الملفات التنفيذية أو HTML المتخفية كصور.
 
 ## Passwords and OTP
@@ -46,5 +47,7 @@
 - Validation server-side.
 - تحقق latitude/longitude.
 - capacity وhousing_type لعقار student فقط.
-- رفع صور العقارات عبر multipart.
+- رفع صور العقارات عبر multipart إلى private storage.
+- صور العقار غير المعتمد لا تعرض عبر مسار عام؛ المالك صاحب العقار والإدارة فقط يستطيعان معاينتها عبر مسارات محمية.
+- بعد الموافقة فقط يصبح رابط الصورة العام متاحًا.
 - HTTPS خارج بيئة localhost.
