@@ -16,7 +16,7 @@ class AdminPropertyModerationController extends Controller
     {
         $properties = Property::query()
             ->with(['owner', 'photos', 'amenities'])
-            ->where('is_approved', false)
+            ->where('status', 'pending')
             ->whereNotNull('submitted_at')
             ->whereNull('reviewed_at')
             ->latest('submitted_at')
@@ -45,7 +45,7 @@ class AdminPropertyModerationController extends Controller
     {
         $property = Property::query()->findOrFail($property);
 
-        if ($property->submitted_at === null || $property->reviewed_at !== null || $property->is_approved) {
+        if ($property->status !== 'pending' || $property->submitted_at === null) {
             return response()->json([
                 'success' => false,
                 'message' => 'Only pending properties can be approved.',
@@ -53,8 +53,11 @@ class AdminPropertyModerationController extends Controller
         }
 
         $property->forceFill([
+            'status' => 'approved',
             'is_approved' => true,
-            'rejection_reason' => null,
+            'cancellation_reason' => null,
+            'cancelled_at' => null,
+            'cancelled_by_user_id' => null,
             'reviewed_by_admin_id' => $request->user()->id,
             'reviewed_at' => now(),
             'availability_status' => 'available',
@@ -69,11 +72,11 @@ class AdminPropertyModerationController extends Controller
         ]);
     }
 
-    public function reject(RejectPropertyRequest $request, int $property): JsonResponse
+    public function cancel(RejectPropertyRequest $request, int $property): JsonResponse
     {
         $property = Property::query()->findOrFail($property);
 
-        if ($property->submitted_at === null || $property->reviewed_at !== null || $property->is_approved) {
+        if ($property->status !== 'pending' || $property->submitted_at === null) {
             return response()->json([
                 'success' => false,
                 'message' => 'Only pending properties can be rejected.',
@@ -81,15 +84,18 @@ class AdminPropertyModerationController extends Controller
         }
 
         $property->forceFill([
+            'status' => 'cancelled',
             'is_approved' => false,
-            'rejection_reason' => $request->validated('reason'),
+            'cancellation_reason' => $request->validated('reason'),
+            'cancelled_at' => now(),
+            'cancelled_by_user_id' => $request->user()->id,
             'reviewed_by_admin_id' => $request->user()->id,
             'reviewed_at' => now(),
         ])->save();
 
         return response()->json([
             'success' => true,
-            'message' => 'Property rejected successfully.',
+            'message' => 'Property cancelled successfully.',
             'data' => [
                 'property' => new PropertyResource($property->load(['owner', 'photos', 'amenities'])),
             ],
