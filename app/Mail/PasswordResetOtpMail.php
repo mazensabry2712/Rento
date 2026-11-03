@@ -15,9 +15,7 @@ class PasswordResetOtpMail extends Mailable
     /**
      * Create a new message instance.
      */
-    public function __construct(public readonly string $otp)
-    {
-    }
+    public function __construct(public readonly string $otp) {}
 
     /**
      * Get the message envelope.
