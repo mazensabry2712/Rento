@@ -10,14 +10,34 @@
 - لا تغيّر أجزاء تعمل دون سبب.
 
 ## Phase 0 — Foundation Audit
-1. تثبيت PHP runtime وComposer وLaravel وإصدار قاعدة البيانات الفعلي.
-2. مراجعة migrations والـ routes الحالية.
-3. حسم هل المشروع API-only أم يحتاج صفحة Web للـ Deep Links.
-4. اختيار Admin Dashboard.
-5. اعتماد JSON response وAPI versioning.
-6. مطابقة المستندات مع شاشات Flutter النهائية.
 
-**Deliverable:** بيئة موثقة وعقد API أولي.
+**Current status:** Static repository audit completed. Runtime verification and Flutter contract review remain pending.
+
+التقرير التفصيلي: [00-PHASE-0-FOUNDATION-AUDIT.md](00-PHASE-0-FOUNDATION-AUDIT.md)
+
+### Findings
+- Laravel 13.40.0 مقفول في composer.lock، وPHP constraint هو `^8.3`.
+- لا يوجد `routes/api.php` أو Sanctum أو API endpoints.
+- قاعدة البيانات الافتراضية SQLite؛ ملف .env الحقيقي غير موجود في GitHub.
+- توجد migrations الافتراضية فقط ولا يوجد Business Schema.
+- Flutter source غير موجود في هذا الريبو.
+- إعداد timezone الحالي UTC، وMail default في .env.example هو log.
+- لا توجد لوحة إدارة أو حزمة Admin.
+
+### Recommended architecture
+- Laravel API-first تحت `/api/v1` لتطبيق Flutter.
+- Web fallback لروابط الشقق العامة.
+- لوحة Admin بسيطة باستخدام Blade/Tailwind الموجودين.
+- Sanctum لتوثيق Flutter بعد مراجعة الحزمة وتثبيتها في Phase 1.
+- Role field + Policies كبداية؛ لا نضيف حزمة صلاحيات إضافية دون احتياج.
+- تأكيد MySQL/MariaDB وبيئة التشغيل الفعلية قبل اعتماد قاعدة الإنتاج.
+- تخزين المستندات الخاصة في Private disk.
+
+### Remaining exit checks
+1. تشغيل أوامر فحص PHP/Composer/Artisan/Database/Tests/Node من بيئة المطور.
+2. مراجعة مصدر Flutter الفعلي ومطابقة أسماء الحقول والـ response contract.
+3. اعتماد توصيات API/Admin/Database/Deep Links.
+4. بعد ذلك نغلق Phase 0 ونبدأ Phase 1.
 
 ## Phase 1 — Authentication & Profiles
 - Roles.
