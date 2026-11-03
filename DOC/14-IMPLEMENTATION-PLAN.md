@@ -11,7 +11,7 @@
 
 ## Phase 0 — Foundation Audit
 
-**Current status:** Static audit and local developer environment checks completed successfully on 2026-11-03. The active local database driver is confirmed as MySQL; re-checking its connection after the switch, Flutter source/API contract review, and approval of architecture recommendations remain before formal closure.
+**Current status:** Static audit and local developer environment checks completed successfully on 2026-11-03. The active local driver is MySQL, but MySQL reports that the configured database `sms_ark` does not exist. Create/confirm the intended database and verify migrations, review Flutter source/API contract, and approve architecture recommendations before formal closure.
 
 التقرير التفصيلي: [00-PHASE-0-FOUNDATION-AUDIT.md](00-PHASE-0-FOUNDATION-AUDIT.md)
 
@@ -45,7 +45,7 @@
 - تخزين المستندات الخاصة في Private disk.
 
 ### Remaining exit checks
-1. إعادة `php artisan migrate:status` بعد التحويل إلى MySQL للتأكد من الاتصال وحالة migrations على القاعدة الحالية.
+1. إنشاء/تأكيد قاعدة MySQL المقصودة (الإعداد الحالي `DB_DATABASE=sms_ark`) ثم إعادة `php artisan migrate:status` للتحقق من الاتصال وحالة migrations.
 2. مراجعة مصدر Flutter الفعلي ومطابقة أسماء الحقول والـ response contract.
 3. اعتماد توصيات API/Admin/Database/Deep Links.
 4. بعد ذلك نغلق Phase 0 ونبدأ Phase 1.
