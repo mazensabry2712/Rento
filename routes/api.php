@@ -26,6 +26,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
         Route::post('/profile/verification-document', [StudentVerificationController::class, 'store'])
+            ->middleware('throttle:5,1')
             ->name('profile.verification-document.store');
     });
 });
