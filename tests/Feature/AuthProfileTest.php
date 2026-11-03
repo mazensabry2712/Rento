@@ -2,10 +2,12 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
 
-it('returns the authenticated user profile without sensitive fields', function () {
+it('returns the authenticated user profile with national id only in the private profile response', function () {
     $user = User::factory()->create();
     $token = $user->createToken('profile-device');
 
@@ -14,15 +16,17 @@ it('returns the authenticated user profile without sensitive fields', function (
         ->assertOk()
         ->assertJsonPath('data.user.id', $user->id)
         ->assertJsonPath('data.user.full_name', $user->full_name)
-        ->assertJsonMissingPath('data.user.password')
-        ->assertJsonMissingPath('data.user.national_id');
+        ->assertJsonPath('data.user.national_id', $user->national_id)
+        ->assertJsonPath('data.user.avatar_url', null)
+        ->assertJsonMissingPath('data.user.password');
 });
 
-it('updates editable profile fields without changing protected account fields', function () {
+it('updates only full name and phone while ignoring protected profile fields', function () {
     $user = User::factory()->create([
         'full_name' => 'Original Name',
         'email' => 'original@example.com',
         'role' => 'tenant',
+        'gender' => 'male',
         'governorate' => 'Asyut',
     ]);
     $token = $user->createToken('profile-device');
@@ -30,39 +34,54 @@ it('updates editable profile fields without changing protected account fields', 
     $this->withToken($token->plainTextToken)
         ->patchJson('/api/v1/profile', [
             'full_name' => 'Updated Name',
-            'gender' => 'female',
             'phone' => '+201111222333',
-            'governorate' => 'Cairo',
             'email' => 'attacker@example.com',
             'role' => 'admin',
             'national_id' => '29501019999999',
+            'gender' => 'female',
+            'governorate' => 'Cairo',
         ])
         ->assertOk()
         ->assertJsonPath('data.user.full_name', 'Updated Name')
-        ->assertJsonPath('data.user.gender', 'female')
-        ->assertJsonPath('data.user.governorate', 'Cairo')
+        ->assertJsonPath('data.user.phone', '+201111222333')
         ->assertJsonPath('data.user.role', 'tenant')
-        ->assertJsonMissingPath('data.user.national_id');
+        ->assertJsonPath('data.user.national_id', $user->national_id);
 
     $user->refresh();
 
     expect($user->email)->toBe('original@example.com')
         ->and($user->role->value)->toBe('tenant')
+        ->and($user->gender)->toBe('male')
+        ->and($user->governorate)->toBe('Asyut')
         ->and($user->national_id)->not->toBe('29501019999999');
 });
 
-it('does not allow an owner to add a governorate to the profile', function () {
-    $owner = User::factory()->owner()->create();
-    $token = $owner->createToken('owner-device');
+it('uploads a profile avatar privately from the user profile endpoint', function () {
+    Storage::fake('public');
+
+    $user = User::factory()->create();
+    $oldPath = 'avatars/'.$user->id.'/old.jpg';
+    Storage::disk('public')->put($oldPath, 'old-avatar');
+    $user->forceFill(['avatar_path' => $oldPath])->save();
+
+    $token = $user->createToken('profile-device');
 
     $this->withToken($token->plainTextToken)
-        ->patchJson('/api/v1/profile', [
-            'governorate' => 'Asyut',
+        ->post('/api/v1/profile/avatar', [
+            'avatar' => UploadedFile::fake()->image('new-avatar.png', 300, 300),
+        ], [
+            'Accept' => 'application/json',
         ])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors('governorate');
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.user.full_name', $user->full_name);
 
-    expect($owner->fresh()->governorate)->toBeNull();
+    $user->refresh();
+
+    expect($user->avatar_path)->not->toBe($oldPath);
+
+    Storage::disk('public')->assertMissing($oldPath);
+    Storage::disk('public')->assertExists($user->avatar_path);
 });
 
 it('returns 401 when the profile is requested without authentication', function () {
