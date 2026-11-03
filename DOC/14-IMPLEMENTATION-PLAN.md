@@ -29,8 +29,9 @@
 - Laravel 13.40.0 مطابق للـ lock file.
 - Node 26.4.0 وnpm 11.17.0.
 - route:list يعرض 5 routes افتراضية فقط؛ لا توجد API routes للمنتج.
-- 3 migrations الافتراضية منفذة.
-- Tests: 2 passed (2 assertions).
+- قاعدة MySQL المحلية `sms_ark` أُنشئت بنجاح.
+- `php artisan migrate:status`: الملفات الثلاثة الافتراضية كلها `[1] Ran` (Batch 1).
+- `php artisan test --compact`: 2 passed (2 assertions).
 - npm dependency tree يعرض missing optional `@laravel/multiplex` فقط.
 - `npm run build` ناجح، مع تحذير غير مؤثر عن optional `fontaine`.
 - لم يتم تثبيت Dependencies أو تعديل كود التطبيق ضمن Phase 0. المطور غيّر إعداد قاعدة البيانات المحلية إلى MySQL خارج Git.
@@ -45,10 +46,9 @@
 - تخزين المستندات الخاصة في Private disk.
 
 ### Remaining exit checks
-1. تأكيد اختياري بحالة قاعدة البيانات عبر `php artisan migrate:status` بعد نجاح إنشاء `sms_ark` وتشغيل الـ 3 migrations الأساسية.
-2. مراجعة مصدر Flutter الفعلي ومطابقة أسماء الحقول والـ response contract.
-3. اعتماد توصيات API/Admin/Database/Deep Links.
-4. بعد ذلك نغلق Phase 0 ونبدأ Phase 1.
+1. مراجعة مصدر Flutter الفعلي ومطابقة أسماء الحقول والـ response contract.
+2. اعتماد توصيات API/Admin/Database/Deep Links.
+3. بعد ذلك نغلق Phase 0 ونبدأ Phase 1.
 
 تفاصيل نتائج الجهاز المحلي: [00-PHASE-0-FOUNDATION-AUDIT.md](00-PHASE-0-FOUNDATION-AUDIT.md).
 
