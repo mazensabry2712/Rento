@@ -59,8 +59,8 @@
 is_approved هو حقل قاعدة البيانات الأساسي: true يعني Approved. عند false وreviewed_at فارغ تكون الحالة Pending؛ وعند false وreviewed_at موجود وrejection_reason موجود تكون Rejected. يعيد API approval_status كقيمة مشتقة (pending / approved / rejected). يعاد ضبط reviewed_at وrejection_reason عند إعادة الإرسال. لا تظهر Pending أو Rejected للعامة.
 
 ## property_photos
-id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، storage_path، sort_order، is_cover، timestamps.
-كل صورة مرتبطة بعقار واحد وفئة واحدة. لا يقبل API storage_path من Flutter.
+id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، disk (local/private افتراضيًا)، storage_path، sort_order، is_cover، timestamps.
+كل صورة مرتبطة بعقار واحد وفئة واحدة. لا يقبل API storage_path من Flutter. تظل الصور خاصة قبل الموافقة.
 
 ## amenities وamenity_property
 - amenities: id، name_ar، name_en، icon، is_active.
@@ -72,7 +72,7 @@ id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، sto
 
 قواعد: Hash فقط للرموز، صلاحية ومحاولات وإعادة إرسال محدودة، ولا تكشف هل البريد مسجل. لا توجد شاشة مستقلة لتأكيد البريد ضمن الشاشات الحالية؛ purpose=email_verification اختياري عند اعتماد الرحلة.
 
-ملاحظة توافق: الكود الحالي في main يستخدم password_reset_otps ومفتاح otp في Verify API، وليس password_resets/purpose. التوثيق يصف الهدف؛ مواءمة الكود وقاعدة البيانات تحتاج مهمة مستقلة.
+حالة التنفيذ: تمت إضافة migration تنقل الجدول السابق password_reset_otps إلى password_resets وتضيف purpose بقيمة password_reset افتراضيًا، مع الاحتفاظ ببيانات OTP الموجودة. الـ API الحالي يستخدم otp_code حسب عقد Flutter.
 
 ## الجداول الأخرى
 تبقى جداول Favorites وReports وViews وReviews وNotifications وAds وLegal Tips والمعاينات كما في المستندات 06 و07 و10 دون توسيع في هذا التحديث.
