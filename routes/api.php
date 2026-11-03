@@ -33,7 +33,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('throttle:5,1')
             ->name('login');
 
-        Route::middleware('auth:sanctum')->group(function (): void {
+        Route::middleware(['auth:sanctum', 'account.approved'])->group(function (): void {
             Route::post('/logout', 'logout')->name('logout');
             Route::get('/me', 'me')->name('me');
         });
@@ -53,7 +53,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->name('reset');
     });
 
-    Route::middleware('auth:sanctum')->group(function (): void {
+    Route::middleware(['auth:sanctum', 'account.approved'])->group(function (): void {
         Route::post('/auth/password/change', ChangePasswordController::class)
             ->middleware('throttle:5,1')
             ->name('auth.password.change');
@@ -69,7 +69,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->name('profile.verification-document.store');
     });
 
-    Route::middleware(['auth:sanctum', 'role:owner'])
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:owner'])
         ->prefix('owner/properties')
         ->name('owner.properties.')
         ->controller(OwnerPropertyController::class)
@@ -89,10 +89,17 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 ->whereNumber('property')->name('availability.update');
         });
 
-    Route::middleware(['auth:sanctum', 'role:admin'])
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:admin'])
         ->prefix('admin')
         ->name('admin.')
         ->group(function (): void {
+            Route::prefix('users')->name('users.')->controller(AdminUserModerationController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{user}', 'show')->whereNumber('user')->name('show');
+                Route::post('/{user}/approve', 'approve')->whereNumber('user')->name('approve');
+                Route::post('/{user}/block', 'block')->whereNumber('user')->name('block');
+            });
+
             Route::prefix('properties')->name('properties.')->group(function (): void {
                 Route::get('/{property}/photos/{photo}', [PropertyPhotoController::class, 'admin'])
                     ->whereNumber('property')->whereNumber('photo')->name('photos.show');
@@ -101,7 +108,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                     Route::get('/pending', 'index')->name('pending');
                     Route::get('/{property}', 'show')->whereNumber('property')->name('show');
                     Route::post('/{property}/approve', 'approve')->whereNumber('property')->name('approve');
-                    Route::post('/{property}/reject', 'reject')->whereNumber('property')->name('reject');
+                    Route::post('/{property}/cancel', 'cancel')->whereNumber('property')->name('cancel');
+                    // Backward-compatible alias for clients using the previous action name.
+                    Route::post('/{property}/reject', 'cancel')->whereNumber('property')->name('reject');
                 });
             });
 
