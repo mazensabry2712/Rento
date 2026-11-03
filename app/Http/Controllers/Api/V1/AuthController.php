@@ -4,13 +4,17 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Requests\Api\V1\RegisterRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\PersonalAccessToken;
 use RuntimeException;
 use Throwable;
 
@@ -73,7 +77,11 @@ class AuthController extends Controller
                 return $user->load('studentProfile');
             });
 
-            $token = $user->createToken($validated['device_name'] ?? 'sms-ark-mobile');
+            $token = $user->createToken(
+                $validated['device_name'] ?? 'sms-ark-mobile',
+                ['*'],
+                now()->addDays(7),
+            );
 
             return response()->json([
                 'success' => true,
@@ -91,5 +99,70 @@ class AuthController extends Controller
 
             throw $exception;
         }
+    }
+
+    /**
+     * Authenticate a user and issue a device token.
+     */
+    public function login(LoginRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $user = User::query()
+            ->where('email', mb_strtolower($validated['email']))
+            ->first();
+
+        if ($user === null || ! Hash::check($validated['password'], $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The provided credentials are incorrect.',
+            ], 401);
+        }
+
+        $tokenLifetimeInDays = ($validated['remember_me'] ?? false) ? 30 : 7;
+        $token = $user->createToken(
+            $validated['device_name'] ?? 'sms-ark-mobile',
+            ['*'],
+            now()->addDays($tokenLifetimeInDays),
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Authenticated successfully.',
+            'data' => [
+                'user' => new UserResource($user->load('studentProfile')),
+                'token' => $token->plainTextToken,
+                'token_type' => 'Bearer',
+            ],
+        ]);
+    }
+
+    /**
+     * Revoke the token used for the current request.
+     */
+    public function logout(Request $request): JsonResponse
+    {
+        $currentToken = $request->user()->currentAccessToken();
+
+        if ($currentToken instanceof PersonalAccessToken) {
+            $currentToken->delete();
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Logged out successfully.',
+        ]);
+    }
+
+    /**
+     * Return the authenticated user's profile.
+     */
+    public function me(Request $request): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'user' => new UserResource($request->user()->load('studentProfile')),
+            ],
+        ]);
     }
 }
