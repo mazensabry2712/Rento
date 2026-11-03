@@ -168,7 +168,7 @@ it('allows an admin to reject a pending property with a reason', function () {
 });
 
 it('allows owners to upload multiple categorized photos and update availability only after approval', function () {
-    Storage::fake('public');
+    Storage::fake('local');
 
     $owner = User::factory()->owner()->create();
     $admin = User::factory()->create(['role' => 'admin']);
@@ -215,5 +215,42 @@ it('allows owners to upload multiple categorized photos and update availability 
 
     expect($property->fresh()->approval_status)->toBe('pending');
 
-    Storage::disk('public')->assertExists($property->fresh()->photos()->firstOrFail()->storage_path);
+    Storage::disk('local')->assertExists($property->fresh()->photos()->firstOrFail()->storage_path);
+});
+
+it('keeps draft property photos private until the property is approved', function () {
+    Storage::fake('local');
+
+    $owner = User::factory()->owner()->create();
+    $property = $owner->properties()->create(propertyPayload([
+        'submitted_at' => now(),
+    ]));
+    $path = $property->id.'/private-photo.jpg';
+    Storage::disk('local')->put($path, 'private image bytes');
+    $photo = $property->photos()->create([
+        'category' => 'main',
+        'disk' => 'local',
+        'storage_path' => $path,
+        'sort_order' => 0,
+        'is_cover' => true,
+    ]);
+
+    $ownerToken = $owner->createToken('owner-device');
+
+    $this->getJson('/api/v1/properties/'.$property->slug.'/photos/'.$photo->id)
+        ->assertNotFound();
+
+    $this->withToken($ownerToken->plainTextToken)
+        ->get('/api/v1/owner/properties/'.$property->id.'/photos/'.$photo->id)
+        ->assertOk()
+        ->assertSee('private image bytes');
+
+    $property->forceFill([
+        'is_approved' => true,
+        'reviewed_at' => now(),
+    ])->save();
+
+    $this->get('/api/v1/properties/'.$property->slug.'/photos/'.$photo->id)
+        ->assertOk()
+        ->assertSee('private image bytes');
 });
