@@ -47,8 +47,8 @@ Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرس�
 | Concept | Field |
 |---|---|
 | مالك العقار | user_id من التوكن |
-| حالة المراجعة | approval_status |
-| اعتماد Boolean | is_approved مشتق في API |
+| موافقة العقار في DB | is_approved Boolean |
+| حالة المراجعة في API | approval_status مشتق من is_approved وبيانات المراجعة |
 | التوفر | availability_status |
 | رابط العقار | slug عند تفعيل Deep Links |
 | الصور | property_photos / property_id |
