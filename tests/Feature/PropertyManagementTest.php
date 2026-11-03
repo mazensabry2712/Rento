@@ -177,10 +177,10 @@ it('allows owners to upload multiple categorized photos and update availability 
     $property = $owner->properties()->create(propertyPayload());
 
     $this->withToken($ownerToken->plainTextToken)
-        ->postJson('/api/v1/owner/properties/'.$property->id.'/availability', [
+        ->patchJson('/api/v1/owner/properties/'.$property->id.'/availability', [
             'availability_status' => 'rented',
         ])
-        ->assertUnprocessable();
+        ->assertConflict();
 
     $this->withToken($ownerToken->plainTextToken)
         ->postJson('/api/v1/owner/properties/'.$property->id.'/submit')
@@ -189,6 +189,13 @@ it('allows owners to upload multiple categorized photos and update availability 
     $this->withToken($adminToken->plainTextToken)
         ->postJson('/api/v1/admin/properties/'.$property->id.'/approve')
         ->assertOk();
+
+    $this->withToken($ownerToken->plainTextToken)
+        ->patchJson('/api/v1/owner/properties/'.$property->id.'/availability', [
+            'availability_status' => 'rented',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.availability_status', 'rented');
 
     $this->withToken($ownerToken->plainTextToken)
         ->post('/api/v1/owner/properties/'.$property->id.'/photos', [
@@ -205,13 +212,6 @@ it('allows owners to upload multiple categorized photos and update availability 
         ->assertJsonPath('success', true);
 
     $this->assertDatabaseCount('property_photos', 2);
-
-    $this->withToken($ownerToken->plainTextToken)
-        ->patchJson('/api/v1/owner/properties/'.$property->id.'/availability', [
-            'availability_status' => 'rented',
-        ])
-        ->assertOk()
-        ->assertJsonPath('data.property.availability_status', 'rented');
 
     expect($property->fresh()->approval_status)->toBe('pending');
 
