@@ -135,8 +135,6 @@ it('submits a draft for review and allows only an admin to approve it', function
 
     $this->app['auth']->forgetGuards();
 
-    $this->app['auth']->forgetGuards();
-
     $this->withToken($adminToken->plainTextToken)
         ->postJson('/api/v1/admin/properties/'.$property->id.'/approve')
         ->assertOk()
@@ -191,6 +189,8 @@ it('allows owners to upload multiple categorized photos and update availability 
     $this->withToken($ownerToken->plainTextToken)
         ->postJson('/api/v1/owner/properties/'.$property->id.'/submit')
         ->assertOk();
+
+    $this->app['auth']->forgetGuards();
 
     $this->withToken($adminToken->plainTextToken)
         ->postJson('/api/v1/admin/properties/'.$property->id.'/approve')
