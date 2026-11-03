@@ -351,3 +351,33 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 | Start Phase 1 | After remaining checks and approvals |
 
 **Phase 0 status: Local environment, MySQL connection/database, all 3 default migrations, and the 2 existing automated tests are verified. Flutter source/API contract review and architecture approvals remain before formal closure.**
+
+
+---
+
+## Addendum — Progress After the Initial Foundation Audit
+
+**Updated:** 2026-11-03  
+**Branch:** main  
+**Commit reviewed:** 1eb24ef1166f88069c6c1ec9c4d7cacfb491a043
+
+الأقسام السابقة تصف حالة المستودع وقت الفحص الأولي، ولا تمثل الحالة الحالية بعد إضافة وظائف الحسابات.
+
+### Changes observed in main
+- إضافة Laravel Sanctum وجدول personal access tokens.
+- إضافة API v1 للتسجيل والدخول والخروج وme وProfile.
+- إضافة أدوار Student / Tenant / Owner / Admin، مع منع Admin من التسجيل العام.
+- إضافة StudentProfile وUserDocument ورفع مستند الطالب.
+- إضافة Forgot Password OTP وقالب البريد وجدول الرموز.
+- إضافة Feature tests للتسجيل والدخول والملف والتحقق من الطالب واستعادة كلمة المرور.
+
+### Gaps against the current screen contract
+- avatar upload/update غير موجود في Profile endpoint الحالي.
+- Change Password باستخدام current_password غير موجود.
+- Verify OTP الحالي يستخدم otp، بينما العقد المستهدف يستخدم otp_code.
+- Reset الحالي يستخدم password/password_confirmation، بينما العقد المستهدف يستخدم new_password/new_password_confirmation.
+- الكود الحالي يستخدم password_reset_otps؛ التصميم المستهدف في DOC/08 هو password_resets.
+- لا توجد properties table أو property models/routes حتى آخر مراجعة.
+- governorate وcollege يخزنان كنصوص في التنفيذ الحالي.
+
+هذا الملحق Static review، وليس نتيجة تشغيل Tests جديدة على آخر commit. لا تعتبر أي gap منجزًا قبل مواءمة الكود وقاعدة البيانات والـAPI واختبارات Flutter.
