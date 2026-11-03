@@ -71,7 +71,9 @@ it('registers a student with a pending verification profile and a private docume
         ),
     ];
 
-    $response = $this->postJson('/api/v1/auth/register', $payload);
+    $response = $this->post('/api/v1/auth/register', $payload, [
+        'Accept' => 'application/json',
+    ]);
 
     $response
         ->assertCreated()
