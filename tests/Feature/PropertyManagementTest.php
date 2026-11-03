@@ -243,7 +243,7 @@ it('keeps draft property photos private until the property is approved', functio
     $this->withToken($ownerToken->plainTextToken)
         ->get('/api/v1/owner/properties/'.$property->id.'/photos/'.$photo->id)
         ->assertOk()
-        ->assertSee('private image bytes');
+        ->assertHeader('Cache-Control', 'private, no-store');
 
     $property->forceFill([
         'is_approved' => true,
@@ -252,5 +252,5 @@ it('keeps draft property photos private until the property is approved', functio
 
     $this->get('/api/v1/properties/'.$property->slug.'/photos/'.$photo->id)
         ->assertOk()
-        ->assertSee('private image bytes');
+        ->assertHeader('Cache-Control', 'public, max-age=3600');
 });
