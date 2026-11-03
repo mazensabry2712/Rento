@@ -254,7 +254,7 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 - create_cache_table.
 - create_jobs_table.
 
-هذه النتيجة تخص حالة migrations السابقة على قاعدة البيانات التي كانت مهيأة وقتها. وبعدها غيّر المطور إعداد البيئة المحلية إلى MySQL، وأكد الأمر `php artisan config:show database.default` أن القيمة الفعالة هي `mysql`. عند إعادة تشغيل `php artisan migrate:status` بعد التغيير، استجاب خادم MySQL على `127.0.0.1:3306` لكن أعاد `SQLSTATE[HY000] [1049] Unknown database 'sms_ark'`. هذا يعني أن اسم قاعدة البيانات المحدد في الإعداد غير موجود (أو أن الاسم غير مطابق). لم يتم تنفيذ أي migrations. يلزم إنشاء قاعدة `sms_ark` المقصودة أو تصحيح `DB_DATABASE` إلى اسم قاعدة موجودة، ثم إعادة الفحص.
+بعد التحويل إلى MySQL، أظهر `migrate:status` أولًا أن قاعدة `sms_ark` غير موجودة. بعدها شغّل المطور `php artisan migrate`، ووافق على سؤال Laravel بإنشاء قاعدة البيانات. سجل Laravel الرسائل `Preparing database`, ثم `Creating migration table ... DONE` وشغّل الـ 3 migrations الافتراضية بنجاح. بذلك تأكد إنشاء قاعدة البيانات والاتصال بها وتنفيذ migrations الأساسية. لم يتم بعد إرسال نتيجة `migrate:status` منفصلة بعد هذا التنفيذ.
 
 ### Tests
 
@@ -288,7 +288,7 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 | PHP / Composer / Laravel versions | Verified |
 | Composer direct dependencies | Verified |
 | Existing routes | Verified |
-| Existing migrations status | Verified previously on the prior database configuration; status on MySQL is blocked because database `sms_ark` does not exist |
+| Existing migrations status | MySQL database was created by Laravel and all 3 default migrations completed successfully; a post-migration `migrate:status` confirmation is still useful |
 | Automated tests | 2 passed |
 | Node / npm versions | Verified |
 | NPM package tree | Completed with one unmet optional dependency |
@@ -296,11 +296,16 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 
 ## 8. Remaining Verification
 
-### Local — MySQL connection re-check
+### Local — MySQL database and migrations
 
-تم تأكيد أن `php artisan config:show database.default` يعرض `mysql`. وعند إعادة `php artisan migrate:status`، ردّ MySQL بالخطأ `1049 Unknown database 'sms_ark'`؛ أي إن قاعدة البيانات المطلوبة غير منشأة بالاسم الحالي أو أن `DB_DATABASE` غير مطابق.
+بعد ظهور خطأ `1049 Unknown database 'sms_ark'`، شغّل المطور `php artisan migrate` ووافق على إنشاء قاعدة البيانات. Laravel أنشأ قاعدة `sms_ark`، ثم أنشأ جدول `migrations` ونفّذ بنجاح ملفات Laravel الأساسية الثلاثة:
+- `0001_01_01_000000_create_users_table`
+- `0001_01_01_000001_create_cache_table`
+- `0001_01_01_000002_create_jobs_table`
 
-**الإجراء التالي:** أنشئ قاعدة بيانات فارغة باسم `sms_ark` من phpMyAdmin (Collation: `utf8mb4_unicode_ci`) إذا كان هذا هو الاسم المقصود، أو صحّح `DB_DATABASE` إلى اسم قاعدة البيانات المحلية الصحيحة. بعد ذلك نفّذ `php artisan config:clear` ثم `php artisan migrate:status` مرة أخرى. لا تنفّذ `migrate` قبل التأكد من أنك تستهدف قاعدة البيانات الصحيحة. لا تشارك محتوى `.env` أو كلمات المرور أو مفاتيح الاتصال.
+كلها ظهرت بحالة `DONE`. لم يتم تنفيذ أي Business migrations خاصة بسمسارك حتى الآن.
+
+**تأكيد اختياري أخير:** نفّذ `php artisan migrate:status` للتأكد من ظهور الثلاثة `Ran`. لا تنفّذ `migrate:fresh` أو `db:wipe`؛ لا داعي لمسح قاعدة البيانات.
 
 ### Flutter integration
 
@@ -337,9 +342,11 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 | Automated tests | Done — 2 passed |
 | Vite production build | Done — passed with non-fatal warning |
 | Active local database driver | Verified — `mysql` |
-| MySQL connectivity and migration status after switching | Pending re-run of `php artisan migrate:status` |
+| MySQL connectivity | Verified — Laravel created the database and connected successfully |
+| Default Laravel migrations | Verified — 3 completed successfully |
+| Post-migration `migrate:status` output | Not yet received |
 | Flutter screen/source contract verification | Pending Flutter source |
 | Final approval of recommended architecture | Pending product owner |
 | Start Phase 1 | After remaining checks and approvals |
 
-**Phase 0 status: Local environment and static audit verified. The active local driver is MySQL, but the configured database `sms_ark` is currently missing; create/confirm the intended database and verify migration status, review the Flutter source, and approve the architecture recommendations before formally closing Phase 0.**
+**Phase 0 status: Local environment, MySQL database creation, and the 3 default Laravel migrations are verified. Flutter source/API contract review and architecture approvals remain before formal closure.**
