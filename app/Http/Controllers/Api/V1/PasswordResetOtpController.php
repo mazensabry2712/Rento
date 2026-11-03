@@ -29,15 +29,28 @@ class PasswordResetOtpController extends Controller
         $user = User::query()->where('email', $email)->first();
 
         if ($user !== null) {
-            $now = now();
-            $existingRecord = DB::table('password_reset_otps')
-                ->where('email', $email)
-                ->first();
+            $otp = DB::transaction(function () use ($email, $user): ?string {
+                $lockedUser = User::query()
+                    ->whereKey($user->getKey())
+                    ->lockForUpdate()
+                    ->first();
 
-            $canSendAnotherCode = $existingRecord === null
-                || Carbon::parse($existingRecord->sent_at)->addSeconds(60)->lessThanOrEqualTo($now);
+                if ($lockedUser === null) {
+                    return null;
+                }
 
-            if ($canSendAnotherCode) {
+                $now = now();
+                $existingRecord = DB::table('password_reset_otps')
+                    ->where('email', $email)
+                    ->first();
+
+                $canSendAnotherCode = $existingRecord === null
+                    || Carbon::parse($existingRecord->sent_at)->addSeconds(60)->lessThanOrEqualTo($now);
+
+                if (! $canSendAnotherCode) {
+                    return null;
+                }
+
                 $otp = (string) random_int(1000, 9999);
 
                 while ($existingRecord !== null && Hash::check($otp, $existingRecord->otp_hash)) {
@@ -59,6 +72,10 @@ class PasswordResetOtpController extends Controller
                     ],
                 );
 
+                return $otp;
+            });
+
+            if ($otp !== null) {
                 Mail::to($user->email)->send(new PasswordResetOtpMail($otp));
             }
         }
