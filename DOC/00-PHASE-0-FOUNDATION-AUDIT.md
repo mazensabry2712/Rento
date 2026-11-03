@@ -254,7 +254,7 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 - create_cache_table.
 - create_jobs_table.
 
-هذه النتيجة تخص حالة migrations السابقة على قاعدة البيانات التي كانت مهيأة وقتها. وبعدها غيّر المطور إعداد البيئة المحلية إلى MySQL، وأكد الأمر `php artisan config:show database.default` أن القيمة الفعالة هي `mysql`. **يلزم إعادة `php artisan migrate:status` الآن بعد التغيير** للتأكد من أن اتصال MySQL الجديد يعمل وأن حالة migrations على قاعدة MySQL كما هو متوقع.
+هذه النتيجة تخص حالة migrations السابقة على قاعدة البيانات التي كانت مهيأة وقتها. وبعدها غيّر المطور إعداد البيئة المحلية إلى MySQL، وأكد الأمر `php artisan config:show database.default` أن القيمة الفعالة هي `mysql`. عند إعادة تشغيل `php artisan migrate:status` بعد التغيير، استجاب خادم MySQL على `127.0.0.1:3306` لكن أعاد `SQLSTATE[HY000] [1049] Unknown database 'sms_ark'`. هذا يعني أن اسم قاعدة البيانات المحدد في الإعداد غير موجود (أو أن الاسم غير مطابق). لم يتم تنفيذ أي migrations. يلزم إنشاء قاعدة `sms_ark` المقصودة أو تصحيح `DB_DATABASE` إلى اسم قاعدة موجودة، ثم إعادة الفحص.
 
 ### Tests
 
@@ -288,7 +288,7 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 | PHP / Composer / Laravel versions | Verified |
 | Composer direct dependencies | Verified |
 | Existing routes | Verified |
-| Existing migrations status | Verified |
+| Existing migrations status | Verified previously on the prior database configuration; status on MySQL is blocked because database `sms_ark` does not exist |
 | Automated tests | 2 passed |
 | Node / npm versions | Verified |
 | NPM package tree | Completed with one unmet optional dependency |
@@ -298,12 +298,9 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 
 ### Local — MySQL connection re-check
 
-تم تأكيد أن `php artisan config:show database.default` يعرض `mysql` بعد تعديل إعداد البيئة المحلية. نفّذ الآن داخل `C:\\Herd\\sms_ark`:
-```powershell
-php artisan migrate:status
-```
+تم تأكيد أن `php artisan config:show database.default` يعرض `mysql`. وعند إعادة `php artisan migrate:status`، ردّ MySQL بالخطأ `1049 Unknown database 'sms_ark'`؛ أي إن قاعدة البيانات المطلوبة غير منشأة بالاسم الحالي أو أن `DB_DATABASE` غير مطابق.
 
-هذا يعيد اختبار الاتصال بعد التحويل إلى MySQL ويعرض حالة migrations على قاعدة البيانات الحالية. لا تشارك محتوى `.env` أو كلمات المرور أو مفاتيح الاتصال.
+**الإجراء التالي:** أنشئ قاعدة بيانات فارغة باسم `sms_ark` من phpMyAdmin (Collation: `utf8mb4_unicode_ci`) إذا كان هذا هو الاسم المقصود، أو صحّح `DB_DATABASE` إلى اسم قاعدة البيانات المحلية الصحيحة. بعد ذلك نفّذ `php artisan config:clear` ثم `php artisan migrate:status` مرة أخرى. لا تنفّذ `migrate` قبل التأكد من أنك تستهدف قاعدة البيانات الصحيحة. لا تشارك محتوى `.env` أو كلمات المرور أو مفاتيح الاتصال.
 
 ### Flutter integration
 
@@ -345,4 +342,4 @@ php artisan migrate:status
 | Final approval of recommended architecture | Pending product owner |
 | Start Phase 1 | After remaining checks and approvals |
 
-**Phase 0 status: Local environment and static audit verified. The active local driver is now confirmed as MySQL; re-check its connection/migration state, review the Flutter source, and approve the architecture recommendations before formally closing Phase 0.**
+**Phase 0 status: Local environment and static audit verified. The active local driver is MySQL, but the configured database `sms_ark` is currently missing; create/confirm the intended database and verify migration status, review the Flutter source, and approve the architecture recommendations before formally closing Phase 0.**
