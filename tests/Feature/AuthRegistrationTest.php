@@ -1,0 +1,171 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+uses(LazilyRefreshDatabase::class);
+
+it('registers a tenant and issues a bearer token without exposing sensitive identity data', function () {
+    $payload = [
+        'full_name' => 'Mazen Sabry',
+        'role' => 'tenant',
+        'gender' => 'male',
+        'email' => 'tenant@example.com',
+        'phone' => '+201001234567',
+        'national_id' => '29501011234567',
+        'password' => 'TenantPass123',
+        'password_confirmation' => 'TenantPass123',
+        'governorate' => 'Asyut',
+        'device_name' => 'Android phone',
+    ];
+
+    $response = $this->postJson('/api/v1/auth/register', $payload);
+
+    $response
+        ->assertCreated()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.user.full_name', 'Mazen Sabry')
+        ->assertJsonPath('data.user.role', 'tenant')
+        ->assertJsonPath('data.token_type', 'Bearer')
+        ->assertJsonMissingPath('data.user.national_id')
+        ->assertJsonMissingPath('data.user.password');
+
+    $user = User::query()->where('email', 'tenant@example.com')->firstOrFail();
+
+    expect($user->national_id)->toBe('29501011234567')
+        ->and(DB::table('users')->where('id', $user->id)->value('national_id'))
+        ->not->toBe('29501011234567')
+        ->and($response->json('data.token'))->toBeString();
+
+    $this->assertDatabaseHas('users', [
+        'id' => $user->id,
+        'full_name' => 'Mazen Sabry',
+        'role' => 'tenant',
+        'governorate' => 'Asyut',
+    ]);
+
+    $this->assertDatabaseCount('personal_access_tokens', 1);
+});
+
+it('registers a student with a pending verification profile and a private document', function () {
+    Storage::fake('local');
+
+    $payload = [
+        'full_name' => 'Student User',
+        'role' => 'student',
+        'gender' => 'female',
+        'email' => 'student@example.com',
+        'phone' => '+201001234568',
+        'national_id' => '29501011234568',
+        'password' => 'StudentPass123',
+        'password_confirmation' => 'StudentPass123',
+        'governorate' => 'Asyut',
+        'college' => 'Computer Science',
+        'verification_document' => UploadedFile::fake()->create(
+            'university-card.pdf',
+            120,
+            'application/pdf',
+        ),
+    ];
+
+    $response = $this->postJson('/api/v1/auth/register', $payload);
+
+    $response
+        ->assertCreated()
+        ->assertJsonPath('data.user.role', 'student')
+        ->assertJsonPath('data.user.student_profile.college', 'Computer Science')
+        ->assertJsonPath('data.user.student_profile.verification_status', 'pending');
+
+    $user = User::query()->where('email', 'student@example.com')->firstOrFail();
+    $document = $user->documents()->firstOrFail();
+
+    $this->assertDatabaseHas('student_profiles', [
+        'user_id' => $user->id,
+        'college' => 'Computer Science',
+        'verification_status' => 'pending',
+    ]);
+
+    $this->assertDatabaseHas('user_documents', [
+        'user_id' => $user->id,
+        'document_type' => 'student_verification',
+        'review_status' => 'pending',
+    ]);
+
+    Storage::disk('local')->assertExists($document->storage_path);
+});
+
+it('does not allow an administrator role through public registration', function () {
+    $response = $this->postJson('/api/v1/auth/register', [
+        'full_name' => 'Public Admin',
+        'role' => 'admin',
+        'gender' => 'male',
+        'email' => 'admin@example.com',
+        'phone' => '+201001234569',
+        'national_id' => '29501011234569',
+        'password' => 'AdminPass123',
+        'password_confirmation' => 'AdminPass123',
+    ]);
+
+    $response->assertUnprocessable()->assertJsonValidationErrors('role');
+
+    $this->assertDatabaseCount('users', 0);
+});
+
+it('requires student verification details when the selected role is student', function () {
+    $response = $this->postJson('/api/v1/auth/register', [
+        'full_name' => 'Incomplete Student',
+        'role' => 'student',
+        'gender' => 'female',
+        'email' => 'incomplete.student@example.com',
+        'phone' => '+201001234570',
+        'national_id' => '29501011234570',
+        'password' => 'StudentPass123',
+        'password_confirmation' => 'StudentPass123',
+        'governorate' => 'Asyut',
+    ]);
+
+    $response
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['college', 'verification_document']);
+
+    $this->assertDatabaseCount('users', 0);
+});
+
+it('does not accept a governorate for an owner during registration', function () {
+    $response = $this->postJson('/api/v1/auth/register', [
+        'full_name' => 'Apartment Owner',
+        'role' => 'owner',
+        'gender' => 'male',
+        'email' => 'owner@example.com',
+        'phone' => '+201001234571',
+        'national_id' => '29501011234571',
+        'password' => 'OwnerPass123',
+        'password_confirmation' => 'OwnerPass123',
+        'governorate' => 'Asyut',
+    ]);
+
+    $response->assertUnprocessable()->assertJsonValidationErrors('governorate');
+
+    $this->assertDatabaseCount('users', 0);
+});
+
+it('rejects passwords that do not contain both letters and numbers', function () {
+    $response = $this->postJson('/api/v1/auth/register', [
+        'full_name' => 'Weak Password User',
+        'role' => 'tenant',
+        'gender' => 'male',
+        'email' => 'weak.password@example.com',
+        'phone' => '+201001234572',
+        'national_id' => '29501011234572',
+        'password' => 'OnlyLetters',
+        'password_confirmation' => 'OnlyLetters',
+        'governorate' => 'Asyut',
+    ]);
+
+    $response->assertUnprocessable()->assertJsonValidationErrors('password');
+
+    $this->assertDatabaseCount('users', 0);
+});
