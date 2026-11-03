@@ -203,50 +203,145 @@ Pest مهيأ، لكن التغطية الحالية لا تختبر تسجيل 
 | P0-10 | Push provider | FCM or alternative | Pending Flutter app details |
 | P0-11 | Deep link domain | Public web fallback + Android/iOS association | Pending domain/app identifiers |
 
-## 7. What Was Not Verified
+## 7. Local Environment Verification — 2026-11-03
 
-هذا الفحص لا يستطيع إثبات ما يلي من GitHub source وحده:
-- `php -v` على جهازك.
-- `composer show --direct` من بيئة التشغيل الفعلية.
-- `php artisan route:list` بعد تثبيت الحزم والبيئة.
-- حالة الاتصال بقاعدة البيانات الفعلية.
-- `php artisan migrate:status`.
-- نجاح `php artisan test --compact`.
-- نجاح `npm run build`.
-- ملفات Flutter الفعلية وشاشاتها النهائية، لأنها ليست ضمن هذا الريبو.
-- إعداد دومين التطبيق وروابط Android App Links وiOS Universal Links.
+تم تنفيذ الأوامر من جهاز المطور داخل `C:\\Herd\\sms_ark`، والنتائج وصلت من PowerShell.
 
-## 8. Local Verification Checklist
+### Runtime & tools
 
-نفّذ الأوامر من PowerShell داخل مجلد المشروع بعد `composer install` ووجود ملف `.env` صالح:
+| Check | Actual result | Status |
+|---|---|---|
+| PHP CLI | 8.4.27 — Laravel Herd PHP 8.4 | Pass |
+| Composer | 2.10.1 | Pass |
+| Laravel | 13.40.0 | Matches lock |
+| Node.js | v26.4.0 | Pass |
+| npm | 11.17.0 | Pass |
 
+PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع متطلبات المشروع المعلنة.
+
+### Composer dependencies
+
+الأمر `composer show --direct` نجح، وأظهر:
+- laravel/framework 13.40.0
+- laravel/tinker 3.0.2
+- laravel/boost 2.10.4
+- laravel/pint 1.32.1
+- pestphp/pest 5.3.5
+- pestphp/pest-plugin-laravel 5.0.1
+- fakerphp/faker 1.24.1
+- laravel/pail 1.2.7
+- laravel/pao 1.1.5
+- mockery/mockery 1.6.15
+- nunomaduro/collision 8.9.5
+
+لا يظهر Sanctum أو Spatie Permission أو Filament ضمن الحزم المثبتة، كما ظهر في فحص lock file.
+
+### Routes
+
+`php artisan route:list` نجح وأظهر 5 routes:
+- GET / — صفحة Laravel الترحيبية.
+- POST /_boost/browser-logs — route تابع Laravel Boost.
+- GET/HEAD storage/{path}.
+- PUT storage/{path}.
+- GET/HEAD up — Health check.
+
+لا توجد Routes خاصة بمنتج SMS Ark أو API حتى الآن.
+
+### Database migrations
+
+`php artisan migrate:status` نجح وأظهر أن ملفات Laravel الثلاثة الافتراضية فقط قد نُفذت في Batch 1:
+- create_users_table.
+- create_cache_table.
+- create_jobs_table.
+
+هذا يثبت أن اتصال قاعدة البيانات المهيأة محليًا يعمل وأن migrations الافتراضية منفذة. **نوع محرك قاعدة البيانات الفعلي لم يتم تحديده بعد**؛ يلزم تنفيذ `php artisan config:show database.default`. لا نفترض أنه SQLite لمجرد أن هذا هو default في `.env.example`.
+
+### Tests
+
+`php artisan test --compact` نجح:
+- Tests: 2 passed.
+- Assertions: 2.
+- Duration: 0.80s.
+
+هذه اختبارات Laravel الافتراضية فقط، وليست تغطية لخصائص SMS Ark.
+
+### NPM dependencies & build
+
+`npm ls --depth=0` عرض:
+- @tailwindcss/vite 4.3.4
+- concurrently 10.0.6
+- laravel-vite-plugin 3.2.0
+- tailwindcss 4.3.4
+- vite 8.3.5
+
+كما عرض:
+- `UNMET OPTIONAL DEPENDENCY @laravel/multiplex@^0.4.1`
+
+وهي Optional Dependency، ولم تمنع البناء.
+
+`npm run build` **نجح** وأنشأ Vite production manifest وملفات CSS/JS والخطوط. ظهر تحذير أن تحسين font fallbacks يحتاج optional package `fontaine` أو تعطيل optimizedFallbacks. التحذير لم يفشل الـ Build؛ لا نضيف package أو نغير config لمجرد إخفائه في Phase 0.
+
+### Summary of local verification
+
+| Item | Result |
+|---|---|
+| PHP / Composer / Laravel versions | Verified |
+| Composer direct dependencies | Verified |
+| Existing routes | Verified |
+| Existing migrations status | Verified |
+| Automated tests | 2 passed |
+| Node / npm versions | Verified |
+| NPM package tree | Completed with one unmet optional dependency |
+| Production asset build | Passed with non-fatal fontaine warning |
+
+## 8. Remaining Verification
+
+### Local — one outstanding check
+
+نفّذ الأمر التالي داخل `C:\\Herd\\sms_ark` وأرسل النتيجة:
 ```powershell
-php -v
-composer --version
-composer show --direct
-php artisan --version
-php artisan route:list
-php artisan migrate:status
-php artisan test --compact
-node --version
-npm --version
-npm ls --depth=0
-npm run build
+php artisan config:show database.default
 ```
 
-إذا لم تكن قاعدة البيانات معدّة محليًا، لا تشغّل migrate أو setup على قاعدة مهمة قبل التأكد من `.env` والنسخة الاحتياطية. أوامر الفحص أعلاه لا تتضمن أي تعديل على البيانات.
+هذا يحدد قاعدة البيانات التي تستخدمها البيئة المحلية فعلًا. لا تشارك محتوى `.env` أو كلمات المرور أو مفاتيح الاتصال.
+
+### Flutter integration
+
+مصدر Flutter أو رابط ريبو Flutter لم يكن ضمن `sms_ark` وقت الفحص. يلزم الاطلاع على:
+- Models / request DTOs.
+- API service / Dio client أو ما يعادله.
+- أسماء الحقول والـ enums الفعلية في الشاشات.
+- رفع الملفات والصور.
+- Deep-link routing.
+- Firebase/Push setup إن وجد.
+
+لا نعتبر أسماء الحقول أو API response contract نهائية قبل مطابقتها مع مصدر Flutter الفعلي.
+
+### Product / architecture approvals
+
+التوصيات التالية تحتاج اعتمادًا قبل أن تتحول لتنفيذ:
+- API-first + minimal Web surface.
+- `/api/v1`.
+- Sanctum لتوكنات Flutter.
+- Blade Admin.
+- MySQL/MariaDB للإنتاج بعد معرفة بيئة الاستضافة الفعلية.
+- Africa/Cairo للعرض مع UTC لتخزين timestamps.
+- مزود Push والدومين النهائي للـ Deep Links.
 
 ## 9. Phase 0 Exit Criteria
 
 | Item | Result |
 |---|---|
 | Repository/static source audit | Done |
-| Framework/dependency inventory | Done from lock/config |
+| Framework/dependency inventory | Done |
+| Local PHP/Composer/Node/npm verification | Done |
 | Existing route/model/migration review | Done |
-| API/Admin/Deep Link architecture recommendation | Done |
-| Production runtime & DB verification | Pending local environment |
-| Flutter screen/source contract verification | Pending Flutter source/designs |
+| Existing migrations status | Done — 3 default migrations only |
+| Automated tests | Done — 2 passed |
+| Vite production build | Done — passed with non-fatal warning |
+| Actual local database driver | Pending one command |
+| Flutter screen/source contract verification | Pending Flutter source |
 | Final approval of recommended architecture | Pending product owner |
-| Start Phase 1 | After pending checks/decisions |
+| Start Phase 1 | After remaining checks and approvals |
 
-**Phase 0 status: Static audit completed; operational verification and final decisions remain pending.**
+**Phase 0 status: Local environment and static audit verified. One database-driver check, Flutter source review, and architecture approvals remain before Phase 0 is formally closed.**
