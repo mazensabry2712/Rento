@@ -32,12 +32,13 @@ class PropertyResource extends JsonResource
             'longitude' => (float) $this->longitude,
             'capacity' => $this->capacity,
             'housing_type' => $this->housing_type,
+            'status' => $this->status,
             'is_approved' => $this->is_approved,
-            'approval_status' => $this->approval_status,
+            'approval_status' => $this->status,
             'availability_status' => $this->availability_status,
-            'rejection_reason' => $this->when(
-                $this->approval_status === 'rejected',
-                $this->rejection_reason,
+            'cancellation_reason' => $this->when(
+                $this->status === 'cancelled',
+                $this->cancellation_reason,
             ),
             'slug' => $this->slug,
             'owner' => $this->whenLoaded('owner', fn (): array => [
