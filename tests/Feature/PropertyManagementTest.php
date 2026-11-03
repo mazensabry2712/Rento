@@ -40,7 +40,8 @@ it('allows an owner to create a property draft with its amenities', function () 
         ->assertCreated()
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.property.property_type', 'tenant')
-        ->assertJsonPath('data.property.approval_status', 'draft')
+        ->assertJsonPath('data.property.status', 'pending')
+        ->assertJsonPath('data.property.approval_status', 'pending')
         ->assertJsonPath('data.property.is_approved', false);
 
     $property = Property::query()->firstOrFail();
@@ -146,7 +147,7 @@ it('submits a draft for review and allows only an admin to approve it', function
         ->and($property->fresh()->reviewed_by_admin_id)->toBe($admin->id);
 });
 
-it('allows an admin to reject a pending property with a reason', function () {
+it('allows an admin to cancel a pending property with a reason', function () {
     $owner = User::factory()->owner()->create();
     $admin = User::factory()->create(['role' => 'admin']);
     $ownerToken = $owner->createToken('owner-device');
@@ -160,12 +161,13 @@ it('allows an admin to reject a pending property with a reason', function () {
     $this->app['auth']->forgetGuards();
 
     $this->withToken($adminToken->plainTextToken)
-        ->postJson('/api/v1/admin/properties/'.$property->id.'/reject', [
+        ->postJson('/api/v1/admin/properties/'.$property->id.'/cancel', [
             'reason' => 'Please provide clearer property photos.',
         ])
         ->assertOk()
-        ->assertJsonPath('data.property.approval_status', 'rejected')
-        ->assertJsonPath('data.property.rejection_reason', 'Please provide clearer property photos.');
+        ->assertJsonPath('data.property.status', 'cancelled')
+        ->assertJsonPath('data.property.approval_status', 'cancelled')
+        ->assertJsonPath('data.property.cancellation_reason', 'Please provide clearer property photos.');
 
     expect($property->fresh()->is_approved)->toBeFalse()
         ->and($property->fresh()->reviewed_at)->not->toBeNull();
@@ -254,6 +256,7 @@ it('keeps draft property photos private until the property is approved', functio
         ->assertHeader('Cache-Control', 'no-store, private');
 
     $property->forceFill([
+        'status' => 'approved',
         'is_approved' => true,
         'reviewed_at' => now(),
     ])->save();
