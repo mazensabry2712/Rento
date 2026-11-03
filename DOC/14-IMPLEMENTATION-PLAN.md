@@ -11,14 +11,14 @@
 
 ## Phase 0 — Foundation Audit
 
-**Current status:** Static audit and local developer environment checks completed successfully on 2026-11-03. Formal closure still requires the actual local database driver, Flutter source/API contract review, and approval of architecture recommendations.
+**Current status:** Static audit and local developer environment checks completed successfully on 2026-11-03. The active local database driver is confirmed as MySQL; re-checking its connection after the switch, Flutter source/API contract review, and approval of architecture recommendations remain before formal closure.
 
 التقرير التفصيلي: [00-PHASE-0-FOUNDATION-AUDIT.md](00-PHASE-0-FOUNDATION-AUDIT.md)
 
 ### Findings
 - Laravel 13.40.0 مقفول في composer.lock، وPHP constraint هو `^8.3`.
 - لا يوجد `routes/api.php` أو Sanctum أو API endpoints.
-- قاعدة البيانات الافتراضية SQLite؛ ملف .env الحقيقي غير موجود في GitHub.
+- قيمة `database.default` الفعالة محليًا أصبحت `mysql` بعد تعديل إعداد البيئة؛ أما config fallback و`.env.example` فما زالا يعرضان SQLite. ملف `.env` الحقيقي غير موجود في GitHub.
 - توجد migrations الافتراضية فقط ولا يوجد Business Schema.
 - Flutter source غير موجود في هذا الريبو.
 - إعداد timezone الحالي UTC، وMail default في .env.example هو log.
@@ -33,7 +33,7 @@
 - Tests: 2 passed (2 assertions).
 - npm dependency tree يعرض missing optional `@laravel/multiplex` فقط.
 - `npm run build` ناجح، مع تحذير غير مؤثر عن optional `fontaine`.
-- لم يتم تثبيت Dependencies أو تعديل إعدادات التطبيق ضمن Phase 0.
+- لم يتم تثبيت Dependencies أو تعديل كود التطبيق ضمن Phase 0. المطور غيّر إعداد قاعدة البيانات المحلية إلى MySQL خارج Git.
 
 ### Recommended architecture
 - Laravel API-first تحت `/api/v1` لتطبيق Flutter.
@@ -45,7 +45,7 @@
 - تخزين المستندات الخاصة في Private disk.
 
 ### Remaining exit checks
-1. تأكيد قاعدة البيانات الفعلية بالأمر `php artisan config:show database.default`.
+1. إعادة `php artisan migrate:status` بعد التحويل إلى MySQL للتأكد من الاتصال وحالة migrations على القاعدة الحالية.
 2. مراجعة مصدر Flutter الفعلي ومطابقة أسماء الحقول والـ response contract.
 3. اعتماد توصيات API/Admin/Database/Deep Links.
 4. بعد ذلك نغلق Phase 0 ونبدأ Phase 1.
