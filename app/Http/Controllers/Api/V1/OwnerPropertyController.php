@@ -94,9 +94,12 @@ class OwnerPropertyController extends Controller
 
             if ($property->submitted_at !== null) {
                 $property->forceFill([
+                    'status' => 'pending',
                     'is_approved' => false,
                     'submitted_at' => now(),
-                    'rejection_reason' => null,
+                    'cancellation_reason' => null,
+                    'cancelled_at' => null,
+                    'cancelled_by_user_id' => null,
                     'reviewed_by_admin_id' => null,
                     'reviewed_at' => null,
                 ]);
@@ -130,9 +133,12 @@ class OwnerPropertyController extends Controller
         }
 
         $property->forceFill([
+            'status' => 'pending',
             'is_approved' => false,
             'submitted_at' => now(),
-            'rejection_reason' => null,
+            'cancellation_reason' => null,
+            'cancelled_at' => null,
+            'cancelled_by_user_id' => null,
             'reviewed_by_admin_id' => null,
             'reviewed_at' => null,
         ])->save();
