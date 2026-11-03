@@ -1,57 +1,54 @@
 # 16. Meeting Notes — Consolidated
 
-هذا الملف يجمع الملاحظات كما وصلت ولا يحسم النقاط المتعارضة بالتخمين.
+هذا الملف يجمع متطلبات المنتج وتفاصيل الشاشات المرسلة. التفاصيل التنفيذية في DOC/18.
 
-## المتطلبات الأساسية
-1. Search & Filters: عدد الأفراد، الميزانية، المدينة، القسم (سكن طلاب/طالبات)، الأحدث، السعر تصاعدي/تنازلي، الأكثر مشاهدة.
-2. Favorites.
-3. Report لكل شقة.
-4. Views count.
-5. Amenities لكل شقة.
-6. Notifications مرتبطة بمراجعة/موافقة رفع الشقة.
-7. Owner يرفع الشقة.
-8. موقع الشقة على الخريطة.
-9. صور مفصلة: الحمام، المطبخ، الغرف، الأسانسير.
-10. Deep Link لكل شقة.
-11. Owner يحدد علامة مميزة.
-12. حالة الشقة Available / Rented والمالك أو الإدارة يغيرها.
-13. نصائح قانونية وإرشادات للطلبة.
-14. توضيح نظام المرافق (الكهرباء، المياه، الصيانة).
-15. Tenant يقيّم الشقة ويكتب Review تظهر للمستخدمين.
+## الأدوار
+student، tenant، owner. Admin دور داخلي ولا يظهر في التسجيل العام.
 
-## ملاحظات الميتنج على الـ MVP
-- عدد الأسرة للطالب وعدد الغرف للمستأجر.
-- المدينة: أسيوط وأسيوط الجديدة.
-- حذف المقارنة بين شقتين.
-- إضافة إمكانية/حقل لإضافة شكوى يدويًا في الـ Flag.
-- تعديل Profile screen.
-- إضافة Ads Tab.
-- إضافة زر رفع الشقة للمالك.
-- إزالة Availability من شاشة رفع الشقة.
-- حذف المحافظة من تسجيل المالك.
-- إضافة Gender لكل User.
+## Welcome / Role Selection
+- أنا طالب: student.
+- أنا مستأجر: tenant.
+- أنا مالك عقار: owner.
 
-## Advanced Features
-1. فلتر الجامعة والمحافظة.
-2. اختر شريك: معاه شقة / بيدور على شقة.
-3. فيديو مع الصور.
-4. خريطة للمحافظة وتفاصيل المنطقة.
-5. حجز/جدولة معاينة، يختار المستأجر موعدًا مقترحًا والمالك يقبل أو يرفض.
-6. تقييم الإعلان والمالك والشقة.
-7. تحديد وقت المعاينة عند رفع الشقة.
-8. مقارنة شقتين.
-9. SaaS لشركات العقارات.
+## Login
+email، password مع إظهار/إخفاء، remember_me، رابط Forgot Password ورابط Sign Up.
 
-## Meeting dated 02/11
-- التعاون مع السمسار: قابل للنقاش.
-- خصم 100% على المالك والمستأجر.
-- كل شيء مجاني في البداية.
-- رقم المالك يظهر أثناء عملية الدفع.
+## Sign Up — Student
+full_name، gender، email، phone، national_id (14 رقمًا)، password، password_confirmation، governorate Dropdown، college Dropdown، verification_document صورة أو PDF.
 
-## نقاط تحتاج توضيح
-- المقارنة موجودة في قائمة Advanced لكن الميتنج قال حذفها؛ مؤجلة.
-- نموذج الدفع وإظهار رقم المالك غير واضحين مع المجانية؛ لا تنفذ دفعًا حتى اعتماد السيناريو.
-- عبارة "الإشعار للمالك للموافقة على رفع شقة" تحتاج مطابقة مع الواجهة؛ الافتراض الحالي أن الإدارة تراجع وتبلغ المالك بالنتيجة.
-- "عدد الأفراد" يحتاج تحديد هل هو capacity مستقل أم يقصد الأسرة؛ الوثائق تحفظ beds_count وcapacity منفصلين.
-- أنواع العلامة المميزة لم تذكر.
-- سنة تاريخ 02/11 غير مثبتة في الملاحظة ولا نفترضها.
+## Sign Up — Tenant
+full_name، gender، email، phone، national_id، password، password_confirmation، governorate Dropdown.
+
+## Sign Up — Owner
+full_name، gender، email، phone، national_id، password، password_confirmation. لا governorate ولا college.
+
+## Password Management
+- Forgot Password: email.
+- Verify OTP: otp_code أربعة أرقام؛ مؤقت إعادة الإرسال يعرض الوقت المتبقي، والمثال 00:56.
+- Reset: new_password وnew_password_confirmation؛ 8 أحرف على الأقل وحرف ورقم.
+- Change: current_password وnew_password وnew_password_confirmation.
+
+## Edit Profile
+avatar، full_name، phone، national_id readonly مع Lock Icon، وزر حفظ التغييرات.
+
+## Add Property — Owner
+تنبيه: «لن يظهر للطلاب/المستأجرين قبل الموافقة».
+الحقول المشتركة: title، monthly_price، rooms_count، bathrooms_count، property_type (student/tenant)، district، notes اختياري، latitude، longitude.
+عقار student فقط: capacity وhousing_type (boys/girls).
+location_map عنصر UI؛ يرسل API الإحداثيات فقط.
+Availability لا تظهر في أول نموذج الإضافة. الإعلان ينتظر موافقة الإدارة.
+
+## ملاحظات المنتج السابقة — دون تغيير
+- البحث حسب الميزانية والمدينة والقسم.
+- عدد الأسرة للطالب وعدد الغرف للمستأجر؛ العلاقة بين الأسرة والسعة تحتاج DEC-01.
+- Favorites، Reports، Views، Amenities، Notifications.
+- صور العقار: الحمام والمطبخ والغرف والأسانسير.
+- Deep Link لكل عقار.
+- Featured Marker.
+- Available / Rented.
+- نصائح قانونية وملاحظات الكهرباء والمياه والصيانة.
+- Tenant Review للعقار.
+- Ads Tab.
+- المقارنة مستبعدة من MVP.
+- المدن الأولية أسيوط وأسيوط الجديدة.
+- الخدمة مجانية في البداية وفق الملاحظات؛ لا تفعل الدفع قبل اعتماد الرحلة التجارية.
