@@ -1,99 +1,94 @@
-# 9. REST API Contract — Draft
+# 9. REST API Contract — Flutter ↔ Backend
 
-> المسارات التالية مقترحة للتنسيق مع Flutter، وليست Routes منفذة أو نهائية. المقترح استخدام `/api/v1` وJSON موحد.
+> هذا هو العقد المستهدف للشاشات المرسلة، وليس ادعاءً بأن كل Endpoint منفذ بالفعل. Prefix: /api/v1.
 
 ## Response convention
+Success: success=true، message، data.
+Validation: success=false، message، errors.
+HTTP: 200، 201، 401، 403، 404، 409، 422، 429.
 
-نجاح:
-```json
-{ "success": true, "message": "تمت العملية بنجاح", "data": {} }
-```
-
-خطأ تحقق:
-```json
-{ "success": false, "message": "بيانات غير صالحة", "errors": { "email": ["البريد غير صالح"] } }
-```
-
-استخدم HTTP status codes المناسبة، ولا تعتمد على success وحدها.
+## Welcome / Role Selection
+لا يحتاج Endpoint. Flutter يرسل role بقيمة student أو tenant أو owner في Register.
 
 ## Authentication
-| Method | Endpoint | Auth | Purpose |
+| Method | Endpoint | Auth | الاستخدام |
 |---|---|---|---|
-| POST | `/api/v1/auth/register` | Public | إنشاء حساب حسب الدور |
-| POST | `/api/v1/auth/login` | Public | تسجيل الدخول |
-| POST | `/api/v1/auth/logout` | Token | إبطال التوكن الحالي |
-| GET | `/api/v1/auth/me` | Token | المستخدم الحالي |
-| POST | `/api/v1/auth/password/forgot` | Public | طلب OTP |
-| POST | `/api/v1/auth/password/verify-otp` | Public | التحقق من OTP |
-| POST | `/api/v1/auth/password/reset` | Reset proof | تعيين كلمة المرور |
+| POST | /api/v1/auth/register | Public | إنشاء حساب |
+| POST | /api/v1/auth/login | Public | email, password, remember_me |
+| POST | /api/v1/auth/logout | Bearer | إبطال التوكن الحالي |
+| GET | /api/v1/auth/me | Bearer | المستخدم الحالي |
 
-## Lookups & Profile
-| Method | Endpoint | Purpose |
+Register common: full_name، role، gender، email، phone، national_id، password، password_confirmation.
+Student adds: governorate، college، verification_document (multipart).
+Tenant adds: governorate.
+Owner adds no role-specific fields.
+
+## Password Management
+| Method | Endpoint | Auth | Request |
+|---|---|---|---|
+| POST | /api/v1/auth/password/forgot | Public | email |
+| POST | /api/v1/auth/password/verify-otp | Public | email, otp_code |
+| POST | /api/v1/auth/password/reset | Reset proof | email, reset_token, new_password, new_password_confirmation |
+| POST | /api/v1/auth/password/change | Bearer | current_password, new_password, new_password_confirmation |
+
+OTP أربعة أرقام. Verify يصدر reset_token قصير العمر. Reset لا يستخدم current_password؛ Change Password تتطلبه.
+
+## Profile
+| Method | Endpoint | Auth | Request |
+|---|---|---|---|
+| GET | /api/v1/profile | Bearer | قراءة الملف |
+| PATCH | /api/v1/profile | Bearer | full_name, phone, avatar |
+
+الاستجابة لصاحب الحساب تعرض full_name وphone وavatar_url وnational_id للقراءة فقط وفق سياسة الأمان. PATCH لا يقبل national_id أو role أو email. رفع avatar عبر multipart/form-data.
+
+## Lookup Dropdowns
+| Method | Endpoint | الاستخدام |
 |---|---|---|
-| GET | `/api/v1/lookups/governorates` | المحافظات |
-| GET | `/api/v1/lookups/cities` | المدن وفلتر governorate_id |
-| GET | `/api/v1/lookups/universities` | الجامعات (قد تؤجل) |
-| GET | `/api/v1/lookups/colleges` | الكليات (قد تؤجل) |
-| GET/PATCH | `/api/v1/profile` | قراءة/تحديث الملف |
-| POST | `/api/v1/profile/verification-document` | رفع مستند الطالب |
+| GET | /api/v1/lookups/governorates | خيارات المحافظات |
+| GET | /api/v1/lookups/colleges | خيارات الكليات |
 
-## Public Apartments
-| Method | Endpoint | Purpose |
+ترسل القيم تحت governorate وcollege حسب عقد الشاشة الحالي. تحويلها إلى IDs يتطلب تحديثًا متزامنًا للـ DOC وFlutter.
+
+## Student Verification
+POST /api/v1/profile/verification-document — Student Bearer، multipart key: verification_document. الملف خاص ولا يعاد storage_path أو رابط عام.
+
+## Owner Properties
+كل المسارات تتطلب Bearer وrole=owner.
+
+| Method | Endpoint | الاستخدام |
 |---|---|---|
-| GET | `/api/v1/apartments` | قائمة، بحث، فلاتر، ترتيب |
-| GET | `/api/v1/apartments/{slug}` | تفاصيل شقة معتمدة |
-| POST | `/api/v1/apartments/{id}/views` | تسجيل مشاهدة وفق dedup policy |
-| GET | `/api/v1/apartments/{id}/reviews` | مراجعات الشقة |
+| GET | /api/v1/owner/properties | قائمة عقارات المالك |
+| POST | /api/v1/owner/properties | إنشاء مسودة |
+| GET | /api/v1/owner/properties/{id} | تفاصيل عقار يملكه |
+| PATCH | /api/v1/owner/properties/{id} | تعديل |
+| POST | /api/v1/owner/properties/{id}/submit | إرسال للمراجعة |
+| POST | /api/v1/owner/properties/{id}/photos | رفع صور مصنفة |
+| DELETE | /api/v1/owner/properties/{id}/photos/{photoId} | حذف صورة |
+| PATCH | /api/v1/owner/properties/{id}/availability | available / rented |
 
-مثال:
-```http
-GET /api/v1/apartments?city_id=1&min_rent=1500&max_rent=4000&min_beds=1&sort=price_asc&page=1
-```
-استخدم `min_rooms` بدل `min_beds` في بحث المستأجر.
+Create/Update common: title، monthly_price، rooms_count، bathrooms_count، property_type، district، notes، latitude، longitude.
+Student only: capacity، housing_type (boys/girls).
+لا يرسل Flutter user_id أو is_approved أو approval_status.
 
-## Owner Apartments
-| Method | Endpoint | Purpose |
+## Admin Moderation
+| Method | Endpoint | الاستخدام |
 |---|---|---|
-| GET | `/api/v1/owner/apartments` | شقق المالك |
-| POST | `/api/v1/owner/apartments` | إنشاء/إرسال إعلان |
-| GET | `/api/v1/owner/apartments/{id}` | تفاصيل إعلان المالك |
-| PATCH | `/api/v1/owner/apartments/{id}` | تعديل إعلان |
-| POST | `/api/v1/owner/apartments/{id}/photos` | رفع صور مصنفة |
-| DELETE | `/api/v1/owner/apartments/{id}/photos/{photoId}` | حذف صورة |
-| PATCH | `/api/v1/owner/apartments/{id}/availability` | Available/Rented |
+| GET | /api/v1/admin/properties/pending | قائمة المراجعة |
+| GET | /api/v1/admin/properties/{id} | تفاصيل العقار |
+| POST | /api/v1/admin/properties/{id}/approve | اعتماد |
+| POST | /api/v1/admin/properties/{id}/reject | رفض مع reason |
 
-فرض ملكية الإعلان عبر Policy. لا يقبل Backend owner_id من Flutter كمصدر موثوق.
+تتطلب Admin authorization وتسجيل admin_id ووقت القرار.
 
-## Engagement
-| Method | Endpoint | Purpose |
+## Public Properties / Search
+| Method | Endpoint | الاستخدام |
 |---|---|---|
-| GET | `/api/v1/favorites` | المفضلة |
-| POST | `/api/v1/apartments/{id}/favorite` | إضافة |
-| DELETE | `/api/v1/apartments/{id}/favorite` | إزالة |
-| POST | `/api/v1/apartments/{id}/reports` | بلاغ |
-| POST | `/api/v1/apartments/{id}/reviews` | تقييم وفق أهلية الدور |
-| GET | `/api/v1/notifications` | الإشعارات |
-| PATCH | `/api/v1/notifications/{id}/read` | قراءة إشعار |
-| PATCH | `/api/v1/notifications/read-all` | قراءة الكل |
+| GET | /api/v1/properties | بحث وقائمة العقارات المعتمدة |
+| GET | /api/v1/properties/{slug} | تفاصيل عقار معتمد |
 
-## Content
-- GET `/api/v1/ads`
-- GET `/api/v1/legal-tips`
-- GET `/api/v1/legal-tips/{slug}`
+Query fields: property_type، min_price، max_price، city_id عند توفر Lookup، district، min_rooms، housing_type، min_capacity، sort، page.
 
-## Admin API (Protected)
-- قائمة Pending، تفاصيل إعلان، Approve/Reject مع سبب.
-- معالجة البلاغات وإنشاء بلاغ يدوي.
-- إدارة الإعلانات والنصائح والـ Lookups والمرافق والعلامات المميزة.
-- تغيير حالة التوفر مع تسجيل المسؤول.
+تبقى Endpoints المفضلة والبلاغات والمشاهدات والتقييمات والإشعارات والمحتوى والمعاينات في نطاقها الحالي بالمستندات ذات الصلة.
 
-## Advanced API
-- `/api/v1/owner/apartments/{id}/viewing-slots`
-- `/api/v1/apartments/{id}/viewing-requests`
-- `/api/v1/owner/viewing-requests`
-- `/api/v1/roommate-profiles`
-- `/api/v1/roommate-requests`
-- APIs للفيديو وتقييم المالك والإعلان والشركات.
-
-## Implementation notes
-استخدم Form Requests وAPI Resources وPolicies. لا ترجع password أو national_id الخام أو روابط مستندات خاصة. حالات HTTP المقترحة: 201، 401، 403، 404، 422، 429.
+## Security
+لا تثق في user_id أو role أو is_approved من العميل. لا ترجع password أو OTP أو national_id في نتائج عامة. تحقق من الملفات والإحداثيات والملكية. استخدم Policies أو Package صلاحيات مع tests لكل دور.
