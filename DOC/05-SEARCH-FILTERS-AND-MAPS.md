@@ -1,49 +1,40 @@
 # 5. Search, Filters, Sorting & Maps
 
-## البحث العام
-يعرض الشقق المعتمدة فقط، ويستبعد Pending وRejected.
+تظل مرحلة Search & Discovery كما هي في خطة المشروع، مع توحيد أسماء الحقول مع شاشة Add Property.
+
+## النتائج
+- تعرض العقارات المعتمدة فقط (approval_status = approved).
+- يمكن إخفاء rented افتراضيًا أو عرضه بعلامة واضحة وفق تصميم Flutter.
+- لا تعرض بيانات الهوية أو مستندات التحقق.
 
 ## فلاتر MVP
-| Filter | API field | الملاحظة |
+| الفلتر | API field | الملاحظة |
 |---|---|---|
-| المدينة | `city_id` | أسيوط وأسيوط الجديدة كبداية |
-| الميزانية | `min_rent`, `max_rent` | نطاق الإيجار الشهري |
-| عدد الأسرة | `min_beds` | للطالب |
-| عدد الغرف | `min_rooms` | للمستأجر |
-| القسم | `target_audience` / `target_gender` | تثبيت القيم النهائية حسب Flutter |
+| نوع العقار | property_type | student أو tenant |
+| المدينة | city_id عند توفر Lookup | أسيوط وأسيوط الجديدة في البداية |
+| الحي | district | حقل نصي |
+| السعر الأدنى | min_price | يقارن مع monthly_price |
+| السعر الأعلى | max_price | يقارن مع monthly_price |
+| عدد الغرف | min_rooms | للمستأجر |
+| نوع السكن الطلابي | housing_type | boys أو girls |
+| السعة | min_capacity | لا تساوي beds_count تلقائيًا |
 
-يجب تحديد هل المستخدم يختار مساواة دقيقة أم حدًا أدنى عند مطابقة التصميم. لا تستخدم `beds_count` بدل `rooms_count`.
+لا تفترض أن capacity هو عدد الأسرة؛ capacity تعني سعة الأفراد. تظل أي فلاتر متفق عليها سابقًا كما هي، مع حسم أي اختلاف في DEC-01.
 
 ## Sorting
-- `newest`: الأحدث إضافة.
-- `price_asc`: السعر الأقل أولًا.
-- `price_desc`: السعر الأعلى أولًا.
-- `most_viewed`: الأكثر مشاهدة.
+- newest
+- price_asc
+- price_desc
+- most_viewed
 
-اسمح فقط بالقيم المعروفة، ولا تمرر اسم عمود أو SQL order من المستخدم.
+السعر المرجعي monthly_price. لا يقبل Backend اسم عمود أو SQL order حرًا من العميل.
 
-## فلاتر متقدمة
-- الجامعة.
-- المحافظة.
-تُضاف بعد استقرار Lookup data وعلاقة College → University وCity → Governorate.
-
-## Gender & Audience
-- `users.gender` يصف المستخدم.
-- `apartments.target_gender` يصف الفئة المسموح لها بالسكن.
-- `apartments.target_audience` يحدد ملاءمة الإعلان للطلاب أو المستأجرين أو الاثنين إذا اعتمد المنتج ذلك.
-لا تستنتج صلاحية الشقة من Gender المستخدم وحده.
-
-## خريطة MVP
-- تحفظ الشقة `latitude` و`longitude`.
-- Flutter يعرض Pin في شاشة التفاصيل.
-- لا تنشئ إحداثيات وهمية.
-- يجب تحديد هل يظهر الموقع الدقيق للعامة أم موقع تقريبي لحماية خصوصية المالك.
-
-## خريطة المنطقة المتقدمة
-قد تعرض خدمات ومعالم حول المنطقة وحدود المحافظة، وتحتاج اختيار مزود الخرائط ومصدر بيانات الأماكن وتقدير التكلفة.
+## الخريطة
+- يحفظ العقار latitude وlongitude.
+- يعرض Flutter Marker وفق الإحداثيات.
+- district هو الوصف النصي للحي.
+- لا تنشأ إحداثيات وهمية.
+- تحديد الموقع الدقيق أو التقريبي للعامة نقطة قرار في المستند 13.
 
 ## الأداء
-- استخدم Pagination متفقًا عليه مع Flutter.
-- أضف Indexes على status وcity_id وmonthly_rent وbeds_count وrooms_count وcreated_at حسب الاستعلامات الفعلية.
-- استخدم صورًا مصغرة في القائمة وصورًا كاملة في التفاصيل.
-- لا تجعل عداد المشاهدة يحدّث قاعدة البيانات بشكل مكلف في كل Refresh.
+Pagination، وفهارس مناسبة على approval_status وproperty_type وmonthly_price وrooms_count وcity_id وcreated_at. تجنب N+1، واستخدم صورًا مصغرة في النتائج.
