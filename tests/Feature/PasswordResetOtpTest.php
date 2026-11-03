@@ -31,7 +31,7 @@ it('sends a four digit otp and stores only its hash with a five minute expiry', 
 
     expect($otp)->toMatch('/^\d{4}$/');
 
-    $record = DB::table('password_reset_otps')->where('email', $user->email)->first();
+    $record = DB::table('password_resets')->where('email', $user->email)->first();
 
     expect($record)->not->toBeNull()
         ->and(Hash::check($otp, $record->otp_hash))->toBeTrue()
@@ -55,7 +55,7 @@ it('returns the same generic response for an unknown email without sending mail'
         ->assertJsonPath('message', 'If the account exists, a password reset code has been sent.');
 
     Mail::assertNothingSent();
-    $this->assertDatabaseCount('password_reset_otps', 0);
+    $this->assertDatabaseCount('password_resets', 0);
 });
 
 it('does not resend an otp before sixty seconds have elapsed', function () {
@@ -69,11 +69,11 @@ it('does not resend an otp before sixty seconds have elapsed', function () {
 
     $this->postJson('/api/v1/auth/password/forgot', $payload)->assertOk();
 
-    $firstRecord = DB::table('password_reset_otps')->where('email', $user->email)->first();
+    $firstRecord = DB::table('password_resets')->where('email', $user->email)->first();
 
     $this->postJson('/api/v1/auth/password/forgot', $payload)->assertOk();
 
-    $secondRecord = DB::table('password_reset_otps')->where('email', $user->email)->first();
+    $secondRecord = DB::table('password_resets')->where('email', $user->email)->first();
 
     Mail::assertSentTimes(PasswordResetOtpMail::class, 1);
 
@@ -92,7 +92,7 @@ it('allows a new otp after sixty seconds and invalidates the previous code', fun
 
     $this->postJson('/api/v1/auth/password/forgot', $payload)->assertOk();
 
-    $firstRecord = DB::table('password_reset_otps')->where('email', $user->email)->first();
+    $firstRecord = DB::table('password_resets')->where('email', $user->email)->first();
 
     $this->travel(61)->seconds();
 
@@ -106,7 +106,7 @@ it('allows a new otp after sixty seconds and invalidates the previous code', fun
         return true;
     });
 
-    $secondRecord = DB::table('password_reset_otps')->where('email', $user->email)->first();
+    $secondRecord = DB::table('password_resets')->where('email', $user->email)->first();
 
     Mail::assertSentTimes(PasswordResetOtpMail::class, 2);
 
@@ -135,14 +135,14 @@ it('verifies a valid otp and returns a hashed temporary reset token', function (
 
     $response = $this->postJson('/api/v1/auth/password/verify-otp', [
         'email' => $user->email,
-        'otp' => $otp,
+        'otp_code' => $otp,
     ]);
 
     $response->assertOk()
         ->assertJsonPath('success', true);
 
     $resetToken = $response->json('data.reset_token');
-    $record = DB::table('password_reset_otps')->where('email', $user->email)->first();
+    $record = DB::table('password_resets')->where('email', $user->email)->first();
 
     expect($resetToken)->toBeString()
         ->and(strlen($resetToken))->toBeGreaterThanOrEqual(40)
@@ -175,16 +175,16 @@ it('locks otp verification after five incorrect attempts', function () {
     for ($attempt = 0; $attempt < 5; $attempt++) {
         $this->postJson('/api/v1/auth/password/verify-otp', [
             'email' => $user->email,
-            'otp' => $wrongOtp,
+            'otp_code' => $wrongOtp,
         ])->assertUnprocessable();
     }
 
     $this->postJson('/api/v1/auth/password/verify-otp', [
         'email' => $user->email,
-        'otp' => $actualOtp,
+        'otp_code' => $actualOtp,
     ])->assertUnprocessable();
 
-    expect(DB::table('password_reset_otps')->where('email', $user->email)->value('attempts'))->toBe(5);
+    expect(DB::table('password_resets')->where('email', $user->email)->value('attempts'))->toBe(5);
 });
 
 it('rejects an otp after its five minute expiry', function () {
@@ -210,7 +210,7 @@ it('rejects an otp after its five minute expiry', function () {
 
     $this->postJson('/api/v1/auth/password/verify-otp', [
         'email' => $user->email,
-        'otp' => $otp,
+        'otp_code' => $otp,
     ])->assertUnprocessable();
 });
 
@@ -238,7 +238,7 @@ it('resets the password and revokes all existing api tokens', function () {
 
     $verificationResponse = $this->postJson('/api/v1/auth/password/verify-otp', [
         'email' => $user->email,
-        'otp' => $otp,
+        'otp_code' => $otp,
     ])->assertOk();
 
     $resetToken = $verificationResponse->json('data.reset_token');
@@ -246,8 +246,8 @@ it('resets the password and revokes all existing api tokens', function () {
     $this->postJson('/api/v1/auth/password/reset', [
         'email' => $user->email,
         'reset_token' => $resetToken,
-        'password' => 'NewPassword123',
-        'password_confirmation' => 'NewPassword123',
+        'new_password' => 'NewPassword123',
+        'new_password_confirmation' => 'NewPassword123',
     ])->assertOk()
         ->assertJsonPath('success', true);
 
@@ -257,7 +257,7 @@ it('resets the password and revokes all existing api tokens', function () {
         ->and(Hash::check('OldPassword123', $user->password))->toBeFalse();
 
     $this->assertDatabaseCount('personal_access_tokens', 0);
-    $this->assertDatabaseMissing('password_reset_otps', [
+    $this->assertDatabaseMissing('password_resets', [
         'email' => $user->email,
     ]);
 });
@@ -271,8 +271,8 @@ it('rejects a reset request with an invalid reset token', function () {
     $this->postJson('/api/v1/auth/password/reset', [
         'email' => $user->email,
         'reset_token' => str_repeat('x', 64),
-        'password' => 'NewPassword123',
-        'password_confirmation' => 'NewPassword123',
+        'new_password' => 'NewPassword123',
+        'new_password_confirmation' => 'NewPassword123',
     ])->assertUnprocessable();
 
     expect(Hash::check('OldPassword123', $user->refresh()->password))->toBeTrue();
@@ -283,8 +283,9 @@ it('requires a strong password when resetting an account password', function () 
         'email' => 'reset.weak@example.com',
     ]);
 
-    DB::table('password_reset_otps')->insert([
+    DB::table('password_resets')->insert([
         'email' => $user->email,
+        'purpose' => 'password_reset',
         'otp_hash' => Hash::make('1234'),
         'expires_at' => now()->addMinutes(5),
         'sent_at' => now()->subMinute(),
@@ -299,8 +300,8 @@ it('requires a strong password when resetting an account password', function () 
     $this->postJson('/api/v1/auth/password/reset', [
         'email' => $user->email,
         'reset_token' => str_repeat('a', 64),
-        'password' => 'OnlyLetters',
-        'password_confirmation' => 'OnlyLetters',
+        'new_password' => 'OnlyLetters',
+        'new_password_confirmation' => 'OnlyLetters',
     ])->assertUnprocessable()
-        ->assertJsonValidationErrors('password');
+        ->assertJsonValidationErrors('new_password');
 });
