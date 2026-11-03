@@ -24,6 +24,17 @@
 - إعداد timezone الحالي UTC، وMail default في .env.example هو log.
 - لا توجد لوحة إدارة أو حزمة Admin.
 
+### Local verification received (2026-11-03)
+- PHP 8.4.27 عبر Laravel Herd; Composer 2.10.1.
+- Laravel 13.40.0 مطابق للـ lock file.
+- Node 26.4.0 وnpm 11.17.0.
+- route:list يعرض 5 routes افتراضية فقط؛ لا توجد API routes للمنتج.
+- 3 migrations الافتراضية منفذة.
+- Tests: 2 passed (2 assertions).
+- npm dependency tree يعرض missing optional `@laravel/multiplex` فقط.
+- `npm run build` ناجح، مع تحذير غير مؤثر عن optional `fontaine`.
+- لم يتم تثبيت Dependencies أو تعديل إعدادات التطبيق ضمن Phase 0.
+
 ### Recommended architecture
 - Laravel API-first تحت `/api/v1` لتطبيق Flutter.
 - Web fallback لروابط الشقق العامة.
