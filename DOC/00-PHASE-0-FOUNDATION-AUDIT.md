@@ -353,31 +353,40 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 **Phase 0 status: Local environment, MySQL connection/database, all 3 default migrations, and the 2 existing automated tests are verified. Flutter source/API contract review and architecture approvals remain before formal closure.**
 
 
+
 ---
 
-## Addendum — Progress After the Initial Foundation Audit
+## Implementation Status — Phase 1 & Phase 2 (2026-11-04)
 
-**Updated:** 2026-11-03  
-**Branch:** main  
-**Commit reviewed:** 1eb24ef1166f88069c6c1ec9c4d7cacfb491a043
+### Phase 1 delivered in code
+- Student / Tenant / Owner registration with role-specific required fields.
+- Governorate and college validation against the configured Lookup values.
+- Login / Logout / Me and Sanctum token authentication.
+- Forgot Password OTP, `otp_code` verification, Reset Password using the documented field names, and authenticated Change Password.
+- Profile name/phone update, separate avatar upload, encrypted readonly National ID.
+- Student verification document upload and Admin approve/reject with private file access.
+- Lookup endpoints for governorates and the initial Assiut-focused college options.
 
-الأقسام السابقة تصف حالة المستودع وقت الفحص الأولي، ولا تمثل الحالة الحالية بعد إضافة وظائف الحسابات.
+### Phase 2 delivered in code
+- Migrations/models for properties, property photos, amenities and the property-amenity pivot.
+- Owner-only property draft/create/list/show/update/archive/submit endpoints.
+- Conditional student property fields: capacity and housing_type.
+- Multiple categorized property photo uploads and amenity assignment.
+- Private property-photo storage with owner/Admin access; public image access only after approval.
+- Admin APIs for property approval/rejection and amenity management.
+- Availability updates only after approval.
+- Environment-configured AdminUserSeeder; it refuses to promote an existing non-admin account.
 
-### Changes observed in main
-- إضافة Laravel Sanctum وجدول personal access tokens.
-- إضافة API v1 للتسجيل والدخول والخروج وme وProfile.
-- إضافة أدوار Student / Tenant / Owner / Admin، مع منع Admin من التسجيل العام.
-- إضافة StudentProfile وUserDocument ورفع مستند الطالب.
-- إضافة Forgot Password OTP وقالب البريد وجدول الرموز.
-- إضافة Feature tests للتسجيل والدخول والملف والتحقق من الطالب واستعادة كلمة المرور.
+### Automated verification
+GitHub Actions passed on the verified implementation commit with **52 tests and 270 assertions**. Lookup validation and Admin seeder safety were committed after that run; the final HEAD still needs a fresh green CI result.
 
-### Gaps against the current screen contract
-- avatar upload/update غير موجود في Profile endpoint الحالي.
-- Change Password باستخدام current_password غير موجود.
-- Verify OTP الحالي يستخدم otp، بينما العقد المستهدف يستخدم otp_code.
-- Reset الحالي يستخدم password/password_confirmation، بينما العقد المستهدف يستخدم new_password/new_password_confirmation.
-- الكود الحالي يستخدم password_reset_otps؛ التصميم المستهدف في DOC/08 هو password_resets.
-- لا توجد properties table أو property models/routes حتى آخر مراجعة.
-- governorate وcollege يخزنان كنصوص في التنفيذ الحالي.
+### Target-environment handoff
+1. Set SMS_ARK_ADMIN_NAME, SMS_ARK_ADMIN_EMAIL and SMS_ARK_ADMIN_PASSWORD in .env (password minimum 12 characters), then run `php artisan db:seed --class=AdminUserSeeder`.
+2. Run `php artisan migrate --force` against the target database. Back up production data before deployment; the OTP-table migration renames the existing table and preserves its rows.
+3. Configure SMTP; .env.example still defaults to MAIL_MAILER=log.
+4. Run `php artisan storage:link` for public profile avatars. Student documents and property photos remain private.
+5. A visual Admin Panel package has **not** been installed; protected Admin APIs and the seeder are present.
+6. The current college lookup is an initial Assiut-focused list, not a complete nationwide college directory; confirm it against the final Flutter dropdown data.
 
-هذا الملحق Static review، وليس نتيجة تشغيل Tests جديدة على آخر commit. لا تعتبر أي gap منجزًا قبل مواءمة الكود وقاعدة البيانات والـAPI واختبارات Flutter.
+### Deliberately not started
+Phase 3 Search & Discovery and later phases remain out of this handoff. Public property listing/detail/search, Favorites, Reports, Views, Reviews, Notifications, CMS and advanced features remain for later phases.
