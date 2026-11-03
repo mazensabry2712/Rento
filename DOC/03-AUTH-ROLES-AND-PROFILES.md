@@ -20,12 +20,32 @@
 
 يمكن أن تكون خيارات Dropdown من Lookup APIs. تحافظ الشاشة على أسماء governorate وcollege؛ تحويل القيم إلى IDs يحتاج تحديث العقد وتنسيق Flutter.
 
+## دورة حالة الحساب Account Status
+كل مستخدم جديد من الأدوار student وtenant وowner يبدأ بحالة users.status = pending. لا يصدر Register أي Bearer Token قبل موافقة الإدارة.
+
+القيم المسموحة:
+- pending: الحساب ينتظر مراجعة الإدارة ولا يسمح له بتسجيل الدخول.
+- approved: الحساب معتمد ويسمح له باستخدام التطبيق.
+- blocked: الحساب موقوف ولا يسمح له بتسجيل الدخول.
+
+Login يقبل الحسابات approved فقط. الحساب pending يرجع HTTP 403 مع code=account_pending، والحساب blocked يرجع HTTP 403 مع code=account_blocked. جميع المسارات المحمية تتحقق من حالة الحساب أيضًا، لذلك لا تعمل Tokens القديمة بعد إيقاف الحساب. عند Block تُحذف كل Tokens الخاصة بالمستخدم.
+
+يسجل last_login_at وقت آخر تسجيل دخول ناجح؛ NULL تعني أن الحساب لم يسجل دخولًا ناجحًا بعد. تحفظ status_changed_by_admin_id وstatus_changed_at وblocked_reason لمعرفة من غيّر الحالة ومتى وسبب الإيقاف.
+
+الإدارة تتحكم في الحالات من:
+- GET /api/v1/admin/users?status=pending|approved|blocked|all
+- GET /api/v1/admin/users/{id}
+- POST /api/v1/admin/users/{id}/approve
+- POST /api/v1/admin/users/{id}/block مع reason مطلوب.
+
 ## Login / Logout / Me
-- POST /api/v1/auth/login: email وpassword وremember_me.
+- POST /api/v1/auth/register: ينشئ الحساب pending ولا يصدر token.
+- POST /api/v1/auth/login: email وpassword وremember_me؛ الدخول متاح للحساب approved فقط.
 - POST /api/v1/auth/logout: إبطال التوكن الحالي.
 - GET /api/v1/auth/me: بيانات الحساب العامة.
-- يستخدم التطبيق Sanctum Bearer Token.
+- يستخدم التطبيق Sanctum Bearer Token بعد موافقة الإدارة.
 - لا ترجع كلمة المرور أو الرقم القومي الخام في استجابات عامة.
+- ترحّل الحسابات الموجودة قبل إضافة status إلى approved للحفاظ على إمكانية دخولها؛ AdminUserSeeder ينشئ الإدارة بحالة approved.
 
 ## Edit Profile
 | الحقل | المفتاح | الصلاحية |
