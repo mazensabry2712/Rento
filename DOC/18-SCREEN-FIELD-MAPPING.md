@@ -36,7 +36,7 @@ OTP أربعة أرقام. الصلاحية المستهدفة 5 دقائق، و
 | الهاتف | phone | yes |
 | الرقم القومي | national_id | no / readonly |
 
-PATCH يرسل full_name وphone وavatar فقط. لا يرسل national_id أو role.
+PATCH /api/v1/profile يرسل full_name وphone فقط. رفع الصورة يتم عبر POST /api/v1/profile/avatar مع multipart key avatar. لا يرسل national_id أو role.
 
 ## 6. Add Property
 Common: title، monthly_price، rooms_count، bathrooms_count، property_type (student/tenant)، district، notes اختياري، latitude، longitude.
@@ -62,14 +62,14 @@ Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرس�
 - notes للملاحظات العامة؛ utility_notes منفصل إن استُخدم لمعلومات الكهرباء والمياه والصيانة.
 - properties هو اسم جدول العقارات المستهدف.
 
-## 9. الفجوات بين DOC والكود الحالي في main
-حتى آخر مراجعة Static:
-- Profile endpoint الحالي لا يرفع avatar.
-- Change Password endpoint غير موجود.
-- Verify OTP الحالي يستخدم otp بدل otp_code.
-- Reset الحالي يستخدم password/password_confirmation بدل new_password/new_password_confirmation.
-- لا توجد properties table أو property endpoints في الكود.
-- الكود الحالي يستخدم password_reset_otps وليس password_resets.
-- التسجيل الحالي يخزن governorate كنص وcollege كنص في StudentProfile.
+## 9. الحالة التنفيذية الحالية في main
+- Profile PATCH يحدث الاسم والهاتف فقط؛ POST /profile/avatar يستقبل الصورة منفصلة.
+- Change Password endpoint موجود ويتحقق من current_password.
+- Verify OTP يستخدم otp_code، وReset يستخدم new_password/new_password_confirmation.
+- قاعدة password_reset_otps تهاجر إلى password_resets مع purpose=password_reset، مع الحفاظ على سجلات OTP.
+- properties وproperty_photos وamenities والجداول الوسيطة موجودة عبر migrations.
+- Owner APIs وAdmin moderation APIs ومراجعة مستندات الطلاب وAmenity APIs موجودة.
+- صور العقارات خاصة قبل الموافقة؛ رابطها العام لا يعمل إلا للعقار المعتمد.
+- المحافظات والكليات ترجع من Lookup APIs، ويجب أن تطابق قيم التسجيل القائمة المسموح بها.
 
-تحديث المستندات لا يغير الكود أو قاعدة البيانات. تعامل مع هذه البنود كمهام مواءمة تنفيذية عند تنفيذ الشاشات.
+تحديث التوثيق لا يغني عن تشغيل migrations في بيئة التشغيل أو مطابقة Flutter على Base URL الفعلي.
