@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Property;
+use App\Models\PropertyPhoto;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
+
+class PropertyPhotoController extends Controller
+{
+    public function owner(Request $request, int $property, int $photo): Response
+    {
+        $property = $request->user()->properties()->findOrFail($property);
+        $propertyPhoto = $property->photos()->findOrFail($photo);
+
+        return $this->privatePhotoResponse($propertyPhoto);
+    }
+
+    public function admin(int $property, int $photo): Response
+    {
+        $property = Property::query()->findOrFail($property);
+        $propertyPhoto = $property->photos()->findOrFail($photo);
+
+        return $this->privatePhotoResponse($propertyPhoto);
+    }
+
+    public function public(string $slug, int $photo): Response
+    {
+        $property = Property::query()
+            ->where('slug', $slug)
+            ->where('is_approved', true)
+            ->firstOrFail();
+
+        $propertyPhoto = $property->photos()->findOrFail($photo);
+
+        abort_unless(
+            Storage::disk($propertyPhoto->disk)->exists($propertyPhoto->storage_path),
+            404,
+        );
+
+        return Storage::disk($propertyPhoto->disk)->response(
+            $propertyPhoto->storage_path,
+            null,
+            ['Cache-Control' => 'public, max-age=3600'],
+        );
+    }
+
+    private function privatePhotoResponse(PropertyPhoto $photo): Response
+    {
+        abort_unless(
+            Storage::disk($photo->disk)->exists($photo->storage_path),
+            404,
+        );
+
+        return Storage::disk($photo->disk)->response(
+            $photo->storage_path,
+            null,
+            ['Cache-Control' => 'private, no-store'],
+        );
+    }
+}
