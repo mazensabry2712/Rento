@@ -49,7 +49,7 @@ class PropertyResource extends JsonResource
             'photos' => $this->whenLoaded('photos', fn (): array => $this->photos->map(fn ($photo): array => [
                 'id' => $photo->id,
                 'category' => $photo->category,
-                'url' => Storage::disk($photo->disk)->url($photo->storage_path),
+                'url' => $this->photoUrl($request, $photo->id),
                 'sort_order' => $photo->sort_order,
                 'is_cover' => $photo->is_cover,
             ])->all()),
