@@ -169,7 +169,7 @@ class OwnerPropertyController extends Controller
                 'photos' => collect($createdPhotos)->map(fn (PropertyPhoto $photo): array => [
                     'id' => $photo->id,
                     'category' => $photo->category,
-                    'url' => Storage::disk($photo->disk)->url($photo->storage_path),
+                    'url' => route('api.v1.owner.properties.photos.show', [$property->id, $photo->id]),
                     'sort_order' => $photo->sort_order,
                     'is_cover' => $photo->is_cover,
                 ]),
