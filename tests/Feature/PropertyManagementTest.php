@@ -133,6 +133,10 @@ it('submits a draft for review and allows only an admin to approve it', function
         ->postJson('/api/v1/admin/properties/'.$property->id.'/approve')
         ->assertForbidden();
 
+    $this->app['auth']->forgetGuards();
+
+    $this->app['auth']->forgetGuards();
+
     $this->withToken($adminToken->plainTextToken)
         ->postJson('/api/v1/admin/properties/'.$property->id.'/approve')
         ->assertOk()
@@ -154,6 +158,8 @@ it('allows an admin to reject a pending property with a reason', function () {
     $this->withToken($ownerToken->plainTextToken)
         ->postJson('/api/v1/owner/properties/'.$property->id.'/submit')
         ->assertOk();
+
+    $this->app['auth']->forgetGuards();
 
     $this->withToken($adminToken->plainTextToken)
         ->postJson('/api/v1/admin/properties/'.$property->id.'/reject', [
@@ -189,6 +195,8 @@ it('allows owners to upload multiple categorized photos and update availability 
     $this->withToken($adminToken->plainTextToken)
         ->postJson('/api/v1/admin/properties/'.$property->id.'/approve')
         ->assertOk();
+
+    $this->app['auth']->forgetGuards();
 
     $this->withToken($ownerToken->plainTextToken)
         ->patchJson('/api/v1/owner/properties/'.$property->id.'/availability', [
@@ -243,7 +251,7 @@ it('keeps draft property photos private until the property is approved', functio
     $this->withToken($ownerToken->plainTextToken)
         ->get('/api/v1/owner/properties/'.$property->id.'/photos/'.$photo->id)
         ->assertOk()
-        ->assertHeader('Cache-Control', 'private, no-store');
+        ->assertHeader('Cache-Control', 'no-store, private');
 
     $property->forceFill([
         'is_approved' => true,
@@ -252,7 +260,7 @@ it('keeps draft property photos private until the property is approved', functio
 
     $this->get('/api/v1/properties/'.$property->slug.'/photos/'.$photo->id)
         ->assertOk()
-        ->assertHeader('Cache-Control', 'public, max-age=3600');
+        ->assertHeader('Cache-Control', 'max-age=3600, public');
 });
 
 
