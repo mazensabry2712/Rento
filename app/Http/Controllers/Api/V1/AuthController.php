@@ -21,7 +21,7 @@ use Throwable;
 class AuthController extends Controller
 {
     /**
-     * Register a public account and issue its first API token.
+     * Register a public account in pending state for administrator review.
      */
     public function register(RegisterRequest $request): JsonResponse
     {
