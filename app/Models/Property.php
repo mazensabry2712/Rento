@@ -33,6 +33,10 @@ use Illuminate\Support\Str;
     'capacity',
     'housing_type',
     'is_approved',
+    'status',
+    'cancellation_reason',
+    'cancelled_at',
+    'cancelled_by_user_id',
     'submitted_at',
     'rejection_reason',
     'reviewed_by_admin_id',
@@ -51,6 +55,7 @@ class Property extends Model
             'is_approved' => 'boolean',
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
         ];
@@ -108,14 +113,6 @@ class Property extends Model
 
     public function getApprovalStatusAttribute(): string
     {
-        if ($this->is_approved) {
-            return 'approved';
-        }
-
-        if ($this->submitted_at === null) {
-            return 'draft';
-        }
-
-        return $this->reviewed_at === null ? 'pending' : 'rejected';
+        return $this->status;
     }
 }
