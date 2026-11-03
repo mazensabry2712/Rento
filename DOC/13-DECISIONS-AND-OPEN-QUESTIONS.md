@@ -30,7 +30,7 @@
 | DEC-05 | هل يوجد Email Verification OTP مستقل؟ | لا توجد شاشة تحقق بريد ضمن الشاشات الحالية |
 | DEC-06 | هل الصورة الشخصية إلزامية عند التسجيل؟ | اختيارية، وتعدل من Edit Profile |
 | DEC-07 | Change Password يبطل أي توكنات؟ | المقترح إبطال الأجهزة الأخرى والإبقاء على الحالي |
-| DEC-08 | is_approved أم approval_status؟ | approval_status مصدر الحقيقة وis_approved قيمة مشتقة في API |
+| DEC-08 | تمثيل موافقة العقار | is_approved عمود DB؛ approval_status قيمة API مشتقة من بيانات المراجعة |
 | DEC-09 | هل يبدأ العقار Available بعد الموافقة؟ | المقترح نعم؛ يحتاج تثبيتًا |
 | DEC-10 | سياسة حذف العقار | Archive/Soft Delete مقترح |
 | DEC-11 | موقع العقار دقيق أم تقريبي؟ | يحسم قبل الإطلاق |
