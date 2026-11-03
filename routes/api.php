@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\PasswordResetOtpController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\StudentVerificationController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,20 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::post('/logout', 'logout')->name('logout');
             Route::get('/me', 'me')->name('me');
         });
+    });
+
+    Route::prefix('auth/password')->name('auth.password.')->controller(PasswordResetOtpController::class)->group(function (): void {
+        Route::post('/forgot', 'forgot')
+            ->middleware('throttle:5,1')
+            ->name('forgot');
+
+        Route::post('/verify-otp', 'verify')
+            ->middleware('throttle:5,1')
+            ->name('verify-otp');
+
+        Route::post('/reset', 'reset')
+            ->middleware('throttle:5,1')
+            ->name('reset');
     });
 
     Route::middleware('auth:sanctum')->group(function (): void {
