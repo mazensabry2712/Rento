@@ -23,4 +23,10 @@
 - Approve / Reject مع سبب.
 - تسجيل reviewer ووقت المراجعة والقرار.
 
+## Bootstrap حساب الإدارة
+يوجد AdminUserSeeder لإنشاء/تحديث حساب إداري من متغيرات البيئة، دون فتح تسجيل Admin للعامة. عيّن SMS_ARK_ADMIN_NAME وSMS_ARK_ADMIN_EMAIL وSMS_ARK_ADMIN_PASSWORD في .env، واختر كلمة مرور قوية لا تقل عن 12 حرفًا، ثم نفذ: php artisan db:seed --class=AdminUserSeeder. لا تضع بيانات الاعتماد في Git.
+
+## حالة لوحة الإدارة
+واجهات Admin API لمراجعة العقارات ومستندات الطلاب وإدارة المرافق موجودة. واجهة Admin Panel المرئية باستخدام Package لم تُثبّت بعد؛ اختيارها وتوصيلها بالـ APIs/Models خطوة منفصلة قبل تسليم لوحة إدارة جاهزة للمستخدم النهائي.
+
 كل Admin routes محمية في Backend، وإخفاء الأزرار في واجهة Package ليس بديلًا عن Authorization.
