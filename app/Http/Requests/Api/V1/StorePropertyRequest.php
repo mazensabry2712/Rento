@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Http\Requests\Api\V1;
+
+use App\Enums\UserRole;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StorePropertyRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->role === UserRole::Owner;
+    }
+
+    /**
+     * @return array<string, array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'title' => ['required', 'string', 'min:5', 'max:255'],
+            'monthly_price' => ['required', 'numeric', 'gt:0', 'max:99999999'],
+            'rooms_count' => ['required', 'integer', 'min:0', 'max:100'],
+            'bathrooms_count' => ['required', 'integer', 'min:0', 'max:100'],
+            'property_type' => ['required', Rule::in(['student', 'tenant'])],
+            'district' => ['required', 'string', 'max:255'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'capacity' => [
+                'required_if:property_type,student',
+                'prohibited_unless:property_type,student',
+                'integer',
+                'min:1',
+                'max:100',
+            ],
+            'housing_type' => [
+                'required_if:property_type,student',
+                'prohibited_unless:property_type,student',
+                Rule::in(['boys', 'girls']),
+            ],
+            'amenities' => ['sometimes', 'array', 'max:50'],
+            'amenities.*' => ['integer', 'distinct', 'exists:amenities,id'],
+        ];
+    }
+}
