@@ -28,7 +28,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->name('forgot');
 
         Route::post('/verify-otp', 'verify')
-            ->middleware('throttle:5,1')
+            ->middleware('throttle:10,1')
             ->name('verify-otp');
 
         Route::post('/reset', 'reset')
