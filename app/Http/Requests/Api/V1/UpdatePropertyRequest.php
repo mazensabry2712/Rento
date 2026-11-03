@@ -29,7 +29,6 @@ class UpdatePropertyRequest extends FormRequest
             'latitude' => ['sometimes', 'required', 'numeric', 'between:-90,90'],
             'longitude' => ['sometimes', 'required', 'numeric', 'between:-180,180'],
             'capacity' => [
-                'sometimes',
                 'required_if:property_type,student',
                 'prohibited_unless:property_type,student',
                 'integer',
