@@ -40,7 +40,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('property_id')->constrained()->cascadeOnDelete();
             $table->string('category', 30)->default('other');
-            $table->string('disk', 30)->default('public');
+            $table->string('disk', 30)->default('local');
             $table->string('storage_path');
             $table->unsignedSmallInteger('sort_order')->default(0);
             $table->boolean('is_cover')->default(false);
