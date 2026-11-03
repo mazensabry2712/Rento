@@ -1,12 +1,25 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdminPropertyModerationController;
+use App\Http\Controllers\Api\V1\AdminStudentVerificationController;
+use App\Http\Controllers\Api\V1\AmenityController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ChangePasswordController;
+use App\Http\Controllers\Api\V1\LookupController;
+use App\Http\Controllers\Api\V1\OwnerPropertyController;
 use App\Http\Controllers\Api\V1\PasswordResetOtpController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\StudentVerificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
+    Route::get('/lookups/governorates', [LookupController::class, 'governorates'])
+        ->name('lookups.governorates');
+    Route::get('/lookups/colleges', [LookupController::class, 'colleges'])
+        ->name('lookups.colleges');
+
+    Route::get('/amenities', [AmenityController::class, 'index'])->name('amenities.index');
+
     Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(function (): void {
         Route::post('/register', 'register')
             ->middleware('throttle:5,1')
@@ -37,11 +50,60 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     });
 
     Route::middleware('auth:sanctum')->group(function (): void {
+        Route::post('/auth/password/change', ChangePasswordController::class)
+            ->middleware('throttle:5,1')
+            ->name('auth.password.change');
+
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])
+            ->middleware('throttle:10,1')
+            ->name('profile.avatar.update');
 
         Route::post('/profile/verification-document', [StudentVerificationController::class, 'store'])
             ->middleware('throttle:5,1')
             ->name('profile.verification-document.store');
     });
+
+    Route::middleware(['auth:sanctum', 'role:owner'])
+        ->prefix('owner/properties')
+        ->name('owner.properties.')
+        ->controller(OwnerPropertyController::class)
+        ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{property}', 'show')->whereNumber('property')->name('show');
+            Route::patch('/{property}', 'update')->whereNumber('property')->name('update');
+            Route::delete('/{property}', 'destroy')->whereNumber('property')->name('destroy');
+            Route::post('/{property}/submit', 'submit')->whereNumber('property')->name('submit');
+            Route::post('/{property}/photos', 'uploadPhotos')->whereNumber('property')->name('photos.store');
+            Route::delete('/{property}/photos/{photo}', 'deletePhoto')->whereNumber('property')->whereNumber('photo')->name('photos.destroy');
+            Route::patch('/{property}/availability', 'updateAvailability')->whereNumber('property')->name('availability.update');
+        });
+
+    Route::middleware(['auth:sanctum', 'role:admin'])
+        ->prefix('admin')
+        ->name('admin.')
+        ->group(function (): void {
+            Route::prefix('properties')->name('properties.')->controller(AdminPropertyModerationController::class)->group(function (): void {
+                Route::get('/pending', 'index')->name('pending');
+                Route::get('/{property}', 'show')->whereNumber('property')->name('show');
+                Route::post('/{property}/approve', 'approve')->whereNumber('property')->name('approve');
+                Route::post('/{property}/reject', 'reject')->whereNumber('property')->name('reject');
+            });
+
+            Route::prefix('student-documents')->name('student-documents.')->controller(AdminStudentVerificationController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{document}/file', 'download')->whereNumber('document')->name('file');
+                Route::post('/{document}/approve', 'approve')->whereNumber('document')->name('approve');
+                Route::post('/{document}/reject', 'reject')->whereNumber('document')->name('reject');
+            });
+
+            Route::prefix('amenities')->name('amenities.')->controller(AmenityController::class)->group(function (): void {
+                Route::get('/', 'adminIndex')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::patch('/{amenity}', 'update')->whereNumber('amenity')->name('update');
+                Route::delete('/{amenity}', 'destroy')->whereNumber('amenity')->name('destroy');
+            });
+        });
 });
