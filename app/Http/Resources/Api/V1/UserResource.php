@@ -5,6 +5,7 @@ namespace App\Http\Resources\Api\V1;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin User
@@ -24,6 +25,9 @@ class UserResource extends JsonResource
             'gender' => $this->gender,
             'email' => $this->email,
             'phone' => $this->phone,
+            'avatar_url' => $this->avatar_path === null
+                ? null
+                : Storage::disk('public')->url($this->avatar_path),
             'role' => $this->role->value,
             'governorate' => $this->governorate,
             'student_profile' => $this->whenLoaded('studentProfile', function (): ?array {
