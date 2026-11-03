@@ -18,6 +18,8 @@ Student only: governorate، college، verification_document.
 Tenant only: governorate.
 Owner: لا حقول إضافية.
 
+بعد نجاح Register يعود المستخدم بحالة status=pending دون token. على Flutter عرض شاشة «طلبك قيد المراجعة». Login لا ينجح إلا عندما status=approved؛ pending وblocked يرجعان 403 مع code ثابت لكل حالة.
+
 ## 4. Password Management
 | Screen | API keys |
 |---|---|
@@ -47,8 +49,11 @@ Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرس�
 | Concept | Field |
 |---|---|
 | مالك العقار | user_id من التوكن |
-| موافقة العقار في DB | is_approved Boolean |
-| حالة المراجعة في API | approval_status مشتق من is_approved وبيانات المراجعة |
+| حالة الحساب | users.status: pending / approved / blocked |
+| آخر دخول ناجح | users.last_login_at؛ NULL تعني لم يدخل |
+| حالة العقار الأساسية | properties.status: pending / approved / cancelled |
+| حالة الموافقة القديمة | is_approved Boolean للتوافق الداخلي فقط |
+| حقل الحالة القديم | approval_status Alias مؤقت يساوي status |
 | التوفر | availability_status |
 | رابط العقار | slug عند تفعيل Deep Links |
 | الصور | property_photos / property_id |
@@ -68,6 +73,10 @@ Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرس�
 - Verify OTP يستخدم otp_code، وReset يستخدم new_password/new_password_confirmation.
 - قاعدة password_reset_otps تهاجر إلى password_resets مع purpose=password_reset، مع الحفاظ على سجلات OTP.
 - properties وproperty_photos وamenities والجداول الوسيطة موجودة عبر migrations.
+- جميع الحسابات الجديدة pending ولا تحصل على token حتى اعتماد الإدارة.
+- Admin APIs تعرض حسابات المستخدمين وتسمح بالاعتماد والحظر مع سبب؛ Block يسحب كل Tokens.
+- last_login_at يسجل آخر دخول ناجح ويسمح للإدارة بمعرفة الحسابات التي لم تدخل.
+- حالة العقار status تقتصر على pending / approved / cancelled؛ Availability تظل available / rented مستقلة عنها.
 - Owner APIs وAdmin moderation APIs ومراجعة مستندات الطلاب وAmenity APIs موجودة.
 - صور العقارات خاصة قبل الموافقة؛ رابطها العام لا يعمل إلا للعقار المعتمد.
 - المحافظات والكليات ترجع من Lookup APIs، ويجب أن تطابق قيم التسجيل القائمة المسموح بها.
