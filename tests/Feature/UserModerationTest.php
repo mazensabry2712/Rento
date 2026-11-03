@@ -53,6 +53,8 @@ it('blocks an approved account, stores the reason and revokes existing tokens', 
         ->getJson('/api/v1/auth/me')
         ->assertOk();
 
+    $this->app['auth']->forgetGuards();
+
     $this->withToken($adminToken->plainTextToken)
         ->postJson('/api/v1/admin/users/'.$user->id.'/block', [
             'reason' => 'Account details could not be verified.',
@@ -63,6 +65,8 @@ it('blocks an approved account, stores the reason and revokes existing tokens', 
     $this->assertDatabaseMissing('personal_access_tokens', [
         'id' => $userToken->accessToken->id,
     ]);
+
+    $this->app['auth']->forgetGuards();
 
     $this->withToken($userToken->plainTextToken)
         ->getJson('/api/v1/auth/me')
