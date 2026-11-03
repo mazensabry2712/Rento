@@ -84,7 +84,7 @@ id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، sto
 - User 1—1 StudentProfile عند student.
 - User 1—N UserDocuments.
 - unique email.
-- Foreign keys وindexes على user_id وapproval_status وproperty_type وmonthly_price.
+- Foreign keys وindexes على user_id وis_approved وproperty_type وmonthly_price.
 - capacity وhousing_type مطلوبان فقط عند property_type=student.
 - rooms_count وbathrooms_count لا يقبلان السالب.
 - latitude بين -90 و90 وlongitude بين -180 و180.
