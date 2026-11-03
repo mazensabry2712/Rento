@@ -39,6 +39,8 @@ location_map عنصر واجهة فقط؛ لا يرسل Flutter كائن خري�
 - الفئات: main، bedroom، bathroom، kitchen، elevator، other.
 - الصور تدعم sort_order وis_cover.
 - رفع الملفات multipart؛ لا يرسل العميل storage_path.
+- تحفظ صور العقارات على private storage ولا تستخدم public disk قبل الموافقة.
+- روابط المالك والإدارة تمر عبر endpoints محمية؛ الرابط العام لا يعرض الصورة إلا إذا كان العقار معتمدًا.
 - Amenities منظمة بعلاقة Many-to-Many.
 
 ## نموذج بيانات العقار
