@@ -16,7 +16,7 @@
 | Flutter integration | لا توجد ملفات Flutter في هذا الريبو | Needs Flutter repo/screens |
 | API | لا يوجد routes/api.php أو API route registration | Not started |
 | Authentication | Web guard فقط؛ Sanctum غير موجود في lock | Not started |
-| Database | SQLite هو default في config و.env.example | Actual .env unknown |
+| Database | `config:show database.default` returned `mysql` locally after the developer changed the setting | Active local driver verified; MySQL connection after the switch still needs re-check |
 | Migrations | جداول Laravel الافتراضية فقط | No product schema |
 | Admin | لا توجد لوحة إدارة أو حزمة Admin | Not started |
 | Tests | اختباران افتراضيان فقط | Needs product test coverage |
@@ -112,12 +112,12 @@ Pest مهيأ، لكن التغطية الحالية لا تختبر تسجيل 
 
 ### Database
 
-- `config/database.php` default connection هي SQLite.
-- `.env.example` يستخدم SQLite.
+- `config/database.php` يحتوي SQLite كقيمة fallback، و`.env.example` يستخدم SQLite.
 - إعدادات MySQL/MariaDB موجودة في config.
 - `phpunit.xml` يستخدم SQLite in-memory للاختبارات.
+- بعد تعديل إعداد البيئة المحلية، نفّذ المطور `php artisan config:show database.default` وكانت النتيجة `mysql`؛ إذن Laravel يحلّ الاتصال المحلي الحالي إلى MySQL.
 
-ملف `.env` الفعلي مستثنى من Git ولا يمكن فحصه من الريبو؛ لذلك قاعدة البيانات الفعلية على جهازك أو بيئة الاستضافة غير معروفة من هذا الفحص.
+ملف `.env` الفعلي مستثنى من Git ولا يمكن فحصه من الريبو؛ هذا التأكيد يخص البيئة المحلية فقط ولا يثبت إعداد الإنتاج أو الاستضافة.
 
 **Recommendation:** احتفظ بـ SQLite in-memory للاختبارات السريعة إن كانت متوافقة مع الاستعلامات، واعتمد MySQL/MariaDB لبيئة التشغيل المشتركة/الإنتاج إذا كانت بيئة الاستضافة ستستخدمها. يجب تأكيد نسخة محرك قاعدة البيانات الفعلية قبل تصميم تفاصيل schema أو الاعتماد على خصائص خاصة بمحرك معين.
 
@@ -254,7 +254,7 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 - create_cache_table.
 - create_jobs_table.
 
-هذا يثبت أن اتصال قاعدة البيانات المهيأة محليًا يعمل وأن migrations الافتراضية منفذة. **نوع محرك قاعدة البيانات الفعلي لم يتم تحديده بعد**؛ يلزم تنفيذ `php artisan config:show database.default`. لا نفترض أنه SQLite لمجرد أن هذا هو default في `.env.example`.
+هذه النتيجة تخص حالة migrations السابقة على قاعدة البيانات التي كانت مهيأة وقتها. وبعدها غيّر المطور إعداد البيئة المحلية إلى MySQL، وأكد الأمر `php artisan config:show database.default` أن القيمة الفعالة هي `mysql`. **يلزم إعادة `php artisan migrate:status` الآن بعد التغيير** للتأكد من أن اتصال MySQL الجديد يعمل وأن حالة migrations على قاعدة MySQL كما هو متوقع.
 
 ### Tests
 
@@ -296,14 +296,14 @@ PHP 8.4.27 يحقق Composer constraint `^8.3`، ولا يوجد تعارض مع
 
 ## 8. Remaining Verification
 
-### Local — one outstanding check
+### Local — MySQL connection re-check
 
-نفّذ الأمر التالي داخل `C:\\Herd\\sms_ark` وأرسل النتيجة:
+تم تأكيد أن `php artisan config:show database.default` يعرض `mysql` بعد تعديل إعداد البيئة المحلية. نفّذ الآن داخل `C:\\Herd\\sms_ark`:
 ```powershell
-php artisan config:show database.default
+php artisan migrate:status
 ```
 
-هذا يحدد قاعدة البيانات التي تستخدمها البيئة المحلية فعلًا. لا تشارك محتوى `.env` أو كلمات المرور أو مفاتيح الاتصال.
+هذا يعيد اختبار الاتصال بعد التحويل إلى MySQL ويعرض حالة migrations على قاعدة البيانات الحالية. لا تشارك محتوى `.env` أو كلمات المرور أو مفاتيح الاتصال.
 
 ### Flutter integration
 
@@ -336,12 +336,13 @@ php artisan config:show database.default
 | Framework/dependency inventory | Done |
 | Local PHP/Composer/Node/npm verification | Done |
 | Existing route/model/migration review | Done |
-| Existing migrations status | Done — 3 default migrations only |
+| Existing migrations status | Previously verified before switching the active local driver; re-check against MySQL is pending |
 | Automated tests | Done — 2 passed |
 | Vite production build | Done — passed with non-fatal warning |
-| Actual local database driver | Pending one command |
+| Active local database driver | Verified — `mysql` |
+| MySQL connectivity and migration status after switching | Pending re-run of `php artisan migrate:status` |
 | Flutter screen/source contract verification | Pending Flutter source |
 | Final approval of recommended architecture | Pending product owner |
 | Start Phase 1 | After remaining checks and approvals |
 
-**Phase 0 status: Local environment and static audit verified. One database-driver check, Flutter source review, and architecture approvals remain before Phase 0 is formally closed.**
+**Phase 0 status: Local environment and static audit verified. The active local driver is now confirmed as MySQL; re-check its connection/migration state, review the Flutter source, and approve the architecture recommendations before formally closing Phase 0.**
