@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'admin' => [
+        'name' => env('SMS_ARK_ADMIN_NAME', 'SMS Ark Admin'),
+        'email' => env('SMS_ARK_ADMIN_EMAIL'),
+        'password' => env('SMS_ARK_ADMIN_PASSWORD'),
+    ],
     'lookups' => [
         'governorates' => [
             ['value' => 'Alexandria', 'label' => 'الإسكندرية'],
