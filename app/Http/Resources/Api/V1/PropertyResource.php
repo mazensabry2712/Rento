@@ -2,10 +2,10 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Enums\UserRole;
 use App\Models\Property;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin Property
@@ -63,5 +63,29 @@ class PropertyResource extends JsonResource
             'submitted_at' => $this->submitted_at,
             'reviewed_at' => $this->reviewed_at,
         ];
+    }
+
+    private function photoUrl(Request $request, int $photoId): ?string
+    {
+        $user = $request->user();
+        $role = $user?->role;
+
+        if ($role instanceof UserRole) {
+            $role = $role->value;
+        }
+
+        if ($role === UserRole::Owner->value && $user->id === $this->user_id) {
+            return route('api.v1.owner.properties.photos.show', [$this->id, $photoId]);
+        }
+
+        if ($role === UserRole::Admin->value) {
+            return route('api.v1.admin.properties.photos.show', [$this->id, $photoId]);
+        }
+
+        if ($this->is_approved) {
+            return route('api.v1.properties.photos.show', [$this->slug, $photoId]);
+        }
+
+        return null;
     }
 }
