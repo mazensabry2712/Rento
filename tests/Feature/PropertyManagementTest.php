@@ -254,3 +254,48 @@ it('keeps draft property photos private until the property is approved', functio
         ->assertOk()
         ->assertHeader('Cache-Control', 'public, max-age=3600');
 });
+
+
+it('allows partial edits for an existing student property and clears student-only fields when converted to tenant', function () {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('owner-device');
+    $property = $owner->properties()->create(propertyPayload([
+        'property_type' => 'student',
+        'capacity' => 4,
+        'housing_type' => 'girls',
+    ]));
+
+    $this->withToken($token->plainTextToken)
+        ->patchJson('/api/v1/owner/properties/'.$property->id, [
+            'notes' => 'Updated student notes.',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.notes', 'Updated student notes.');
+
+    $this->withToken($token->plainTextToken)
+        ->patchJson('/api/v1/owner/properties/'.$property->id, [
+            'property_type' => 'tenant',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.property_type', 'tenant')
+        ->assertJsonPath('data.property.capacity', null)
+        ->assertJsonPath('data.property.housing_type', null);
+
+    expect($property->fresh()->capacity)->toBeNull()
+        ->and($property->fresh()->housing_type)->toBeNull();
+});
+
+it('requires student capacity and housing type when changing a tenant property to student', function () {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('owner-device');
+    $property = $owner->properties()->create(propertyPayload());
+
+    $this->withToken($token->plainTextToken)
+        ->patchJson('/api/v1/owner/properties/'.$property->id, [
+            'property_type' => 'student',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['capacity', 'housing_type']);
+
+    expect($property->fresh()->property_type)->toBe('tenant');
+});
