@@ -141,26 +141,39 @@ class OwnerPropertyController extends Controller
         $property = $request->user()->properties()->findOrFail($property);
         $validated = $request->validated();
         $createdPhotos = [];
+        $storedPaths = [];
+        $existingPhotoCount = $property->photos()->count();
 
-        DB::transaction(function () use ($request, $property, $validated, &$createdPhotos): void {
-            foreach ($request->file('photos', []) as $index => $photo) {
-                $path = $photo->store('properties/'.$property->id, 'public');
+        try {
+            DB::transaction(function () use ($request, $property, $validated, &$createdPhotos, &$storedPaths, $existingPhotoCount): void {
+                foreach ($request->file('photos', []) as $index => $photo) {
+                    $path = $photo->store('properties/'.$property->id, 'local');
 
-                if (! is_string($path)) {
-                    throw new \RuntimeException('A property photo could not be stored.');
+                    if (! is_string($path)) {
+                        throw new \RuntimeException('A property photo could not be stored.');
+                    }
+
+                    $storedPaths[] = $path;
+                    $createdPhotos[] = $property->photos()->create([
+                        'category' => $validated['category'],
+                        'disk' => 'local',
+                        'storage_path' => $path,
+                        'sort_order' => $existingPhotoCount + $index,
+                        'is_cover' => $existingPhotoCount === 0 && $index === 0,
+                    ]);
                 }
 
-                $createdPhotos[] = $property->photos()->create([
-                    'category' => $validated['category'],
-                    'disk' => 'public',
-                    'storage_path' => $path,
-                    'sort_order' => (int) $property->photos()->count() + $index,
-                    'is_cover' => ! $property->photos()->exists() && $index === 0,
-                ]);
+                $this->sendSubmittedPropertyBackToReview($property);
+            });
+        } catch (Throwable $exception) {
+            foreach ($storedPaths as $storedPath) {
+                Storage::disk('local')->delete($storedPath);
             }
 
-            $this->sendSubmittedPropertyBackToReview($property);
-        });
+            throw $exception;
+        }
+
+        $property->refresh();
 
         return response()->json([
             'success' => true,
@@ -173,7 +186,7 @@ class OwnerPropertyController extends Controller
                     'sort_order' => $photo->sort_order,
                     'is_cover' => $photo->is_cover,
                 ]),
-                'approval_status' => $property->fresh()->approval_status,
+                'approval_status' => $property->approval_status,
             ],
         ], 201);
     }
