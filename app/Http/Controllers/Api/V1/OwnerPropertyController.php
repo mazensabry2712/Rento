@@ -48,6 +48,8 @@ class OwnerPropertyController extends Controller
             return $property;
         });
 
+        $property->refresh()->load(['photos', 'amenities']);
+
         return response()->json([
             'success' => true,
             'message' => 'Property draft created successfully.',
