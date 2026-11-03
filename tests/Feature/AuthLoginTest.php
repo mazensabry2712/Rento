@@ -98,6 +98,13 @@ it('revokes the current token when the user logs out', function () {
     $this->assertDatabaseMissing('personal_access_tokens', [
         'id' => $token->accessToken->id,
     ]);
+});
+
+it('returns 401 when a revoked bearer token is used', function () {
+    $user = User::factory()->create();
+    $token = $user->createToken('revoked-device');
+
+    $token->accessToken->delete();
 
     $this->withToken($token->plainTextToken)
         ->getJson('/api/v1/auth/me')
