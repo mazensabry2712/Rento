@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AdminPropertyModerationController;
 use App\Http\Controllers\Api\V1\AdminStudentVerificationController;
+use App\Http\Controllers\Api\V1\AdminUserModerationController;
 use App\Http\Controllers\Api\V1\AmenityController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ChangePasswordController;
