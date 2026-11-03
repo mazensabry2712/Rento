@@ -9,7 +9,8 @@ class BlockUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->role === UserRole::Admin;
+        // The route is protected by auth:sanctum, account.approved and role:admin middleware.
+        return true;
     }
 
     /**
