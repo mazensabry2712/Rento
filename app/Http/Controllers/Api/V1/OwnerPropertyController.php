@@ -125,7 +125,7 @@ class OwnerPropertyController extends Controller
     {
         $property = $request->user()->properties()->findOrFail($property);
 
-        if ($property->approval_status === 'pending') {
+        if ($property->status === 'pending' && $property->submitted_at !== null) {
             return response()->json([
                 'success' => false,
                 'message' => 'This property is already waiting for review.',
@@ -267,9 +267,12 @@ class OwnerPropertyController extends Controller
     {
         if ($property->submitted_at !== null) {
             $property->forceFill([
+                'status' => 'pending',
                 'is_approved' => false,
                 'submitted_at' => now(),
-                'rejection_reason' => null,
+                'cancellation_reason' => null,
+                'cancelled_at' => null,
+                'cancelled_by_user_id' => null,
                 'reviewed_by_admin_id' => null,
                 'reviewed_at' => null,
             ])->save();
