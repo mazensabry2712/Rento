@@ -77,19 +77,11 @@ class AuthController extends Controller
                 return $user->load('studentProfile');
             });
 
-            $token = $user->createToken(
-                $validated['device_name'] ?? 'sms-ark-mobile',
-                ['*'],
-                now()->addDays(7),
-            );
-
             return response()->json([
                 'success' => true,
-                'message' => 'Account created successfully.',
+                'message' => 'Registration completed. Your account is pending administrator approval.',
                 'data' => [
                     'user' => new UserResource($user),
-                    'token' => $token->plainTextToken,
-                    'token_type' => 'Bearer',
                 ],
             ], 201);
         } catch (Throwable $exception) {
@@ -117,6 +109,34 @@ class AuthController extends Controller
                 'message' => 'The provided credentials are incorrect.',
             ], 401);
         }
+
+        if ($user->status === 'pending') {
+            return response()->json([
+                'success' => false,
+                'code' => 'account_pending',
+                'message' => 'Your account is awaiting administrator approval.',
+                'data' => ['status' => 'pending'],
+            ], 403);
+        }
+
+        if ($user->status === 'blocked') {
+            return response()->json([
+                'success' => false,
+                'code' => 'account_blocked',
+                'message' => 'Your account has been blocked. Contact support.',
+                'data' => ['status' => 'blocked'],
+            ], 403);
+        }
+
+        if ($user->status !== 'approved') {
+            return response()->json([
+                'success' => false,
+                'code' => 'account_unavailable',
+                'message' => 'This account is not allowed to access the application.',
+            ], 403);
+        }
+
+        $user->forceFill(['last_login_at' => now()])->save();
 
         $tokenLifetimeInDays = ($validated['remember_me'] ?? false) ? 30 : 7;
         $token = $user->createToken(
