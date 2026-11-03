@@ -1,0 +1,29 @@
+<?php
+
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+
+uses(LazilyRefreshDatabase::class);
+
+it('returns the Egypt governorates used by the registration dropdown', function () {
+    $this->getJson('/api/v1/lookups/governorates')
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonFragment([
+            'value' => 'Asyut',
+            'label' => 'أسيوط',
+        ])
+        ->assertJsonFragment([
+            'value' => 'Cairo',
+            'label' => 'القاهرة',
+        ]);
+});
+
+it('returns Assiut colleges and supports search filtering', function () {
+    $this->getJson('/api/v1/lookups/colleges?search=حاسبات')
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonFragment([
+            'value' => 'كلية الحاسبات والمعلومات',
+            'university' => 'جامعة أسيوط',
+        ]);
+});
