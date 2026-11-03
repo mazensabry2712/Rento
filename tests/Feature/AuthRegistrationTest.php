@@ -63,7 +63,7 @@ it('registers a student with a pending verification profile and a private docume
         'password' => 'StudentPass123',
         'password_confirmation' => 'StudentPass123',
         'governorate' => 'Asyut',
-        'college' => 'Computer Science',
+        'college' => 'كلية الحاسبات والمعلومات',
         'verification_document' => UploadedFile::fake()->create(
             'university-card.pdf',
             120,
@@ -78,7 +78,7 @@ it('registers a student with a pending verification profile and a private docume
     $response
         ->assertCreated()
         ->assertJsonPath('data.user.role', 'student')
-        ->assertJsonPath('data.user.student_profile.college', 'Computer Science')
+        ->assertJsonPath('data.user.student_profile.college', 'كلية الحاسبات والمعلومات')
         ->assertJsonPath('data.user.student_profile.verification_status', 'pending');
 
     $user = User::query()->where('email', 'student@example.com')->firstOrFail();
@@ -86,7 +86,7 @@ it('registers a student with a pending verification profile and a private docume
 
     $this->assertDatabaseHas('student_profiles', [
         'user_id' => $user->id,
-        'college' => 'Computer Science',
+        'college' => 'كلية الحاسبات والمعلومات',
         'verification_status' => 'pending',
     ]);
 
@@ -168,6 +168,33 @@ it('rejects passwords that do not contain both letters and numbers', function ()
     ]);
 
     $response->assertUnprocessable()->assertJsonValidationErrors('password');
+
+    $this->assertDatabaseCount('users', 0);
+});
+
+
+it('rejects governorate and college values that are not part of the dropdown lookups', function () {
+    $response = $this->postJson('/api/v1/auth/register', [
+        'full_name' => 'Invalid Lookup User',
+        'role' => 'student',
+        'gender' => 'female',
+        'email' => 'invalid.lookups@example.com',
+        'phone' => '+201001234573',
+        'national_id' => '29501011234573',
+        'password' => 'StudentPass123',
+        'password_confirmation' => 'StudentPass123',
+        'governorate' => 'Unknown Governorate',
+        'college' => 'Unknown College',
+        'verification_document' => UploadedFile::fake()->create(
+            'student-card.pdf',
+            100,
+            'application/pdf',
+        ),
+    ]);
+
+    $response
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['governorate', 'college']);
 
     $this->assertDatabaseCount('users', 0);
 });
