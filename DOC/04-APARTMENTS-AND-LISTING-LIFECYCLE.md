@@ -27,11 +27,12 @@ location_map عنصر واجهة فقط؛ لا يرسل Flutter كائن خري�
 
 عندما property_type = tenant لا تطلب الحقلين ولا تستخدمهما. يتحقق Backend من عدم وجود بيانات شرطية غير متوافقة.
 
-## خطوات النموذج
+## خطوات النموذج وحالة الإعلان
 - زر Next ينقل إلى الخطوة التالية ولا يعتمد الإعلان.
-- يمكن حفظ Draft.
-- عند الإرسال النهائي تصبح حالة المراجعة pending.
-- لا يظهر pending أو rejected للعامة.
+- ينشئ Backend الإعلان بحالة status=pending، لكن يظل خارج قائمة مراجعة الإدارة طالما submitted_at فارغ.
+- عند ضغط المالك على Submit يسجل Backend submitted_at، ويصبح الإعلان Pending جاهزًا لمراجعة الإدارة.
+- لا يظهر الإعلان للعامة قبل status=approved.
+- لا تستخدم draft أو rejected كقيم status في عقد API.
 
 ## الصور والمرافق
 تظل متطلبات الصور والمرافق الموجودة ضمن المشروع كما هي:
@@ -44,7 +45,7 @@ location_map عنصر واجهة فقط؛ لا يرسل Flutter كائن خري�
 - Amenities منظمة بعلاقة Many-to-Many.
 
 ## نموذج بيانات العقار
-الجدول المستهدف properties ويرتبط بالمالك عبر user_id. الحقول: user_id، title، monthly_price، rooms_count، bathrooms_count، property_type، district، notes، latitude، longitude، capacity وhousing_type لعقار الطالب، is_approved، rejection_reason، reviewed_by_admin_id، reviewed_at، availability_status، slug، timestamps.
+جدول properties يرتبط بالمالك عبر user_id. الحقول تشمل بيانات العقار، status، submitted_at، cancellation_reason، cancelled_at، cancelled_by_user_id، reviewed_by_admin_id، reviewed_at، availability_status، slug وtimestamps. يحتفظ is_approved كحقل توافق داخلي مع منطق الصور القديم، لكن status هو الحقل الأساسي الذي يجب أن يعتمد عليه Flutter.
 
 ## دورة المراجعة
 - is_approved حقل Boolean في قاعدة البيانات؛ true يعني Approved.
