@@ -20,7 +20,7 @@ class UploadPropertyPhotosRequest extends FormRequest
     {
         return [
             'category' => ['required', Rule::in(['main', 'bedroom', 'bathroom', 'kitchen', 'elevator', 'other'])],
-            'photos' => ['required', 'array', 'min:1', 'max:12'],
+            'photos' => ['required', 'array', 'min:1'],
             'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
