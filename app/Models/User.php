@@ -23,6 +23,7 @@ use Laravel\Sanctum\HasApiTokens;
     'avatar_path',
     'national_id',
     'governorate',
+    'status',
 ])]
 #[Hidden(['password', 'remember_token', 'national_id'])]
 class User extends Authenticatable

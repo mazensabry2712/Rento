@@ -41,6 +41,7 @@ class AuthController extends Controller
                     'national_id' => $validated['national_id'],
                     'password' => $validated['password'],
                     'governorate' => $validated['governorate'] ?? null,
+                    'status' => 'pending',
                 ]);
 
                 if ($role === UserRole::Student) {
