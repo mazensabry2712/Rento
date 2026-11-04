@@ -19,6 +19,7 @@ class UpdateProfileRequest extends FormRequest
         return [
             'full_name' => ['sometimes', 'required', 'string', 'min:2', 'max:255'],
             'phone' => ['sometimes', 'required', 'string', 'max:32'],
+            'governorate' => ['sometimes', 'nullable', 'string', 'max:100'],
         ];
     }
 }
