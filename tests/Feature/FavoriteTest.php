@@ -1,0 +1,205 @@
+<?php
+
+use App\Models\Favorite;
+use App\Models\Property;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+
+uses(LazilyRefreshDatabase::class);
+
+function favoritableProperty(array $overrides = []): Property
+{
+    return Property::query()->create(array_merge([
+        'user_id' => User::factory()->owner()->create()->id,
+        'title' => 'Apartment near campus',
+        'monthly_price' => 3000,
+        'rooms_count' => 2,
+        'bathrooms_count' => 1,
+        'property_type' => 'student',
+        'district' => 'Asyut',
+        'latitude' => 27.18096,
+        'longitude' => 31.18368,
+        'capacity' => 2,
+        'housing_type' => 'boys',
+        'status' => 'approved',
+        'is_approved' => true,
+        'submitted_at' => now(),
+        'reviewed_at' => now(),
+        'availability_status' => 'available',
+    ], $overrides));
+}
+
+function favoriteToken(?User $user = null): string
+{
+    return ($user ?? User::factory()->student()->create())->createToken('test')->plainTextToken;
+}
+
+it('requires authentication', function () {
+    $this->getJson('/api/v1/favorites')->assertUnauthorized();
+    $this->postJson('/api/v1/favorites', ['property_id' => 1])->assertUnauthorized();
+    $this->deleteJson('/api/v1/favorites/1')->assertUnauthorized();
+});
+
+it('does not allow owners to use favorites', function () {
+    $token = favoriteToken(User::factory()->owner()->create());
+
+    $this->withToken($token)->getJson('/api/v1/favorites')->assertForbidden();
+    $this->withToken($token)
+        ->postJson('/api/v1/favorites', ['property_id' => favoritableProperty()->id])
+        ->assertForbidden();
+});
+
+it('does not allow pending accounts to use favorites', function () {
+    $user = User::factory()->student()->create(['status' => 'pending']);
+
+    $this->withToken(favoriteToken($user))
+        ->getJson('/api/v1/favorites')
+        ->assertForbidden()
+        ->assertJsonPath('code', 'account_pending');
+});
+
+it('lets a student favorite an approved property', function () {
+    $student = User::factory()->student()->create();
+    $property = favoritableProperty();
+
+    $this->withToken(favoriteToken($student))
+        ->postJson('/api/v1/favorites', ['property_id' => $property->id])
+        ->assertCreated()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.property_id', $property->id)
+        ->assertJsonPath('data.is_favorited', true);
+
+    $this->assertDatabaseHas('favorites', [
+        'user_id' => $student->id,
+        'property_id' => $property->id,
+    ]);
+});
+
+it('lets a tenant favorite an approved property', function () {
+    $tenant = User::factory()->create();
+
+    $this->withToken(favoriteToken($tenant))
+        ->postJson('/api/v1/favorites', ['property_id' => favoritableProperty()->id])
+        ->assertCreated();
+});
+
+it('is idempotent when favoriting the same property twice', function () {
+    $student = User::factory()->student()->create();
+    $property = favoritableProperty();
+    $token = favoriteToken($student);
+
+    $this->withToken($token)->postJson('/api/v1/favorites', ['property_id' => $property->id])->assertCreated();
+    $this->withToken($token)
+        ->postJson('/api/v1/favorites', ['property_id' => $property->id])
+        ->assertOk()
+        ->assertJsonPath('data.is_favorited', true);
+
+    expect(Favorite::query()->where('user_id', $student->id)->count())->toBe(1);
+});
+
+it('rejects properties that are missing, unapproved or archived', function () {
+    $token = favoriteToken();
+
+    $pending = favoritableProperty(['status' => 'pending', 'is_approved' => false]);
+    $archived = favoritableProperty();
+    $archived->delete();
+
+    foreach ([999999, $pending->id, $archived->id] as $propertyId) {
+        $this->withToken($token)
+            ->postJson('/api/v1/favorites', ['property_id' => $propertyId])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('property_id');
+    }
+
+    expect(Favorite::query()->count())->toBe(0);
+});
+
+it('requires a property id', function () {
+    $this->withToken(favoriteToken())
+        ->postJson('/api/v1/favorites', [])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('property_id');
+});
+
+it('lists favorites newest first and only for the current user', function () {
+    $student = User::factory()->student()->create();
+    $other = User::factory()->student()->create();
+    $first = favoritableProperty(['title' => 'First saved apartment']);
+    $second = favoritableProperty(['title' => 'Second saved apartment']);
+    $othersOnly = favoritableProperty(['title' => 'Someone else apartment']);
+
+    Favorite::query()->create(['user_id' => $student->id, 'property_id' => $first->id]);
+    Favorite::query()->create(['user_id' => $student->id, 'property_id' => $second->id]);
+    Favorite::query()->create(['user_id' => $other->id, 'property_id' => $othersOnly->id]);
+
+    $this->withToken(favoriteToken($student))
+        ->getJson('/api/v1/favorites')
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.id', $second->id)
+        ->assertJsonPath('data.1.id', $first->id)
+        ->assertJsonMissingPath('data.0.owner');
+});
+
+it('hides favorites whose property is no longer visible without erroring', function () {
+    $student = User::factory()->student()->create();
+    $visible = favoritableProperty();
+    $archived = favoritableProperty();
+    $cancelled = favoritableProperty();
+
+    foreach ([$visible, $archived, $cancelled] as $property) {
+        Favorite::query()->create(['user_id' => $student->id, 'property_id' => $property->id]);
+    }
+
+    $archived->delete();
+    $cancelled->forceFill(['status' => 'cancelled', 'is_approved' => false])->save();
+
+    $this->withToken(favoriteToken($student))
+        ->getJson('/api/v1/favorites')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $visible->id);
+});
+
+it('removes a favorite and stays idempotent', function () {
+    $student = User::factory()->student()->create();
+    $property = favoritableProperty();
+    Favorite::query()->create(['user_id' => $student->id, 'property_id' => $property->id]);
+    $token = favoriteToken($student);
+
+    foreach ([1, 2] as $attempt) {
+        $this->withToken($token)
+            ->deleteJson("/api/v1/favorites/{$property->id}")
+            ->assertOk()
+            ->assertJsonPath('data.is_favorited', false);
+    }
+
+    $this->assertDatabaseMissing('favorites', ['user_id' => $student->id, 'property_id' => $property->id]);
+});
+
+it('lets a user remove a favorite for an archived property', function () {
+    $student = User::factory()->student()->create();
+    $property = favoritableProperty();
+    Favorite::query()->create(['user_id' => $student->id, 'property_id' => $property->id]);
+    $property->delete();
+
+    $this->withToken(favoriteToken($student))
+        ->deleteJson("/api/v1/favorites/{$property->id}")
+        ->assertOk();
+
+    $this->assertDatabaseCount('favorites', 0);
+});
+
+it('never removes another user\'s favorite', function () {
+    $student = User::factory()->student()->create();
+    $other = User::factory()->student()->create();
+    $property = favoritableProperty();
+    Favorite::query()->create(['user_id' => $other->id, 'property_id' => $property->id]);
+
+    $this->withToken(favoriteToken($student))
+        ->deleteJson("/api/v1/favorites/{$property->id}")
+        ->assertOk();
+
+    $this->assertDatabaseHas('favorites', ['user_id' => $other->id, 'property_id' => $property->id]);
+});

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AdminUserModerationController;
 use App\Http\Controllers\Api\V1\AmenityController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ChangePasswordController;
+use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\OwnerPropertyController;
 use App\Http\Controllers\Api\V1\PasswordResetOtpController;
@@ -69,6 +70,20 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('throttle:5,1')
             ->name('profile.verification-document.store');
     });
+
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant'])
+        ->prefix('favorites')
+        ->name('favorites.')
+        ->controller(FavoriteController::class)
+        ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('throttle:60,1')->name('store');
+            Route::delete('/{property}', 'destroy')
+                ->middleware('throttle:60,1')
+                ->whereNumber('property')
+                ->name('destroy');
+        });
+
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:owner'])
         ->prefix('owner/properties')
