@@ -36,6 +36,7 @@ class PropertyResource extends JsonResource
             'is_approved' => $this->is_approved,
             'approval_status' => $this->status,
             'availability_status' => $this->availability_status,
+            'views_count' => (int) $this->views_count,
             'cancellation_reason' => $this->when(
                 $this->status === 'cancelled',
                 $this->cancellation_reason,
