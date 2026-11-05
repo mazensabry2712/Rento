@@ -79,7 +79,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->name('profile.verification-document.store');
     });
 
-    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant'])
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner'])
         ->prefix('favorites')
         ->name('favorites.')
         ->controller(FavoriteController::class)
