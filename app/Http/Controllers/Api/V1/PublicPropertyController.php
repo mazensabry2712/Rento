@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\SearchPropertiesRequest;
 use App\Http\Resources\Api\V1\PropertyResource;
 use App\Models\Property;
 use Illuminate\Http\JsonResponse;
@@ -10,6 +11,24 @@ use Illuminate\Http\Request;
 
 class PublicPropertyController extends Controller
 {
+    public function search(SearchPropertiesRequest $request): JsonResponse
+    {
+        $filters = $request->validated();
+
+        $properties = Property::query()
+            ->approved()
+            ->when(! $request->boolean('include_rented'), fn ($query) => $query->available())
+            ->applySearchFilters($filters)
+            ->applySearchSort($filters['sort'] ?? null)
+            ->with(['photos', 'amenities'])
+            ->paginate($request->integer('per_page', 20))
+            ->withQueryString();
+
+        return PropertyResource::collection($properties)
+            ->additional(['success' => true])
+            ->response();
+    }
+
     public function index(Request $request): JsonResponse
     {
         $query = Property::with(['owner', 'photos', 'amenities'])
@@ -42,10 +61,10 @@ class PublicPropertyController extends Controller
         }
 
         match ($request->get('sort', 'newest')) {
-            'price_asc'  => $query->orderBy('monthly_price'),
+            'price_asc' => $query->orderBy('monthly_price'),
             'price_desc' => $query->orderByDesc('monthly_price'),
-            'views'      => $query->orderByDesc('views_count'),
-            default      => $query->latest(),
+            'views' => $query->orderByDesc('views_count'),
+            default => $query->latest(),
         };
 
         $properties = $query->paginate(20);

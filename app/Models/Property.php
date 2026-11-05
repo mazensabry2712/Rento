@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -16,8 +17,8 @@ use Illuminate\Support\Str;
  * @property string $title
  * @property string $slug
  * @property bool $is_approved
- * @property \Illuminate\Support\Carbon|null $submitted_at
- * @property \Illuminate\Support\Carbon|null $reviewed_at
+ * @property Carbon|null $submitted_at
+ * @property Carbon|null $reviewed_at
  */
 #[Fillable([
     'user_id',
@@ -46,7 +47,22 @@ use Illuminate\Support\Str;
 ])]
 class Property extends Model
 {
+    /** @use HasFactory<PropertyFactory> */
+    use HasFactory, SoftDeletes;
+
     use SoftDeletes;
+
+    /**
+     * Sort keys accepted by the public search, mapped to their ordering columns.
+     *
+     * @var array<string, list<array{0: string, 1: string}>>
+     */
+    public const SEARCH_SORTS = [
+        'newest' => [['properties.created_at', 'desc']],
+        'price_asc' => [['properties.monthly_price', 'asc'], ['properties.created_at', 'desc']],
+        'price_desc' => [['properties.monthly_price', 'desc'], ['properties.created_at', 'desc']],
+        'most_viewed' => [['properties.views_count', 'desc'], ['properties.created_at', 'desc']],
+    ];
 
     protected function casts(): array
     {
@@ -114,5 +130,77 @@ class Property extends Model
     public function getApprovalStatusAttribute(): string
     {
         return $this->status;
+    }
+
+    /**
+     * Limit the query to properties an admin has approved for public display.
+     *
+     * @param  Builder<Property>  $query
+     */
+    #[Scope]
+    protected function approved(Builder $query): void
+    {
+        $query->where('properties.is_approved', true);
+    }
+
+    /**
+     * Limit the query to properties that are still open for new tenants.
+     *
+     * @param  Builder<Property>  $query
+     */
+    #[Scope]
+    protected function available(Builder $query): void
+    {
+        $query->where('properties.availability_status', 'available');
+    }
+
+    /**
+     * Apply the validated public search filters.
+     *
+     * @param  Builder<Property>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    #[Scope]
+    protected function applySearchFilters(Builder $query, array $filters): void
+    {
+        $query
+            ->when(filled($filters['q'] ?? null), function (Builder $query) use ($filters): void {
+                $term = '%'.addcslashes(trim((string) $filters['q']), '!%_').'%';
+
+                $query->where(function (Builder $query) use ($term): void {
+                    $query->whereRaw("properties.title like ? escape '!'", [$term])
+                        ->orWhereRaw("properties.district like ? escape '!'", [$term])
+                        ->orWhereRaw("properties.notes like ? escape '!'", [$term]);
+                });
+            })
+            ->when(filled($filters['district'] ?? null), function (Builder $query) use ($filters): void {
+                $query->whereRaw("properties.district like ? escape '!'", [
+                    '%'.addcslashes(trim((string) $filters['district']), '!%_').'%',
+                ]);
+            })
+            ->when(isset($filters['min_price']), fn (Builder $query) => $query->where('properties.monthly_price', '>=', $filters['min_price']))
+            ->when(isset($filters['max_price']), fn (Builder $query) => $query->where('properties.monthly_price', '<=', $filters['max_price']))
+            ->when(isset($filters['capacity']), fn (Builder $query) => $query->where('properties.capacity', $filters['capacity']))
+            ->when(isset($filters['min_capacity']), fn (Builder $query) => $query->where('properties.capacity', '>=', $filters['min_capacity']))
+            ->when(isset($filters['max_capacity']), fn (Builder $query) => $query->where('properties.capacity', '<=', $filters['max_capacity']))
+            ->when(isset($filters['property_type']), fn (Builder $query) => $query->where('properties.property_type', $filters['property_type']))
+            ->when(isset($filters['housing_type']), fn (Builder $query) => $query->where('properties.housing_type', $filters['housing_type']));
+    }
+
+    /**
+     * Order by one of the whitelisted search sorts; unknown keys fall back to newest.
+     *
+     * @param  Builder<Property>  $query
+     */
+    #[Scope]
+    protected function applySearchSort(Builder $query, ?string $sort): void
+    {
+        $orderings = self::SEARCH_SORTS[$sort] ?? self::SEARCH_SORTS['newest'];
+
+        foreach ($orderings as [$column, $direction]) {
+            $query->orderBy($column, $direction);
+        }
+
+        $query->orderByDesc('properties.id');
     }
 }

@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Requests\Api\V1;
+
+use App\Models\Property;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class SearchPropertiesRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'district' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'min_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999'],
+            'max_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999', ...$this->atLeast('min_price')],
+            'capacity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
+            'min_capacity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
+            'max_capacity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100', ...$this->atLeast('min_capacity')],
+            'property_type' => ['sometimes', 'nullable', Rule::in(['student', 'tenant'])],
+            'housing_type' => ['sometimes', 'nullable', Rule::in(['boys', 'girls'])],
+            'include_rented' => ['sometimes', 'boolean'],
+            'sort' => ['sometimes', 'nullable', Rule::in(array_keys(Property::SEARCH_SORTS))],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
+        ];
+    }
+
+    /**
+     * Require an upper bound to be at least its lower bound, but only when the lower bound was sent.
+     *
+     * @return list<string>
+     */
+    private function atLeast(string $lowerBoundField): array
+    {
+        return $this->filled($lowerBoundField) ? ['gte:'.$lowerBoundField] : [];
+    }
+}

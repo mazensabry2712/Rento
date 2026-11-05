@@ -1,0 +1,172 @@
+<?php
+
+use App\Models\Property;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Testing\TestResponse;
+
+uses(LazilyRefreshDatabase::class);
+
+/**
+ * Titles of the returned properties, in response order.
+ *
+ * @return list<string>
+ */
+function searchTitles(TestResponse $response): array
+{
+    return collect($response->json('data'))->pluck('title')->all();
+}
+
+it('is public and returns only approved, available properties', function () {
+    Property::factory()->create(['title' => 'Approved flat']);
+    Property::factory()->pending()->create(['title' => 'Pending flat']);
+    Property::factory()->rented()->create(['title' => 'Rented flat']);
+    Property::factory()->create(['title' => 'Archived flat'])->delete();
+    Property::factory()->create(['title' => 'Cancelled flat', 'status' => 'cancelled', 'is_approved' => false]);
+
+    $response = $this->getJson('/api/v1/properties')
+        ->assertOk()
+        ->assertJsonPath('success', true);
+
+    expect(searchTitles($response))->toBe(['Approved flat']);
+});
+
+it('can include rented properties when asked', function () {
+    Property::factory()->create(['title' => 'Open flat']);
+    Property::factory()->rented()->create(['title' => 'Rented flat']);
+
+    $response = $this->getJson('/api/v1/properties?include_rented=1')->assertOk();
+
+    expect(searchTitles($response))->toContain('Open flat', 'Rented flat');
+});
+
+it('never exposes owner or identity details in public results', function () {
+    Property::factory()->create();
+
+    $this->getJson('/api/v1/properties')
+        ->assertOk()
+        ->assertJsonMissingPath('data.0.owner')
+        ->assertJsonMissingPath('data.0.cancellation_reason');
+});
+
+it('filters by budget range on monthly price', function () {
+    Property::factory()->create(['title' => 'Cheap', 'monthly_price' => 1000]);
+    Property::factory()->create(['title' => 'Mid', 'monthly_price' => 2500]);
+    Property::factory()->create(['title' => 'Pricey', 'monthly_price' => 6000]);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?min_price=2000&max_price=3000')))->toBe(['Mid']);
+    expect(searchTitles($this->getJson('/api/v1/properties?max_price=2500&sort=price_asc')))->toBe(['Cheap', 'Mid']);
+    expect(searchTitles($this->getJson('/api/v1/properties?min_price=2500&sort=price_asc')))->toBe(['Mid', 'Pricey']);
+});
+
+it('filters by number of occupants', function () {
+    Property::factory()->student('boys', 2)->create(['title' => 'Two']);
+    Property::factory()->student('boys', 4)->create(['title' => 'Four']);
+    Property::factory()->student('boys', 6)->create(['title' => 'Six']);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?capacity=4')))->toBe(['Four']);
+    expect(searchTitles($this->getJson('/api/v1/properties?min_capacity=4&sort=price_asc')))->toHaveCount(2)
+        ->not->toContain('Two');
+    expect(searchTitles($this->getJson('/api/v1/properties?min_capacity=3&max_capacity=5')))->toBe(['Four']);
+});
+
+it('filters student housing by category for men or women', function () {
+    Property::factory()->student('boys')->create(['title' => 'Boys housing']);
+    Property::factory()->student('girls')->create(['title' => 'Girls housing']);
+    Property::factory()->create(['title' => 'Family flat']);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?property_type=student&housing_type=boys')))->toBe(['Boys housing']);
+    expect(searchTitles($this->getJson('/api/v1/properties?housing_type=girls')))->toBe(['Girls housing']);
+    expect(searchTitles($this->getJson('/api/v1/properties?property_type=tenant')))->toBe(['Family flat']);
+});
+
+it('searches text in title, district and notes and treats wildcards literally', function () {
+    Property::factory()->create(['title' => 'Sunny flat near campus', 'district' => 'Al Walidiya']);
+    Property::factory()->create(['title' => 'Quiet room', 'district' => 'Hamra', 'notes' => 'Close to the university gate']);
+    Property::factory()->create(['title' => '100% furnished', 'district' => 'Other']);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?q=campus')))->toBe(['Sunny flat near campus']);
+    expect(searchTitles($this->getJson('/api/v1/properties?q=walidiya')))->toBe(['Sunny flat near campus']);
+    expect(searchTitles($this->getJson('/api/v1/properties?q=university')))->toBe(['Quiet room']);
+    expect(searchTitles($this->getJson('/api/v1/properties?q=%25')))->toBe(['100% furnished']);
+    expect(searchTitles($this->getJson('/api/v1/properties?q=_')))->toBe([]);
+});
+
+it('filters by district text', function () {
+    Property::factory()->create(['title' => 'A', 'district' => 'Al Walidiya']);
+    Property::factory()->create(['title' => 'B', 'district' => 'Hamra']);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?district=hamra')))->toBe(['B']);
+});
+
+it('sorts by most recently added by default', function () {
+    Property::factory()->create(['title' => 'Oldest', 'created_at' => now()->subDays(3)]);
+    Property::factory()->create(['title' => 'Newest', 'created_at' => now()->subDay()]);
+    Property::factory()->create(['title' => 'Middle', 'created_at' => now()->subDays(2)]);
+
+    expect(searchTitles($this->getJson('/api/v1/properties')))->toBe(['Newest', 'Middle', 'Oldest']);
+    expect(searchTitles($this->getJson('/api/v1/properties?sort=newest')))->toBe(['Newest', 'Middle', 'Oldest']);
+});
+
+it('sorts by price low to high and high to low', function () {
+    Property::factory()->create(['title' => 'Mid', 'monthly_price' => 2500]);
+    Property::factory()->create(['title' => 'Cheap', 'monthly_price' => 1000]);
+    Property::factory()->create(['title' => 'Pricey', 'monthly_price' => 6000]);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?sort=price_asc')))->toBe(['Cheap', 'Mid', 'Pricey']);
+    expect(searchTitles($this->getJson('/api/v1/properties?sort=price_desc')))->toBe(['Pricey', 'Mid', 'Cheap']);
+});
+
+it('sorts by most viewed', function () {
+    Property::factory()->create(['title' => 'Quiet', 'views_count' => 3]);
+    Property::factory()->create(['title' => 'Popular', 'views_count' => 250]);
+    Property::factory()->create(['title' => 'Medium', 'views_count' => 40]);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?sort=most_viewed')))->toBe(['Popular', 'Medium', 'Quiet']);
+});
+
+it('combines filters with sorting', function () {
+    Property::factory()->student('girls', 3)->create(['title' => 'Match B', 'monthly_price' => 2200]);
+    Property::factory()->student('girls', 3)->create(['title' => 'Match A', 'monthly_price' => 1800]);
+    Property::factory()->student('girls', 3)->create(['title' => 'Too pricey', 'monthly_price' => 5000]);
+    Property::factory()->student('boys', 3)->create(['title' => 'Wrong category', 'monthly_price' => 2000]);
+
+    $response = $this->getJson('/api/v1/properties?'.http_build_query([
+        'property_type' => 'student',
+        'housing_type' => 'girls',
+        'capacity' => 3,
+        'max_price' => 3000,
+        'sort' => 'price_asc',
+    ]))->assertOk();
+
+    expect(searchTitles($response))->toBe(['Match A', 'Match B']);
+});
+
+it('paginates and keeps filters in page links', function () {
+    Property::factory()->count(5)->create(['monthly_price' => 2000]);
+
+    $this->getJson('/api/v1/properties?per_page=2&max_price=3000&sort=price_asc')
+        ->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('meta.total', 5)
+        ->assertJsonPath('meta.per_page', 2)
+        ->assertJsonPath('links.next', fn (string $url): bool => str_contains($url, 'max_price=3000') && str_contains($url, 'sort=price_asc'));
+});
+
+it('rejects invalid filter values', function (string $query, string $field) {
+    $this->getJson('/api/v1/properties?'.$query)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors($field);
+})->with([
+    'unknown sort' => ['sort=monthly_price;drop', 'sort'],
+    'unknown housing type' => ['housing_type=mixed', 'housing_type'],
+    'unknown property type' => ['property_type=villa', 'property_type'],
+    'negative price' => ['min_price=-5', 'min_price'],
+    'inverted budget' => ['min_price=3000&max_price=1000', 'max_price'],
+    'inverted occupants' => ['min_capacity=5&max_capacity=2', 'max_capacity'],
+    'zero occupants' => ['capacity=0', 'capacity'],
+    'oversized page' => ['per_page=500', 'per_page'],
+]);
+
+it('accepts a lone upper bound without a lower bound', function () {
+    $this->getJson('/api/v1/properties?max_price=1000&max_capacity=3')->assertOk();
+});
