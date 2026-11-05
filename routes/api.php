@@ -23,7 +23,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->name('lookups.colleges');
 
     Route::get('/amenities', [AmenityController::class, 'index'])->name('amenities.index');
-
+    Route::get('/properties', [PublicPropertyController::class, 'search'])
+        ->middleware('throttle:60,1')
+        ->name('properties.search');
     Route::get('/properties/{slug}/photos/{photo}', [PropertyPhotoController::class, 'publicPhoto'])
         ->whereNumber('photo')
         ->name('properties.photos.show');
