@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\OwnerPropertyController;
 use App\Http\Controllers\Api\V1\PasswordResetOtpController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PropertyPhotoController;
+use App\Http\Controllers\Api\V1\PublicPropertyController;
 use App\Http\Controllers\Api\V1\StudentVerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->name('lookups.colleges');
 
     Route::get('/amenities', [AmenityController::class, 'index'])->name('amenities.index');
+
     Route::get('/properties/{slug}/photos/{photo}', [PropertyPhotoController::class, 'publicPhoto'])
         ->whereNumber('photo')
         ->name('properties.photos.show');
@@ -56,6 +58,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     });
 
     Route::middleware(['auth:sanctum', 'account.approved'])->group(function (): void {
+        // Property listings (all authenticated roles)
+        Route::get('/properties', [PublicPropertyController::class, 'index'])->name('properties.index');
+        Route::get('/properties/{id}', [PublicPropertyController::class, 'show'])
+            ->whereNumber('id')
+            ->name('properties.show');
+
         Route::post('/auth/password/change', ChangePasswordController::class)
             ->middleware('throttle:5,1')
             ->name('auth.password.change');

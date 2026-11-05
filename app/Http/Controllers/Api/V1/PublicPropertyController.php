@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\PropertyResource;
+use App\Models\Property;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class PublicPropertyController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $query = Property::with(['owner', 'photos', 'amenities'])
+            ->where('is_approved', true)
+            ->where('status', 'approved');
+
+        if ($request->filled('housing_type')) {
+            $query->where('housing_type', $request->string('housing_type'));
+        }
+
+        if ($request->filled('min_price')) {
+            $query->where('monthly_price', '>=', $request->integer('min_price'));
+        }
+
+        if ($request->filled('max_price')) {
+            $query->where('monthly_price', '<=', $request->integer('max_price'));
+        }
+
+        if ($request->filled('capacity')) {
+            $query->where('capacity', '>=', $request->integer('capacity'));
+        }
+
+        if ($request->filled('search')) {
+            $term = '%'.$request->string('search').'%';
+            $query->where(function ($q) use ($term): void {
+                $q->where('title', 'like', $term)
+                    ->orWhere('district', 'like', $term)
+                    ->orWhere('notes', 'like', $term);
+            });
+        }
+
+        match ($request->get('sort', 'newest')) {
+            'price_asc'  => $query->orderBy('monthly_price'),
+            'price_desc' => $query->orderByDesc('monthly_price'),
+            'views'      => $query->orderByDesc('views_count'),
+            default      => $query->latest(),
+        };
+
+        $properties = $query->paginate(20);
+
+        return PropertyResource::collection($properties)
+            ->additional(['success' => true])
+            ->response();
+    }
+
+    public function show(int $id): JsonResponse
+    {
+        $property = Property::with(['owner', 'photos', 'amenities'])
+            ->where('is_approved', true)
+            ->where('status', 'approved')
+            ->findOrFail($id);
+
+        $property->increment('views_count');
+
+        return response()->json([
+            'success' => true,
+            'data' => new PropertyResource($property),
+        ]);
+    }
+}
