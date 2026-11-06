@@ -45,3 +45,21 @@
 
 ## Ads Tab
 تبويب الإعلانات منفصل عن إعلانات الشقق. يلزم حسم هل هي إعلانات تجارية، بانرات تديرها الإدارة، أم ترويج مدفوع من الملاك. في MVP يمكن إدارة وعرض محتوى إعلاني دون بوابة دفع.
+
+## Reports / Flags — Implemented 2026-11-06
+
+- User reports are accepted only for currently approved, published, non-archived properties.
+- Requester roles: student, tenant, and owner. The backend derives reporter_id from the authenticated user.
+- reason is free text (3–120 characters); description is optional (up to 2,000 characters). A fixed reason catalogue was not defined in the source requirements, so the API does not invent one.
+- User reports start as open. The requester response does not expose the reporter identity.
+- Admin inbox supports status and property filters, manual administrative flags, and status updates.
+- Status values: open / under_review / resolved / dismissed.
+- A manual admin flag has reporter_id = null and a backend-populated created_by_admin_id.
+- Resolution/dismissal records resolved_by_admin_id and resolved_at. Moving a report back to open/under_review clears those resolution fields.
+- Reporter identity is returned only by admin routes; no owner-facing report endpoint exists.
+- Duplicate-report prevention remains intentionally unimplemented because its policy is not approved yet.
+
+## Remaining Engagement Work
+
+- Apartment Views deduplication is not yet implemented. Its identity key and time window remain to be finalized.
+- Apartment Reviews are not yet implemented. Student eligibility, confirmed-rental requirement, and moderation rules remain open.

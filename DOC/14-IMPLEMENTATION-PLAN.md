@@ -105,11 +105,12 @@ FCM:
 - اختبار FCM credentials/Push على بيئة اختبار.
 
 ## Phase 6 — Reports & Engagement Extensions
-- Property Reports وManual Admin Flags.
-- Views مع deduplication.
-- Reviews.
-- Deep-link fallback.
-هذه الميزات تظل منفصلة عن Booking ولا تعتبر جزءًا من اكتماله.
+**Property Reports & Manual Admin Flags implemented in 2026-11-06; Views, Reviews and Deep Links remain pending.**
+- Implemented user property reports, admin inbox filters, manual admin flags, status workflow, and resolution audit fields.
+- Views with deduplication remain pending a decision on the identity key and deduplication window.
+- Reviews remain pending confirmation of eligible roles, confirmed-rental requirement, and moderation rules.
+- Deep-link fallback remains pending final domain and app-link setup.
+These features remain separate from Booking and do not affect its completion status.
 
 ## Phase 7 — CMS & Advanced Roadmap
 - Ads Tab وLegal Tips وAdmin controls.

@@ -143,3 +143,16 @@ id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، dis
 - rooms_count وbathrooms_count لا يقبلان السالب.
 - latitude بين -90 و90 وlongitude بين -180 و180.
 - استخدم transactions في إنشاء العقار مع الصور والمرافق وفي مراجعة الإعلان.
+## Property Reports — Implemented 2026-11-06
+
+Table: property_reports
+
+- property_id: required FK to properties.
+- reporter_id: nullable FK to users; null for manual admin flags.
+- created_by_admin_id: nullable FK to users; populated for manual admin flags.
+- reason: required string (max 120).
+- description: nullable text.
+- status: open / under_review / resolved / dismissed; defaults to open.
+- admin_note: nullable text.
+- resolved_by_admin_id and resolved_at: nullable resolution audit fields.
+- Duplicate reports are not blocked until the product defines the policy.

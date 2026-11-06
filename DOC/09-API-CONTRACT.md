@@ -197,6 +197,28 @@ Response list: `success`، `unread_count`، `data[]`، `meta`. كل عنصر ي�
 
 ملاحظة التنفيذ (2026-11-06): Notification endpoints والأحداث المذكورة أعلاه مضافة. `is_read` مشتق من `read_at`، والقراءة محصورة في إشعارات المستخدم الحالي. Login/Logout يقبلان `fcm_token` اختياريًا؛ عدم إرساله يحافظ على سلوك العملاء الحاليين. Push delivery يتطلب إعداد Service Account وQueue Worker.
 
+## Property Reports & Admin Flags
+
+All endpoints require an approved Sanctum account except where role middleware further restricts access.
+
+| Method | Endpoint | Authorization | Purpose |
+|---|---|---|---|
+| POST | /api/v1/properties/{property}/reports | student, tenant, owner | Submit a report about an approved, non-archived property |
+| GET | /api/v1/admin/reports | admin | List reports; optional status, property_id, page |
+| POST | /api/v1/admin/reports | admin | Create a manual property flag; requires property_id, reason; description optional |
+| PATCH | /api/v1/admin/reports/{id}/status | admin | Update status; optional admin_note |
+
+User report Request:
+- reason: required free text, 3–120 characters.
+- description: optional nullable text, up to 2,000 characters.
+- reporter_id, created_by_admin_id, status, admin_note, and resolution fields are server-controlled and are not accepted from the user.
+
+Admin statuses: open, under_review, resolved, dismissed.
+
+Manual admin reports are created with reporter_id = null and created_by_admin_id set from the authenticated admin. Resolving or dismissing records resolved_by_admin_id and resolved_at; moving back to open or under_review clears those fields.
+
+Reporter identity is visible to admins only. No owner-facing report endpoint is provided. Duplicate-report prevention is not yet enforced because the product policy remains undecided.
+
 ## Owner Contact — Property Response
 في تفاصيل العقار، يعرض `owner` الحقول `id` و`full_name` و`phone`. لا تعرض `email` في الاستجابة المستهدفة. رقم الهاتف موجود حاليًا في PropertyResource عند تحميل علاقة owner، وGET /properties/{id} يحمّل هذه العلاقة؛ لكن Resource الحالي يعيد email أيضًا ويحتاج مراجعة أمنية. قائمة البحث الحالية لا تحمّل owner.
 

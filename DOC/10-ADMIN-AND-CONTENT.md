@@ -12,7 +12,8 @@
 - Approve / Reject مع سبب.
 - تغيير Availability وفق الصلاحية.
 - إدارة المستخدمين والـ Lookup data والـ Amenities.
-- البلاغات والإعلانات والنصائح القانونية وفق المراحل الموجودة أصلًا.
+- متابعة البلاغات والإشارات اليدوية على العقارات عبر Admin API: GET /api/v1/admin/reports، POST /api/v1/admin/reports، PATCH /api/v1/admin/reports/{id}/status؛ مع فلترة الحالة والعقار وتسجيل قرار المعالجة.
+- الإعلانات والنصائح القانونية وفق المراحل الموجودة أصلًا.
 
 ## إدارة حسابات المستخدمين
 - الحالات: pending / approved / blocked.
@@ -42,3 +43,13 @@
 واجهات Admin API لمراجعة العقارات ومستندات الطلاب وإدارة المرافق موجودة. واجهة Admin Panel المرئية باستخدام Package لم تُثبّت بعد؛ اختيارها وتوصيلها بالـ APIs/Models خطوة منفصلة قبل تسليم لوحة إدارة جاهزة للمستخدم النهائي.
 
 كل Admin routes محمية في Backend، وإخفاء الأزرار في واجهة Package ليس بديلًا عن Authorization.
+## Property Reports API — Implemented 2026-11-06
+
+Admin API currently supports:
+- Paginated report inbox with optional status/property filters.
+- Manual flags with no fabricated reporter; the authenticated admin is recorded as creator.
+- Status changes to open / under_review / resolved / dismissed, with optional admin note.
+- Resolution audit data (resolved_by_admin_id, resolved_at).
+- Reporter identity is only returned from admin routes. No owner-facing report API exposes reporter details.
+
+A visual Admin Panel is still a separate roadmap task; these endpoints do not claim that a dashboard UI has been built.

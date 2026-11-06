@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\OwnerPropertyController;
 use App\Http\Controllers\Api\V1\PasswordResetOtpController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\PropertyReportController;
 use App\Http\Controllers\Api\V1\PropertyPhotoController;
 use App\Http\Controllers\Api\V1\PublicPropertyController;
 use App\Http\Controllers\Api\V1\StudentVerificationController;
@@ -87,6 +88,13 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('throttle:5,1')
             ->name('profile.verification-document.store');
     });
+
+
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner'])
+        ->post('/properties/{property}/reports', [PropertyReportController::class, 'store'])
+        ->whereNumber('property')
+        ->middleware('throttle:10,1')
+        ->name('properties.reports.store');
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner'])
         ->prefix('favorites')
@@ -174,6 +182,13 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('/{document}/file', 'download')->whereNumber('document')->name('file');
                 Route::post('/{document}/approve', 'approve')->whereNumber('document')->name('approve');
                 Route::post('/{document}/reject', 'reject')->whereNumber('document')->name('reject');
+            });
+
+
+            Route::prefix('reports')->name('reports.')->controller(PropertyReportController::class)->group(function (): void {
+                Route::get('/', 'adminIndex')->name('index');
+                Route::post('/', 'adminStore')->name('store');
+                Route::patch('/{report}/status', 'updateStatus')->whereNumber('report')->name('status.update');
             });
 
             Route::prefix('amenities')->name('amenities.')->controller(AmenityController::class)->group(function (): void {
