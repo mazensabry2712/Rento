@@ -44,5 +44,38 @@ GET/PATCH /api/v1/profile. يستخدم PATCH multipart/form-data عند رفع 
 - password_resets: سجلات OTP واستعادة كلمة المرور، مع إمكانية دعم email_verification عند اعتماد رحلته.
 - جداول مساندة للصور والمرافق كما في DOC/08.
 
-## 8. المراحل الأخرى
-تبقى Search وFavorites وReports وViews وReviews وNotifications وAds وLegal Tips وDeep Links وViewing Appointments والميزات المتقدمة حسب المستندات الحالية وخطة التنفيذ؛ لم يتم تغيير نطاقها.
+## 8. Booking Requests — طلبات الحجز
+
+توجد شاشتان في Flutter تستخدمان بيانات تجريبية بحسب ملف Backend API Plan:
+- My Bookings للطالب والمستأجر.
+- Owner Requests للمالك.
+
+### الطالب والمستأجر
+- إنشاء طلب حجز لعقار متاح ومعتمد.
+- الحقول: `property_id` مطلوب، و`duration_months` و`notes` اختياريان.
+- عرض قائمة الطلبات وحالة كل طلب.
+- عرض تفاصيل الطلب والعقار وبيانات التواصل مع المالك.
+- إلغاء الطلب إذا كانت حالته `pending` فقط.
+
+### المالك
+- عرض الطلبات الواردة لعقاراته فقط.
+- فلترة الطلبات حسب الحالة والعقار.
+- عرض مقدم الطلب سواء كان `student` أو `tenant`، بما يشمل الاسم والهاتف والدور والمحافظة.
+- قبول أو رفض الطلب المعلّق فقط.
+
+المحافظة المعروضة للمالك تُقرأ من `users.governorate` لحساب مقدم الطلب؛ الحقل موجود لكل من الطالب والمستأجر. لا يحتاج ذلك إلى عمود محافظة جديد في جدول الحجز.
+
+الحالات المستهدفة: `pending` و`approved` و`rejected` و`cancelled`.
+
+## 9. Notifications & Push Notifications
+
+شاشة Notifications تعرض إشعارات المستخدم المحفوظة في قاعدة البيانات، وعدد غير المقروء، وحالة القراءة. أحداث الإشعار الأساسية:
+- `booking_received`: للمالك عند إنشاء طلب جديد.
+- `booking_approved` و`booking_rejected`: لمقدم الطلب عند قرار المالك.
+- `booking_cancelled`: للمالك عند إلغاء مقدم الطلب.
+- `property_approved` و`property_rejected`: للمالك بعد قرار الإدارة.
+
+اختير Firebase Cloud Messaging (FCM) كقناة Push. يرسل Flutter `fcm_token` مع Login، ويرسله مع Logout لحذف Token الجهاز الحالي من Backend. يجب دعم أكثر من جهاز للمستخدم نفسه، وعدم حذف Tokens الأجهزة الأخرى عند تسجيل الخروج من جهاز واحد.
+
+## 10. المراحل الأخرى
+تبقى Reports وViews وReviews وAds وLegal Tips وDeep Links وViewing Appointments والميزات المتقدمة حسب المستندات الحالية وخطة التنفيذ؛ لا تعتبر ضمن Booking Requests أو Notifications لمجرد وجودها في خارطة الطريق.
