@@ -77,7 +77,7 @@
 - تغطي الاختبارات منع الوصول لطلبات مستخدم أو مالك آخر. يظل اختبار التزامن الفعلي على محرك قاعدة الإنتاج مطلوبًا.
 
 ## Phase 5 — Database Notifications & FCM Push
-**تم تنفيذ Database Notifications وFCM token lifecycle وFCM HTTP v1 sender في 2026-11-06؛ توصيل Push الفعلي ينتظر Firebase credentials واختبار جهاز.**
+**تم تنفيذ Database Notifications وFCM token lifecycle وFCM HTTP v1 sender في 2026-11-06؛ Backend CI ناجح، وتوصيل Push الفعلي ينتظر Firebase credentials واختبار جهاز.**
 
 Database Notifications:
 - استخدام Laravel Database Notifications القياسية.
@@ -131,7 +131,9 @@ FCM:
 
 ## Phase 5 Verification — 2026-11-06
 - Added Feature Tests for notifications list/filter/unread count, read-one/read-all ownership, all six notification event types, optional FCM login/logout compatibility, token encryption/ownership transfer, and per-device logout.
-- CI and local execution for this phase are pending; do not consider Phase 5 fully closed until both pass and real-device FCM delivery is verified with the client's Firebase project.
+- GitHub Actions run **#121** completed successfully: **122 passed, 591 assertions, 0 failures**. [Run 42177422274](https://github.com/mazensabry2712/sms_ark/actions/runs/42177422274).
+- The successful CI run verifies migrations, Notification API access isolation, all six database notification triggers, optional Login/Logout FCM token compatibility, token encryption/ownership transfer, and device-specific logout.
+- The user-local suite has not yet been rerun against this phase. Real-device Push delivery remains unverified until the client's Firebase Service Account is configured and a Queue Worker is running.
 
 ## Quality Gates
 Feature tests، Authorization لكل دور، validation للحقول الشرطية، حماية الملفات والبيانات، مراجعة أداء الاستعلامات، مراجعة API Contract مع Flutter، اختبار Postman، والتأكد من عدم تغيير سلوك Features قائمة.
