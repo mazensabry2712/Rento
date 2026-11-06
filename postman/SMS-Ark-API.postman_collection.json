@@ -2058,7 +2058,20 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Booking list and pagination are returned', function () { pm.expect(json.data).to.be.an('array'); pm.expect(json).to.have.property('meta'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "03 - Student Show Booking",
@@ -2081,7 +2094,20 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('The requested booking is returned', function () { pm.expect(String(json.data.booking.id)).to.eql(pm.collectionVariables.get('booking_id')); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "04 - Student Cancel Pending Booking",
@@ -2104,7 +2130,20 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Booking is cancelled', function () { pm.expect(json.data.status).to.eql('cancelled'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "05 - Owner List Incoming Bookings",
@@ -2127,7 +2166,20 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Owner booking list includes pagination', function () { pm.expect(json.data).to.be.an('array'); pm.expect(json).to.have.property('meta'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "06 - Owner Approve Booking",
@@ -2150,7 +2202,20 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Booking is approved', function () { pm.expect(json.data.booking.status).to.eql('approved'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "07 - Owner Reject Booking",
@@ -2173,7 +2238,20 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Booking is rejected', function () { pm.expect(json.data.booking.status).to.eql('rejected'); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2239,7 +2317,20 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Notification is marked as read', function () { pm.expect(json.data.is_read).to.eql(true); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "03 - Mark All Notifications As Read",
@@ -2262,7 +2353,20 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Unread notification count is zero', function () { pm.expect(json.data.unread_count).to.eql(0); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "04 - Logout And Remove This Device FCM Token",
@@ -2298,7 +2402,20 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Logout succeeds', function () { pm.expect(json.success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2376,7 +2493,20 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Admin report inbox includes pagination', function () { pm.expect(json.data).to.be.an('array'); pm.expect(json).to.have.property('meta'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "03 - Admin Create Manual Flag",
@@ -2462,7 +2592,20 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Report status is under_review', function () { pm.expect(json.data.report.status).to.eql('under_review'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "05 - Admin Resolve Report",
@@ -2498,7 +2641,20 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Report is resolved and audited', function () { pm.expect(json.data.report.status).to.eql('resolved'); pm.expect(json.data.report.resolved_at).to.be.ok; });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "06 - Admin Dismiss Report",
@@ -2534,7 +2690,20 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Report is dismissed', function () { pm.expect(json.data.report.status).to.eql('dismissed'); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
