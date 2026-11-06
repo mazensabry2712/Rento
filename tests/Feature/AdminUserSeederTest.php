@@ -31,6 +31,8 @@ it('creates an admin account from environment-backed configuration', function ()
 });
 
 it('refuses to promote an existing non-admin user through the admin seeder', function () {
+    app()->detectEnvironment(fn () => 'production');
+
     $existingUser = User::factory()->owner()->create([
         'email' => 'existing-owner@example.com',
     ]);
