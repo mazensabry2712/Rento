@@ -32,7 +32,7 @@
 - إصدار وإبطال Sanctum tokens.
 - حفظ/حذف FCM Token الخاص بالجهاز الحالي وربطه بالمستخدم.
 - OTP وReset وChange Password.
-- حفظ Profile والصورة وحماية national_id.
+- حفظ Profile والصورة والمحافظة الاختيارية القادمة من Flutter، وحماية national_id.
 - ملكية العقار والصلاحيات.
 - التحقق من حقول الطالب الشرطية.
 - حفظ الموقع والصور والمرافق.
@@ -48,7 +48,7 @@ Registration dropdowns: governorate, college.
 Login: email, password, remember_me, device_name?, fcm_token?.
 Logout: fcm_token?.
 Password: otp_code, reset_token, current_password, new_password, new_password_confirmation.
-Profile: avatar, avatar_url, full_name, phone, national_id.
+Profile: avatar, avatar_url, full_name, phone, governorate?, national_id.
 Property: title, monthly_price, rooms_count, bathrooms_count, property_type, district, notes, latitude, longitude.
 Student-only Property: capacity, housing_type.
 Booking: property_id, duration_months?, notes?, status, tenant, governorate.
