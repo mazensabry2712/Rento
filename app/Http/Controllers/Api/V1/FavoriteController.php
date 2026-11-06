@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\StoreFavoriteRequest;
-use App\Http\Resources\Api\V1\PropertyResource;
+use App\Http\Resources\Api\V1\FavoritePropertyResource;
 use App\Models\Favorite;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +28,7 @@ class FavoriteController extends Controller
             ->orderByPivot('id', 'desc')
             ->paginate(20);
 
-        return PropertyResource::collection($properties)
+        return FavoritePropertyResource::collection($properties)
             ->additional(['success' => true])
             ->response();
     }
