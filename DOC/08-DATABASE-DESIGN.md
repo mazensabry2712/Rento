@@ -129,9 +129,13 @@ id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، dis
 - User 1—N Properties.
 - Property 1—N PropertyPhotos.
 - Property N—N Amenities.
+- User 1—N Bookings عبر bookings.tenant_id (مقدم الطلب student أو tenant).
+- Property 1—N Bookings عبر bookings.property_id.
+- User 1—N Database Notifications عبر notifiable morph relation.
+- User 1—N FCM Tokens عبر user_fcm_tokens.
 - User 1—1 StudentProfile عند student.
 - User 1—N UserDocuments.
-- unique email.
+- unique email وunique fcm_token.
 - Foreign keys وindexes على user_id وis_approved وproperty_type وmonthly_price.
 - capacity وhousing_type مطلوبان فقط عند property_type=student.
 - rooms_count وbathrooms_count لا يقبلان السالب.
