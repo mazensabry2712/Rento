@@ -91,6 +91,21 @@ it('searches text in title, district and notes and treats wildcards literally', 
     expect(searchTitles($this->getJson('/api/v1/properties?q=_')))->toBe([]);
 });
 
+it('escapes LIKE wildcards and the escape character in search and district filters', function () {
+    Property::factory()->create([
+        'title' => 'Bang! studio',
+        'district' => 'Block_10',
+    ]);
+    Property::factory()->create([
+        'title' => 'Other flat',
+        'district' => 'Block 10',
+    ]);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?q=%21')))->toBe(['Bang! studio']);
+    expect(searchTitles($this->getJson('/api/v1/properties?district=Block_10')))->toBe(['Bang! studio']);
+    expect(searchTitles($this->getJson('/api/v1/properties?district=Block%2010')))->toBe(['Other flat']);
+});
+
 it('filters by district text', function () {
     Property::factory()->create(['title' => 'A', 'district' => 'Al Walidiya']);
     Property::factory()->create(['title' => 'B', 'district' => 'Hamra']);
