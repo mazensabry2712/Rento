@@ -101,6 +101,8 @@ it('counts views separately for different users of the same property', function 
         ->assertOk()
         ->assertJsonPath('data.views_count', 1);
 
+    $this->app['auth']->forgetGuards();
+
     $this->withToken($secondViewer->createToken('second-viewer')->plainTextToken)
         ->getJson('/api/v1/properties/'.$property->id)
         ->assertOk()
