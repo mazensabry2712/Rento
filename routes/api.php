@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\V1\AdminPropertyModerationController;
 use App\Http\Controllers\Api\V1\AdminStudentVerificationController;
 use App\Http\Controllers\Api\V1\AdminUserModerationController;
 use App\Http\Controllers\Api\V1\AmenityController;
+use App\Http\Controllers\Api\V1\BookingController;
+use App\Http\Controllers\Api\V1\OwnerBookingController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ChangePasswordController;
 use App\Http\Controllers\Api\V1\FavoriteController;
@@ -92,6 +94,28 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 ->name('destroy');
         });
 
+
+
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant'])
+        ->prefix('bookings')
+        ->name('bookings.')
+        ->controller(BookingController::class)
+        ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
+            Route::get('/{booking}', 'show')->whereNumber('booking')->name('show');
+            Route::delete('/{booking}', 'destroy')->whereNumber('booking')->name('destroy');
+        });
+
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:owner'])
+        ->prefix('owner/bookings')
+        ->name('owner.bookings.')
+        ->controller(OwnerBookingController::class)
+        ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::patch('/{booking}/approve', 'approve')->whereNumber('booking')->name('approve');
+            Route::patch('/{booking}/reject', 'reject')->whereNumber('booking')->name('reject');
+        });
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:owner'])
         ->prefix('owner/properties')

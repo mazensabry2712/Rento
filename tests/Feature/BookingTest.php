@@ -1,0 +1,351 @@
+<?php
+
+use App\Models\Booking;
+use App\Models\Property;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+
+uses(LazilyRefreshDatabase::class);
+
+function bookingTestProperty(User $owner, array $overrides = []): Property
+{
+    return Property::query()->create(array_merge([
+        'user_id' => $owner->id,
+        'title' => 'Booking test apartment',
+        'monthly_price' => 3200,
+        'rooms_count' => 2,
+        'bathrooms_count' => 1,
+        'property_type' => 'tenant',
+        'district' => 'Asyut',
+        'latitude' => 27.18096,
+        'longitude' => 31.18368,
+        'status' => 'approved',
+        'is_approved' => true,
+        'submitted_at' => now(),
+        'reviewed_at' => now(),
+        'availability_status' => 'available',
+    ], $overrides));
+}
+
+function bookingTestToken(User $user): string
+{
+    return $user->createToken('booking-test')->plainTextToken;
+}
+
+it('requires authentication for requester and owner booking endpoints', function () {
+    $this->postJson('/api/v1/bookings', ['property_id' => 1])->assertUnauthorized();
+    $this->getJson('/api/v1/bookings')->assertUnauthorized();
+    $this->getJson('/api/v1/bookings/1')->assertUnauthorized();
+    $this->deleteJson('/api/v1/bookings/1')->assertUnauthorized();
+    $this->getJson('/api/v1/owner/bookings')->assertUnauthorized();
+    $this->patchJson('/api/v1/owner/bookings/1/approve')->assertUnauthorized();
+});
+
+it('allows both students and tenants to create bookings and derives tenant_id from authentication', function () {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner);
+    $student = User::factory()->student()->create();
+    $tenant = User::factory()->create();
+
+    $this->withToken(bookingTestToken($student))
+        ->postJson('/api/v1/bookings', [
+            'property_id' => $property->id,
+            'duration_months' => 12,
+            'notes' => 'Please contact me in the afternoon.',
+            'tenant_id' => $tenant->id,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.booking.status', 'pending')
+        ->assertJsonPath('data.booking.property_id', $property->id)
+        ->assertJsonPath('data.booking.duration_months', 12);
+
+    $this->assertDatabaseHas('bookings', [
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+    ]);
+
+    $this->withToken(bookingTestToken($tenant))
+        ->postJson('/api/v1/bookings', ['property_id' => $property->id])
+        ->assertCreated()
+        ->assertJsonPath('data.booking.duration_months', null);
+
+    $this->assertDatabaseHas('bookings', [
+        'property_id' => $property->id,
+        'tenant_id' => $tenant->id,
+        'status' => 'pending',
+    ]);
+});
+
+it('rejects missing, unapproved, unavailable and archived properties when creating bookings', function () {
+    $owner = User::factory()->owner()->create();
+    $student = User::factory()->student()->create();
+    $token = bookingTestToken($student);
+
+    $pending = bookingTestProperty($owner, [
+        'status' => 'pending',
+        'is_approved' => false,
+    ]);
+    $rented = bookingTestProperty($owner, [
+        'availability_status' => 'rented',
+    ]);
+    $archived = bookingTestProperty($owner);
+    $archived->delete();
+
+    foreach ([999999, $pending->id, $rented->id, $archived->id] as $propertyId) {
+        $this->withToken($token)
+            ->postJson('/api/v1/bookings', ['property_id' => $propertyId])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('property_id');
+    }
+
+    $this->assertDatabaseCount('bookings', 0);
+});
+
+it('lists only the current requester bookings and supports status filtering', function () {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner);
+    $student = User::factory()->student()->create();
+    $otherStudent = User::factory()->student()->create();
+
+    $pending = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+    ]);
+    Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'approved',
+    ]);
+    Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $otherStudent->id,
+        'status' => 'pending',
+    ]);
+
+    $this->withToken(bookingTestToken($student))
+        ->getJson('/api/v1/bookings?status=pending')
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $pending->id)
+        ->assertJsonPath('data.0.property.id', $property->id)
+        ->assertJsonPath('data.0.property.owner.full_name', $owner->full_name)
+        ->assertJsonPath('meta.total', 1);
+});
+
+it('returns booking details and owner contact only to the requester', function () {
+    $owner = User::factory()->owner()->create(['phone' => '+201011111111']);
+    $property = bookingTestProperty($owner);
+    $student = User::factory()->student()->create();
+
+    $booking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+    ]);
+
+    $this->withToken(bookingTestToken($student))
+        ->getJson('/api/v1/bookings/'.$booking->id)
+        ->assertOk()
+        ->assertJsonPath('data.booking.id', $booking->id)
+        ->assertJsonPath('data.booking.property.owner.full_name', $owner->full_name)
+        ->assertJsonPath('data.booking.property.owner.phone', '+201011111111')
+        ->assertJsonMissingPath('data.booking.property.owner.email');
+});
+
+it('does not allow a requester to read or cancel another users booking', function () {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner);
+    $student = User::factory()->student()->create();
+    $otherStudent = User::factory()->student()->create();
+    $booking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $otherStudent->id,
+        'status' => 'pending',
+    ]);
+
+    $this->withToken(bookingTestToken($student))
+        ->getJson('/api/v1/bookings/'.$booking->id)
+        ->assertNotFound();
+
+    $this->withToken(bookingTestToken($student))
+        ->deleteJson('/api/v1/bookings/'.$booking->id)
+        ->assertNotFound();
+
+    expect($booking->fresh()->status)->toBe('pending');
+});
+
+it('lets the requester cancel pending bookings only', function () {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner);
+    $student = User::factory()->student()->create();
+    $pending = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+    ]);
+    $approved = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'approved',
+    ]);
+    $token = bookingTestToken($student);
+
+    $this->withToken($token)
+        ->deleteJson('/api/v1/bookings/'.$pending->id)
+        ->assertOk()
+        ->assertJsonPath('data.status', 'cancelled');
+
+    $this->withToken($token)
+        ->deleteJson('/api/v1/bookings/'.$approved->id)
+        ->assertConflict();
+
+    expect($pending->fresh()->status)->toBe('cancelled')
+        ->and($approved->fresh()->status)->toBe('approved');
+});
+
+it('lists only bookings for the current owner and includes requester role and governorate', function () {
+    $owner = User::factory()->owner()->create();
+    $anotherOwner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner);
+    $anotherProperty = bookingTestProperty($anotherOwner);
+    $student = User::factory()->student()->create(['governorate' => 'Asyut']);
+    $tenant = User::factory()->create(['governorate' => 'Cairo']);
+    $otherTenant = User::factory()->create();
+
+    $studentBooking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+    ]);
+    Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $tenant->id,
+        'status' => 'approved',
+    ]);
+    Booking::query()->create([
+        'property_id' => $anotherProperty->id,
+        'tenant_id' => $otherTenant->id,
+        'status' => 'pending',
+    ]);
+
+    $this->withToken(bookingTestToken($owner))
+        ->getJson('/api/v1/owner/bookings?status=pending&property_id='.$property->id)
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $studentBooking->id)
+        ->assertJsonPath('data.0.tenant.id', $student->id)
+        ->assertJsonPath('data.0.tenant.role', 'student')
+        ->assertJsonPath('data.0.tenant.governorate', 'Asyut')
+        ->assertJsonPath('data.0.property.title', $property->title)
+        ->assertJsonMissingPath('data.0.tenant.email')
+        ->assertJsonPath('meta.total', 1);
+});
+
+it('lets the owner approve a pending booking without changing property availability', function () {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner);
+    $student = User::factory()->student()->create();
+    $booking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+    ]);
+
+    $this->withToken(bookingTestToken($owner))
+        ->patchJson('/api/v1/owner/bookings/'.$booking->id.'/approve')
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.booking.status', 'approved')
+        ->assertJsonPath('data.booking.tenant.governorate', $student->governorate);
+
+    expect($booking->fresh()->status)->toBe('approved')
+        ->and($property->fresh()->availability_status)->toBe('available');
+});
+
+it('lets the owner reject a pending booking', function () {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner);
+    $tenant = User::factory()->create();
+    $booking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $tenant->id,
+        'status' => 'pending',
+    ]);
+
+    $this->withToken(bookingTestToken($owner))
+        ->patchJson('/api/v1/owner/bookings/'.$booking->id.'/reject')
+        ->assertOk()
+        ->assertJsonPath('data.booking.status', 'rejected');
+
+    expect($booking->fresh()->status)->toBe('rejected');
+});
+
+it('does not let an owner view or decide bookings for another owners property', function () {
+    $owner = User::factory()->owner()->create();
+    $anotherOwner = User::factory()->owner()->create();
+    $property = bookingTestProperty($anotherOwner);
+    $student = User::factory()->student()->create();
+    $booking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+    ]);
+
+    $this->withToken(bookingTestToken($owner))
+        ->getJson('/api/v1/owner/bookings')
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
+
+    $this->withToken(bookingTestToken($owner))
+        ->patchJson('/api/v1/owner/bookings/'.$booking->id.'/approve')
+        ->assertNotFound();
+
+    expect($booking->fresh()->status)->toBe('pending');
+});
+
+it('prevents a second owner decision after a booking has left pending', function () {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner);
+    $student = User::factory()->student()->create();
+    $booking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+    ]);
+    $token = bookingTestToken($owner);
+
+    $this->withToken($token)
+        ->patchJson('/api/v1/owner/bookings/'.$booking->id.'/approve')
+        ->assertOk();
+
+    $this->withToken($token)
+        ->patchJson('/api/v1/owner/bookings/'.$booking->id.'/reject')
+        ->assertConflict();
+
+    expect($booking->fresh()->status)->toBe('approved');
+});
+
+it('restricts requester and owner routes to their intended roles', function () {
+    $owner = User::factory()->owner()->create();
+    $student = User::factory()->student()->create();
+
+    $this->withToken(bookingTestToken($owner))
+        ->getJson('/api/v1/bookings')
+        ->assertForbidden();
+
+    $this->withToken(bookingTestToken($student))
+        ->getJson('/api/v1/owner/bookings')
+        ->assertForbidden();
+});
+
+it('rejects invalid booking status filters', function () {
+    $student = User::factory()->student()->create();
+
+    $this->withToken(bookingTestToken($student))
+        ->getJson('/api/v1/bookings?status=completed')
+        ->assertUnprocessable();
+});

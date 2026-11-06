@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\OwnerBookingResource;
+use App\Models\Booking;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+
+class OwnerBookingController extends Controller
+{
+    /**
+     * List booking requests for properties owned by the current user.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => ['sometimes', 'string', Rule::in(['pending', 'approved', 'rejected', 'cancelled'])],
+            'property_id' => ['sometimes', 'integer'],
+        ]);
+
+        $bookings = Booking::query()
+            ->whereHas('property', fn (Builder $query) => $query->where('user_id', $request->user()->id))
+            ->when(
+                isset($validated['status']),
+                fn (Builder $query) => $query->where('status', $validated['status']),
+            )
+            ->when(
+                isset($validated['property_id']),
+                fn (Builder $query) => $query->where('property_id', $validated['property_id']),
+            )
+            ->with(['tenant', 'property'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return OwnerBookingResource::collection($bookings)
+            ->additional(['success' => true])
+            ->response();
+    }
+
+    /**
+     * Approve a pending booking request for one of the current owner's properties.
+     */
+    public function approve(Request $request, int $booking): JsonResponse
+    {
+        return $this->changeStatus($request, $booking, 'approved');
+    }
+
+    /**
+     * Reject a pending booking request for one of the current owner's properties.
+     */
+    public function reject(Request $request, int $booking): JsonResponse
+    {
+        return $this->changeStatus($request, $booking, 'rejected');
+    }
+
+    private function changeStatus(Request $request, int $bookingId, string $status): JsonResponse
+    {
+        $booking = DB::transaction(function () use ($request, $bookingId, $status): Booking {
+            $booking = Booking::query()
+                ->whereKey($bookingId)
+                ->whereHas('property', fn (Builder $query) => $query->where('user_id', $request->user()->id))
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($booking->status !== 'pending') {
+                throw new ConflictHttpException('Only pending booking requests can be approved or rejected.');
+            }
+
+            $booking->forceFill(['status' => $status])->save();
+
+            return $booking->load(['tenant', 'property']);
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => $status === 'approved'
+                ? 'Booking request approved successfully.'
+                : 'Booking request rejected successfully.',
+            'data' => [
+                'booking' => new OwnerBookingResource($booking),
+            ],
+        ]);
+    }
+}

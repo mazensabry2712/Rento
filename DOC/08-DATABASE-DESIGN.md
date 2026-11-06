@@ -96,6 +96,8 @@ id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، dis
 - المحافظة لا تُخزن مرة أخرى في bookings؛ يسترجعها Backend من `users.governorate` لمقدم الطلب.
 - `move_in_date` غير موجود في Request أو أعمدة قاعدة البيانات التي حددها العميل؛ لا يضاف قبل تأكيد شاشة Flutter ومتطلب المنتج.
 
+حالة التنفيذ (2026-11-06): تمت إضافة جدول `bookings` بالحقول أعلاه، مع فهارس للمستخدم وتاريخ الإنشاء وللعقار والحالة. لم تتم إضافة قيد يمنع تعدد Pending لنفس المستخدم والعقار لأن DEC-17 لم يُحسم.
+
 ## notifications — Laravel Database Notifications
 استخدم جدول Laravel القياسي بدل تصميم جدول مخصص مكرر:
 

@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\StoreBookingRequest;
+use App\Http\Resources\Api\V1\BookingDetailResource;
+use App\Http\Resources\Api\V1\BookingResource;
+use App\Models\Booking;
+use App\Models\Property;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class BookingController extends Controller
+{
+    /**
+     * Create a booking for an approved and available property.
+     */
+    public function store(StoreBookingRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+
+        $booking = DB::transaction(function () use ($request, $validated): Booking {
+            $property = Property::query()
+                ->whereKey($validated['property_id'])
+                ->where('status', 'approved')
+                ->where('is_approved', true)
+                ->where('availability_status', 'available')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $property) {
+                throw ValidationException::withMessages([
+                    'property_id' => ['This property is no longer available for booking.'],
+                ]);
+            }
+
+            return Booking::query()->create([
+                'property_id' => $property->id,
+                'tenant_id' => $request->user()->id,
+                'status' => 'pending',
+                'duration_months' => $validated['duration_months'] ?? null,
+                'notes' => $validated['notes'] ?? null,
+            ]);
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Booking request created successfully.',
+            'data' => [
+                'booking' => [
+                    'id' => $booking->id,
+                    'status' => $booking->status,
+                    'property_id' => $booking->property_id,
+                    'duration_months' => $booking->duration_months,
+                    'notes' => $booking->notes,
+                    'created_at' => $booking->created_at,
+                ],
+            ],
+        ], 201);
+    }
+
+    /**
+     * List only the current student's or tenant's bookings.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => ['sometimes', 'string', Rule::in(['pending', 'approved', 'rejected', 'cancelled'])],
+        ]);
+
+        $bookings = Booking::query()
+            ->where('tenant_id', $request->user()->id)
+            ->when(
+                isset($validated['status']),
+                fn (Builder $query) => $query->where('status', $validated['status']),
+            )
+            ->with(['property.photos', 'property.owner'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return BookingResource::collection($bookings)
+            ->additional(['success' => true])
+            ->response();
+    }
+
+    /**
+     * Show a booking only to the student or tenant who created it.
+     */
+    public function show(Request $request, int $booking): JsonResponse
+    {
+        $booking = Booking::query()
+            ->where('tenant_id', $request->user()->id)
+            ->with(['property.photos', 'property.amenities', 'property.owner'])
+            ->findOrFail($booking);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'booking' => new BookingDetailResource($booking),
+            ],
+        ]);
+    }
+
+    /**
+     * Cancel a pending booking owned by the current requester.
+     */
+    public function destroy(Request $request, int $booking): JsonResponse
+    {
+        $booking = DB::transaction(function () use ($request, $booking): Booking {
+            $booking = Booking::query()
+                ->where('tenant_id', $request->user()->id)
+                ->lockForUpdate()
+                ->findOrFail($booking);
+
+            if ($booking->status !== 'pending') {
+                throw new \Symfony\Component\HttpKernel\Exception\ConflictHttpException(
+                    'Only pending booking requests can be cancelled.',
+                );
+            }
+
+            $booking->forceFill(['status' => 'cancelled'])->save();
+
+            return $booking;
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Booking request cancelled successfully.',
+            'data' => [
+                'id' => $booking->id,
+                'status' => $booking->status,
+            ],
+        ]);
+    }
+}
