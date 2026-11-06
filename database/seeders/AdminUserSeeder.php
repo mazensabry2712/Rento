@@ -9,11 +9,11 @@ use RuntimeException;
 
 class AdminUserSeeder extends Seeder
 {
-    private const LOCAL_ADMIN_NAME = 'SMS Ark Admin';
+    private const LOCAL_ADMIN_NAME = 'SMSArk Admin';
 
-    private const LOCAL_ADMIN_EMAIL = 'admin@sms-ark.test';
+    private const LOCAL_ADMIN_EMAIL = 'admin@smsark.com';
 
-    private const LOCAL_ADMIN_PASSWORD = 'SmsArk@Admin2026!';
+    private const LOCAL_ADMIN_PASSWORD = 'admin@smsark.com';
 
     public function run(): void
     {
