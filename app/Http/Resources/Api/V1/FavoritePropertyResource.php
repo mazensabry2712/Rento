@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Http\\Resources\\Api\\V1;
+namespace App\Http\Resources\Api\V1;
 
-use Illuminate\\Http\\Request;
+use Illuminate\Http\Request;
 
 /**
  * Favorite-list property response.
