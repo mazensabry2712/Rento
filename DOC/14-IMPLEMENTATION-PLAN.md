@@ -136,9 +136,10 @@ These features remain separate from Booking and do not affect its completion sta
 - The user-local suite has not yet been rerun against this phase. Real-device Push delivery remains unverified until the client's Firebase Service Account is configured and a Queue Worker is running.
 
 ## Current Main Verification — 2026-11-06
-- Previous reviewed baseline was `8415d952cd4209aa4d34d5a014e32341d6b32afd`.
-- This pass adds the Flutter password-change alias, standard API validation envelopes, canonical approved-property filtering, the `min_rooms` filter, owner-contact privacy regression tests, and Postman assertions for the newer API groups.
-- CI status for the resulting commits is recorded after the full workflow completes; local Herd/MySQL and real-device FCM verification remain separate release checks.
+- Backend code commit verified: `04d50e3ccbc8a7dec7076c423a8cccaefed6a0fe`.
+- GitHub Actions run **#140** passed: **142 tests, 704 assertions, 0 failures**. [Run 42189506648](https://github.com/mazensabry2712/sms_ark/actions/runs/42189506648).
+- This pass adds the Flutter password-change alias, standard API validation envelopes, canonical approved-property filtering, the `min_rooms` filter, owner-contact privacy regression tests, and Postman assertions for Booking, Notifications, FCM logout, and Reports.
+- Commits after the verified backend code commit update documentation and the local Postman environment only. Local Herd/MySQL and real-device FCM delivery remain separate release checks.
 
 ## Quality Gates
 Feature tests، Authorization لكل دور، validation للحقول الشرطية، حماية الملفات والبيانات، مراجعة أداء الاستعلامات، مراجعة API Contract مع Flutter، اختبار Postman، والتأكد من عدم تغيير سلوك Features قائمة.
