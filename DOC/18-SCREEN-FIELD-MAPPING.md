@@ -29,6 +29,8 @@ Owner: لا حقول إضافية.
 | Reset Password | email, reset_token, new_password, new_password_confirmation |
 | Change Password | current_password, new_password, new_password_confirmation |
 
+Both `POST /api/v1/auth/password/change` and the Flutter-compatible alias `POST /api/v1/profile/change-password` call the same controller.
+
 OTP أربعة أرقام. الصلاحية المستهدفة 5 دقائق، وإعادة الإرسال بعد 60 ثانية. 00:56 مثال وقت متبقٍ في UI. كلمة المرور الجديدة 8 أحرف على الأقل وبها حرف ورقم.
 
 ## 5. Edit Profile
@@ -49,7 +51,13 @@ Common: title، monthly_price، rooms_count، bathrooms_count، property_type (s
 location_map اسم عنصر UI وليس مفتاح API؛ يرسل Flutter latitude وlongitude رقمية.
 Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرسل الحقلين.
 
-## 7. API / DB mapping
+## 7. Search & Discovery
+
+`GET /api/v1/properties` accepts: `q`, `district`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, `per_page`.
+
+`min_rooms` compares with `properties.rooms_count`. `city_id` is not implemented until a cities/areas lookup and its data source are agreed.
+
+## 8. API / DB mapping
 | Concept | Field |
 |---|---|
 | مالك العقار | user_id من التوكن |
@@ -63,7 +71,7 @@ Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرس�
 | الصور | property_photos / property_id |
 | المرافق | amenity_property |
 
-## 8. أسماء قديمة لا تستخدم في العقد الجديد
+## 9. أسماء قديمة لا تستخدم في العقد الجديد
 - monthly_rent يستبدل بـ monthly_price.
 - target_audience يستبدل بـ property_type.
 - target_gender لا يستخدم بدل housing_type.
@@ -71,7 +79,7 @@ Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرس�
 - notes للملاحظات العامة؛ utility_notes منفصل إن استُخدم لمعلومات الكهرباء والمياه والصيانة.
 - properties هو اسم جدول العقارات المستهدف.
 
-## 9. الحالة التنفيذية الحالية في main
+## 10. الحالة التنفيذية الحالية في main
 - Profile PATCH يحدث الاسم والهاتف، ويقبل governorate اختيارية؛ POST /profile/avatar يستقبل الصورة منفصلة.
 - Change Password endpoint موجود ويتحقق من current_password.
 - Verify OTP يستخدم otp_code، وReset يستخدم new_password/new_password_confirmation.
@@ -87,7 +95,7 @@ Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرس�
 
 تحديث التوثيق لا يغني عن تشغيل migrations في بيئة التشغيل أو مطابقة Flutter على Base URL الفعلي.
 
-## 10. Booking Requests
+## 11. Booking Requests
 | Screen | API key | Type / Notes |
 |---|---|---|
 | اختيار العقار | property_id | integer، required في إنشاء Booking |
@@ -113,7 +121,7 @@ Endpoints المستهدفة:
 
 move_in_date غير معتمد بعد؛ لا ترسله Flutter ولا تتوقعه من Response حتى يصدر قرار مشترك.
 
-## 11. Notifications & FCM
+## 12. Notifications & FCM
 | Field | Location | Meaning |
 |---|---|---|
 | id | notification | Notification identifier |
@@ -129,12 +137,12 @@ move_in_date غير معتمد بعد؛ لا ترسله Flutter ولا تتوق�
 Notification types:
 booking_received, booking_approved, booking_rejected, booking_cancelled, property_approved, property_rejected.
 
-حالة التنفيذ في هذا القسم: حقول وعقود مستهدفة للتنفيذ؛ ليست متاحة حاليًا في Backend APIs.
+حالة التنفيذ: Notification API والأحداث الستة وFCM device token lifecycle وFCM HTTP v1 sender موجودة في Backend. وصول Push الفعلي ينتظر Firebase credentials وتشغيل Queue Worker واختبار جهاز.
 
-## 12. Owner Contact Fields
+## 13. Owner Contact Fields
 في Property Details، الحقول المستهدفة داخل owner: id وfull_name وphone. في Favorite Response فقط: full_name وphone دون id أو email.
 
-## 12. Notification & FCM Implementation Notes — 2026-11-06
+## 14. Notification & FCM Implementation Notes — 2026-11-06
 - Notification list: `GET /api/v1/notifications`; `is_read=0|1` filters; unread_count always reflects all unread notifications for the current user.
 - Read operations: `PATCH /api/v1/notifications/{id}/read` and `PATCH /api/v1/notifications/read-all`.
 - FCM token is optional in Login and Logout to preserve old clients. Login response adds `data.fcm_token` only when a non-empty token is submitted.
