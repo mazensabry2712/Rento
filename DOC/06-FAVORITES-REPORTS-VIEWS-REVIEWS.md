@@ -16,11 +16,13 @@
 
 لا تكشف هوية المبلّغ للمالك افتراضيًا. ضع سياسة لمنع البلاغات المكررة أو المسيئة.
 
-## Apartment Views
-- يظهر عدد مشاهدات الشقة.
-- لا تعتبر كل Refresh مشاهدة جديدة؛ أوصي بمنع التكرار حسب المستخدم/الجلسة خلال نافذة زمنية قابلة للضبط.
-- يمكن حفظ سجل views وعدّاد مجمّع على apartments لتحسين أداء القوائم.
-- لا تحتفظ بعنوان IP الخام مدة طويلة دون مبرر وسياسة احتفاظ.
+## Apartment Views — Implemented
+- يعرض API حقل properties.views_count كما هو دون تغيير في Response.
+- تفاصيل العقار الحالية تتطلب مستخدمًا مسجلًا وحسابه معتمدًا؛ لذلك مفتاح منع التكرار هو user_id + property_id.
+- تسجل property_views صفًا واحدًا لكل مستخدم وعقار، مع last_viewed_at وقيد unique على الزوج property_id + user_id.
+- أول فتح للتفاصيل يُحتسب. إعادة فتح العقار من المستخدم نفسه لا تزيد العداد خلال نافذة منع التكرار؛ بعد انتهاء النافذة تُحتسب مشاهدة جديدة ويُحدّث last_viewed_at.
+- النافذة قابلة للضبط من SMS_ARK_VIEW_DEDUP_MINUTES، والافتراضي 1440 دقيقة (24 ساعة).
+- لا يخزن التنفيذ عنوان IP أو Session ID؛ ويظل شكل استجابة تفاصيل العقار ومسارات API دون تغيير.
 
 ## Apartment Reviews
 المتطلب الأساسي: المستأجر يقيّم الشقة ويكتب Review تظهر للمستأجرين.
@@ -61,5 +63,5 @@
 
 ## Remaining Engagement Work
 
-- Apartment Views deduplication is not yet implemented. Its identity key and time window remain to be finalized.
+- Apartment Views deduplication is implemented with user_id + property_id and a configurable time window (1440 minutes by default).
 - Apartment Reviews are not yet implemented. Student eligibility, confirmed-rental requirement, and moderation rules remain open.

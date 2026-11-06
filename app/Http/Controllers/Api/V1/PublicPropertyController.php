@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\SearchPropertiesRequest;
 use App\Http\Resources\Api\V1\PropertyResource;
 use App\Models\Property;
+use App\Models\User;
+use App\Services\PropertyViewTracker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -74,14 +76,18 @@ class PublicPropertyController extends Controller
             ->response();
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id, PropertyViewTracker $viewTracker): JsonResponse
     {
         $property = Property::with(['owner', 'photos', 'amenities'])
             ->where('is_approved', true)
             ->where('status', 'approved')
             ->findOrFail($id);
 
-        $property->increment('views_count');
+        $viewer = $request->user();
+
+        if ($viewer instanceof User) {
+            $viewTracker->record($property, $viewer);
+        }
 
         return response()->json([
             'success' => true,

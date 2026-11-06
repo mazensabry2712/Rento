@@ -105,9 +105,9 @@ FCM:
 - اختبار FCM credentials/Push على بيئة اختبار.
 
 ## Phase 6 — Reports & Engagement Extensions
-**Property Reports & Manual Admin Flags implemented in 2026-11-06; Views, Reviews and Deep Links remain pending.**
+**Property Reports, Manual Admin Flags and deduplicated Property Views implemented in 2026-11-06; Reviews and Deep Links remain pending.**
 - Implemented user property reports, admin inbox filters, manual admin flags, status workflow, and resolution audit fields.
-- Views with deduplication remain pending a decision on the identity key and deduplication window.
+- Views use authenticated user_id + property_id as the identity key; the window defaults to 1440 minutes and is configurable via SMS_ARK_VIEW_DEDUP_MINUTES.
 - Reviews remain pending confirmation of eligible roles, confirmed-rental requirement, and moderation rules.
 - Deep-link fallback remains pending final domain and app-link setup.
 These features remain separate from Booking and do not affect its completion status.
@@ -115,7 +115,7 @@ These features remain separate from Booking and do not affect its completion sta
 ## Phase 6 Verification — Property Reports — 2026-11-06
 - GitHub Actions run **#123** completed successfully: **131 passed, 646 assertions, 0 failures**. [Run 42178703714](https://github.com/mazensabry2712/sms_ark/actions/runs/42178703714).
 - CI verified the property_reports migration, requester role/ownership checks, approved-property restriction, admin inbox filtering, manual flags, status updates, and resolution audit fields.
-- User-local verification of the Reports phase is pending; Views deduplication and Reviews remain unimplemented.
+- User-local verification reported on 2026-11-06 for Reports: **131 passed, 646 assertions, 0 failures**. Views deduplication has since been implemented; Reviews and Deep Links remain pending.
 ## Phase 7 — CMS & Advanced Roadmap
 - Ads Tab وLegal Tips وAdmin controls.
 - Viewing Appointments منفصلة عن Booking Requests.

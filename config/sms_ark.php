@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'views' => [
+        'dedup_minutes' => env('SMS_ARK_VIEW_DEDUP_MINUTES', 1440),
+    ],
     'admin' => [
         'name' => env('SMS_ARK_ADMIN_NAME', 'SMS Ark Admin'),
         'email' => env('SMS_ARK_ADMIN_EMAIL'),

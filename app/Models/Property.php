@@ -127,6 +127,16 @@ class Property extends Model
         return $this->belongsToMany(Amenity::class)->withTimestamps();
     }
 
+    /**
+     * Get the deduplicated view records for this property.
+     *
+     * @return HasMany<PropertyView, $this>
+     */
+    public function views(): HasMany
+    {
+        return $this->hasMany(PropertyView::class);
+    }
+
     public function getApprovalStatusAttribute(): string
     {
         return $this->status;

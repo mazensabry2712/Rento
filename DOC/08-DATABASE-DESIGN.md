@@ -124,8 +124,22 @@ id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، dis
 
 يسمح بأكثر من صف للمستخدم الواحد. Logout يحذف Token المرسل من المستخدم الحالي فقط ولا يحذف Tokens الأجهزة الأخرى.
 
+## property_views
+
+سجل لمنع تكرار مشاهدات العقار حسب المستخدم:
+
+| العمود | المعنى |
+|---|---|
+| id | Primary key |
+| property_id | FK إلى properties.id مع cascade عند الحذف الفعلي |
+| user_id | FK إلى users.id مع cascade عند الحذف |
+| last_viewed_at | وقت آخر مشاهدة تم احتسابها |
+| created_at / updated_at | timestamps |
+
+قيد unique على property_id + user_id؛ يوجد صف واحد لكل مستخدم وعقار، ولا يتم تخزين IP أو Session ID. نافذة منع التكرار الافتراضية 1440 دقيقة ويمكن تغييرها من SMS_ARK_VIEW_DEDUP_MINUTES. عند انتهاء النافذة يتم تحديث last_viewed_at وزيادة properties.views_count مرة أخرى.
+
 ## الجداول الأخرى
-تبقى جداول Favorites وReports وViews وReviews وAds وLegal Tips والمعاينات حسب المستندات 06 و07 و10. Property Reports ما زالت ميزة مستقلة مؤجلة عن مسار Booking الأساسي.
+تغطي الجداول Favorites وReports وproperty_views وReviews وAds وLegal Tips والمعاينات حسب المستندات 06 و07 و10. Property Reports ما زالت ميزة مستقلة مؤجلة عن مسار Booking الأساسي.
 
 ## العلاقات والقيود
 - User 1—N Properties.
