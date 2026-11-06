@@ -35,6 +35,15 @@ function renderIcon(name: string): string {
         + path + '"></path></svg>';
 }
 
+function currentDateLabel(): string {
+    return new Intl.DateTimeFormat('ar-EG', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'Africa/Cairo',
+    }).format(new Date());
+}
+
 export function renderAdminLayout(root: HTMLElement, title: string, content: string): void {
     const currentPath = window.location.pathname.replace(/\/+$/, '') || '/admin';
     const links = navigation.map((item) => {
@@ -42,14 +51,16 @@ export function renderAdminLayout(root: HTMLElement, title: string, content: str
             ? currentPath === '/admin'
             : currentPath.startsWith(item.path);
 
-        return '<a href="' + item.path + '" class="nav-link' + (active ? ' nav-link-active' : '') + '">'
+        return '<a href="' + item.path + '" class="nav-link' + (active ? ' nav-link-active' : '') + '"'
+            + (active ? ' aria-current="page"' : '') + '>'
             + '<span class="nav-icon">' + renderIcon(item.icon) + '</span>'
-            + '<span>' + escapeHtml(item.label) + '</span></a>';
+            + '<span>' + escapeHtml(item.label) + '</span>'
+            + (active ? '<span class="nav-active-mark" aria-hidden="true"></span>' : '') + '</a>';
     }).join('');
 
     root.innerHTML = '<div class="admin-shell">'
-        + '<aside class="sidebar" aria-label="القائمة الجانبية">'
-        + '<div class="sidebar-brand"><div class="brand-mark brand-mark-light">S</div>'
+        + '<aside class="sidebar" id="admin-sidebar" aria-label="القائمة الجانبية">'
+        + '<div class="sidebar-brand"><div class="brand-mark brand-mark-light" aria-hidden="true">S</div>'
         + '<div class="sidebar-brand-copy"><strong>SMS Ark</strong><span>لوحة الإدارة</span></div>'
         + '<button class="mobile-close" type="button" data-action="close-menu" aria-label="إغلاق القائمة">×</button></div>'
         + '<div class="sidebar-section-label">القائمة الرئيسية</div>'
@@ -59,12 +70,13 @@ export function renderAdminLayout(root: HTMLElement, title: string, content: str
         + '<div class="sidebar-user-copy"><strong data-admin-name>مشرف SMS Ark</strong><span>مدير النظام</span></div></div>'
         + '<button class="logout-button" type="button" data-action="logout"><span aria-hidden="true">↪</span>'
         + '<span data-logout-label>تسجيل الخروج</span></button></div></aside>'
-        + '<div class="sidebar-scrim" data-action="close-menu" hidden></div>'
+        + '<button class="sidebar-scrim" type="button" data-action="close-menu" aria-label="إغلاق القائمة" hidden></button>'
         + '<main class="main-panel"><header class="topbar"><div class="topbar-leading">'
-        + '<button class="mobile-menu-button" type="button" data-action="open-menu" aria-label="فتح القائمة">☰</button>'
+        + '<button class="mobile-menu-button" type="button" data-action="open-menu" aria-label="فتح القائمة" aria-controls="admin-sidebar" aria-expanded="false">☰</button>'
         + '<div><p class="topbar-overline">SMS ARK / ADMIN</p><h1>' + escapeHtml(title) + '</h1></div></div>'
-        + '<div class="topbar-actions"><span class="system-status"><i></i> النظام يعمل</span>'
-        + '<div class="topbar-avatar" data-admin-top-avatar>م</div></div></header>'
+        + '<div class="topbar-actions"><span class="topbar-date"><span class="topbar-date-label">اليوم</span>'
+        + '<strong>' + escapeHtml(currentDateLabel()) + '</strong></span>'
+        + '<div class="topbar-avatar" data-admin-top-avatar aria-label="حساب المشرف">م</div></div></header>'
         + '<section class="page-content">' + content + '</section>'
         + '<footer class="admin-footer"><span>SMS Ark</span><span>لوحة إدارة المنصة</span></footer></main></div>';
 
@@ -80,14 +92,16 @@ export function renderAdminLayout(root: HTMLElement, title: string, content: str
 
         if (action === 'open-menu') {
             root.querySelector('.sidebar')?.classList.add('sidebar-open');
-            const scrim = root.querySelector<HTMLElement>('.sidebar-scrim');
+            const scrim = root.querySelector<HTMLButtonElement>('.sidebar-scrim');
             if (scrim) scrim.hidden = false;
+            root.querySelector<HTMLButtonElement>('.mobile-menu-button')?.setAttribute('aria-expanded', 'true');
         }
 
         if (action === 'close-menu') {
             root.querySelector('.sidebar')?.classList.remove('sidebar-open');
-            const scrim = root.querySelector<HTMLElement>('.sidebar-scrim');
+            const scrim = root.querySelector<HTMLButtonElement>('.sidebar-scrim');
             if (scrim) scrim.hidden = true;
+            root.querySelector<HTMLButtonElement>('.mobile-menu-button')?.setAttribute('aria-expanded', 'false');
         }
 
         if (action === 'logout') {
