@@ -26,7 +26,7 @@ Endpoint: POST /api/v1/auth/register.
 Change Password مستقلة عن Forgot/Reset Password.
 
 ## 5. Edit Profile
-avatar صورة شخصية قابلة للرفع والاستبدال؛ full_name الاسم بالكامل؛ phone رقم الهاتف؛ national_id يظهر 14 رقمًا للقراءة فقط مع Lock Icon. زر Save Changes يرسل الحقول القابلة للتعديل فقط.
+avatar صورة شخصية قابلة للرفع والاستبدال؛ full_name الاسم بالكامل؛ phone رقم الهاتف؛ national_id يظهر 14 رقمًا للقراءة فقط مع Lock Icon. يدعم Backend أيضًا governorate اختيارية إذا أرسلتها Flutter لتحديث محافظة المستخدم. زر Save Changes يرسل الحقول القابلة للتعديل فقط.
 GET/PATCH /api/v1/profile. يستخدم PATCH multipart/form-data عند رفع avatar. لا يقبل Backend national_id في PATCH.
 
 ## 6. Add Property — Owner Only
