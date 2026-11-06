@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Property;
+use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Testing\TestResponse;
 
@@ -22,6 +23,7 @@ it('is public and returns only approved, available properties', function () {
     Property::factory()->rented()->create(['title' => 'Rented flat']);
     Property::factory()->create(['title' => 'Archived flat'])->delete();
     Property::factory()->create(['title' => 'Cancelled flat', 'status' => 'cancelled', 'is_approved' => false]);
+    Property::factory()->create(['title' => 'Inconsistent cancelled flat', 'status' => 'cancelled', 'is_approved' => true]);
 
     $response = $this->getJson('/api/v1/properties')
         ->assertOk()
@@ -67,6 +69,32 @@ it('filters by number of occupants', function () {
     expect(searchTitles($this->getJson('/api/v1/properties?min_capacity=4&sort=price_asc')))->toHaveCount(2)
         ->not->toContain('Two');
     expect(searchTitles($this->getJson('/api/v1/properties?min_capacity=3&max_capacity=5')))->toBe(['Four']);
+});
+
+it('filters by minimum room count', function () {
+    Property::factory()->create(['title' => 'Studio', 'rooms_count' => 0]);
+    Property::factory()->create(['title' => 'Two rooms', 'rooms_count' => 2]);
+    Property::factory()->create(['title' => 'Four rooms', 'rooms_count' => 4]);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?min_rooms=2')))
+        ->toBe(['Two rooms', 'Four rooms']);
+});
+
+it('returns owner phone but never exposes owner email in property details', function () {
+    $owner = User::factory()->owner()->create([
+        'email' => 'private.owner@example.com',
+        'phone' => '+201011112222',
+    ]);
+    $property = Property::factory()->create(['user_id' => $owner->id]);
+    $student = User::factory()->student()->create();
+
+    $this->withToken($student->createToken('property-details')->plainTextToken)
+        ->getJson('/api/v1/properties/'.$property->id)
+        ->assertOk()
+        ->assertJsonPath('data.owner.id', $owner->id)
+        ->assertJsonPath('data.owner.full_name', $owner->full_name)
+        ->assertJsonPath('data.owner.phone', '+201011112222')
+        ->assertJsonMissingPath('data.owner.email');
 });
 
 it('filters student housing by category for men or women', function () {
@@ -179,6 +207,7 @@ it('rejects invalid filter values', function (string $query, string $field) {
     'inverted budget' => ['min_price=3000&max_price=1000', 'max_price'],
     'inverted occupants' => ['min_capacity=5&max_capacity=2', 'max_capacity'],
     'zero occupants' => ['capacity=0', 'capacity'],
+    'negative minimum rooms' => ['min_rooms=-1', 'min_rooms'],
     'oversized page' => ['per_page=500', 'per_page'],
 ]);
 
