@@ -1,17 +1,41 @@
 :root {
     color-scheme: light;
-    --canvas: #FFFFFF; --subtle: #F6F6F4; --input: #F4F4F2; --ink: #1A1A1A;
-    --secondary: #5E5E5E; --tertiary: #6A6A6A; --placeholder: #8A8A8A;
-    --border: #E6E6E4; --divider: #ECECEA; --available: #157A45;
-    --available-soft: #E7F6EE; --saved-heart: #D23B3B; --danger: #B42318;
-    --whatsapp: #128C7E; --pending: #8A5A12; --pending-soft: #F6F1E6;
-    --map-land: #E5EEE8; --nav-inactive: #8E8E8E;
+
+    /* 1. Surfaces & backgrounds */
+    --canvas: #FFFFFF;
+    --subtle: #F6F6F4;
+    --input: #F4F4F2;
+
+    /* 2. Text & core elements */
+    --ink: #1A1A1A;
+    --secondary: #5E5E5E;
+    --tertiary: #6A6A6A;
+    --placeholder: #8A8A8A;
+    --border: #E6E6E4;
+    --divider: #ECECEA;
+
+    /* 3. Status & action colors */
+    --available: #157A45;
+    --available-soft: #E7F6EE;
+    --saved-heart: #D23B3B;
+    --danger: #B42318;
+    --whatsapp: #128C7E;
+    --pending: #8A5A12;
+    --pending-soft: #F6F1E6;
+
+    /* 4. Maps & inactive navigation */
+    --map-land: #E5EEE8;
+    --nav-inactive: #8E8E8E;
+
     font-family: 'Cairo', 'Noto Sans Arabic', Tahoma, Arial, sans-serif;
-    color: var(--ink); background: var(--subtle); font-synthesis: none; text-rendering: optimizeLegibility;
+    color: var(--ink);
+    background: var(--canvas);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
 }
 * { box-sizing: border-box; }
 html, body, #admin-app { min-height: 100%; margin: 0; }
-body { min-width: 320px; background: var(--subtle); }
+body { min-width: 320px; background: var(--canvas); }
 button, input { font: inherit; }
 button { cursor: pointer; }
 a { color: inherit; text-decoration: none; }
