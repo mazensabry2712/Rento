@@ -30,4 +30,4 @@ The collection includes response assertions for Booking list/detail/cancel, owne
 - Admin APIs require an Admin Bearer token; owner APIs require an approved Owner Bearer token.
 
 ## Local URL
-The default is `http://127.0.0.1:8000/api/v1`. Change `base_url` in the environment if using a Herd domain.
+The environment defaults to `http://sms_ark.test/api/v1` for Laravel Herd. When using `php artisan serve`, change `base_url` to `http://127.0.0.1:8000/api/v1`.
