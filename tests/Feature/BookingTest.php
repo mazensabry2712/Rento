@@ -60,6 +60,8 @@ it('allows both students and tenants to create bookings and derives tenant_id fr
         ->assertJsonPath('data.booking.property_id', $property->id)
         ->assertJsonPath('data.booking.duration_months', 12);
 
+    $this->app['auth']->forgetGuards();
+
     $this->assertDatabaseHas('bookings', [
         'property_id' => $property->id,
         'tenant_id' => $student->id,
@@ -336,6 +338,8 @@ it('restricts requester and owner routes to their intended roles', function () {
     $this->withToken(bookingTestToken($owner))
         ->getJson('/api/v1/bookings')
         ->assertForbidden();
+
+    $this->app['auth']->forgetGuards();
 
     $this->withToken(bookingTestToken($student))
         ->getJson('/api/v1/owner/bookings')
