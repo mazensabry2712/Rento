@@ -26,7 +26,7 @@
 
 يجب إنشاء الإشعار بعد نجاح تغيير حالة الحجز أو قرار الإدارة، وليس قبل نجاح العملية. لا تسمح للعميل بتحديد `user_id` المستلم؛ يستنتج Backend المستلم من العلاقة والعملية.
 
-## 3. Notification API — Target Contract
+## 3. Notification API — Implemented
 
 كل المسارات تتطلب `auth:sanctum` و`account.approved`.
 
