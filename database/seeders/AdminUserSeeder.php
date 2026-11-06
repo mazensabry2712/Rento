@@ -9,11 +9,25 @@ use RuntimeException;
 
 class AdminUserSeeder extends Seeder
 {
+    private const LOCAL_ADMIN_NAME = 'SMS Ark Admin';
+
+    private const LOCAL_ADMIN_EMAIL = 'admin@sms-ark.test';
+
+    private const LOCAL_ADMIN_PASSWORD = 'SmsArk@Admin2026!';
+
     public function run(): void
     {
-        $email = mb_strtolower(trim((string) config('sms_ark.admin.email')));
-        $password = (string) config('sms_ark.admin.password');
-        $name = trim((string) config('sms_ark.admin.name', 'SMS Ark Admin'));
+        $useLocalCredentials = app()->environment(['local', 'testing']);
+        $configuredEmail = config('sms_ark.admin.email');
+        $configuredPassword = config('sms_ark.admin.password');
+
+        $email = mb_strtolower(trim((string) (
+            $configuredEmail ?: ($useLocalCredentials ? self::LOCAL_ADMIN_EMAIL : '')
+        )));
+        $password = (string) (
+            $configuredPassword ?: ($useLocalCredentials ? self::LOCAL_ADMIN_PASSWORD : '')
+        );
+        $name = trim((string) config('sms_ark.admin.name', self::LOCAL_ADMIN_NAME));
 
         if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
             throw new RuntimeException(
