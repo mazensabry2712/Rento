@@ -41,11 +41,14 @@ Login يقبل الحسابات approved فقط. الحساب pending يرجع H
 ## Login / Logout / Me
 - POST /api/v1/auth/register: ينشئ الحساب pending ولا يصدر token.
 - POST /api/v1/auth/login: email وpassword وremember_me؛ الدخول متاح للحساب approved فقط.
-- POST /api/v1/auth/logout: إبطال التوكن الحالي.
+- عقد FCM المستهدف: يرسل Flutter `fcm_token` اختياريًا مع Login؛ يحفظ Backend Token الجهاز ويرجعه داخل `data.fcm_token` عند إرساله.
+- POST /api/v1/auth/logout: يرسل Flutter `fcm_token` الخاص بالجهاز الحالي؛ يحذف Backend هذا Token المرتبط بالمستخدم ثم يبطل Sanctum Token الحالي. لا تحذف Tokens الأجهزة الأخرى.
 - GET /api/v1/auth/me: بيانات الحساب العامة.
 - يستخدم التطبيق Sanctum Bearer Token بعد موافقة الإدارة.
-- لا ترجع كلمة المرور أو الرقم القومي الخام في استجابات عامة.
+- لا ترجع كلمة المرور أو الرقم القومي الخام أو FCM Tokens الخاصة بأجهزة أخرى في استجابات عامة.
 - ترحّل الحسابات الموجودة قبل إضافة status إلى approved للحفاظ على إمكانية دخولها؛ AdminUserSeeder ينشئ الإدارة بحالة approved.
+
+**حالة التنفيذ:** دعم `fcm_token` في Login وLogout وتخزين Tokens لكل جهاز متطلب مستهدف في الخطة، وليس ضمن الـ AuthController الحالي حتى تاريخ آخر مراجعة للكود.
 
 ## Edit Profile
 | الحقل | المفتاح | الصلاحية |
@@ -64,7 +67,8 @@ Endpoints: GET/PATCH /api/v1/profile، وPOST /api/v1/profile/avatar لرفع ا
 - لا يسمح بتغيير role أو email من هذا المسار.
 
 ## Change Password
-Endpoint: POST /api/v1/auth/password/change.
+Endpoint الحالي في Backend: POST /api/v1/auth/password/change.
+ملف العميل أفاد أن Flutter يستخدم POST /api/v1/profile/change-password؛ لذلك يضاف Alias متوافق لهذا المسار مع الإبقاء على المسار الحالي لتجنب كسر أي عميل قديم.
 Request: current_password، new_password، new_password_confirmation.
 - يتحقق Backend من كلمة المرور الحالية.
 - الجديدة 8 أحرف على الأقل وبها حرف ورقم.
