@@ -44,3 +44,21 @@ it('refuses to promote an existing non-admin user through the admin seeder', fun
 
     expect($existingUser->fresh()->role)->toBe(UserRole::Owner);
 });
+
+it('creates the bundled local admin account when credentials are not configured', function () {
+    config([
+        'sms_ark.admin.name' => 'SMS Ark Admin',
+        'sms_ark.admin.email' => null,
+        'sms_ark.admin.password' => null,
+    ]);
+
+    (new AdminUserSeeder())->run();
+
+    $admin = User::query()
+        ->where('email', 'admin@sms-ark.test')
+        ->firstOrFail();
+
+    expect($admin->role)->toBe(UserRole::Admin)
+        ->and($admin->status)->toBe('approved')
+        ->and(Hash::check('SmsArk@Admin2026!', $admin->password))->toBeTrue();
+});
