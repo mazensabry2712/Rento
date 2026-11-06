@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAdminWebAccess;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureApprovedUser;
 use Illuminate\Foundation\Application;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'account.approved' => EnsureApprovedUser::class,
+            'admin.web' => EnsureAdminWebAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

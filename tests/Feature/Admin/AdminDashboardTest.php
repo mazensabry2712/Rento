@@ -1,0 +1,69 @@
+<?php
+
+use App\Enums\UserRole;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+it('redirects guests to the administrator login page', function () {
+    $this->get('/admin')->assertRedirect('/admin/login');
+});
+
+it('allows an approved administrator to open the dashboard', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'status' => 'approved',
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin')
+        ->assertOk()
+        ->assertSee('admin-app', false);
+});
+
+it('does not allow a regular account to use the administrator dashboard', function () {
+    $user = User::factory()->create([
+        'role' => UserRole::Tenant,
+        'status' => 'approved',
+    ]);
+
+    $this->actingAs($user)->get('/admin')->assertForbidden();
+});
+
+it('authenticates administrators through a web session', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'status' => 'approved',
+        'email' => 'dashboard-admin@example.test',
+        'password' => 'StrongAdminPass123',
+    ]);
+
+    $this->postJson('/admin/session', [
+        'email' => $admin->email,
+        'password' => 'StrongAdminPass123',
+        'remember' => true,
+    ])->assertOk()->assertJsonPath('success', true);
+
+    $this->getJson('/admin/session/me')
+        ->assertOk()
+        ->assertJsonPath('data.user.role', 'admin');
+
+    $this->assertAuthenticatedAs($admin, 'web');
+});
+
+it('rejects non-administrator credentials on the administrator login', function () {
+    $user = User::factory()->create([
+        'role' => UserRole::Tenant,
+        'status' => 'approved',
+        'email' => 'tenant@example.test',
+        'password' => 'StrongAdminPass123',
+    ]);
+
+    $this->postJson('/admin/session', [
+        'email' => $user->email,
+        'password' => 'StrongAdminPass123',
+    ])->assertUnprocessable();
+
+    $this->assertGuest('web');
+});

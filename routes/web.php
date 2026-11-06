@@ -1,7 +1,24 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\AdminDashboardController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', fn () => view('welcome'));
+
+Route::prefix('admin')->name('admin.')->group(function (): void {
+    Route::get('/login', [AdminAuthController::class, 'create'])->name('login');
+    Route::post('/session', [AdminAuthController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('session.store');
+
+    Route::middleware('admin.web')->group(function (): void {
+        Route::post('/session/logout', [AdminAuthController::class, 'destroy'])->name('session.destroy');
+        Route::get('/session/me', [AdminAuthController::class, 'show'])->name('session.me');
+        Route::get('/data/overview', [AdminDashboardController::class, 'overview'])->name('data.overview');
+
+        Route::get('/{path?}', fn () => view('admin.app'))
+            ->where('path', '.*')
+            ->name('dashboard');
+    });
 });
