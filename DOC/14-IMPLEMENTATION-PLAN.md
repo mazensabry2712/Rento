@@ -117,11 +117,11 @@ FCM:
 - بقية DOC/12: الفلاتر المتقدمة، Roommate Matching، الفيديو، خريطة المنطقة، التقييمات المتقدمة، SaaS، والوسيط وفق قرارات المنتج.
 
 ## Current Verification Snapshot
-- آخر CI متحقق منه بعد تحديث مستندات DOC كان على commit `83a3efeb97230237dd49e9aa370e96a70bcf845b` (تحديث توثيق فقط، دون تغيير كود التطبيق).
-- النتيجة: 93 passed و2 failed و438 assertions.
-- الفشلان: `AuthProfileTest` (توقع المحافظة) و`PropertySearchTest` (بحث علامة %). هذان الفشلان خارج تعديلات Favorites الأخيرة.
-- اختبارات Favorites في ذلك التشغيل نجحت.
-- يجب إعادة تشغيل CI بعد معالجة الفشلين، وعدم وصف المشروع بأنه CI-green قبل نجاح التشغيل.
+- Current `main` baseline: commit `853b163efcfa0e936a87020c84ed7a01be086f4a`.
+- Local verification reported by the developer on 2026-11-06: **96 passed, 444 assertions, 0 failures** (`php artisan test --compact`).
+- GitHub Actions run **#114** for the same commit completed successfully: [Run 42171707496](https://github.com/mazensabry2712/sms_ark/actions/runs/42171707496).
+- The two previous failures are resolved: profile tests now match the intentionally editable optional `governorate` field, and literal LIKE wildcard escaping is aligned with SQL `ESCAPE '!'`.
+- This verification snapshot covers the existing implemented backend only. Booking, Notifications, and FCM remain unimplemented as described in Phases 4–5.
 
 ## Quality Gates
 Feature tests، Authorization لكل دور، validation للحقول الشرطية، حماية الملفات والبيانات، مراجعة أداء الاستعلامات، مراجعة API Contract مع Flutter، اختبار Postman، والتأكد من عدم تغيير سلوك Features قائمة.
