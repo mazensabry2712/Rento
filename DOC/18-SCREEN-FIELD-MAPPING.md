@@ -37,9 +37,10 @@ OTP أربعة أرقام. الصلاحية المستهدفة 5 دقائق، و
 | الصورة الشخصية | avatar | yes |
 | الاسم | full_name | yes |
 | الهاتف | phone | yes |
+| المحافظة | governorate | yes / optional |
 | الرقم القومي | national_id | no / readonly |
 
-PATCH /api/v1/profile يرسل full_name وphone فقط. رفع الصورة يتم عبر POST /api/v1/profile/avatar مع multipart key avatar. لا يرسل national_id أو role.
+PATCH /api/v1/profile يرسل full_name وphone، ويمكنه إرسال governorate اختياريًا. رفع الصورة يتم عبر POST /api/v1/profile/avatar مع multipart key avatar. لا يرسل national_id أو role.
 
 Login Request يضيف fcm_token اختياريًا، وLogin Response يعيده داخل data عند إرساله. Logout Request يرسل fcm_token الخاص بالجهاز الحالي كي يحذفه Backend مع إبطال Sanctum Token.
 
@@ -71,7 +72,7 @@ Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرس�
 - properties هو اسم جدول العقارات المستهدف.
 
 ## 9. الحالة التنفيذية الحالية في main
-- Profile PATCH يحدث الاسم والهاتف فقط؛ POST /profile/avatar يستقبل الصورة منفصلة.
+- Profile PATCH يحدث الاسم والهاتف، ويقبل governorate اختيارية؛ POST /profile/avatar يستقبل الصورة منفصلة.
 - Change Password endpoint موجود ويتحقق من current_password.
 - Verify OTP يستخدم otp_code، وReset يستخدم new_password/new_password_confirmation.
 - قاعدة password_reset_otps تهاجر إلى password_resets مع purpose=password_reset، مع الحفاظ على سجلات OTP.
