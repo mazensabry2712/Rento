@@ -60,8 +60,6 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     });
 
     Route::middleware(['auth:sanctum', 'account.approved'])->group(function (): void {
-        // Property listings (all authenticated roles)
-        Route::get('/properties', [PublicPropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/{id}', [PublicPropertyController::class, 'show'])
             ->whereNumber('id')
             ->name('properties.show');
