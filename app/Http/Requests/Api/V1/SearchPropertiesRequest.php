@@ -21,6 +21,7 @@ class SearchPropertiesRequest extends FormRequest
         return [
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'district' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'min_rooms' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
             'min_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999'],
             'max_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999', ...$this->atLeast('min_price')],
             'capacity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],

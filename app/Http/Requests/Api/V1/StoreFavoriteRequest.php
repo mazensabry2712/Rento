@@ -27,6 +27,7 @@ class StoreFavoriteRequest extends FormRequest
                 Rule::exists('properties', 'id')->where(
                     fn (Builder $query) => $query
                         ->where('is_approved', true)
+                        ->where('status', 'approved')
                         ->whereNull('deleted_at'),
                 ),
             ],

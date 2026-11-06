@@ -78,6 +78,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('throttle:5,1')
             ->name('auth.password.change');
 
+        Route::post('/profile/change-password', ChangePasswordController::class)
+            ->middleware('throttle:5,1')
+            ->name('profile.password.change');
+
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])

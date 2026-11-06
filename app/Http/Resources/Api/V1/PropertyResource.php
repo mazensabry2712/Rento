@@ -45,7 +45,6 @@ class PropertyResource extends JsonResource
             'owner' => $this->whenLoaded('owner', fn (): array => [
                 'id' => $this->owner->id,
                 'full_name' => $this->owner->full_name,
-                'email' => $this->owner->email,
                 'phone' => $this->owner->phone,
             ]),
             'photos' => $this->whenLoaded('photos', fn (): array => $this->photos->map(fn ($photo): array => [

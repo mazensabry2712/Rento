@@ -150,7 +150,8 @@ class Property extends Model
     #[Scope]
     protected function approved(Builder $query): void
     {
-        $query->where('properties.is_approved', true);
+        $query->where('properties.is_approved', true)
+            ->where('properties.status', 'approved');
     }
 
     /**
@@ -190,6 +191,7 @@ class Property extends Model
             })
             ->when(isset($filters['min_price']), fn (Builder $query) => $query->where('properties.monthly_price', '>=', $filters['min_price']))
             ->when(isset($filters['max_price']), fn (Builder $query) => $query->where('properties.monthly_price', '<=', $filters['max_price']))
+            ->when(isset($filters['min_rooms']), fn (Builder $query) => $query->where('properties.rooms_count', '>=', $filters['min_rooms']))
             ->when(isset($filters['capacity']), fn (Builder $query) => $query->where('properties.capacity', $filters['capacity']))
             ->when(isset($filters['min_capacity']), fn (Builder $query) => $query->where('properties.capacity', '>=', $filters['min_capacity']))
             ->when(isset($filters['max_capacity']), fn (Builder $query) => $query->where('properties.capacity', '<=', $filters['max_capacity']))
