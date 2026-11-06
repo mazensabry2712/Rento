@@ -1,0 +1,218 @@
+import { renderAdminLayout } from '../layout';
+import { escapeHtml, HttpError, requestJson, type ApiEnvelope } from '../utils';
+
+type StatKey = 'users' | 'pending_users' | 'approved_users' | 'blocked_users' | 'properties'
+    | 'pending_properties' | 'approved_properties' | 'rented_properties' | 'bookings'
+    | 'pending_bookings' | 'approved_bookings' | 'pending_documents' | 'open_reports';
+
+interface PropertyRow {
+    id: number;
+    title: string;
+    district: string | null;
+    monthly_price: string | number;
+    status: string;
+    owner_name: string | null;
+    created_at: string | null;
+}
+
+interface BookingRow {
+    id: number;
+    status: string;
+    tenant_name: string | null;
+    property_title: string | null;
+    created_at: string | null;
+}
+
+interface Overview {
+    stats: Record<StatKey, number>;
+    recent_properties: PropertyRow[];
+    recent_bookings: BookingRow[];
+    generated_at: string;
+}
+
+const statCards: Array<{
+    key: StatKey;
+    label: string;
+    symbol: string;
+    tone: string;
+    note: (stats: Record<StatKey, number>) => string;
+}> = [
+    {
+        key: 'users',
+        label: 'إجمالي المستخدمين',
+        symbol: '◎',
+        tone: 'tone-neutral',
+        note: (stats) => formatNumber(stats.pending_users) + ' حساب بانتظار الموافقة',
+    },
+    {
+        key: 'properties',
+        label: 'إجمالي العقارات',
+        symbol: '⌂',
+        tone: 'tone-neutral',
+        note: (stats) => formatNumber(stats.pending_properties) + ' عقار قيد المراجعة',
+    },
+    {
+        key: 'bookings',
+        label: 'طلبات الحجز',
+        symbol: '▦',
+        tone: 'tone-neutral',
+        note: (stats) => formatNumber(stats.pending_bookings) + ' طلب قيد الانتظار',
+    },
+    {
+        key: 'approved_properties',
+        label: 'العقارات المعتمدة',
+        symbol: '✓',
+        tone: 'tone-success',
+        note: (stats) => formatNumber(stats.rented_properties) + ' عقار مؤجر',
+    },
+];
+
+export function renderDashboardPage(root: HTMLElement): void {
+    renderAdminLayout(
+        root,
+        'نظرة عامة',
+        '<div class="loading-panel">جارٍ تحميل إحصائيات المنصة...</div>',
+    );
+
+    root.addEventListener('click', (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+
+        const refreshButton = target.closest<HTMLButtonElement>('[data-action="refresh"]');
+        if (refreshButton) {
+            void loadOverview(root, refreshButton);
+        }
+    });
+
+    void loadOverview(root);
+}
+
+async function loadOverview(root: HTMLElement, button?: HTMLButtonElement): Promise<void> {
+    const content = root.querySelector<HTMLElement>('.page-content');
+    if (!content) return;
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = 'جارٍ التحديث...';
+    }
+
+    try {
+        const response = await requestJson<ApiEnvelope<Overview>>('/admin/data/overview');
+        content.innerHTML = renderOverview(response.data);
+    } catch (error) {
+        if (error instanceof HttpError && error.status === 401) {
+            window.location.assign('/admin/login');
+            return;
+        }
+
+        const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع.';
+        content.innerHTML = '<div class="alert alert-danger" role="alert">' + escapeHtml(message) + '</div>'
+            + '<button class="button button-secondary" type="button" data-action="refresh">إعادة المحاولة</button>';
+    }
+}
+
+function renderOverview(overview: Overview): string {
+    const stats = overview.stats;
+
+    const cards = statCards.map((card) => (
+        '<article class="stat-card"><div class="stat-card-top">'
+        + '<span class="stat-label">' + escapeHtml(card.label) + '</span>'
+        + '<span class="stat-symbol ' + card.tone + '">' + card.symbol + '</span></div>'
+        + '<strong class="stat-value">' + formatNumber(stats[card.key]) + '</strong>'
+        + '<span class="stat-note">' + escapeHtml(card.note(stats)) + '</span></article>'
+    )).join('');
+
+    const propertyRows = overview.recent_properties.map((property) => (
+        '<tr><td><strong class="table-primary">' + escapeHtml(property.title) + '</strong>'
+        + '<span class="table-secondary">' + escapeHtml(property.district || '—') + '</span></td>'
+        + '<td>' + escapeHtml(property.owner_name || '—') + '</td>'
+        + '<td>' + escapeHtml(formatCurrency(property.monthly_price)) + '</td>'
+        + '<td><span class="status-badge ' + statusClass(property.status) + '">'
+        + escapeHtml(propertyStatus(property.status)) + '</span></td></tr>'
+    )).join('');
+
+    const bookingRows = overview.recent_bookings.map((booking) => (
+        '<div class="booking-row"><div class="booking-avatar">'
+        + escapeHtml((booking.tenant_name || 'م').charAt(0)) + '</div>'
+        + '<div class="booking-copy"><strong>' + escapeHtml(booking.tenant_name || 'مستخدم') + '</strong>'
+        + '<span>' + escapeHtml(booking.property_title || 'عقار غير متاح') + '</span></div>'
+        + '<span class="status-badge ' + statusClass(booking.status) + '">'
+        + escapeHtml(bookingStatus(booking.status)) + '</span></div>'
+    )).join('');
+
+    return '<div class="welcome-row"><div><p class="eyebrow">نظرة عامة</p>'
+        + '<h2>مرحبًا بك في إدارة SMS Ark</h2>'
+        + '<p class="section-description">إليك ملخص حالة المنصة وآخر العمليات المسجلة.</p></div>'
+        + '<button class="button button-secondary" type="button" data-action="refresh">↻ تحديث البيانات</button></div>'
+        + '<section class="stats-grid" aria-label="إحصائيات المنصة">' + cards + '</section>'
+        + '<section class="dashboard-grid"><article class="panel">'
+        + '<div class="panel-heading"><div><h3>العقارات المضافة حديثًا</h3>'
+        + '<p>أحدث العقارات المسجلة في المنصة</p></div>'
+        + '<a href="/admin/properties" class="text-link">عرض العقارات</a></div>'
+        + (propertyRows
+            ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>العقار</th><th>المالك</th>'
+                + '<th>السعر الشهري</th><th>الحالة</th></tr></thead><tbody>' + propertyRows
+                + '</tbody></table></div>'
+            : '<div class="empty-state">لا توجد عقارات مسجلة حتى الآن.</div>')
+        + '</article><article class="panel"><div class="panel-heading"><div><h3>آخر طلبات الحجز</h3>'
+        + '<p>أحدث طلبات الطلاب والمستأجرين</p></div>'
+        + '<a href="/admin/bookings" class="text-link">عرض الحجوزات</a></div>'
+        + (bookingRows
+            ? '<div class="booking-list">' + bookingRows + '</div>'
+            : '<div class="empty-state">لا توجد طلبات حجز حتى الآن.</div>')
+        + '</article></section>'
+        + '<section class="attention-grid">'
+        + attentionCard('/admin/users', '◷', formatNumber(stats.pending_users) + ' حساب', 'في انتظار اعتماد الإدارة', 'pending-icon')
+        + attentionCard('/admin/properties', '⌂', formatNumber(stats.pending_properties) + ' عقار', 'في انتظار مراجعة العقارات', 'pending-icon')
+        + attentionCard('/admin/student-documents', '▤', formatNumber(stats.pending_documents) + ' مستند', 'في انتظار مراجعة إثبات الطالب', 'pending-icon')
+        + attentionCard('/admin/reports', '⚑', formatNumber(stats.open_reports) + ' بلاغ', 'مفتوح أو قيد المراجعة', 'danger-icon')
+        + '</section><p class="last-updated">آخر تحديث: ' + escapeHtml(formatDate(overview.generated_at)) + '</p>';
+}
+
+function attentionCard(path: string, symbol: string, title: string, description: string, tone: string): string {
+    return '<a href="' + path + '" class="attention-card"><span class="attention-icon ' + tone + '">'
+        + symbol + '</span><span class="attention-copy"><strong>' + escapeHtml(title) + '</strong>'
+        + '<small>' + escapeHtml(description) + '</small></span><span class="attention-arrow">←</span></a>';
+}
+
+function formatNumber(value: number | null | undefined): string {
+    return new Intl.NumberFormat('ar-EG').format(value ?? 0);
+}
+
+function formatCurrency(value: string | number | null | undefined): string {
+    const amount = Number(value);
+    return Number.isFinite(amount) ? new Intl.NumberFormat('ar-EG').format(amount) + ' ج.م' : '—';
+}
+
+function formatDate(value: string | null | undefined): string {
+    if (!value) return '—';
+
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? '—'
+        : new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+function statusClass(status: string): string {
+    if (['approved', 'available'].includes(status)) return 'status-success';
+    if (status === 'pending') return 'status-pending';
+    if (['cancelled', 'rejected', 'blocked'].includes(status)) return 'status-danger';
+    return 'status-neutral';
+}
+
+function propertyStatus(status: string): string {
+    return ({
+        approved: 'معتمد',
+        pending: 'قيد المراجعة',
+        cancelled: 'ملغي',
+    } as Record<string, string>)[status] ?? status;
+}
+
+function bookingStatus(status: string): string {
+    return ({
+        pending: 'قيد الانتظار',
+        approved: 'مقبول',
+        rejected: 'مرفوض',
+        cancelled: 'ملغي',
+    } as Record<string, string>)[status] ?? status;
+}

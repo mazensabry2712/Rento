@@ -4,7 +4,6 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
-    "jsx": "preserve",
     "resolveJsonModule": true,
     "isolatedModules": true,
     "esModuleInterop": true,
@@ -13,5 +12,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["resources/js/**/*.ts", "resources/js/**/*.vue"]
+  "include": ["resources/js/**/*.ts"]
 }
