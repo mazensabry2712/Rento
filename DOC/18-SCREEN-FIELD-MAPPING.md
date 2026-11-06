@@ -11,6 +11,7 @@
 | البريد | email | string/email |
 | كلمة المرور | password | string |
 | تذكرني | remember_me | boolean |
+| Firebase device token | fcm_token | string؛ optional عند عدم توفر إذن Push |
 
 ## 3. Registration
 Common fields: full_name، gender (male/female)، email، phone، national_id (14 digits)، password، password_confirmation.
@@ -39,6 +40,8 @@ OTP أربعة أرقام. الصلاحية المستهدفة 5 دقائق، و
 | الرقم القومي | national_id | no / readonly |
 
 PATCH /api/v1/profile يرسل full_name وphone فقط. رفع الصورة يتم عبر POST /api/v1/profile/avatar مع multipart key avatar. لا يرسل national_id أو role.
+
+Login Request يضيف fcm_token اختياريًا، وLogin Response يعيده داخل data عند إرساله. Logout Request يرسل fcm_token الخاص بالجهاز الحالي كي يحذفه Backend مع إبطال Sanctum Token.
 
 ## 6. Add Property
 Common: title، monthly_price، rooms_count، bathrooms_count، property_type (student/tenant)، district، notes اختياري، latitude، longitude.
@@ -82,3 +85,50 @@ Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرس�
 - المحافظات والكليات ترجع من Lookup APIs، ويجب أن تطابق قيم التسجيل القائمة المسموح بها.
 
 تحديث التوثيق لا يغني عن تشغيل migrations في بيئة التشغيل أو مطابقة Flutter على Base URL الفعلي.
+
+## 10. Booking Requests
+| Screen | API key | Type / Notes |
+|---|---|---|
+| اختيار العقار | property_id | integer، required في إنشاء Booking |
+| مدة الإيجار | duration_months | integer، optional |
+| رسالة للمالك | notes | string، optional |
+| حالة الطلب | status | pending / approved / rejected / cancelled |
+| مقدم الطلب في Owner Requests | tenant.id | integer؛ معرف المستخدم مقدم الطلب |
+| الاسم | tenant.full_name | string |
+| الهاتف | tenant.phone | string |
+| الدور | tenant.role | student أو tenant |
+| المحافظة | tenant.governorate | قيمة users.governorate لكل من student وtenant |
+| العقار | property.id / property.title | ملخص العقار |
+| رقم هاتف المالك | owner.phone | string في Booking Detail |
+
+Endpoints المستهدفة:
+- POST /api/v1/bookings
+- GET /api/v1/bookings
+- GET /api/v1/bookings/{id}
+- DELETE /api/v1/bookings/{id}
+- GET /api/v1/owner/bookings
+- PATCH /api/v1/owner/bookings/{id}/approve
+- PATCH /api/v1/owner/bookings/{id}/reject
+
+move_in_date غير معتمد بعد؛ لا ترسله Flutter ولا تتوقعه من Response حتى يصدر قرار مشترك.
+
+## 11. Notifications & FCM
+| Field | Location | Meaning |
+|---|---|---|
+| id | notification | Notification identifier |
+| title | notification.data.title | عنوان الإشعار |
+| body | notification.data.body | نص الإشعار |
+| type | notification.type أو data.type حسب Resource | نوع الحدث |
+| is_read | derived from read_at | حالة القراءة |
+| created_at | notification | وقت الإنشاء |
+| data | notification.data | booking_id/property_id وأي روابط داخلية آمنة |
+| unread_count | top-level response | عدد غير المقروء للمستخدم الحالي |
+| fcm_token | Login/Logout request | Token الجهاز الحالي |
+
+Notification types:
+booking_received, booking_approved, booking_rejected, booking_cancelled, property_approved, property_rejected.
+
+حالة التنفيذ في هذا القسم: حقول وعقود مستهدفة للتنفيذ؛ ليست متاحة حاليًا في Backend APIs.
+
+## 12. Owner Contact Fields
+في Property Details، الحقول المستهدفة داخل owner: id وfull_name وphone. في Favorite Response فقط: full_name وphone دون id أو email.
