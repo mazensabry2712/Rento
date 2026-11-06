@@ -6,9 +6,11 @@
 - [02 — Functional Requirements](02-FUNCTIONAL-REQUIREMENTS.md): تفاصيل Welcome وLogin وSign Up وPassword Management وEdit Profile وAdd Property.
 - [03 — Accounts & Security](03-AUTH-ROLES-AND-PROFILES.md): قواعد الحسابات والملف الشخصي وكلمات المرور.
 - [04 — Property Management](04-APARTMENTS-AND-LISTING-LIFECYCLE.md): نموذج إضافة العقار والمراجعة.
+- [07 — Notifications & Bookings](07-NOTIFICATIONS-AND-VIEWINGS.md): عقد الإشعارات المرتبطة بالحجز وFCM والمعاينات المتقدمة.
 - [08 — Database Design](08-DATABASE-DESIGN.md): الجداول والحقول المستهدفة.
 - [09 — API Contract](09-API-CONTRACT.md): Endpoints وRequest/Response.
 - [18 — Screen Field Mapping](18-SCREEN-FIELD-MAPPING.md): مرجع موحد لأسماء حقول Flutter وAPI وDB.
+- [14 — Implementation Plan](14-IMPLEMENTATION-PLAN.md): مراحل التنفيذ وحالة التحقق والفجوات الحالية.
 
 ## فهرس المستندات
 | الملف | المحتوى |
@@ -54,4 +56,6 @@
 5. لا تخلط users.gender مع property_type أو housing_type.
 6. لا تخلط approval_status مع availability_status.
 7. يمكن استخدام Packages جاهزة بعد التأكد من توافقها مع Laravel 13 والترخيص والصيانة والأمان؛ تثبيتها وحده لا يعني اكتمال الميزة.
-8. بقية مراحل المنتج تظل كما هي في المستندات 05 و06 و07 و12 و14.
+8. بقية مراحل المنتج تظل كما هي في المستندات 05 و06 و07 و12 و14؛ المتطلبات الجديدة للحجز والإشعارات وFCM موثقة كعقد مستهدف حتى تنفيذها واختبارها.
+9. Booking Requests وNotifications وFCM ليست منفذة في Backend لمجرد توثيقها؛ راجع الحالة التنفيذية في DOC/14 وDOC/18.
+10. قرارات Favorites المعتمدة: Owner مسموح له، وFavorite Response يعرض owner.full_name وowner.phone فقط.
