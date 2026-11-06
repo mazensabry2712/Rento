@@ -8,6 +8,13 @@ use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
 
+it('wraps API validation failures in the documented response envelope', function () {
+    $this->postJson('/api/v1/auth/register', [])
+        ->assertUnprocessable()
+        ->assertJsonPath('success', false)
+        ->assertJsonStructure(['success', 'message', 'errors' => ['full_name', 'role', 'email']]);
+});
+
 it('registers a tenant as pending without issuing an API token', function () {
     $payload = [
         'full_name' => 'Mazen Sabry',
