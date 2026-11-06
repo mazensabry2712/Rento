@@ -48,13 +48,18 @@ export function renderModulePage(root: HTMLElement, path: string): void {
         symbol: '—',
     };
 
-    const content = '<div class="module-heading"><p class="eyebrow">إدارة المنصة</p>'
+    const content = '<div class="module-heading"><div><p class="eyebrow">إدارة المنصة</p>'
         + '<h2>' + escapeHtml(module.title) + '</h2>'
         + '<p class="section-description">' + escapeHtml(module.description) + '</p></div>'
-        + '<section class="module-placeholder panel"><div class="placeholder-symbol">'
-        + escapeHtml(module.symbol) + '</div><h3>' + escapeHtml(module.title) + '</h3>'
-        + '<p>تم تجهيز مسار هذا القسم داخل لوحة الإدارة. سيتم ربط عمليات العرض والبحث والتعديل والمراجعة به على مراحل، باستخدام بيانات النظام الحالية.</p>'
-        + '<a href="/admin" class="button button-primary">العودة إلى الرئيسية</a></section>';
+        + '<a href="/admin" class="button button-secondary">العودة إلى الرئيسية</a></div>'
+        + '<section class="module-stage panel" aria-labelledby="module-stage-title">'
+        + '<div class="module-stage-art"><span>' + escapeHtml(module.symbol) + '</span></div>'
+        + '<span class="status-badge status-pending module-stage-status">قيد التجهيز</span>'
+        + '<h3 id="module-stage-title">نعمل على تجهيز هذا القسم</h3>'
+        + '<p>سيتم ربط الشاشة ببيانات SMS Ark الفعلية وإجراءات الإدارة المعتمدة. لا نعرض بيانات تجريبية أو إجراءات غير متصلة بالنظام.</p>'
+        + '<div class="module-stage-details"><span><i></i>واجهة القسم</span>'
+        + '<span><i></i>البحث والتصفية</span><span><i></i>إجراءات الإدارة</span></div>'
+        + '<a href="/admin" class="button button-primary">العودة إلى لوحة التحكم</a></section>';
 
     renderAdminLayout(root, module.title, content);
 }
