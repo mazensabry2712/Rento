@@ -4,7 +4,7 @@
 
 ## Response convention
 Success: success=true، message، data.
-Validation: success=false، message، errors.
+Validation: success=false، message، errors. API HTTP 422 responses use this envelope.
 HTTP: 200، 201، 401، 403، 404، 409، 422، 429.
 
 ## Welcome / Role Selection
@@ -42,6 +42,7 @@ Registration creates users.status=pending and returns the user without a token. 
 | POST | /api/v1/auth/password/verify-otp | Public | email, otp_code |
 | POST | /api/v1/auth/password/reset | Reset proof | email, reset_token, new_password, new_password_confirmation |
 | POST | /api/v1/auth/password/change | Bearer | current_password, new_password, new_password_confirmation |
+| POST | /api/v1/profile/change-password | Bearer | Flutter-compatible alias; uses the same request and controller |
 | POST | /api/v1/profile/change-password | Bearer | Alias متوافق مع مسار Flutter الحالي؛ نفس Request ونفس Controller |
 
 OTP أربعة أرقام. Verify يصدر reset_token قصير العمر. Reset لا يستخدم current_password؛ Change Password تتطلبه.
@@ -115,7 +116,7 @@ Student only: capacity، housing_type (boys/girls).
 | GET | /api/v1/properties | بحث وقائمة العقارات المعتمدة |
 | GET | /api/v1/properties/{id} | تفاصيل عقار معتمد؛ يتطلب Bearer وحسابًا معتمدًا في Backend الحالي |
 
-Query fields: property_type، min_price، max_price، city_id عند توفر Lookup، district، min_rooms، housing_type، min_capacity، sort، page.
+Query fields implemented: `q`, `district`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, and `per_page` (max 50). `city_id` remains pending a cities/areas lookup and approved data source; it is not accepted by the current API.
 
 ## Favorites
 تتطلب Bearer Token وحسابًا معتمدًا، وتسمح للأدوار `student` و`tenant` و`owner`.
@@ -131,7 +132,7 @@ Query fields: property_type، min_price، max_price، city_id عند توفر Lo
 - بيانات المالك داخل Favorite Response تقتصر على `full_name` و`phone` فقط، دون `id` أو `email`.
 - لا تظهر العقارات المؤرشفة أو غير المعتمدة في القائمة، لكن يمكن إزالة سجل المفضلة الخاص بها.
 
-## Booking Requests — Target Contract
+## Booking Requests — Implemented
 **كل مسارات مقدم الطلب** تتطلب Bearer وحسابًا معتمدًا ودور `student` أو `tenant`. **مسارات المالك** تتطلب Bearer وحسابًا معتمدًا ودور `owner`.
 
 ### Student / Tenant
@@ -174,9 +175,9 @@ Owner List Response:
 
 **نقاط لم تعتمد بعد:** `move_in_date` ظاهر في مثال العميل فقط ولم يرد في Request أو الأعمدة المقترحة؛ لا يدخل العقد الفعلي قبل تأكيده. كذلك لا يغيّر قبول Booking حالة العقار إلى rented تلقائيًا قبل اعتماد قاعدة المنتج.
 
-ملاحظة التنفيذ (2026-11-06): أضيفت مسارات Booking المذكورة أعلاه. قوائم الطالب/المستأجر والمالك تستخدم Pagination افتراضيًا 20 عنصرًا؛ لا ترجع موارد الحجز بريدًا إلكترونيًا، ويظل `tenant.governorate` قراءة مباشرة من المستخدم. لم تُنفذ إشعارات الحجز ضمن هذه المرحلة.
+ملاحظة التنفيذ (2026-11-06): مسارات Booking واختباراتها منفذة. قوائم الطالب/المستأجر والمالك تستخدم Pagination افتراضيًا 20 عنصرًا؛ لا ترجع موارد الحجز بريدًا إلكترونيًا، ويظل `tenant.governorate` قراءة مباشرة من المستخدم. أحداث الحجز تنشئ Database Notifications، ويُرسل Push عند تهيئة FCM وتشغيل Queue Worker.
 
-## Notifications — Target Contract
+## Notifications — Implemented
 كل المسارات تتطلب Bearer وحسابًا معتمدًا، وتعرض إشعارات المستخدم الحالي فقط.
 
 | Method | Endpoint | Request / الاستخدام |
@@ -220,16 +221,16 @@ Manual admin reports are created with reporter_id = null and created_by_admin_id
 Reporter identity is visible to admins only. No owner-facing report endpoint is provided. Duplicate-report prevention is not yet enforced because the product policy remains undecided.
 
 ## Owner Contact — Property Response
-في تفاصيل العقار، يعرض `owner` الحقول `id` و`full_name` و`phone`. لا تعرض `email` في الاستجابة المستهدفة. رقم الهاتف موجود حاليًا في PropertyResource عند تحميل علاقة owner، وGET /properties/{id} يحمّل هذه العلاقة؛ لكن Resource الحالي يعيد email أيضًا ويحتاج مراجعة أمنية. قائمة البحث الحالية لا تحمّل owner.
+في تفاصيل العقار، يعرض `owner` الحقول `id` و`full_name` و`phone` فقط. لا يعرض PropertyResource البريد الإلكتروني. قائمة البحث العامة لا تحمّل علاقة owner ولا تعرض بيانات تواصل.
 
-## FCM Device Tokens — Target Contract
+## FCM Device Tokens — Implemented
 - Login يستقبل `fcm_token` اختياريًا ويحفظه ويرجعه داخل `data.fcm_token`.
 - Logout يستقبل `fcm_token` للجهاز الحالي ويحذفه للمستخدم الحالي، ثم يبطل Sanctum Token.
 - التخزين في `user_fcm_tokens` يدعم عدة أجهزة لكل مستخدم.
 - يمكن إضافة POST /api/v1/notifications/fcm-token كمسار تسجيل/تحديث مستقل عند الحاجة، لكنه لا يغني عن دعم Login/Logout المطلوب من العميل.
 - يتطلب Push الفعلي إعداد Firebase Admin credentials وخدمة إرسال من Backend.
 
-حالة التنفيذ: أقسام Booking وNotifications وFCM أعلاه هي Target Contract. لم تكن Endpoints أو جداولها منفذة وقت آخر مراجعة للكود. Change Password Alias يحتاج إضافة Route إلى جانب المسار الحالي.
+حالة التنفيذ (2026-11-06): Booking وDatabase Notifications وFCM token lifecycle وFCM HTTP v1 sender منفذة في `main`. التوصيل الفعلي لـ Push يحتاج Firebase Service Account credentials خارج Git وQueue Worker واختبار جهاز فعلي. مسار `/profile/change-password` متاح كـ Alias للمسار الأصلي.
 
 ## Security
 صور العقارات ترفع إلى private storage. يعاد رابط خاص للمالك صاحب العقار وللإدارة، ورابط عام فقط إذا كان العقار معتمدًا. لا تثق في user_id أو role أو is_approved من العميل. لا ترجع password أو OTP أو national_id في نتائج عامة. تحقق من الملفات والإحداثيات والملكية. استخدم Policies أو Package صلاحيات مع tests لكل دور.
