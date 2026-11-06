@@ -6,6 +6,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+beforeEach(function () {
+    $this->withoutVite();
+});
+
 it('redirects guests to the administrator login page', function () {
     $this->get('/admin')->assertRedirect('/admin/login');
 });
