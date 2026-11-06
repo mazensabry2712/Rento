@@ -2309,3 +2309,52 @@ body {
         animation-duration: .01ms !important;
     }
 }
+
+/* Explicit viewport centering for the sign-in screen */
+#admin-app:has(.login-page) {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+}
+
+.login-page {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100svh;
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-inline: auto;
+    padding: 32px 20px;
+}
+
+.login-page > .login-shell {
+    width: min(448px, calc(100vw - 40px));
+    max-width: 448px;
+    flex: 0 1 448px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.login-page .login-card {
+    width: 100%;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+@media (max-width: 560px) {
+    .login-page {
+        padding: 24px 15px;
+    }
+
+    .login-page > .login-shell {
+        width: min(430px, calc(100vw - 30px));
+        flex-basis: 430px;
+    }
+}
