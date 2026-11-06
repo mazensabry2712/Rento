@@ -165,7 +165,7 @@ class Property extends Model
     {
         $query
             ->when(filled($filters['q'] ?? null), function (Builder $query) use ($filters): void {
-                $term = '%'.addcslashes(trim((string) $filters['q']), '!%_').'%';
+                $term = '%'.self::escapeLikeWildcards(trim((string) $filters['q'])).'%';
 
                 $query->where(function (Builder $query) use ($term): void {
                     $query->whereRaw("properties.title like ? escape '!'", [$term])
@@ -175,7 +175,7 @@ class Property extends Model
             })
             ->when(filled($filters['district'] ?? null), function (Builder $query) use ($filters): void {
                 $query->whereRaw("properties.district like ? escape '!'", [
-                    '%'.addcslashes(trim((string) $filters['district']), '!%_').'%',
+                    '%'.self::escapeLikeWildcards(trim((string) $filters['district'])).'%',
                 ]);
             })
             ->when(isset($filters['min_price']), fn (Builder $query) => $query->where('properties.monthly_price', '>=', $filters['min_price']))
@@ -185,6 +185,14 @@ class Property extends Model
             ->when(isset($filters['max_capacity']), fn (Builder $query) => $query->where('properties.capacity', '<=', $filters['max_capacity']))
             ->when(isset($filters['property_type']), fn (Builder $query) => $query->where('properties.property_type', $filters['property_type']))
             ->when(isset($filters['housing_type']), fn (Builder $query) => $query->where('properties.housing_type', $filters['housing_type']));
+    }
+
+    /**
+     * Escape SQL LIKE wildcards using the same character declared by ESCAPE '!'.
+     */
+    private static function escapeLikeWildcards(string $value): string
+    {
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
     }
 
     /**
