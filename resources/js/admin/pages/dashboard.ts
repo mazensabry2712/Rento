@@ -124,26 +124,33 @@ function renderOverview(overview: Overview): string {
 
     const propertyRows = overview.recent_properties.map((property) => (
         '<tr><td><strong class="table-primary">' + escapeHtml(property.title) + '</strong>'
-        + '<span class="table-secondary">' + escapeHtml(property.district || '—') + '</span></td>'
+        + '<span class="table-secondary">' + escapeHtml(property.district || 'منطقة غير محددة') + '</span>'
+        + '<span class="table-meta">إعلان #' + formatNumber(property.id) + '</span></td>'
         + '<td>' + escapeHtml(property.owner_name || '—') + '</td>'
-        + '<td>' + escapeHtml(formatCurrency(property.monthly_price)) + '</td>'
+        + '<td class="table-amount">' + escapeHtml(formatCurrency(property.monthly_price)) + '</td>'
         + '<td><span class="status-badge ' + statusClass(property.status) + '">'
-        + escapeHtml(propertyStatus(property.status)) + '</span></td></tr>'
+        + escapeHtml(propertyStatus(property.status)) + '</span></td>'
+        + '<td class="table-date">' + escapeHtml(formatDate(property.created_at)) + '</td></tr>'
     )).join('');
 
     const bookingRows = overview.recent_bookings.map((booking) => (
         '<div class="booking-row"><div class="booking-avatar">'
         + escapeHtml((booking.tenant_name || 'م').charAt(0)) + '</div>'
         + '<div class="booking-copy"><strong>' + escapeHtml(booking.tenant_name || 'مستخدم') + '</strong>'
-        + '<span>' + escapeHtml(booking.property_title || 'عقار غير متاح') + '</span></div>'
+        + '<span>' + escapeHtml(booking.property_title || 'عقار غير متاح') + '</span>'
+        + '<small>طلب #' + formatNumber(booking.id) + ' · ' + escapeHtml(formatDate(booking.created_at)) + '</small></div>'
         + '<span class="status-badge ' + statusClass(booking.status) + '">'
         + escapeHtml(bookingStatus(booking.status)) + '</span></div>'
     )).join('');
 
-    return '<div class="welcome-row"><div><p class="eyebrow">نظرة عامة</p>'
+    const pendingActions = stats.pending_users + stats.pending_properties
+        + stats.pending_documents + stats.open_reports;
+
+    return '<div class="welcome-row"><div class="welcome-copy"><p class="eyebrow"><span class="eyebrow-dot"></span>لوحة التحكم</p>'
         + '<h2>مرحبًا بك في إدارة SMS Ark</h2>'
-        + '<p class="section-description">إليك ملخص حالة المنصة وآخر العمليات المسجلة.</p></div>'
-        + '<button class="button button-secondary" type="button" data-action="refresh">↻ تحديث البيانات</button></div>'
+        + '<p class="section-description">نظرة سريعة على أداء المنصة وآخر العمليات التي تحتاج إلى متابعة.</p></div>'
+        + '<button class="button button-secondary refresh-button" type="button" data-action="refresh">'
+        + '<span class="refresh-icon" aria-hidden="true">↻</span><span>تحديث البيانات</span></button></div>'
         + '<section class="stats-grid" aria-label="إحصائيات المنصة">' + cards + '</section>'
         + '<section class="dashboard-grid"><article class="panel">'
         + '<div class="panel-heading"><div><h3>العقارات المضافة حديثًا</h3>'
@@ -151,7 +158,7 @@ function renderOverview(overview: Overview): string {
         + '<a href="/admin/properties" class="text-link">عرض العقارات</a></div>'
         + (propertyRows
             ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>العقار</th><th>المالك</th>'
-                + '<th>السعر الشهري</th><th>الحالة</th></tr></thead><tbody>' + propertyRows
+                + '<th>السعر الشهري</th><th>الحالة</th><th>تاريخ الإضافة</th></tr></thead><tbody>' + propertyRows
                 + '</tbody></table></div>'
             : '<div class="empty-state">لا توجد عقارات مسجلة حتى الآن.</div>')
         + '</article><article class="panel"><div class="panel-heading"><div><h3>آخر طلبات الحجز</h3>'
@@ -161,12 +168,16 @@ function renderOverview(overview: Overview): string {
             ? '<div class="booking-list">' + bookingRows + '</div>'
             : '<div class="empty-state">لا توجد طلبات حجز حتى الآن.</div>')
         + '</article></section>'
-        + '<section class="attention-grid">'
+        + '<section class="attention-section"><div class="section-heading"><div><p class="eyebrow">مهام الإدارة</p>'
+        + '<h3>تحتاج إلى متابعتك</h3><p>العناصر التي تنتظر إجراءً من فريق الإدارة.</p></div>'
+        + '<span class="attention-total">' + formatNumber(pendingActions) + ' عناصر</span></div>'
+        + '<div class="attention-grid">'
         + attentionCard('/admin/users', '◷', formatNumber(stats.pending_users) + ' حساب', 'في انتظار اعتماد الإدارة', 'pending-icon')
         + attentionCard('/admin/properties', '⌂', formatNumber(stats.pending_properties) + ' عقار', 'في انتظار مراجعة العقارات', 'pending-icon')
         + attentionCard('/admin/student-documents', '▤', formatNumber(stats.pending_documents) + ' مستند', 'في انتظار مراجعة إثبات الطالب', 'pending-icon')
         + attentionCard('/admin/reports', '⚑', formatNumber(stats.open_reports) + ' بلاغ', 'مفتوح أو قيد المراجعة', 'danger-icon')
-        + '</section><p class="last-updated">آخر تحديث: ' + escapeHtml(formatDate(overview.generated_at)) + '</p>';
+        + '</div></section><p class="last-updated"><span class="last-updated-dot"></span>آخر تحديث للبيانات: '
+        + escapeHtml(formatDate(overview.generated_at)) + '</p>';
 }
 
 function attentionCard(path: string, symbol: string, title: string, description: string, tone: string): string {
