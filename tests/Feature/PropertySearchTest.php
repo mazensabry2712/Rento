@@ -76,8 +76,9 @@ it('filters by minimum room count', function () {
     Property::factory()->create(['title' => 'Two rooms', 'rooms_count' => 2]);
     Property::factory()->create(['title' => 'Four rooms', 'rooms_count' => 4]);
 
-    expect(searchTitles($this->getJson('/api/v1/properties?min_rooms=2')))
-        ->toBe(['Two rooms', 'Four rooms']);
+    $matches = searchTitles($this->getJson('/api/v1/properties?min_rooms=2'));
+
+    expect($matches)->toHaveCount(2)->toContain('Two rooms', 'Four rooms');
 });
 
 it('returns owner phone but never exposes owner email in property details', function () {
