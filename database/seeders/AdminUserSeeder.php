@@ -18,16 +18,20 @@ class AdminUserSeeder extends Seeder
     public function run(): void
     {
         $useLocalCredentials = app()->environment(['local', 'testing']);
-        $configuredEmail = config('sms_ark.admin.email');
-        $configuredPassword = config('sms_ark.admin.password');
 
         $email = mb_strtolower(trim((string) (
-            $configuredEmail ?: ($useLocalCredentials ? self::LOCAL_ADMIN_EMAIL : '')
+            $useLocalCredentials
+                ? self::LOCAL_ADMIN_EMAIL
+                : config('sms_ark.admin.email')
         )));
         $password = (string) (
-            $configuredPassword ?: ($useLocalCredentials ? self::LOCAL_ADMIN_PASSWORD : '')
+            $useLocalCredentials
+                ? self::LOCAL_ADMIN_PASSWORD
+                : config('sms_ark.admin.password')
         );
-        $name = trim((string) config('sms_ark.admin.name', self::LOCAL_ADMIN_NAME));
+        $name = $useLocalCredentials
+            ? self::LOCAL_ADMIN_NAME
+            : trim((string) config('sms_ark.admin.name', self::LOCAL_ADMIN_NAME));
 
         if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
             throw new RuntimeException(
