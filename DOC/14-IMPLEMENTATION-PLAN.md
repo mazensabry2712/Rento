@@ -112,6 +112,10 @@ FCM:
 - Deep-link fallback remains pending final domain and app-link setup.
 These features remain separate from Booking and do not affect its completion status.
 
+## Phase 6 Verification — Property Reports — 2026-11-06
+- GitHub Actions run **#123** completed successfully: **131 passed, 646 assertions, 0 failures**. [Run 42178703714](https://github.com/mazensabry2712/sms_ark/actions/runs/42178703714).
+- CI verified the property_reports migration, requester role/ownership checks, approved-property restriction, admin inbox filtering, manual flags, status updates, and resolution audit fields.
+- User-local verification of the Reports phase is pending; Views deduplication and Reviews remain unimplemented.
 ## Phase 7 — CMS & Advanced Roadmap
 - Ads Tab وLegal Tips وAdmin controls.
 - Viewing Appointments منفصلة عن Booking Requests.
