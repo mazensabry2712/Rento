@@ -1972,7 +1972,7 @@
     },
     {
       "name": "07 - Booking Requests",
-      "description": "Use booking_property_id for an approved, available property. The folder expects existing student_token and owner_token variables. Cancel before approving/rejecting; an owner can make only one decision per pending booking.",
+      "description": "Set booking_property_id to an approved, available property. Use existing student_token and owner_token variables. Run the cancellation request against its own pending booking; to test owner approval or rejection, create another pending booking and skip cancellation. Each pending booking can receive only one owner decision.",
       "item": [
         {
           "name": "01 - Student Create Booking",
