@@ -23,6 +23,7 @@ class FavoriteController extends Controller
         $properties = $request->user()
             ->favoriteProperties()
             ->where('properties.is_approved', true)
+            ->where('properties.status', 'approved')
             ->with(['owner', 'photos', 'amenities'])
             ->orderByPivot('created_at', 'desc')
             ->orderByPivot('id', 'desc')
