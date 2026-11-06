@@ -29,6 +29,24 @@ it('changes the password after checking the current password and revokes other d
         ->and($user->tokens()->first()->name)->toBe('current-device');
 });
 
+it('supports the Flutter profile change-password alias', function () {
+    $user = User::factory()->create([
+        'password' => 'CurrentPassword123',
+    ]);
+    $token = $user->createToken('flutter-client');
+
+    $this->withToken($token->plainTextToken)
+        ->postJson('/api/v1/profile/change-password', [
+            'current_password' => 'CurrentPassword123',
+            'new_password' => 'UpdatedPassword456',
+            'new_password_confirmation' => 'UpdatedPassword456',
+        ])
+        ->assertOk()
+        ->assertJsonPath('success', true);
+
+    expect(Hash::check('UpdatedPassword456', $user->refresh()->password))->toBeTrue();
+});
+
 it('rejects a change password request when the current password is incorrect', function () {
     $user = User::factory()->create([
         'password' => 'CurrentPassword123',
