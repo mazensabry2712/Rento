@@ -19,6 +19,8 @@
 The local configuration often uses `MAIL_MAILER=log`, so OTP will not arrive in a real inbox. After running Forgot Password, read `storage/logs/laravel.log` and copy the four-digit OTP into the collection variable `otp_code`. Run Verify OTP; its response automatically stores `reset_token`; then run Reset Password.
 
 ## API behavior verified against the current source
+
+The collection includes response assertions for Booking list/detail/cancel, owner decisions, notification read operations, logout, and the Admin Reports workflow. Run each folder in order because later requests depend on IDs and tokens saved by earlier scripts.
 - Registration: `POST /auth/register` → HTTP 201, user status `pending`, no token.
 - Login: `pending` → HTTP 403 with `account_pending`; `blocked` → HTTP 403 with `account_blocked`; only `approved` receives a token.
 - Admin user list filters: `status=pending|approved|blocked|all`, `role=student|tenant|owner`, `search`, `login_state=entered|never_entered`.
