@@ -40,13 +40,32 @@ it('requires authentication', function () {
     $this->deleteJson('/api/v1/favorites/1')->assertUnauthorized();
 });
 
-it('does not allow owners to use favorites', function () {
-    $token = favoriteToken(User::factory()->owner()->create());
+it('allows owners to add, list and remove favorites', function () {
+    $owner = User::factory()->owner()->create();
+    $property = favoritableProperty();
+    $token = favoriteToken($owner);
 
-    $this->withToken($token)->getJson('/api/v1/favorites')->assertForbidden();
     $this->withToken($token)
-        ->postJson('/api/v1/favorites', ['property_id' => favoritableProperty()->id])
-        ->assertForbidden();
+        ->postJson('/api/v1/favorites', ['property_id' => $property->id])
+        ->assertCreated()
+        ->assertJsonPath('data.is_favorited', true);
+
+    $this->withToken($token)
+        ->getJson('/api/v1/favorites')
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $property->id);
+
+    $this->withToken($token)
+        ->deleteJson("/api/v1/favorites/{$property->id}")
+        ->assertOk()
+        ->assertJsonPath('data.is_favorited', false);
+
+    $this->assertDatabaseMissing('favorites', [
+        'user_id' => $owner->id,
+        'property_id' => $property->id,
+    ]);
 });
 
 it('does not allow pending accounts to use favorites', function () {
@@ -132,14 +151,22 @@ it('lists favorites newest first and only for the current user', function () {
     Favorite::query()->create(['user_id' => $student->id, 'property_id' => $second->id]);
     Favorite::query()->create(['user_id' => $other->id, 'property_id' => $othersOnly->id]);
 
-    $this->withToken(favoriteToken($student))
+    $response = $this->withToken(favoriteToken($student))
         ->getJson('/api/v1/favorites')
         ->assertOk()
         ->assertJsonPath('success', true)
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('data.0.id', $second->id)
         ->assertJsonPath('data.1.id', $first->id)
-        ->assertJsonMissingPath('data.0.owner');
+        ->assertJsonPath('data.0.owner.full_name', $second->owner->full_name)
+        ->assertJsonPath('data.0.owner.phone', $second->owner->phone)
+        ->assertJsonMissingPath('data.0.owner.id')
+        ->assertJsonMissingPath('data.0.owner.email');
+
+    expect($response->json('data.0.owner'))->toBe([
+        'full_name' => $second->owner->full_name,
+        'phone' => $second->owner->phone,
+    ]);
 });
 
 it('hides favorites whose property is no longer visible without erroring', function () {
