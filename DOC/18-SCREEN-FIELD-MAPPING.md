@@ -133,3 +133,10 @@ booking_received, booking_approved, booking_rejected, booking_cancelled, propert
 
 ## 12. Owner Contact Fields
 في Property Details، الحقول المستهدفة داخل owner: id وfull_name وphone. في Favorite Response فقط: full_name وphone دون id أو email.
+
+## 12. Notification & FCM Implementation Notes — 2026-11-06
+- Notification list: `GET /api/v1/notifications`; `is_read=0|1` filters; unread_count always reflects all unread notifications for the current user.
+- Read operations: `PATCH /api/v1/notifications/{id}/read` and `PATCH /api/v1/notifications/read-all`.
+- FCM token is optional in Login and Logout to preserve old clients. Login response adds `data.fcm_token` only when a non-empty token is submitted.
+- Logout removes only the matching token belonging to the current user. Other device tokens remain registered.
+- Firebase Admin credentials stay on the backend; Push dispatch is queued and requires a running worker.

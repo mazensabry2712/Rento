@@ -26,6 +26,7 @@ class LoginRequest extends FormRequest
             'password' => ['required', 'string'],
             'device_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'remember_me' => ['sometimes', 'boolean'],
+            'fcm_token' => ['sometimes', 'nullable', 'string', 'max:4096'],
         ];
     }
 }

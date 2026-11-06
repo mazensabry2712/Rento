@@ -195,6 +195,8 @@ Response list: `success`، `unread_count`، `data[]`، `meta`. كل عنصر ي�
 
 تستخدم Database Notifications القياسية في Laravel؛ `is_read` قيمة مشتقة من `read_at`.
 
+ملاحظة التنفيذ (2026-11-06): Notification endpoints والأحداث المذكورة أعلاه مضافة. `is_read` مشتق من `read_at`، والقراءة محصورة في إشعارات المستخدم الحالي. Login/Logout يقبلان `fcm_token` اختياريًا؛ عدم إرساله يحافظ على سلوك العملاء الحاليين. Push delivery يتطلب إعداد Service Account وQueue Worker.
+
 ## Owner Contact — Property Response
 في تفاصيل العقار، يعرض `owner` الحقول `id` و`full_name` و`phone`. لا تعرض `email` في الاستجابة المستهدفة. رقم الهاتف موجود حاليًا في PropertyResource عند تحميل علاقة owner، وGET /properties/{id} يحمّل هذه العلاقة؛ لكن Resource الحالي يعيد email أيضًا ويحتاج مراجعة أمنية. قائمة البحث الحالية لا تحمّل owner.
 

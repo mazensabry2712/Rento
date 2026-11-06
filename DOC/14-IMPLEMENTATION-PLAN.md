@@ -77,13 +77,13 @@
 - تغطي الاختبارات منع الوصول لطلبات مستخدم أو مالك آخر. يظل اختبار التزامن الفعلي على محرك قاعدة الإنتاج مطلوبًا.
 
 ## Phase 5 — Database Notifications & FCM Push
-**غير منفذ في الكود حتى آخر مراجعة؛ يعتمد على أحداث Booking وProperty Moderation.**
+**تم تنفيذ Database Notifications وFCM token lifecycle وFCM HTTP v1 sender في 2026-11-06؛ توصيل Push الفعلي ينتظر Firebase credentials واختبار جهاز.**
 
 Database Notifications:
-- استخدام Laravel Notifications القياسية.
-- `GET /api/v1/notifications` مع unread_count والفلترة والـ pagination.
-- تعليم إشعار واحد كمقروء وتعليم الكل كمقروء.
-- حصر كل Notification في المستخدم المستلم.
+- استخدام Laravel Database Notifications القياسية.
+- تنفيذ `GET /api/v1/notifications` مع unread_count وفلتر is_read والـ pagination.
+- تنفيذ تعليم إشعار واحد كمقروء وتعليم الكل كمقروء.
+- حصر كل Notification وعمليات القراءة في المستخدم المستلم.
 
 الأحداث:
 - booking_received للمالك.
@@ -92,10 +92,10 @@ Database Notifications:
 - property_approved وproperty_rejected للمالك.
 
 FCM:
-- جدول user_fcm_tokens يدعم عدة أجهزة لكل مستخدم.
-- حفظ/تحديث token خلال Login، وحذف token الجهاز الحالي خلال Logout.
-- إعداد Firebase Admin credentials وخدمة إرسال آمنة في Backend.
-- اختبار توصيل Push على أجهزة فعلية منفصل عن اختبارات Database Notifications.
+- إضافة جدول `user_fcm_tokens` متعدد الأجهزة؛ قيمة Token مشفرة و`token_hash` فريد لمنع التكرار ونقل الملكية عند انتقال التثبيت لحساب آخر.
+- Login يقبل fcm_token اختياريًا، ويعيده فقط إذا أرسله العميل؛ Logout يحذف Token الجهاز المرسل فقط.
+- إضافة FCM HTTP v1 sender يستخرج OAuth access token من Service Account ويخزن access token مؤقتًا؛ إرسال Push يتم عبر Queue.
+- لا تزال إضافة Firebase credentials وتشغيل Queue Worker واختبار توصيل Push على أجهزة فعلية خارج اختبار Backend.
 
 معايير الإغلاق:
 - اختبارات إنشاء الإشعار عند الحدث الصحيح وعدم إنشائه عند فشل العملية.
@@ -128,6 +128,10 @@ FCM:
 - GitHub Actions run **#118** completed successfully: **110 passed, 520 assertions, 0 failures**. [Run 42174599079](https://github.com/mazensabry2712/sms_ark/actions/runs/42174599079).
 - The successful CI run includes the Booking API, Booking feature tests, and the Postman collection changes already present on `main`.
 - The user-local test suite has not yet been rerun against this Booking implementation. Real database-engine concurrency checks remain a release verification item beyond the SQLite CI run.
+
+## Phase 5 Verification — 2026-11-06
+- Added Feature Tests for notifications list/filter/unread count, read-one/read-all ownership, all six notification event types, optional FCM login/logout compatibility, token encryption/ownership transfer, and per-device logout.
+- CI and local execution for this phase are pending; do not consider Phase 5 fully closed until both pass and real-device FCM delivery is verified with the client's Firebase project.
 
 ## Quality Gates
 Feature tests، Authorization لكل دور، validation للحقول الشرطية، حماية الملفات والبيانات، مراجعة أداء الاستعلامات، مراجعة API Contract مع Flutter، اختبار Postman، والتأكد من عدم تغيير سلوك Features قائمة.

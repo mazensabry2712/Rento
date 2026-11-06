@@ -8,6 +8,7 @@ use App\Http\Resources\Api\V1\BookingDetailResource;
 use App\Http\Resources\Api\V1\BookingResource;
 use App\Models\Booking;
 use App\Models\Property;
+use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,6 +48,21 @@ class BookingController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
         });
+
+        $booking->load('property.owner');
+
+        if ($booking->property?->owner !== null) {
+            app(NotificationDispatcher::class)->send(
+                $booking->property->owner,
+                'booking_received',
+                'New booking request',
+                'A new booking request was submitted for '.$booking->property->title.'.',
+                [
+                    'booking_id' => (string) $booking->id,
+                    'property_id' => (string) $booking->property_id,
+                ],
+            );
+        }
 
         return response()->json([
             'success' => true,
@@ -129,6 +145,21 @@ class BookingController extends Controller
 
             return $booking;
         });
+
+        $booking->load('property.owner');
+
+        if ($booking->property?->owner !== null) {
+            app(NotificationDispatcher::class)->send(
+                $booking->property->owner,
+                'booking_cancelled',
+                'Booking request cancelled',
+                'A booking request for '.$booking->property->title.' was cancelled.',
+                [
+                    'booking_id' => (string) $booking->id,
+                    'property_id' => (string) $booking->property_id,
+                ],
+            );
+        }
 
         return response()->json([
             'success' => true,

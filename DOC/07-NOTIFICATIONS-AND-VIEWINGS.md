@@ -60,7 +60,7 @@ Response list:
 
 تخزين Tokens وحده لا يعني أن Push يعمل. يلزم إعداد Firebase Admin credentials وربط خدمة إرسال من Backend واختبار وصول الرسائل على أجهزة فعلية. لا تضع Service Account credentials في Flutter أو Git.
 
-**حالة التنفيذ:** حتى آخر مراجعة للكود، لا توجد Booking APIs أو Notification APIs أو FCM token table/flow؛ هذا القسم يصف العقد المطلوب تنفيذه.
+**حالة التنفيذ (2026-11-06):** تم تنفيذ Database Notifications API وأحداث الحجز ومراجعة العقار، كما تم تنفيذ تسجيل FCM Tokens وحفظها مشفرة لكل جهاز. إرسال Push يستخدم FCM HTTP v1 ويعمل عبر Queue. يتطلب التفعيل ضبط `FIREBASE_PROJECT_ID` و`GOOGLE_APPLICATION_CREDENTIALS` بملف Service Account آمن خارج Git، وتشغيل Queue Worker. لا يعتبر وصول Push على جهاز فعلي مختبرًا بمجرد نجاح اختبارات Backend.
 
 ## 5. Booking Requests Notifications
 
@@ -83,3 +83,13 @@ Response list:
 
 ## 7. أوقات المعاينة
 المتطلب المتقدم أن المالك يحدد أوقات المعاينة عند رفع الشقة. استخدم جدول Slots متعدد، لا حقل موعد واحد ثابت داخل property.
+
+## 8. Implementation Notes — 2026-11-06
+
+- `GET /api/v1/notifications` يعيد `unread_count` وPagination؛ `is_read` يشتق من `read_at`.
+- `PATCH /api/v1/notifications/{id}/read` و`PATCH /api/v1/notifications/read-all` يعملان ضمن إشعارات المستخدم المصادق عليه فقط.
+- Login يقبل `fcm_token` اختياريًا، ويعيد `data.fcm_token` فقط عند إرساله. من لا يرسل الحقل يحتفظ بشكل Response القديم.
+- Logout يقبل `fcm_token` اختياريًا ويحذف هذا الجهاز فقط؛ من لا يرسله يحتفظ بسلوك Logout القديم ويُبقي سجلات FCM حتى يرسل Flutter Token الجهاز عند الخروج.
+- `user_fcm_tokens.token` مشفر بقاعدة البيانات، ويستخدم `token_hash` الفريد لمنع التكرار ونقل ملكية نفس التثبيت للحساب الذي يسجل الدخول به حديثًا.
+- لا تحفظ Firebase Service Account JSON داخل المستودع. المسار المضاف إلى `.gitignore` هو `storage/app/firebase/`.
+- Queue Worker مطلوب للإرسال الفعلي عند تهيئة Firebase؛ على البيئة المحلية يمكن تشغيل `php artisan queue:work`.

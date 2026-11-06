@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\OwnerBookingResource;
 use App\Models\Booking;
+use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,6 +79,23 @@ class OwnerBookingController extends Controller
 
             return $booking->load(['tenant', 'property']);
         });
+
+        if ($booking->tenant !== null) {
+            $approved = $status === 'approved';
+
+            app(NotificationDispatcher::class)->send(
+                $booking->tenant,
+                $approved ? 'booking_approved' : 'booking_rejected',
+                $approved ? 'Booking request approved' : 'Booking request rejected',
+                $approved
+                    ? 'Your booking request for '.$booking->property->title.' was approved.'
+                    : 'Your booking request for '.$booking->property->title.' was rejected.',
+                [
+                    'booking_id' => (string) $booking->id,
+                    'property_id' => (string) $booking->property_id,
+                ],
+            );
+        }
 
         return response()->json([
             'success' => true,

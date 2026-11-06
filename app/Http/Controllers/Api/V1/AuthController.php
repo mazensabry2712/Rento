@@ -8,6 +8,7 @@ use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Requests\Api\V1\RegisterRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
+use App\Services\FcmDeviceTokenManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -137,23 +138,44 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $user->forceFill(['last_login_at' => now()])->save();
-
         $tokenLifetimeInDays = ($validated['remember_me'] ?? false) ? 30 : 7;
-        $token = $user->createToken(
-            $validated['device_name'] ?? 'sms-ark-mobile',
-            ['*'],
-            now()->addDays($tokenLifetimeInDays),
-        );
+        $deviceName = $validated['device_name'] ?? 'sms-ark-mobile';
+
+        $token = DB::transaction(function () use ($user, $validated, $tokenLifetimeInDays, $deviceName) {
+            $user->forceFill(['last_login_at' => now()])->save();
+
+            $token = $user->createToken(
+                $deviceName,
+                ['*'],
+                now()->addDays($tokenLifetimeInDays),
+            );
+
+            if (filled($validated['fcm_token'] ?? null)) {
+                app(FcmDeviceTokenManager::class)->register(
+                    $user,
+                    $validated['fcm_token'],
+                    $deviceName,
+                );
+            }
+
+            return $token;
+        });
+
+        $data = [
+            'user' => new UserResource($user->load('studentProfile')),
+            'token' => $token->plainTextToken,
+            'token_type' => 'Bearer',
+        ];
+
+        // Legacy clients that do not send fcm_token keep the exact existing response shape.
+        if (filled($validated['fcm_token'] ?? null)) {
+            $data['fcm_token'] = $validated['fcm_token'];
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Authenticated successfully.',
-            'data' => [
-                'user' => new UserResource($user->load('studentProfile')),
-                'token' => $token->plainTextToken,
-                'token_type' => 'Bearer',
-            ],
+            'data' => $data,
         ]);
     }
 
@@ -162,11 +184,24 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        $currentToken = $request->user()->currentAccessToken();
+        $validated = $request->validate([
+            'fcm_token' => ['sometimes', 'nullable', 'string', 'max:4096'],
+        ]);
 
-        if ($currentToken instanceof PersonalAccessToken) {
-            $currentToken->delete();
-        }
+        DB::transaction(function () use ($request, $validated): void {
+            if (filled($validated['fcm_token'] ?? null)) {
+                app(FcmDeviceTokenManager::class)->remove(
+                    $request->user(),
+                    $validated['fcm_token'],
+                );
+            }
+
+            $currentToken = $request->user()->currentAccessToken();
+
+            if ($currentToken instanceof PersonalAccessToken) {
+                $currentToken->delete();
+            }
+        });
 
         return response()->json([
             'success' => true,

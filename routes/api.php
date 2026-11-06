@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AdminUserModerationController;
 use App\Http\Controllers\Api\V1\AmenityController;
 use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\OwnerBookingController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ChangePasswordController;
 use App\Http\Controllers\Api\V1\FavoriteController;
@@ -62,6 +63,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     });
 
     Route::middleware(['auth:sanctum', 'account.approved'])->group(function (): void {
+        Route::prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::patch('/read-all', 'markAllRead')->name('read-all');
+            Route::patch('/{notification}/read', 'markRead')->name('read');
+        });
+
         Route::get('/properties/{id}', [PublicPropertyController::class, 'show'])
             ->whereNumber('id')
             ->name('properties.show');

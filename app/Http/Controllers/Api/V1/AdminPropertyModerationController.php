@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\RejectPropertyRequest;
 use App\Http\Resources\Api\V1\PropertyResource;
 use App\Models\Property;
+use App\Services\NotificationDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -63,6 +64,18 @@ class AdminPropertyModerationController extends Controller
             'availability_status' => 'available',
         ])->save();
 
+        $property->loadMissing('owner');
+
+        if ($property->owner !== null) {
+            app(NotificationDispatcher::class)->send(
+                $property->owner,
+                'property_approved',
+                'Property approved',
+                'Your property '.$property->title.' was approved and is now available.',
+                ['property_id' => (string) $property->id],
+            );
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Property approved successfully.',
@@ -92,6 +105,18 @@ class AdminPropertyModerationController extends Controller
             'reviewed_by_admin_id' => $request->user()->id,
             'reviewed_at' => now(),
         ])->save();
+
+        $property->loadMissing('owner');
+
+        if ($property->owner !== null) {
+            app(NotificationDispatcher::class)->send(
+                $property->owner,
+                'property_rejected',
+                'Property review update',
+                'Your property '.$property->title.' was rejected. Reason: '.$property->cancellation_reason,
+                ['property_id' => (string) $property->id],
+            );
+        }
 
         return response()->json([
             'success' => true,

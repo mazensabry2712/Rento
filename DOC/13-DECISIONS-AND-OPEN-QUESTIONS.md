@@ -48,13 +48,13 @@
 | DEC-10 | سياسة حذف العقار | Archive/Soft Delete مقترح |
 | DEC-11 | موقع العقار دقيق أم تقريبي؟ | يحسم قبل الإطلاق |
 | DEC-12 | اختيار Admin Package | يختار بعد فحص Laravel 13 والترخيص والصيانة |
-| DEC-13 | مزود Push | تم اعتماد Firebase Cloud Messaging (FCM) من العميل؛ يتبقى إعداد credentials وخدمة الإرسال |
+| DEC-13 | مزود Push | تم اعتماد Firebase Cloud Messaging (FCM) وإضافة FCM HTTP v1 sender؛ يتبقى ضبط Service Account credentials وتشغيل Queue Worker واختبار جهاز فعلي |
 | DEC-14 | ظهور رقم المالك مع مجانية البداية | لا تربط بالدفع قبل اعتماد الرحلة |
 | DEC-15 | هل Booking يقبل move_in_date؟ | ظهر في مثال Owner Requests فقط؛ يلزم تأكيد Flutter والمنتج قبل إضافته إلى Request/DB |
 | DEC-16 | هل قبول Booking يحول العقار إلى rented؟ | لا يتم التغيير تلقائيًا قبل تحديد أن القبول يعني إتمام الإيجار |
 | DEC-17 | هل يمنع وجود أكثر من طلب Pending لنفس المستخدم والعقار؟ | يلزم قرار منتج قبل وضع Unique/validation |
 | DEC-18 | مدة الحجز الدنيا والعليا | duration_months اختياري؛ يلزم اعتماد الحدود إذا كانت مطلوبة |
-| DEC-19 | Firebase credentials وطريقة الإرسال | FCM معتمد كمزود؛ يلزم تجهيز Backend credentials وآلية الإرسال |
+| DEC-19 | Firebase credentials وطريقة الإرسال | FCM HTTP v1 sender منفذ؛ يلزم تجهيز Service Account credentials على السيرفر والتحقق من صلاحيات FCM API |
 | DEC-20 | هل نحتاج endpoint منفصل لتسجيل FCM Token؟ | Login/Logout هما المسار الأساسي حسب طلب العميل؛ endpoint منفصل اختياري عند الحاجة |
 
 ## قرارات سابقة تظل كما هي
@@ -62,6 +62,6 @@
 - المقارنة مستبعدة من MVP.
 - Roommate Matching والفيديو والمعاينات المتقدمة وSaaS والوسيط والدفع الفعلي خارج MVP.
 - Favorites وReports وViews وReviews وNotifications وAds وLegal Tips وDeep Links تبقى ضمن النطاق، مع اعتماد صلاحية Owner في Favorites وتقليص بيانات المالك داخل Favorite Response إلى الاسم والهاتف.
-- Booking Requests وDatabase Notifications وFCM أصبحت متطلبات عمل معتمدة من العميل، لكنها غير منفذة في الكود حتى آخر مراجعة موثقة.
+- Booking Requests وDatabase Notifications وFCM token lifecycle وFCM HTTP v1 sender منفذة في الكود؛ التوصيل الفعلي لـ Push ينتظر بيانات Firebase الآمنة واختبار جهاز فعلي.
 
 عند حسم أي نقطة، سجل التاريخ وصاحب الاعتماد والأثر على DB/API/Flutter.
