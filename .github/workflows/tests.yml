@@ -33,6 +33,18 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build Vue and TypeScript dashboard
+        run: npm run build
+
       - name: Run database migrations
         env:
           DB_CONNECTION: sqlite
