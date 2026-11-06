@@ -174,13 +174,15 @@ it('hides favorites whose property is no longer visible without erroring', funct
     $visible = favoritableProperty();
     $archived = favoritableProperty();
     $cancelled = favoritableProperty();
+    $legacyInconsistent = favoritableProperty();
 
-    foreach ([$visible, $archived, $cancelled] as $property) {
+    foreach ([$visible, $archived, $cancelled, $legacyInconsistent] as $property) {
         Favorite::query()->create(['user_id' => $student->id, 'property_id' => $property->id]);
     }
 
     $archived->delete();
     $cancelled->forceFill(['status' => 'cancelled', 'is_approved' => false])->save();
+    $legacyInconsistent->forceFill(['status' => 'cancelled', 'is_approved' => true])->save();
 
     $this->withToken(favoriteToken($student))
         ->getJson('/api/v1/favorites')
