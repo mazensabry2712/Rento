@@ -47,7 +47,9 @@ it('refuses to promote an existing non-admin user through the admin seeder', fun
     expect($existingUser->fresh()->role)->toBe(UserRole::Owner);
 });
 
-it('uses bundled local admin credentials even when stale environment credentials exist', function () {
+it('uses the requested local admin credentials and allows administrator sign-in', function () {
+    app()->detectEnvironment(fn () => 'testing');
+
     config([
         'sms_ark.admin.name' => 'Old Configured Admin',
         'sms_ark.admin.email' => 'old-admin@example.com',
@@ -57,17 +59,17 @@ it('uses bundled local admin credentials even when stale environment credentials
     (new AdminUserSeeder())->run();
 
     $admin = User::query()
-        ->where('email', 'admin@sms-ark.test')
+        ->where('email', 'admin@smsark.com')
         ->firstOrFail();
 
     expect($admin->role)->toBe(UserRole::Admin)
         ->and($admin->status)->toBe('approved')
-        ->and($admin->full_name)->toBe('SMS Ark Admin')
-        ->and(Hash::check('SmsArk@Admin2026!', $admin->password))->toBeTrue();
+        ->and($admin->full_name)->toBe('SMSArk Admin')
+        ->and(Hash::check('admin@smsark.com', $admin->password))->toBeTrue();
 
     $this->postJson('/admin/session', [
-        'email' => 'admin@sms-ark.test',
-        'password' => 'SmsArk@Admin2026!',
+        'email' => 'admin@smsark.com',
+        'password' => 'admin@smsark.com',
     ])->assertOk()->assertJsonPath('success', true);
 
     $this->assertAuthenticatedAs($admin, 'web');
