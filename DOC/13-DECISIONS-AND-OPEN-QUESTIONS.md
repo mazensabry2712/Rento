@@ -9,7 +9,7 @@
 | Student Registration | governorate + college + verification_document |
 | Tenant Registration | governorate |
 | Owner Registration | لا governorate ولا college |
-| Edit Profile | avatar + full_name + phone |
+| Edit Profile | avatar + full_name + phone + governorate اختيارية عند إرسالها من Flutter |
 | National ID | readonly ولا يقبل التعديل |
 | Change Password | current_password + new_password + confirmation |
 | Forgot Password | email ثم OTP أربعة أرقام ثم Reset |
