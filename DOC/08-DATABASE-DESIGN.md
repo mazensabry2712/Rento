@@ -74,8 +74,56 @@ id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، dis
 
 حالة التنفيذ: تمت إضافة migration تنقل الجدول السابق password_reset_otps إلى password_resets وتضيف purpose بقيمة password_reset افتراضيًا، مع الاحتفاظ ببيانات OTP الموجودة. الـ API الحالي يستخدم otp_code حسب عقد Flutter.
 
+## bookings
+جدول مستهدف لطلبات الحجز من الطالب أو المستأجر. اسم `tenant_id` في العقد يشير إلى مقدم الطلب، سواء كان دوره `student` أو `tenant`.
+
+| العمود | المعنى |
+|---|---|
+| id | Primary key |
+| property_id | FK إلى properties.id |
+| tenant_id | FK إلى users.id؛ مقدم الطلب student أو tenant |
+| status | pending / approved / rejected / cancelled |
+| duration_months | مدة الإيجار المطلوبة؛ nullable |
+| notes | رسالة اختيارية للمالك؛ nullable |
+| timestamps | created_at / updated_at |
+
+قواعد:
+- Backend يحدد `tenant_id` من المستخدم المصادق عليه، ولا يقبلها من Flutter.
+- المالك يرى الطلبات المرتبطة بعقاراته فقط.
+- طلب جديد مسموح فقط لعقار معتمد ومتاح.
+- الإلغاء مسموح للطلب Pending فقط.
+- المالك يقبل أو يرفض الطلب Pending فقط.
+- المحافظة لا تُخزن مرة أخرى في bookings؛ يسترجعها Backend من `users.governorate` لمقدم الطلب.
+- `move_in_date` غير موجود في Request أو أعمدة قاعدة البيانات التي حددها العميل؛ لا يضاف قبل تأكيد شاشة Flutter ومتطلب المنتج.
+
+## notifications — Laravel Database Notifications
+استخدم جدول Laravel القياسي بدل تصميم جدول مخصص مكرر:
+
+| العمود | المعنى |
+|---|---|
+| id | UUID أو المعرف الذي يوفره Laravel |
+| type | اسم Notification class |
+| notifiable_type / notifiable_id | المستخدم المستلم |
+| data | JSON يتضمن title/body/type ومراجع Booking أو Property |
+| read_at | NULL أو وقت القراءة |
+| created_at / updated_at | timestamps |
+
+يُعرض `is_read` في API كقيمة مشتقة من `read_at`، ويحسب `unread_count` لكل مستخدم.
+
+## user_fcm_tokens
+جدول مستهدف لحفظ FCM Token لكل جهاز:
+
+| العمود | المعنى |
+|---|---|
+| id | Primary key |
+| user_id | FK إلى users.id |
+| fcm_token | Firebase device token؛ unique |
+| timestamps | created_at / updated_at |
+
+يسمح بأكثر من صف للمستخدم الواحد. Logout يحذف Token المرسل من المستخدم الحالي فقط ولا يحذف Tokens الأجهزة الأخرى.
+
 ## الجداول الأخرى
-تبقى جداول Favorites وReports وViews وReviews وNotifications وAds وLegal Tips والمعاينات كما في المستندات 06 و07 و10 دون توسيع في هذا التحديث.
+تبقى جداول Favorites وReports وViews وReviews وAds وLegal Tips والمعاينات حسب المستندات 06 و07 و10. Property Reports ما زالت ميزة مستقلة مؤجلة عن مسار Booking الأساسي.
 
 ## العلاقات والقيود
 - User 1—N Properties.
