@@ -32,6 +32,7 @@ class PropertyPhotoController extends Controller
         $property = Property::query()
             ->where('slug', $slug)
             ->where('is_approved', true)
+            ->where('status', 'approved')
             ->firstOrFail();
 
         $propertyPhoto = $property->photos()->findOrFail($photo);
