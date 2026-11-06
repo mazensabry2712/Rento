@@ -10,6 +10,8 @@ use RuntimeException;
 uses(LazilyRefreshDatabase::class);
 
 it('creates an admin account from environment-backed configuration', function () {
+    app()->detectEnvironment(fn () => 'production');
+
     config([
         'sms_ark.admin.name' => 'Configured SMS Ark Admin',
         'sms_ark.admin.email' => 'configured-admin@example.com',
