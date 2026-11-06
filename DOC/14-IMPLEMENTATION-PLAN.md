@@ -1,72 +1,127 @@
 # 14. Implementation Plan
 
 ## طريقة العمل
-- التطوير على main.
+- التطوير على `main`.
 - مرجع أسماء الحقول: DOC/18.
 - عقد API: DOC/09.
-- Packages مسموحة بعد مراجعة توافقها وترخيصها وصيانتها.
 - لا تعتبر الميزة مكتملة بمجرد تثبيت Package أو إنشاء Route.
-- كل Feature تحتاج Validation وAuthorization واختبارات.
-- المراحل الأخرى تظل كما هي ولا تتوسع بهذا التحديث.
+- كل Feature تحتاج Validation وAuthorization واختبارات Feature تغطي الأدوار والحالات السلبية.
+- عند تغيير أي Contract يتم تحديث DOC/09 وDOC/18 وإبلاغ Flutter.
+- يظل الكود هو المرجع لما تم تنفيذه، بينما توثق المستندات المتطلبات والعقد المستهدف والفجوات بوضوح.
 
-## Phase 0 — Foundation Audit
-التقرير التاريخي في 00-PHASE-0-FOUNDATION-AUDIT.md، مع ملحق يصف التقدم الذي حدث بعده.
+## Phase 0 — Foundation & Quality Baseline
+- مراجعة Laravel 13 وهيكل المشروع والإعدادات وقاعدة البيانات.
+- توحيد بيئة الاختبارات وCI.
+- معالجة الاختبارات الفاشلة قبل إضافة Features جديدة.
 
 ## Phase 1 — Accounts, Profiles & Security
-- Role Selection: student / tenant / owner.
-- التسجيل حسب الدور وحقوله المحددة.
-- Login/logout/me وSanctum.
-- Forgot Password OTP وReset.
-- Change Password باستخدام current_password.
-- Edit Profile: avatar وfull_name وphone؛ national_id readonly.
-- رفع ومراجعة مستند الطالب.
-- Dropdown data للمحافظة والكلية.
-- SMTP فعلي لاختبار وصول OTP.
+**الموجود في main:** Register حسب الدور، Login/Logout/Me باستخدام Sanctum، حالات الحساب، OTP Forgot/Verify/Reset، Change Password، Profile وAvatar، Student Verification، Lookups، وإدارة المستخدمين Admin.
+
+**المتبقي في نطاق طلب العميل:**
+- قبول `fcm_token` في Login Request وحفظ Token الجهاز.
+- إرجاع `data.fcm_token` في Login Response عند إرسال Token.
+- استقبال `fcm_token` في Logout وحذف Token الجهاز الحالي قبل/مع إبطال Sanctum Token.
+- إضافة Alias `POST /api/v1/profile/change-password` مع الإبقاء على `POST /api/v1/auth/password/change` للتوافق.
+- تحديث Tests وPostman بعد التنفيذ.
 
 معايير الإغلاق:
-- Validation حسب الدور.
-- عدم تغيير national_id أو role.
-- اختبار avatar والمستند الخاص.
-- اختبار OTP expiry/resend/attempts/reset.
-- اختبار Change Password والتوكنات.
-- مطابقة Flutter Contract.
+- تغطية Login بدون FCM Token ومع FCM Token.
+- تغطية Logout مع Token صالح وToken غير موجود.
+- عدم حذف Tokens الأجهزة الأخرى.
+- تغطية Alias تغيير كلمة المرور والمسار الحالي.
+- الحفاظ على قواعد الحسابات والـ OTP الحالية.
 
 ## Phase 2 — Property Management
-- properties schema وعلاقات المالك.
-- Owner-only create/update/delete.
-- Add Property: title, monthly_price, rooms_count, bathrooms_count, property_type, district, notes, latitude, longitude.
-- Student only: capacity وhousing_type.
-- الصور والمرافق.
-- Draft وSubmit.
-- Pending / Approved / Rejected.
-- is_approved Boolean في جدول properties، وapproval_status قيمة API مشتقة من بيانات المراجعة.
-- Admin Package مناسب أو لوحة خفيفة.
-- Availability مستقلة عن Approval ولا تظهر في نموذج الإضافة الأول.
+**الموجود في main:** إنشاء وتعديل وأرشفة العقار للمالك، الصور والمرافق، Submit، مراجعة Admin، Availability، Property Search/Details.
+
+**فجوة بيانات التواصل:** `PropertyResource` يحتوي حاليًا على `owner.phone` عند تحميل العلاقة، و`GET /api/v1/properties/{id}` يحمل علاقة owner. لكنه يعيد `owner.email` أيضًا. المطلوب هو الإبقاء على رقم الهاتف في تفاصيل العقار مع مراجعة إزالة البريد الإلكتروني، والتأكد من أن كل شاشة Flutter التي تحتاج بيانات المالك تستدعي Endpoint يحمل العلاقة.
 
 معايير الإغلاق:
-- منع غير المالك من الإضافة.
-- منع تعديل عقار الغير.
-- التحقق من الحقول الشرطية للطالب.
-- منع ظهور Pending/Rejected للعامة.
-- الإدارة وحدها تعتمد العقار.
-- اختبارات الصور والمرافق والمراجعة والتوفر.
+- اختبار `owner.phone` في Property Details.
+- اختبار عدم تسريب البريد الإلكتروني في Response الموجه للمستخدم.
+- لا تفترض أن Search cards تعرض owner؛ Search الحالي لا يحمل العلاقة.
 
-## Phase 1 & Phase 2 — Implementation Status (2026-11-04)
-تم تنفيذ Backend APIs الأساسية للحسابات والملف وكلمة المرور والتحقق من الطالب، وإدارة العقارات والصور والمرافق والمراجعة. CI على GitHub نجح بنتيجة 55 tests و280 assertions في آخر تشغيل تم التحقق منه.
+## Phase 3 — Search, Discovery & Favorites
+**الموجود في main:** Public Search وفلاتره وترتيبه وPagination وFavorites API.
 
-المتبقي قبل اعتبار التسليم جاهزًا على بيئة التشغيل: تشغيل migrations على قاعدة البيئة المستهدفة، ضبط SMTP، تعيين بيانات Admin عبر متغيرات البيئة وتشغيل AdminUserSeeder، تنفيذ storage:link لصورة الملف الشخصي، وتنفيذ واجهة Admin Panel Package. راجع DOC/10 وDOC/11.
+قرارات Favorites المعتمدة:
+- الأدوار المسموح لها: student وtenant وowner.
+- Favorite Response يعرض من بيانات المالك `full_name` و`phone` فقط.
+- لا يعرض Favorite Response `owner.id` أو `owner.email`.
+- Resource خاص بالمفضلة حتى لا يغير شكل Property Responses الأخرى.
 
-## Phase 3 — Search & Discovery
-تبقى كما هي: قائمة العقارات المعتمدة، البحث والفلاتر، Sorting، Pagination، التفاصيل والخريطة والروابط حسب الخطة.
+## Phase 4 — Booking Requests
+**غير منفذ في الكود حتى آخر مراجعة؛ أولوية التنفيذ التالية.**
 
-## Phase 4 — Engagement
-تبقى كما هي: Favorites، Reports، Manual Admin Flags، Views مع deduplication، Reviews وDeep-link fallback.
+تنفيذ Student/Tenant:
+- `POST /api/v1/bookings`
+- `GET /api/v1/bookings`
+- `GET /api/v1/bookings/{id}`
+- `DELETE /api/v1/bookings/{id}` للطلبات Pending فقط.
 
-## Phase 5 — Notifications & CMS
-تبقى كما هي: Database/Push Notifications، Ads Tab، Legal Tips، Admin controls.
+تنفيذ Owner:
+- `GET /api/v1/owner/bookings`
+- `PATCH /api/v1/owner/bookings/{id}/approve`
+- `PATCH /api/v1/owner/bookings/{id}/reject`
 
-## Phase 6 — Advanced Roadmap
-تبقى كما هي في DOC/12: المعاينات، الفلاتر المتقدمة، Roommate Matching، الفيديو، خريطة المنطقة، التقييمات المتقدمة، SaaS، والوسيط وفق قرار المنتج.
+قواعد أساسية:
+- الطالب والمستأجر كلاهما مقدم طلب؛ تخزن هوية المستخدم في `tenant_id` حسب العقد الحالي.
+- المالك يرى طلبات عقاراته فقط.
+- يعرض المالك `tenant.governorate` من `users.governorate` سواء كان مقدم الطلب student أو tenant.
+- يطلب الحجز لعقار معتمد ومتاح.
+- كل انتقال قبول/رفض يتحقق من الملكية والحالة الحالية Pending.
+- لا تضاف `move_in_date` قبل تأكيد Flutter؛ ولا يحول القبول العقار إلى rented تلقائيًا دون قرار منتج.
+
+معايير الإغلاق:
+- Feature Tests للأدوار الثلاثة، الملكية، المحافظة، الفلاتر، Pagination، حالات الانتقال، الإلغاء، الطلبات غير المسموحة والتزامن.
+- اختبارات تمنع الوصول لطلبات مستخدم أو مالك آخر.
+
+## Phase 5 — Database Notifications & FCM Push
+**غير منفذ في الكود حتى آخر مراجعة؛ يعتمد على أحداث Booking وProperty Moderation.**
+
+Database Notifications:
+- استخدام Laravel Notifications القياسية.
+- `GET /api/v1/notifications` مع unread_count والفلترة والـ pagination.
+- تعليم إشعار واحد كمقروء وتعليم الكل كمقروء.
+- حصر كل Notification في المستخدم المستلم.
+
+الأحداث:
+- booking_received للمالك.
+- booking_approved وbooking_rejected لمقدم الطلب.
+- booking_cancelled للمالك.
+- property_approved وproperty_rejected للمالك.
+
+FCM:
+- جدول user_fcm_tokens يدعم عدة أجهزة لكل مستخدم.
+- حفظ/تحديث token خلال Login، وحذف token الجهاز الحالي خلال Logout.
+- إعداد Firebase Admin credentials وخدمة إرسال آمنة في Backend.
+- اختبار توصيل Push على أجهزة فعلية منفصل عن اختبارات Database Notifications.
+
+معايير الإغلاق:
+- اختبارات إنشاء الإشعار عند الحدث الصحيح وعدم إنشائه عند فشل العملية.
+- unread_count وis_read وقراءة الإشعار.
+- منع الوصول إلى إشعارات الآخرين.
+- حفظ وحذف FCM Token للجهاز الصحيح فقط.
+- اختبار FCM credentials/Push على بيئة اختبار.
+
+## Phase 6 — Reports & Engagement Extensions
+- Property Reports وManual Admin Flags.
+- Views مع deduplication.
+- Reviews.
+- Deep-link fallback.
+هذه الميزات تظل منفصلة عن Booking ولا تعتبر جزءًا من اكتماله.
+
+## Phase 7 — CMS & Advanced Roadmap
+- Ads Tab وLegal Tips وAdmin controls.
+- Viewing Appointments منفصلة عن Booking Requests.
+- بقية DOC/12: الفلاتر المتقدمة، Roommate Matching، الفيديو، خريطة المنطقة، التقييمات المتقدمة، SaaS، والوسيط وفق قرارات المنتج.
+
+## Current Verification Snapshot
+- آخر CI موثق للكود قبل تحديث هذه المستندات كان على commit `bc8ba74405ce485e5e90a67912af581d520fcb05`.
+- النتيجة: 93 passed و2 failed و438 assertions.
+- الفشلان: `AuthProfileTest` (توقع المحافظة) و`PropertySearchTest` (بحث علامة %). هذان الفشلان خارج تعديلات Favorites الأخيرة.
+- اختبارات Favorites في ذلك التشغيل نجحت.
+- يجب إعادة تشغيل CI بعد معالجة الفشلين، وعدم وصف المشروع بأنه CI-green قبل نجاح التشغيل.
 
 ## Quality Gates
-Feature tests، authorization لكل دور، validation للحقول الشرطية، حماية الملفات، مراجعة الأداء، مراجعة API Contract مع Flutter، والتحقق من Package قبل اعتمادها.
+Feature tests، Authorization لكل دور، validation للحقول الشرطية، حماية الملفات والبيانات، مراجعة أداء الاستعلامات، مراجعة API Contract مع Flutter، اختبار Postman، والتأكد من عدم تغيير سلوك Features قائمة.
