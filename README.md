@@ -35,7 +35,7 @@ New accounts start as `pending`. Only approved accounts can sign in and use prot
 5. Run `php artisan migrate --seed`.
 6. Run `php artisan serve`.
 
-The default local Postman environment uses `http://127.0.0.1:8000/api/v1`. Update `base_url` when using Laravel Herd.
+The default local Postman environment uses `http://sms_ark.test/api/v1` for Laravel Herd. When running `php artisan serve` instead, change `base_url` to `http://127.0.0.1:8000/api/v1`.
 
 ## Tests
 Run the full suite:
