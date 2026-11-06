@@ -19,6 +19,19 @@
 | Housing Type | boys أو girls |
 | Approval | العقار لا يظهر قبل موافقة الإدارة |
 | Availability | لا تظهر في نموذج الإضافة الأول |
+| Booking requester roles | الطالب والمستأجر العادي كلاهما يستطيع إنشاء طلب حجز |
+| Owner Booking inbox | المالك يرى طلبات عقاراته فقط، مع بيانات مقدم الطلب |
+| Requester governorate | المالك يرى محافظة الطالب أو المستأجر من users.governorate |
+| Booking states | pending / approved / rejected / cancelled |
+| Booking cancellation | مقدم الطلب يلغي Pending فقط |
+| Owner decision | المالك يقبل أو يرفض Pending فقط وعلى عقاره |
+| Notification storage | Database Notifications من Laravel، مع API للمستخدم الحالي |
+| Notification triggers | booking_received / booking_approved / booking_rejected / booking_cancelled / property_approved / property_rejected |
+| Push provider | Firebase Cloud Messaging (FCM) |
+| FCM device lifecycle | Login يرسل ويحفظ fcm_token؛ Logout يرسل ويحذف Token الجهاز الحالي فقط |
+| Property contact | تفاصيل العقار يجب أن تعرض owner.full_name وowner.phone |
+| Favorites — owner | المالك مسموح له باستخدام Favorites |
+| Favorites response | owner.full_name وowner.phone فقط داخل Favorite Response |
 
 ## نقاط تحتاج قرارًا
 | ID | السؤال | الاقتراح |
@@ -37,11 +50,18 @@
 | DEC-12 | اختيار Admin Package | يختار بعد فحص Laravel 13 والترخيص والصيانة |
 | DEC-13 | مزود Push | FCM أو بديل بعد فحص Flutter |
 | DEC-14 | ظهور رقم المالك مع مجانية البداية | لا تربط بالدفع قبل اعتماد الرحلة |
+| DEC-15 | هل Booking يقبل move_in_date؟ | ظهر في مثال Owner Requests فقط؛ يلزم تأكيد Flutter والمنتج قبل إضافته إلى Request/DB |
+| DEC-16 | هل قبول Booking يحول العقار إلى rented؟ | لا يتم التغيير تلقائيًا قبل تحديد أن القبول يعني إتمام الإيجار |
+| DEC-17 | هل يمنع وجود أكثر من طلب Pending لنفس المستخدم والعقار؟ | يلزم قرار منتج قبل وضع Unique/validation |
+| DEC-18 | مدة الحجز الدنيا والعليا | duration_months اختياري؛ يلزم اعتماد الحدود إذا كانت مطلوبة |
+| DEC-19 | Firebase credentials وطريقة الإرسال | FCM معتمد كمزود؛ يلزم تجهيز Backend credentials وآلية الإرسال |
+| DEC-20 | هل نحتاج endpoint منفصل لتسجيل FCM Token؟ | Login/Logout هما المسار الأساسي حسب طلب العميل؛ endpoint منفصل اختياري عند الحاجة |
 
 ## قرارات سابقة تظل كما هي
 - المدن الأولية أسيوط وأسيوط الجديدة.
 - المقارنة مستبعدة من MVP.
 - Roommate Matching والفيديو والمعاينات المتقدمة وSaaS والوسيط والدفع الفعلي خارج MVP.
-- Favorites وReports وViews وReviews وNotifications وAds وLegal Tips وDeep Links تبقى في مراحلها الحالية دون تغيير.
+- Favorites وReports وViews وReviews وNotifications وAds وLegal Tips وDeep Links تبقى ضمن النطاق، مع اعتماد صلاحية Owner في Favorites وتقليص بيانات المالك داخل Favorite Response إلى الاسم والهاتف.
+- Booking Requests وDatabase Notifications وFCM أصبحت متطلبات عمل معتمدة من العميل، لكنها غير منفذة في الكود حتى آخر مراجعة موثقة.
 
 عند حسم أي نقطة، سجل التاريخ وصاحب الاعتماد والأثر على DB/API/Flutter.
