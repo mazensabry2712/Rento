@@ -117,7 +117,7 @@ FCM:
 - بقية DOC/12: الفلاتر المتقدمة، Roommate Matching، الفيديو، خريطة المنطقة، التقييمات المتقدمة، SaaS، والوسيط وفق قرارات المنتج.
 
 ## Current Verification Snapshot
-- آخر CI موثق للكود قبل تحديث هذه المستندات كان على commit `bc8ba74405ce485e5e90a67912af581d520fcb05`.
+- آخر CI متحقق منه بعد تحديث مستندات DOC كان على commit `83a3efeb97230237dd49e9aa370e96a70bcf845b` (تحديث توثيق فقط، دون تغيير كود التطبيق).
 - النتيجة: 93 passed و2 failed و438 assertions.
 - الفشلان: `AuthProfileTest` (توقع المحافظة) و`PropertySearchTest` (بحث علامة %). هذان الفشلان خارج تعديلات Favorites الأخيرة.
 - اختبارات Favorites في ذلك التشغيل نجحت.
