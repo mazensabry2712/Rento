@@ -50,10 +50,10 @@ OTP أربعة أرقام. Verify يصدر reset_token قصير العمر. Rese
 | Method | Endpoint | Auth | Request |
 |---|---|---|---|
 | GET | /api/v1/profile | Bearer | قراءة الملف |
-| PATCH | /api/v1/profile | Bearer | full_name, phone |
+| PATCH | /api/v1/profile | Bearer | full_name, phone, governorate? |
 | POST | /api/v1/profile/avatar | Bearer | avatar (multipart/form-data) |
 
-الاستجابة لصاحب الحساب تعرض full_name وphone وavatar_url وnational_id للقراءة فقط وفق سياسة الأمان. PATCH لا يقبل national_id أو role أو email أو avatar. رفع/استبدال الصورة يتم منفصلًا عبر POST /api/v1/profile/avatar باستخدام multipart key avatar.
+الاستجابة لصاحب الحساب تعرض full_name وphone وavatar_url وnational_id للقراءة فقط وفق سياسة الأمان. PATCH يقبل governorate اختيارية (nullable، string بحد أقصى 100 حرف) عند إرسالها من Flutter، ولا يقبل national_id أو role أو email أو avatar. رفع/استبدال الصورة يتم منفصلًا عبر POST /api/v1/profile/avatar باستخدام multipart key avatar.
 
 ## Lookup Dropdowns
 | Method | Endpoint | الاستخدام |
