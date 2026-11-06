@@ -21,7 +21,7 @@ it('returns the authenticated user profile with national id only in the private 
         ->assertJsonMissingPath('data.user.password');
 });
 
-it('updates only full name and phone while ignoring protected profile fields', function () {
+it('updates full name, phone and governorate while ignoring protected profile fields', function () {
     $user = User::factory()->create([
         'full_name' => 'Original Name',
         'email' => 'original@example.com',
@@ -45,6 +45,7 @@ it('updates only full name and phone while ignoring protected profile fields', f
         ->assertJsonPath('data.user.full_name', 'Updated Name')
         ->assertJsonPath('data.user.phone', '+201111222333')
         ->assertJsonPath('data.user.role', 'tenant')
+        ->assertJsonPath('data.user.governorate', 'Cairo')
         ->assertJsonPath('data.user.national_id', $user->national_id);
 
     $user->refresh();
@@ -52,7 +53,7 @@ it('updates only full name and phone while ignoring protected profile fields', f
     expect($user->email)->toBe('original@example.com')
         ->and($user->role->value)->toBe('tenant')
         ->and($user->gender)->toBe('male')
-        ->and($user->governorate)->toBe('Asyut')
+        ->and($user->governorate)->toBe('Cairo')
         ->and($user->national_id)->not->toBe('29501019999999');
 });
 
