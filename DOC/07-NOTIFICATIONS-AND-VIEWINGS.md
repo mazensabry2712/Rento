@@ -1,23 +1,74 @@
-# 7. Notifications & Viewing Appointments
+# 7. Notifications, Booking Notifications & Viewing Appointments
 
-## إشعارات مراجعة الإعلان
-التدفق المقترح:
-1. المالك يرسل الإعلان.
-2. يدخل Pending وتظهر مهمة مراجعة للإدارة.
-3. الإدارة توافق أو ترفض مع سبب.
-4. يصل إشعار للمالك بالنتيجة.
+## 1. Database Notifications
 
-أحداث مقترحة: `apartment.submitted`, `apartment.approved`, `apartment.rejected`, `apartment.availability_changed`.
+يعتمد مركز الإشعارات داخل التطبيق على Laravel Database Notifications باستخدام `Notifiable` الموجود في User model.
 
-عبارة الميتنج "إشعار للمالك للموافقة على رفع شقة" قد تحتمل أكثر من معنى. التفسير هنا أن الإدارة توافق على الإعلان والمالك يتلقى النتيجة؛ يجب مطابقته مع واجهة Flutter.
+كل Notification يتضمن:
+- `id`: معرف الإشعار.
+- `type`: اسم نوع الإشعار.
+- `data`: JSON يحوي `title` و`body` ومراجع الكيانات مثل `booking_id` و`property_id`.
+- `read_at`: NULL إذا لم يقرأ المستخدم الإشعار، وقيمة زمنية عند القراءة.
+- `created_at` و`updated_at`.
 
-## مركز الإشعارات
-كل إشعار يحوي النوع والعنوان والرسالة ومرجع الكيان و`read_at` ووقت الإنشاء. الشاشات: قائمة الإشعارات، عداد غير المقروء، تعليم كمقروء، تعليم الكل كمقروء.
+يعرض API قيمة `is_read` مشتقة من `read_at` حتى تتوافق مع واجهة Flutter، ولا ينشئ عمودًا مكررًا باسم `is_read` في جدول Laravel القياسي.
 
-## Push Notifications
-Laravel Notifications تستطيع حفظ إشعارات قاعدة البيانات. Push إلى Flutter يحتاج مزود مثل FCM وإدارة Device Tokens، ولم يتم اختيار المزود بعد. لا تعتبر إشعار قاعدة البيانات وحده Push فوريًا للجهاز.
+## 2. Notification Events
 
-## طلب المعاينة — Advanced
+| Type | Trigger | Recipient |
+|---|---|---|
+| `booking_received` | إنشاء طلب حجز جديد | مالك العقار |
+| `booking_approved` | قبول طلب الحجز | الطالب أو المستأجر مقدم الطلب |
+| `booking_rejected` | رفض طلب الحجز | الطالب أو المستأجر مقدم الطلب |
+| `booking_cancelled` | إلغاء مقدم الطلب لطلب Pending | مالك العقار |
+| `property_approved` | موافقة الإدارة على العقار | مالك العقار |
+| `property_rejected` | رفض/إلغاء الإدارة للعقار | مالك العقار |
+
+يجب إنشاء الإشعار بعد نجاح تغيير حالة الحجز أو قرار الإدارة، وليس قبل نجاح العملية. لا تسمح للعميل بتحديد `user_id` المستلم؛ يستنتج Backend المستلم من العلاقة والعملية.
+
+## 3. Notification API — Target Contract
+
+كل المسارات تتطلب `auth:sanctum` و`account.approved`.
+
+| Method | Endpoint | الوظيفة |
+|---|---|---|
+| GET | `/api/v1/notifications` | قائمة إشعارات المستخدم الحالي |
+| PATCH | `/api/v1/notifications/{id}/read` | تعليم إشعار المستخدم الحالي كمقروء |
+| PATCH | `/api/v1/notifications/read-all` | تعليم كل إشعارات المستخدم الحالي كمقروءة |
+
+Query:
+- `is_read=0|1` اختياري.
+- `page` للصفحات.
+
+Response list:
+- `success`
+- `unread_count`
+- `data[]`: `id` و`title` و`body` و`type` و`is_read` و`created_at` و`data`.
+- `meta`: `current_page` و`last_page` و`total`.
+
+يجب التأكد أن عمليات القراءة لا تسمح لمستخدم بتعديل إشعار مستخدم آخر.
+
+## 4. Firebase Cloud Messaging (FCM)
+
+اختار العميل FCM لقنوات Push. تخزين Token الجهاز مستقل عن جدول Database Notifications:
+
+- لكل مستخدم أكثر من FCM Token، واحد لكل جهاز/تثبيت.
+- Login يستقبل `fcm_token` اختياريًا، يحفظه أو يحدّث ربطه بالمستخدم، ويعيده ضمن `data.fcm_token` عند إرساله.
+- Logout يستقبل Token الجهاز الحالي، يحذف هذا Token المرتبط بالمستخدم الحالي، ثم يلغي Sanctum Token الحالي.
+- لا يؤدي Logout من جهاز واحد إلى حذف Tokens الأجهزة الأخرى.
+- يفضل التعامل مع Token نفسه إذا انتقل إلى حساب آخر وفق سياسة ملكية واضحة، وعدم الاحتفاظ بنسخ مكررة.
+
+تخزين Tokens وحده لا يعني أن Push يعمل. يلزم إعداد Firebase Admin credentials وربط خدمة إرسال من Backend واختبار وصول الرسائل على أجهزة فعلية. لا تضع Service Account credentials في Flutter أو Git.
+
+**حالة التنفيذ:** حتى آخر مراجعة للكود، لا توجد Booking APIs أو Notification APIs أو FCM token table/flow؛ هذا القسم يصف العقد المطلوب تنفيذه.
+
+## 5. Booking Requests Notifications
+
+تفاصيل دورة الحجز وجداولها ومساراتها في DOC/09. يجب أن تنتج أحداث الحجز الإشعارات المحددة في القسم 2، سواء كان مقدم الطلب طالبًا أو مستأجرًا.
+
+## 6. Viewing Appointments — Advanced
+
+هذه الميزة منفصلة عن Booking Requests:
 1. المالك يحدد Availability Slots.
 2. الطالب/المستأجر يختار Slot أو يقترح وقتًا حسب السياسة.
 3. ينشأ Viewing Request بحالة Pending.
@@ -30,5 +81,5 @@ Laravel Notifications تستطيع حفظ إشعارات قاعدة البيان
 
 يخزن التوقيت UTC داخليًا ويعرض حسب المنطقة الزمنية المعتمدة (Africa/Cairo مقترح للسوق المصري).
 
-## أوقات المعاينة
-المتطلب المتقدم أن المالك يحدد أوقات المعاينة عند رفع الشقة. استخدم جدول Slots متعدد، لا حقل موعد واحد ثابت داخل apartment.
+## 7. أوقات المعاينة
+المتطلب المتقدم أن المالك يحدد أوقات المعاينة عند رفع الشقة. استخدم جدول Slots متعدد، لا حقل موعد واحد ثابت داخل property.
