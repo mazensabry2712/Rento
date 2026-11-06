@@ -14,8 +14,8 @@ HTTP: 200، 201، 401، 403، 404، 409، 422، 429.
 | Method | Endpoint | Auth | الاستخدام |
 |---|---|---|---|
 | POST | /api/v1/auth/register | Public | إنشاء حساب |
-| POST | /api/v1/auth/login | Public | email, password, remember_me |
-| POST | /api/v1/auth/logout | Bearer | إبطال التوكن الحالي |
+| POST | /api/v1/auth/login | Public | email, password, remember_me, device_name?, fcm_token? |
+| POST | /api/v1/auth/logout | Bearer | fcm_token اختياري لحذف Token الجهاز الحالي ثم إبطال التوكن الحالي |
 | GET | /api/v1/auth/me | Bearer | المستخدم الحالي |
 
 Register common: full_name، role، gender، email، phone، national_id، password، password_confirmation.
@@ -25,6 +25,16 @@ Owner adds no role-specific fields.
 
 Registration creates users.status=pending and returns the user without a token. Flutter displays a waiting-for-approval state. Login issues a token only for status=approved. Pending and blocked login attempts return HTTP 403 with code=account_pending or account_blocked. Successful login updates last_login_at.
 
+### FCM Token ضمن Login / Logout
+- Login request يدعم `fcm_token` اختياريًا؛ عدم وجود Token (مثل رفض إذن Push) لا يمنع تسجيل الدخول.
+- عند إرساله، يحفظ Backend Token الجهاز أو يحدّث ربطه بالحساب.
+- Login response يضيف `data.fcm_token` بالقيمة المحفوظة عند إرسال Token.
+- Logout request يرسل `fcm_token` الخاص بالجهاز الحالي. يحذف Backend هذا Token المرتبط بالمستخدم المصادق عليه ثم يبطل Sanctum Token الحالي.
+- لا يحذف Logout Tokens الأجهزة الأخرى.
+- يسمح التصميم بأكثر من FCM Token للمستخدم الواحد.
+
+حالة التنفيذ: هذا العقد مستهدف ولم يكن موجودًا في AuthController/LoginRequest وقت آخر مراجعة للكود.
+
 ## Password Management
 | Method | Endpoint | Auth | Request |
 |---|---|---|---|
@@ -32,6 +42,7 @@ Registration creates users.status=pending and returns the user without a token. 
 | POST | /api/v1/auth/password/verify-otp | Public | email, otp_code |
 | POST | /api/v1/auth/password/reset | Reset proof | email, reset_token, new_password, new_password_confirmation |
 | POST | /api/v1/auth/password/change | Bearer | current_password, new_password, new_password_confirmation |
+| POST | /api/v1/profile/change-password | Bearer | Alias متوافق مع مسار Flutter الحالي؛ نفس Request ونفس Controller |
 
 OTP أربعة أرقام. Verify يصدر reset_token قصير العمر. Reset لا يستخدم current_password؛ Change Password تتطلبه.
 
@@ -102,7 +113,7 @@ Student only: capacity، housing_type (boys/girls).
 | Method | Endpoint | الاستخدام |
 |---|---|---|
 | GET | /api/v1/properties | بحث وقائمة العقارات المعتمدة |
-| GET | /api/v1/properties/{slug} | تفاصيل عقار معتمد |
+| GET | /api/v1/properties/{id} | تفاصيل عقار معتمد؛ يتطلب Bearer وحسابًا معتمدًا في Backend الحالي |
 
 Query fields: property_type، min_price، max_price، city_id عند توفر Lookup، district، min_rooms، housing_type، min_capacity، sort، page.
 
@@ -120,7 +131,79 @@ Query fields: property_type، min_price، max_price، city_id عند توفر Lo
 - بيانات المالك داخل Favorite Response تقتصر على `full_name` و`phone` فقط، دون `id` أو `email`.
 - لا تظهر العقارات المؤرشفة أو غير المعتمدة في القائمة، لكن يمكن إزالة سجل المفضلة الخاص بها.
 
-تبقى Endpoints البلاغات والمشاهدات والتقييمات والإشعارات والمحتوى والمعاينات في نطاقها الحالي بالمستندات ذات الصلة.
+## Booking Requests — Target Contract
+**كل مسارات مقدم الطلب** تتطلب Bearer وحسابًا معتمدًا ودور `student` أو `tenant`. **مسارات المالك** تتطلب Bearer وحسابًا معتمدًا ودور `owner`.
+
+### Student / Tenant
+| Method | Endpoint | Request / الاستخدام |
+|---|---|---|
+| POST | /api/v1/bookings | `property_id` مطلوب؛ `duration_months` و`notes` اختياريان |
+| GET | /api/v1/bookings | قائمة طلبات المستخدم الحالي؛ status وpage اختياريان |
+| GET | /api/v1/bookings/{id} | تفاصيل طلب يخص المستخدم الحالي |
+| DELETE | /api/v1/bookings/{id} | إلغاء طلب Pending فقط |
+
+Create Request:
+```json
+{
+  "property_id": 5,
+  "duration_months": 12,
+  "notes": "Preferred move-in details"
+}
+```
+
+Create Response: HTTP 201، ويعيد `id` و`status=pending` و`property_id` و`duration_months` و`notes` و`created_at`.
+
+List Response: `success`، `data[]`، `meta`. كل عنصر يتضمن بيانات الطلب وملخص العقار (`id` و`title` و`district` و`monthly_price` و`cover_photo` إن وجدت) واسم المالك. Detail Response يتضمن تفاصيل العقار وبيانات تواصل المالك (`full_name` و`phone`).
+
+Filter `status` يقبل `pending` و`approved` و`rejected` و`cancelled`. الإلغاء مسموح فقط عندما تكون الحالة `pending`؛ الحالات النهائية لا تقبل الإلغاء.
+
+### Owner
+| Method | Endpoint | Request / الاستخدام |
+|---|---|---|
+| GET | /api/v1/owner/bookings | قائمة الطلبات الواردة لعقارات المالك؛ status وproperty_id وpage اختيارية |
+| PATCH | /api/v1/owner/bookings/{id}/approve | قبول طلب Pending يخص عقارًا يملكه المستخدم |
+| PATCH | /api/v1/owner/bookings/{id}/reject | رفض طلب Pending يخص عقارًا يملكه المستخدم |
+
+Owner List Response:
+- بيانات الطلب: `id` و`status` و`created_at` و`duration_months` و`notes`.
+- مقدم الطلب تحت المفتاح `tenant`: `id` و`full_name` و`phone` و`role` و`governorate`.
+- العقار تحت المفتاح `property`: `id` و`title` على الأقل.
+- `tenant.governorate` تأتي من `users.governorate` لكل من student وtenant؛ لا تنشئ نسخة منها في bookings.
+
+كل عمليات approve/reject تتحقق من ملكية العقار ومن أن الحالة الحالية Pending، وتعيد HTTP 200 عند النجاح. لا يُسمح للمالك بالتصرف في طلب يخص عقار مستخدم آخر.
+
+**نقاط لم تعتمد بعد:** `move_in_date` ظاهر في مثال العميل فقط ولم يرد في Request أو الأعمدة المقترحة؛ لا يدخل العقد الفعلي قبل تأكيده. كذلك لا يغيّر قبول Booking حالة العقار إلى rented تلقائيًا قبل اعتماد قاعدة المنتج.
+
+## Notifications — Target Contract
+كل المسارات تتطلب Bearer وحسابًا معتمدًا، وتعرض إشعارات المستخدم الحالي فقط.
+
+| Method | Endpoint | Request / الاستخدام |
+|---|---|---|
+| GET | /api/v1/notifications | قائمة الإشعارات؛ `is_read=0|1` و`page` اختياريان |
+| PATCH | /api/v1/notifications/{id}/read | تعليم إشعار المستخدم الحالي كمقروء |
+| PATCH | /api/v1/notifications/read-all | تعليم كل إشعارات المستخدم الحالي كمقروءة |
+
+Response list: `success`، `unread_count`، `data[]`، `meta`. كل عنصر يعرض `id` و`title` و`body` و`type` و`is_read` و`created_at` و`data`.
+
+أنواع الإشعارات:
+- `booking_received`: المالك عند إنشاء طلب.
+- `booking_approved` / `booking_rejected`: مقدم الطلب بعد قرار المالك.
+- `booking_cancelled`: المالك عند إلغاء Pending.
+- `property_approved` / `property_rejected`: المالك بعد قرار الإدارة.
+
+تستخدم Database Notifications القياسية في Laravel؛ `is_read` قيمة مشتقة من `read_at`.
+
+## Owner Contact — Property Response
+في تفاصيل العقار، يعرض `owner` الحقول `id` و`full_name` و`phone`. لا تعرض `email` في الاستجابة المستهدفة. رقم الهاتف موجود حاليًا في PropertyResource عند تحميل علاقة owner، وGET /properties/{id} يحمّل هذه العلاقة؛ لكن Resource الحالي يعيد email أيضًا ويحتاج مراجعة أمنية. قائمة البحث الحالية لا تحمّل owner.
+
+## FCM Device Tokens — Target Contract
+- Login يستقبل `fcm_token` اختياريًا ويحفظه ويرجعه داخل `data.fcm_token`.
+- Logout يستقبل `fcm_token` للجهاز الحالي ويحذفه للمستخدم الحالي، ثم يبطل Sanctum Token.
+- التخزين في `user_fcm_tokens` يدعم عدة أجهزة لكل مستخدم.
+- يمكن إضافة POST /api/v1/notifications/fcm-token كمسار تسجيل/تحديث مستقل عند الحاجة، لكنه لا يغني عن دعم Login/Logout المطلوب من العميل.
+- يتطلب Push الفعلي إعداد Firebase Admin credentials وخدمة إرسال من Backend.
+
+حالة التنفيذ: أقسام Booking وNotifications وFCM أعلاه هي Target Contract. لم تكن Endpoints أو جداولها منفذة وقت آخر مراجعة للكود. Change Password Alias يحتاج إضافة Route إلى جانب المسار الحالي.
 
 ## Security
 صور العقارات ترفع إلى private storage. يعاد رابط خاص للمالك صاحب العقار وللإدارة، ورابط عام فقط إذا كان العقار معتمدًا. لا تثق في user_id أو role أو is_approved من العميل. لا ترجع password أو OTP أو national_id في نتائج عامة. تحقق من الملفات والإحداثيات والملكية. استخدم Policies أو Package صلاحيات مع tests لكل دور.
