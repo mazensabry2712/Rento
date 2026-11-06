@@ -51,7 +51,7 @@
 - Resource خاص بالمفضلة حتى لا يغير شكل Property Responses الأخرى.
 
 ## Phase 4 — Booking Requests
-**تمت إضافة التنفيذ الأولي في 2026-11-06؛ التحقق المحلي وCI قيد المراجعة.**
+**تم التنفيذ والتحقق عبر GitHub Actions في 2026-11-06.**
 
 تنفيذ Student/Tenant:
 - `POST /api/v1/bookings`
@@ -122,6 +122,12 @@ FCM:
 - GitHub Actions run **#114** for the same commit completed successfully: [Run 42171707496](https://github.com/mazensabry2712/sms_ark/actions/runs/42171707496).
 - The two previous failures are resolved: profile tests now match the intentionally editable optional `governorate` field, and literal LIKE wildcard escaping is aligned with SQL `ESCAPE '!'`.
 - This verification snapshot covers the existing implemented backend only. Booking, Notifications, and FCM remain unimplemented as described in Phases 4–5.
+
+## Booking Verification — 2026-11-06
+- Latest verified `main` before this documentation update: `0b023d39415facb8cdb3082ddfaa6a069184101e`.
+- GitHub Actions run **#118** completed successfully: **110 passed, 520 assertions, 0 failures**. [Run 42174599079](https://github.com/mazensabry2712/sms_ark/actions/runs/42174599079).
+- The successful CI run includes the Booking API, Booking feature tests, and the Postman collection changes already present on `main`.
+- The user-local test suite has not yet been rerun against this Booking implementation. Real database-engine concurrency checks remain a release verification item beyond the SQLite CI run.
 
 ## Quality Gates
 Feature tests، Authorization لكل دور، validation للحقول الشرطية، حماية الملفات والبيانات، مراجعة أداء الاستعلامات، مراجعة API Contract مع Flutter، اختبار Postman، والتأكد من عدم تغيير سلوك Features قائمة.
