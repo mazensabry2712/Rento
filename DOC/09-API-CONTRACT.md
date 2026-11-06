@@ -106,7 +106,21 @@ Student only: capacity، housing_type (boys/girls).
 
 Query fields: property_type، min_price، max_price، city_id عند توفر Lookup، district، min_rooms، housing_type، min_capacity، sort، page.
 
-تبقى Endpoints المفضلة والبلاغات والمشاهدات والتقييمات والإشعارات والمحتوى والمعاينات في نطاقها الحالي بالمستندات ذات الصلة.
+## Favorites
+تتطلب Bearer Token وحسابًا معتمدًا، وتسمح للأدوار `student` و`tenant` و`owner`.
+
+| Method | Endpoint | الاستخدام |
+|---|---|---|
+| GET | /api/v1/favorites | قائمة المفضلة للمستخدم الحالي |
+| POST | /api/v1/favorites | إضافة عقار إلى المفضلة؛ Request: property_id |
+| DELETE | /api/v1/favorites/{property_id} | إزالة عقار من المفضلة |
+
+- إضافة العقار تقتصر على العقارات المعتمدة وغير المؤرشفة، وتكرار الإضافة آمن ولا ينشئ سجلًا مكررًا.
+- القائمة تعرض أحدث العناصر أولًا مع Pagination.
+- بيانات المالك داخل Favorite Response تقتصر على `full_name` و`phone` فقط، دون `id` أو `email`.
+- لا تظهر العقارات المؤرشفة أو غير المعتمدة في القائمة، لكن يمكن إزالة سجل المفضلة الخاص بها.
+
+تبقى Endpoints البلاغات والمشاهدات والتقييمات والإشعارات والمحتوى والمعاينات في نطاقها الحالي بالمستندات ذات الصلة.
 
 ## Security
 صور العقارات ترفع إلى private storage. يعاد رابط خاص للمالك صاحب العقار وللإدارة، ورابط عام فقط إذا كان العقار معتمدًا. لا تثق في user_id أو role أو is_approved من العميل. لا ترجع password أو OTP أو national_id في نتائج عامة. تحقق من الملفات والإحداثيات والملكية. استخدم Policies أو Package صلاحيات مع tests لكل دور.
