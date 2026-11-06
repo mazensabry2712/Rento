@@ -56,10 +56,11 @@ Login يقبل الحسابات approved فقط. الحساب pending يرجع H
 | الصورة الشخصية | avatar | رفع/استبدال |
 | الاسم | full_name | تعديل |
 | الهاتف | phone | تعديل |
+| المحافظة | governorate | تعديل اختياري إذا أرسلتها Flutter |
 | الرقم القومي | national_id | قراءة فقط |
 
 Endpoints: GET/PATCH /api/v1/profile، وPOST /api/v1/profile/avatar لرفع الصورة.
-- PATCH يقبل full_name وphone فقط.
+- PATCH يقبل full_name وphone، وgovernorate اختيارية (nullable، string بحد أقصى 100 حرف) عند إرسالها من Flutter.
 - POST /profile/avatar يقبل ملف avatar باستخدام multipart/form-data.
 - national_id لا يقبل في PATCH ولا يتغير من Profile API.
 - يعرض لصاحب الحساب نفسه فقط وفق سياسة العرض؛ لا يظهر في قوائم المستخدمين.
