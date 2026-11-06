@@ -17,12 +17,7 @@
 ## Phase 1 — Accounts, Profiles & Security
 **الموجود في main:** Register حسب الدور، Login/Logout/Me باستخدام Sanctum، حالات الحساب، OTP Forgot/Verify/Reset، Change Password، Profile وAvatar، Student Verification، Lookups، وإدارة المستخدمين Admin.
 
-**المتبقي في نطاق طلب العميل:**
-- قبول `fcm_token` في Login Request وحفظ Token الجهاز.
-- إرجاع `data.fcm_token` في Login Response عند إرسال Token.
-- استقبال `fcm_token` في Logout وحذف Token الجهاز الحالي قبل/مع إبطال Sanctum Token.
-- إضافة Alias `POST /api/v1/profile/change-password` مع الإبقاء على `POST /api/v1/auth/password/change` للتوافق.
-- تحديث Tests وPostman بعد التنفيذ.
+**إغلاق فجوات هذه المرحلة:** Login/Logout يدعمان `fcm_token` اختياريًا، مع حفظ Token الجهاز وإرجاعه عند الإرسال وحذف الجهاز الحالي فقط عند Logout. تمت إضافة Alias `POST /api/v1/profile/change-password` بجانب المسار الأصلي، مع اختبارات لكليهما.
 
 معايير الإغلاق:
 - تغطية Login بدون FCM Token ومع FCM Token.
@@ -34,7 +29,7 @@
 ## Phase 2 — Property Management
 **الموجود في main:** إنشاء وتعديل وأرشفة العقار للمالك، الصور والمرافق، Submit، مراجعة Admin، Availability، Property Search/Details.
 
-**فجوة بيانات التواصل:** `PropertyResource` يحتوي حاليًا على `owner.phone` عند تحميل العلاقة، و`GET /api/v1/properties/{id}` يحمل علاقة owner. لكنه يعيد `owner.email` أيضًا. المطلوب هو الإبقاء على رقم الهاتف في تفاصيل العقار مع مراجعة إزالة البريد الإلكتروني، والتأكد من أن كل شاشة Flutter التي تحتاج بيانات المالك تستدعي Endpoint يحمل العلاقة.
+**بيانات التواصل:** تفاصيل العقار تعرض `owner.id` و`owner.full_name` و`owner.phone` فقط. تم حذف `owner.email` من PropertyResource؛ بيانات البحث العامة لا تحمّل المالك.
 
 معايير الإغلاق:
 - اختبار `owner.phone` في Property Details.
@@ -126,7 +121,7 @@ These features remain separate from Booking and do not affect its completion sta
 - Local verification reported by the developer on 2026-11-06: **96 passed, 444 assertions, 0 failures** (`php artisan test --compact`).
 - GitHub Actions run **#114** for the same commit completed successfully: [Run 42171707496](https://github.com/mazensabry2712/sms_ark/actions/runs/42171707496).
 - The two previous failures are resolved: profile tests now match the intentionally editable optional `governorate` field, and literal LIKE wildcard escaping is aligned with SQL `ESCAPE '!'`.
-- This verification snapshot covers the existing implemented backend only. Booking, Notifications, and FCM remain unimplemented as described in Phases 4–5.
+- This historical snapshot predates the Booking, Notifications, FCM, Reports, and Views implementations documented below; it is not the current verification status.
 
 ## Booking Verification — 2026-11-06
 - Latest verified `main` before this documentation update: `0b023d39415facb8cdb3082ddfaa6a069184101e`.
@@ -139,6 +134,11 @@ These features remain separate from Booking and do not affect its completion sta
 - GitHub Actions run **#121** completed successfully: **122 passed, 591 assertions, 0 failures**. [Run 42177422274](https://github.com/mazensabry2712/sms_ark/actions/runs/42177422274).
 - The successful CI run verifies migrations, Notification API access isolation, all six database notification triggers, optional Login/Logout FCM token compatibility, token encryption/ownership transfer, and device-specific logout.
 - The user-local suite has not yet been rerun against this phase. Real-device Push delivery remains unverified until the client's Firebase Service Account is configured and a Queue Worker is running.
+
+## Current Main Verification — 2026-11-06
+- Previous reviewed baseline was `8415d952cd4209aa4d34d5a014e32341d6b32afd`.
+- This pass adds the Flutter password-change alias, standard API validation envelopes, canonical approved-property filtering, the `min_rooms` filter, owner-contact privacy regression tests, and Postman assertions for the newer API groups.
+- CI status for the resulting commits is recorded after the full workflow completes; local Herd/MySQL and real-device FCM verification remain separate release checks.
 
 ## Quality Gates
 Feature tests، Authorization لكل دور، validation للحقول الشرطية، حماية الملفات والبيانات، مراجعة أداء الاستعلامات، مراجعة API Contract مع Flutter، اختبار Postman، والتأكد من عدم تغيير سلوك Features قائمة.
