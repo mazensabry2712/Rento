@@ -20,6 +20,7 @@ class ReviewResource extends JsonResource
             'id' => $this->id,
             'rating' => $this->rating,
             'comment' => $this->comment,
+            'status' => $this->status,
             'reviewer' => $this->whenLoaded('reviewer', fn (): array => [
                 'full_name' => $this->reviewer?->full_name,
             ]),
