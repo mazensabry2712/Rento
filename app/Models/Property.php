@@ -138,6 +138,41 @@ class Property extends Model
         return $this->hasMany(PropertyView::class);
     }
 
+    /**
+     * Get every review submitted for this property.
+     *
+     * @return HasMany<Review, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /**
+     * Get only reviews approved for public display.
+     *
+     * @return HasMany<Review, $this>
+     */
+    public function approvedReviews(): HasMany
+    {
+        return $this->hasMany(Review::class)->where('status', 'approved');
+    }
+
+    /**
+     * Include an aggregate based only on publicly approved reviews.
+     *
+     * @param  Builder<Property>  $query
+     */
+    #[Scope]
+    protected function withApprovedReviewSummary(Builder $query): void
+    {
+        $approved = fn (Builder $reviews) => $reviews->where('status', 'approved');
+
+        $query
+            ->withAvg(['reviews as rating_average' => $approved], 'rating')
+            ->withCount(['reviews as reviews_count' => $approved]);
+    }
+
     public function getApprovalStatusAttribute(): string
     {
         return $this->status;
