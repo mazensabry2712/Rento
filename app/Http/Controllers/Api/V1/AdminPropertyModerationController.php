@@ -7,21 +7,56 @@ use App\Http\Requests\Api\V1\RejectPropertyRequest;
 use App\Http\Resources\Api\V1\PropertyResource;
 use App\Models\Property;
 use App\Services\NotificationDispatcher;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 class AdminPropertyModerationController extends Controller
 {
     public function index(): JsonResponse
     {
-        $properties = Property::query()
-            ->with(['owner', 'photos', 'amenities'])
+        return $this->listing(Property::query()
             ->where('status', 'pending')
             ->whereNotNull('submitted_at')
-            ->whereNull('reviewed_at')
-            ->latest('submitted_at')
-            ->paginate(20);
+            ->whereNull('reviewed_at'));
+    }
+
+    public function all(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => ['sometimes', Rule::in(['pending', 'approved', 'cancelled', 'all'])],
+            'search' => ['sometimes', 'string', 'max:255'],
+            'property_type' => ['sometimes', Rule::in(['student', 'tenant'])],
+            'housing_type' => ['sometimes', Rule::in(['boys', 'girls'])],
+            'availability_status' => ['sometimes', Rule::in(['available', 'rented'])],
+        ]);
+
+        $query = Property::query()
+            ->when(($validated['status'] ?? 'all') !== 'all', fn (Builder $builder) => $builder->where('status', $validated['status']))
+            ->when(isset($validated['property_type']), fn (Builder $builder) => $builder->where('property_type', $validated['property_type']))
+            ->when(isset($validated['housing_type']), fn (Builder $builder) => $builder->where('housing_type', $validated['housing_type']))
+            ->when(isset($validated['availability_status']), fn (Builder $builder) => $builder->where('availability_status', $validated['availability_status']))
+            ->when(isset($validated['search']), function (Builder $builder) use ($validated): void {
+                $term = '%'.$validated['search'].'%';
+                $builder->where(function (Builder $search) use ($term): void {
+                    $search->where('title', 'like', $term)
+                        ->orWhere('district', 'like', $term)
+                        ->orWhereHas('owner', fn (Builder $owner) => $owner->where('full_name', 'like', $term)->orWhere('phone', 'like', $term));
+                });
+            });
+
+        return $this->listing($query);
+    }
+
+    private function listing(Builder $query): JsonResponse
+    {
+        $properties = $query
+            ->with(['owner', 'photos', 'amenities'])
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
 
         return PropertyResource::collection($properties)
             ->additional(['success' => true])
@@ -36,9 +71,7 @@ class AdminPropertyModerationController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => [
-                'property' => new PropertyResource($property),
-            ],
+            'data' => ['property' => new PropertyResource($property)],
         ]);
     }
 
@@ -47,10 +80,7 @@ class AdminPropertyModerationController extends Controller
         $property = Property::query()->findOrFail($property);
 
         if ($property->status !== 'pending' || $property->submitted_at === null) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Only pending properties can be approved.',
-            ], Response::HTTP_CONFLICT);
+            return response()->json(['success' => false, 'message' => 'Only pending properties can be approved.'], Response::HTTP_CONFLICT);
         }
 
         $property->forceFill([
@@ -79,9 +109,7 @@ class AdminPropertyModerationController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Property approved successfully.',
-            'data' => [
-                'property' => new PropertyResource($property->load(['owner', 'photos', 'amenities'])),
-            ],
+            'data' => ['property' => new PropertyResource($property->load(['owner', 'photos', 'amenities']))],
         ]);
     }
 
@@ -90,10 +118,7 @@ class AdminPropertyModerationController extends Controller
         $property = Property::query()->findOrFail($property);
 
         if ($property->status !== 'pending' || $property->submitted_at === null) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Only pending properties can be cancelled.',
-            ], Response::HTTP_CONFLICT);
+            return response()->json(['success' => false, 'message' => 'Only pending properties can be cancelled.'], Response::HTTP_CONFLICT);
         }
 
         $property->forceFill([
@@ -121,9 +146,31 @@ class AdminPropertyModerationController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Property cancelled successfully.',
-            'data' => [
-                'property' => new PropertyResource($property->load(['owner', 'photos', 'amenities'])),
-            ],
+            'data' => ['property' => new PropertyResource($property->load(['owner', 'photos', 'amenities']))],
+        ]);
+    }
+
+    public function updateAvailability(Request $request, int $property): JsonResponse
+    {
+        $validated = $request->validate([
+            'availability_status' => ['required', Rule::in(['available', 'rented'])],
+        ]);
+
+        $record = Property::query()->findOrFail($property);
+
+        if ($record->status !== 'approved' || ! $record->is_approved) {
+            return response()->json([
+                'success' => false,
+                'message' => 'لا يمكن تغيير توافر عقار غير معتمد.',
+            ], Response::HTTP_CONFLICT);
+        }
+
+        $record->update(['availability_status' => $validated['availability_status']]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم تحديث حالة توافر العقار.',
+            'data' => ['property' => new PropertyResource($record->load(['owner', 'photos', 'amenities']))],
         ]);
     }
 }

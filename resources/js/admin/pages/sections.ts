@@ -16,6 +16,7 @@ function query(values: R): string {
     return p.toString() ? '?' + p.toString() : '';
 }
 function rows(payload: R): R[] { return Array.isArray(payload.data) ? payload.data : Array.isArray(payload.data?.data) ? payload.data.data : []; }
+function pagination(payload: R): R { return payload.meta ?? payload.data?.meta ?? (payload.data?.current_page ? payload.data : {}); }
 function esc(value: unknown): string { return escapeHtml(value ?? '—'); }
 function date(value: unknown): string {
     if (!value) return '—';
@@ -78,6 +79,7 @@ export function renderSectionPage(root: HTMLElement, path: string): void {
     };
     if (key === 'commissions') return commissions(root);
     if (key === 'content') return contentManager(root);
+    if (key === 'amenities') return amenitiesPage(root);
     if (key === 'reviews') return shell(root, 'إدارة التقييمات', 'سيتم تفعيلها بعد اعتماد سياسة التقييم.', '<section class="admin-card"><h2>التقييمات غير مفعّلة</h2><p>لا توجد قاعدة بيانات أو API للتقييمات حاليًا. يلزم اعتماد أهلية التقييم وربطه بإيجار مكتمل وسياسة المراجعة والنشر والتعديل والحذف.</p></section>');
     const config = pages[key];
     if (!config) return shell(root, 'القسم غير موجود', '', '<section class="admin-card">القسم المطلوب غير متاح.</section>');
@@ -85,7 +87,7 @@ export function renderSectionPage(root: HTMLElement, path: string): void {
 }
 
 function genericPage(root: HTMLElement, key: string, title: string, description: string): void {
-    const filters: R = { page: 1, status: ['users', 'properties', 'student-documents'].includes(key) ? 'pending' : '', search: '', role: '', property_type: '', housing_type: '', availability_status: '', from: '', to: '', action: '', property_id: '' };
+    const filters: R = { page: 1, status: ['users', 'properties', 'student-documents'].includes(key) ? 'pending' : '', search: '', role: '', login_state: '', property_type: '', housing_type: '', availability_status: '', from: '', to: '', action: '', property_id: '' };
     const filterMarkup = key === 'users'
         ? '<input class="admin-input" name="search" placeholder="الاسم أو البريد أو الهاتف"><select class="admin-select" name="status"><option value="pending">بانتظار المراجعة</option><option value="approved">مفعّل</option><option value="blocked">محظور</option><option value="all">الكل</option></select><select class="admin-select" name="role"><option value="">كل الأدوار</option><option value="student">طالب</option><option value="tenant">مستأجر</option><option value="owner">مالك</option></select>'
         : key === 'properties'
@@ -116,7 +118,7 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
                 amenities: ['العربية', 'English', 'الأيقونة', 'الحالة'],
                 activity: ['المشرف', 'العملية', 'المسار', 'النتيجة', 'IP', 'التاريخ'],
             };
-            box.innerHTML = table(headers[key], resultRows, 'لا توجد نتائج مطابقة.') + pager(p.meta ?? p.data?.meta ?? {}, filters.page);
+            box.innerHTML = table(headers[key], resultRows, 'لا توجد نتائج مطابقة.') + pager(pagination(p), filters.page);
         } catch (error) { box.innerHTML = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل البيانات.') + '</p>'; }
     };
     form.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(form); d.forEach((v, k) => { filters[k] = String(v); }); filters.page = 1; void load(); });
@@ -125,6 +127,102 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
         const pg = t.closest<HTMLElement>('[data-page]'); if (pg && box.contains(pg)) { filters.page = Number(pg.dataset.page); await load(); return; }
         await action(root, key, t, load);
     });
+    void load();
+}
+
+function amenitiesPage(root: HTMLElement): void {
+    shell(root, 'إدارة المرافق', 'إضافة وتعديل وتفعيل المرافق التي تظهر عند إنشاء العقارات.',
+        '<section class="admin-card"><h2>إضافة مرفق جديد</h2><form id="amenity-create" class="admin-form-grid">'
+        + '<label>الاسم بالعربية<input class="admin-input" name="name_ar" required maxlength="150"></label>'
+        + '<label>الاسم بالإنجليزية<input class="admin-input" name="name_en" maxlength="150"></label>'
+        + '<label>اسم الأيقونة<input class="admin-input" name="icon" maxlength="100" placeholder="wifi"></label>'
+        + '<label class="admin-check"><input type="checkbox" name="is_active" checked> مرفق نشط</label>'
+        + '<button class="admin-button admin-button-primary">إضافة المرفق</button></form></section>'
+        + '<section class="admin-card"><div id="amenity-list" class="admin-loading">جارٍ تحميل المرافق...</div></section>');
+
+    const form = root.querySelector<HTMLFormElement>('#amenity-create');
+    const box = root.querySelector<HTMLElement>('#amenity-list');
+    if (!form || !box) return;
+
+    const load = async (): Promise<void> => {
+        try {
+            const response = await api('/admin/amenities');
+            const items = rows(response);
+            const resultRows = items.map(item => '<tr><td><strong>' + esc(item.name_ar) + '</strong></td>'
+                + '<td>' + esc(item.name_en) + '</td><td>' + esc(item.icon) + '</td>'
+                + '<td>' + (item.is_active ? 'نشط' : 'متوقف') + '</td><td class="admin-actions">'
+                + '<button class="admin-button" data-amenity-edit="' + item.id + '" data-ar="' + esc(item.name_ar) + '" data-en="' + esc(item.name_en) + '" data-icon="' + esc(item.icon) + '" data-active="' + String(Boolean(item.is_active)) + '">تعديل</button>'
+                + '<button class="admin-button admin-button-danger" data-amenity-delete="' + item.id + '">حذف</button></td></tr>');
+            box.innerHTML = table(['الاسم العربي', 'الاسم الإنجليزي', 'الأيقونة', 'الحالة', 'الإجراءات'], resultRows, 'لا توجد مرافق مسجلة.');
+        } catch (error) {
+            box.innerHTML = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل المرافق.') + '</p>';
+        }
+    };
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const values = new FormData(form);
+        try {
+            await api('/admin/amenities', 'POST', {
+                name_ar: String(values.get('name_ar') ?? ''),
+                name_en: String(values.get('name_en') ?? ''),
+                icon: String(values.get('icon') ?? ''),
+                is_active: values.get('is_active') === 'on',
+            });
+            form.reset();
+            const active = form.querySelector<HTMLInputElement>('[name="is_active"]');
+            if (active) active.checked = true;
+            toast(root, 'تمت إضافة المرفق.');
+            await load();
+        } catch (error) {
+            toast(root, error instanceof Error ? error.message : 'تعذرت إضافة المرفق.', true);
+        }
+    });
+
+    root.addEventListener('click', async event => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+        const edit = target.closest<HTMLElement>('[data-amenity-edit]');
+        const remove = target.closest<HTMLElement>('[data-amenity-delete]');
+
+        if (edit) {
+            const dialog = modal('تعديل المرفق', '<form id="amenity-edit-form" class="admin-form">'
+                + '<label>الاسم بالعربية<input class="admin-input" name="name_ar" required value="' + esc(edit.dataset.ar) + '"></label>'
+                + '<label>الاسم بالإنجليزية<input class="admin-input" name="name_en" value="' + esc(edit.dataset.en) + '"></label>'
+                + '<label>اسم الأيقونة<input class="admin-input" name="icon" value="' + esc(edit.dataset.icon) + '"></label>'
+                + '<label class="admin-check"><input type="checkbox" name="is_active" ' + (edit.dataset.active === 'true' ? 'checked' : '') + '> مرفق نشط</label>'
+                + '<button class="admin-button admin-button-primary">حفظ التغييرات</button></form>');
+
+            dialog.querySelector<HTMLFormElement>('#amenity-edit-form')?.addEventListener('submit', async formEvent => {
+                formEvent.preventDefault();
+                const values = new FormData(formEvent.currentTarget as HTMLFormElement);
+                try {
+                    await api('/admin/amenities/' + edit.dataset.amenityEdit, 'PATCH', {
+                        name_ar: String(values.get('name_ar') ?? ''),
+                        name_en: String(values.get('name_en') ?? ''),
+                        icon: String(values.get('icon') ?? ''),
+                        is_active: values.get('is_active') === 'on',
+                    });
+                    dialog.close();
+                    toast(root, 'تم تحديث المرفق.');
+                    await load();
+                } catch (error) {
+                    toast(root, error instanceof Error ? error.message : 'تعذر تحديث المرفق.', true);
+                }
+            });
+        }
+
+        if (remove && window.confirm('هل تريد حذف هذا المرفق؟')) {
+            try {
+                await api('/admin/amenities/' + remove.dataset.amenityDelete, 'DELETE');
+                toast(root, 'تم حذف المرفق.');
+                await load();
+            } catch (error) {
+                toast(root, error instanceof Error ? error.message : 'تعذر حذف المرفق.', true);
+            }
+        }
+    });
+
     void load();
 }
 

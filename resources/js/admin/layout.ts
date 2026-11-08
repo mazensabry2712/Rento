@@ -1,4 +1,4 @@
-import { csrfToken, escapeHtml, getInitials, requestJson, type ApiEnvelope } from './utils';
+import { csrfToken, escapeHtml, getInitials, requestJson, adminApiRequest, type ApiEnvelope } from './utils';
 
 interface AdminUser {
     id: number;
@@ -9,12 +9,16 @@ interface AdminUser {
 
 const navigation = [
     { label: 'الرئيسية', path: '/admin', icon: 'dashboard' },
-    { label: 'المستخدمون', path: '/admin/users', icon: 'users' },
+    { label: 'طلبات التسجيل', path: '/admin/users', icon: 'users' },
     { label: 'العقارات', path: '/admin/properties', icon: 'home' },
     { label: 'الحجوزات', path: '/admin/bookings', icon: 'calendar' },
     { label: 'مراجعة الطلاب', path: '/admin/student-documents', icon: 'file' },
     { label: 'البلاغات', path: '/admin/reports', icon: 'flag' },
     { label: 'المرافق', path: '/admin/amenities', icon: 'list' },
+    { label: 'العمولات والعروض', path: '/admin/commissions', icon: 'wallet' },
+    { label: 'الإعلانات والنصائح', path: '/admin/content', icon: 'megaphone' },
+    { label: 'سجل النشاط', path: '/admin/activity', icon: 'activity' },
+    { label: 'التقييمات', path: '/admin/reviews', icon: 'star' },
 ];
 
 const iconPaths: Record<string, string> = {
@@ -25,32 +29,28 @@ const iconPaths: Record<string, string> = {
     file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8',
     flag: 'M5 21V5m0 0c5-4 9 4 14 0v11c-5 4-9-4-14 0',
     list: 'M4 7h16M4 12h16M4 17h16M2 7h.01M2 12h.01M2 17h.01',
+    wallet: 'M3 6a2 2 0 0 1 2-2h14v16H5a2 2 0 0 1-2-2zM3 8h16M15 13h.01',
+    megaphone: 'm3 11 18-5v12L3 13zM11 14l2 7M5 12v5a2 2 0 0 0 2 2h2',
+    activity: 'M3 12h4l3-8 4 16 3-8h4',
+    star: 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z',
 };
 
 function renderIcon(name: string): string {
     const path = iconPaths[name] ?? iconPaths.list;
-
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"'
-        + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'
-        + path + '"></path></svg>';
+        + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"></path></svg>';
 }
 
 function currentDateLabel(): string {
     return new Intl.DateTimeFormat('ar-EG', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        timeZone: 'Africa/Cairo',
+        weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo',
     }).format(new Date());
 }
 
 export function renderAdminLayout(root: HTMLElement, title: string, content: string): void {
     const currentPath = window.location.pathname.replace(/\/+$/, '') || '/admin';
     const links = navigation.map((item) => {
-        const active = item.path === '/admin'
-            ? currentPath === '/admin'
-            : currentPath.startsWith(item.path);
-
+        const active = item.path === '/admin' ? currentPath === '/admin' : currentPath.startsWith(item.path);
         return '<a href="' + item.path + '" class="nav-link' + (active ? ' nav-link-active' : '') + '"'
             + (active ? ' aria-current="page"' : '') + '>'
             + '<span class="nav-icon">' + renderIcon(item.icon) + '</span>'
@@ -63,10 +63,8 @@ export function renderAdminLayout(root: HTMLElement, title: string, content: str
         + '<div class="sidebar-brand"><div class="brand-mark brand-mark-light" aria-hidden="true">R</div>'
         + '<div class="sidebar-brand-copy"><strong>رينتو</strong><span>لوحة الإدارة</span></div>'
         + '<button class="mobile-close" type="button" data-action="close-menu" aria-label="إغلاق القائمة">×</button></div>'
-        + '<div class="sidebar-section-label">القائمة الرئيسية</div>'
-        + '<nav class="sidebar-nav" aria-label="التنقل الرئيسي">' + links + '</nav>'
-        + '<div class="sidebar-bottom"><div class="sidebar-user">'
-        + '<div class="user-avatar" data-admin-avatar>م</div>'
+        + '<div class="sidebar-section-label">إدارة المنصة</div><nav class="sidebar-nav" aria-label="التنقل الرئيسي">' + links + '</nav>'
+        + '<div class="sidebar-bottom"><div class="sidebar-user"><div class="user-avatar" data-admin-avatar>م</div>'
         + '<div class="sidebar-user-copy"><strong data-admin-name>مشرف رينتو</strong><span>مدير النظام</span></div></div>'
         + '<button class="logout-button" type="button" data-action="logout"><span aria-hidden="true">↪</span>'
         + '<span data-logout-label>تسجيل الخروج</span></button></div></aside>'
@@ -82,13 +80,8 @@ export function renderAdminLayout(root: HTMLElement, title: string, content: str
 
     root.addEventListener('click', (event) => {
         const target = event.target;
-
-        if (!(target instanceof HTMLElement)) {
-            return;
-        }
-
-        const actionElement = target.closest<HTMLElement>('[data-action]');
-        const action = actionElement?.dataset.action;
+        if (!(target instanceof HTMLElement)) return;
+        const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
 
         if (action === 'open-menu') {
             root.querySelector('.sidebar')?.classList.add('sidebar-open');
@@ -104,9 +97,7 @@ export function renderAdminLayout(root: HTMLElement, title: string, content: str
             root.querySelector<HTMLButtonElement>('.mobile-menu-button')?.setAttribute('aria-expanded', 'false');
         }
 
-        if (action === 'logout') {
-            void logout(actionElement as HTMLButtonElement);
-        }
+        if (action === 'logout') void logout(action === 'logout' ? target.closest<HTMLButtonElement>('[data-action="logout"]') ?? undefined : undefined);
     });
 
     void loadAdminUser(root);
@@ -118,33 +109,34 @@ async function loadAdminUser(root: HTMLElement): Promise<void> {
         const user = response.data.user;
         const name = root.querySelector<HTMLElement>('[data-admin-name]');
         const initials = getInitials(user.full_name);
-
         if (name) name.textContent = user.full_name;
-        root.querySelectorAll<HTMLElement>('[data-admin-avatar], [data-admin-top-avatar]')
-            .forEach((element) => {
-                element.textContent = initials;
-            });
+        root.querySelectorAll<HTMLElement>('[data-admin-avatar], [data-admin-top-avatar]').forEach((element) => {
+            element.textContent = initials;
+        });
     } catch {
-        // The Laravel web middleware is the source of truth for administrator access.
+        // The protected Laravel web route remains the source of truth for page access.
     }
 }
 
-async function logout(button: HTMLButtonElement): Promise<void> {
-    if (button.disabled) return;
-
-    button.disabled = true;
-    const label = button.querySelector<HTMLElement>('[data-logout-label]');
-    if (label) label.textContent = 'جارٍ تسجيل الخروج...';
+async function logout(button?: HTMLButtonElement): Promise<void> {
+    if (button?.disabled) return;
+    if (button) {
+        button.disabled = true;
+        const label = button.querySelector<HTMLElement>('[data-logout-label]');
+        if (label) label.textContent = 'جارٍ تسجيل الخروج...';
+    }
 
     try {
+        const token = sessionStorage.getItem('rento_admin_token');
+        if (token) await adminApiRequest('/api/v1/auth/logout', { method: 'POST', body: '{}' }).catch(() => undefined);
+        sessionStorage.removeItem('rento_admin_token');
         await requestJson<ApiEnvelope<null>>('/admin/session/logout', {
             method: 'POST',
             headers: { 'X-CSRF-TOKEN': csrfToken() },
         });
         window.location.assign('/admin/login');
     } catch (error) {
-        button.disabled = false;
-        if (label) label.textContent = 'تسجيل الخروج';
         window.alert(error instanceof Error ? error.message : 'تعذر تسجيل الخروج.');
+        if (button) button.disabled = false;
     }
 }

@@ -67,7 +67,7 @@ it('allows an administrator to update the Egyptian-pound commission policy', fun
     $this->assertDatabaseHas('admin_activity_logs', [
         'admin_user_id' => $this->admin->id,
         'method' => 'PUT',
-        'path' => 'api/v1/admin/commissions/settings',
+        'path' => '/api/v1/admin/commissions/settings',
         'status_code' => 200,
     ]);
 });

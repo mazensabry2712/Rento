@@ -26,6 +26,10 @@ New accounts start as `pending`. Only approved accounts can sign in and use prot
 - Booking requests for students/tenants and owner decisions.
 - Database notifications, FCM device-token management, and queued FCM HTTP v1 delivery.
 - Property reports, administrative flags, and deduplicated property views.
+- Internal Arabic RTL Admin Dashboard built with Laravel Blade, Vite, and TypeScript.
+- Admin workflows for users, property moderation and availability, bookings, student documents, reports, and amenity management.
+- Commission policy controls (percentage/fixed, EGP, basis, payer and frequency), promotional discounts, launch 100% waiver, and a preview calculator.
+- Admin activity log and CMS management for Ads and Legal Tips, with a public content read endpoint.
 
 ## Local setup
 1. Install PHP 8.3+, Composer, Node.js, and MySQL or SQLite.
@@ -61,8 +65,12 @@ Database notifications work independently of FCM. Real push delivery additionall
 
 A successful backend test run does not prove delivery to a physical device; test with a configured Firebase project and a real Flutter installation.
 
-## Not included in this repository
-The Flutter application and a visual Admin Dashboard are separate deliverables. Reviews, deep-link domain association, viewing appointments, Ads/CMS, and Legal Tips remain roadmap items pending the product decisions documented in `DOC/13-DECISIONS-AND-OPEN-QUESTIONS.md`.
+## Scope and rollout notes
+The Flutter application remains a separate deliverable. Reviews, deep-link domain association, and viewing appointments remain roadmap items pending the product decisions documented in DOC/13-DECISIONS-AND-OPEN-QUESTIONS.md.
+
+The commission module stores policy and promotional campaigns, and can preview the amount after discount. It deliberately does not create a payable commission or charge a user merely because a booking request is approved. A verified lease-completion event and an approved payment collection method are required before activating a real commission ledger. The commission rate is not preset to a market-wide percentage; an administrator must configure the rate and terms for Rento.
+
+The new admin tables are introduced by a normal Laravel migration. Back up the production database and review the migration before running php artisan migrate --force on Hostinger. Do not use migrate:fresh or migrate:refresh on production.
 
 ## Brand
 The official Arabic app name is **رينتو** and its English/technical brand is **Rento**. See [DOC/22-BRAND-IDENTITY.md](DOC/22-BRAND-IDENTITY.md) for the technical rename and safe migration steps.

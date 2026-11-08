@@ -1,47 +1,43 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdminActivityLogController;
+use App\Http\Controllers\Api\V1\AdminBookingController;
+use App\Http\Controllers\Api\V1\AdminCommissionController;
+use App\Http\Controllers\Api\V1\AdminContentController;
 use App\Http\Controllers\Api\V1\AdminPropertyModerationController;
 use App\Http\Controllers\Api\V1\AdminStudentVerificationController;
 use App\Http\Controllers\Api\V1\AdminUserModerationController;
 use App\Http\Controllers\Api\V1\AmenityController;
-use App\Http\Controllers\Api\V1\BookingController;
-use App\Http\Controllers\Api\V1\OwnerBookingController;
-use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\ChangePasswordController;
 use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\LookupController;
+use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\OwnerBookingController;
 use App\Http\Controllers\Api\V1\OwnerPropertyController;
 use App\Http\Controllers\Api\V1\PasswordResetOtpController;
 use App\Http\Controllers\Api\V1\ProfileController;
-use App\Http\Controllers\Api\V1\PropertyReportController;
 use App\Http\Controllers\Api\V1\PropertyPhotoController;
+use App\Http\Controllers\Api\V1\PropertyReportController;
 use App\Http\Controllers\Api\V1\PublicPropertyController;
 use App\Http\Controllers\Api\V1\StudentVerificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
-    Route::get('/lookups/governorates', [LookupController::class, 'governorates'])
-        ->name('lookups.governorates');
-    Route::get('/lookups/colleges', [LookupController::class, 'colleges'])
-        ->name('lookups.colleges');
-
+    Route::get('/lookups/governorates', [LookupController::class, 'governorates'])->name('lookups.governorates');
+    Route::get('/lookups/colleges', [LookupController::class, 'colleges'])->name('lookups.colleges');
     Route::get('/amenities', [AmenityController::class, 'index'])->name('amenities.index');
+    Route::get('/content', [AdminContentController::class, 'publicIndex'])->name('content.index');
+
     Route::get('/properties', [PublicPropertyController::class, 'search'])
-        ->middleware('throttle:60,1')
-        ->name('properties.search');
+        ->middleware('throttle:60,1')->name('properties.search');
     Route::get('/properties/{slug}/photos/{photo}', [PropertyPhotoController::class, 'publicPhoto'])
-        ->whereNumber('photo')
-        ->name('properties.photos.show');
+        ->whereNumber('photo')->name('properties.photos.show');
 
     Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(function (): void {
-        Route::post('/register', 'register')
-            ->middleware('throttle:5,1')
-            ->name('register');
-
-        Route::post('/login', 'login')
-            ->middleware('throttle:5,1')
-            ->name('login');
+        Route::post('/register', 'register')->middleware('throttle:5,1')->name('register');
+        Route::post('/login', 'login')->middleware('throttle:5,1')->name('login');
 
         Route::middleware(['auth:sanctum', 'account.approved'])->group(function (): void {
             Route::post('/logout', 'logout')->name('logout');
@@ -50,17 +46,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     });
 
     Route::prefix('auth/password')->name('auth.password.')->controller(PasswordResetOtpController::class)->group(function (): void {
-        Route::post('/forgot', 'forgot')
-            ->middleware('throttle:5,1')
-            ->name('forgot');
-
-        Route::post('/verify-otp', 'verify')
-            ->middleware('throttle:10,1')
-            ->name('verify-otp');
-
-        Route::post('/reset', 'reset')
-            ->middleware('throttle:5,1')
-            ->name('reset');
+        Route::post('/forgot', 'forgot')->middleware('throttle:5,1')->name('forgot');
+        Route::post('/verify-otp', 'verify')->middleware('throttle:10,1')->name('verify-otp');
+        Route::post('/reset', 'reset')->middleware('throttle:5,1')->name('reset');
     });
 
     Route::middleware(['auth:sanctum', 'account.approved'])->group(function (): void {
@@ -70,55 +58,31 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::patch('/{notification}/read', 'markRead')->name('read');
         });
 
-        Route::get('/properties/{id}', [PublicPropertyController::class, 'show'])
-            ->whereNumber('id')
-            ->name('properties.show');
-
-        Route::post('/auth/password/change', ChangePasswordController::class)
-            ->middleware('throttle:5,1')
-            ->name('auth.password.change');
-
-        Route::post('/profile/change-password', ChangePasswordController::class)
-            ->middleware('throttle:5,1')
-            ->name('profile.password.change');
-
+        Route::get('/properties/{id}', [PublicPropertyController::class, 'show'])->whereNumber('id')->name('properties.show');
+        Route::post('/auth/password/change', ChangePasswordController::class)->middleware('throttle:5,1')->name('auth.password.change');
+        Route::post('/profile/change-password', ChangePasswordController::class)->middleware('throttle:5,1')->name('profile.password.change');
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-        Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])
-            ->middleware('throttle:10,1')
-            ->name('profile.avatar.update');
-
+        Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->middleware('throttle:10,1')->name('profile.avatar.update');
         Route::post('/profile/verification-document', [StudentVerificationController::class, 'store'])
-            ->middleware('throttle:5,1')
-            ->name('profile.verification-document.store');
+            ->middleware('throttle:5,1')->name('profile.verification-document.store');
     });
-
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner'])
         ->post('/properties/{property}/reports', [PropertyReportController::class, 'store'])
-        ->whereNumber('property')
-        ->middleware('throttle:10,1')
-        ->name('properties.reports.store');
+        ->whereNumber('property')->middleware('throttle:10,1')->name('properties.reports.store');
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner'])
-        ->prefix('favorites')
-        ->name('favorites.')
-        ->controller(FavoriteController::class)
+        ->prefix('favorites')->name('favorites.')->controller(FavoriteController::class)
         ->group(function (): void {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->middleware('throttle:60,1')->name('store');
-            Route::delete('/{property}', 'destroy')
-                ->middleware('throttle:60,1')
-                ->whereNumber('property')
-                ->name('destroy');
+            Route::delete('/{property}', 'destroy')->middleware('throttle:60,1')
+                ->whereNumber('property')->name('destroy');
         });
 
-
-
     Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant'])
-        ->prefix('bookings')
-        ->name('bookings.')
-        ->controller(BookingController::class)
+        ->prefix('bookings')->name('bookings.')->controller(BookingController::class)
         ->group(function (): void {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
@@ -127,9 +91,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         });
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:owner'])
-        ->prefix('owner/bookings')
-        ->name('owner.bookings.')
-        ->controller(OwnerBookingController::class)
+        ->prefix('owner/bookings')->name('owner.bookings.')->controller(OwnerBookingController::class)
         ->group(function (): void {
             Route::get('/', 'index')->name('index');
             Route::patch('/{booking}/approve', 'approve')->whereNumber('booking')->name('approve');
@@ -137,9 +99,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         });
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:owner'])
-        ->prefix('owner/properties')
-        ->name('owner.properties.')
-        ->controller(OwnerPropertyController::class)
+        ->prefix('owner/properties')->name('owner.properties.')->controller(OwnerPropertyController::class)
         ->group(function (): void {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');
@@ -156,10 +116,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 ->whereNumber('property')->name('availability.update');
         });
 
-    Route::middleware(['auth:sanctum', 'account.approved', 'role:admin'])
-        ->prefix('admin')
-        ->name('admin.')
-        ->group(function (): void {
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:admin', 'admin.activity'])
+        ->prefix('admin')->name('admin.')->group(function (): void {
             Route::prefix('users')->name('users.')->controller(AdminUserModerationController::class)->group(function (): void {
                 Route::get('/', 'index')->name('index');
                 Route::get('/{user}', 'show')->whereNumber('user')->name('show');
@@ -168,17 +126,16 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             });
 
             Route::prefix('properties')->name('properties.')->group(function (): void {
+                Route::get('/', [AdminPropertyModerationController::class, 'all'])->name('index');
+                Route::get('/pending', [AdminPropertyModerationController::class, 'index'])->name('pending');
                 Route::get('/{property}/photos/{photo}', [PropertyPhotoController::class, 'admin'])
                     ->whereNumber('property')->whereNumber('photo')->name('photos.show');
-
-                Route::controller(AdminPropertyModerationController::class)->group(function (): void {
-                    Route::get('/pending', 'index')->name('pending');
-                    Route::get('/{property}', 'show')->whereNumber('property')->name('show');
-                    Route::post('/{property}/approve', 'approve')->whereNumber('property')->name('approve');
-                    Route::post('/{property}/cancel', 'cancel')->whereNumber('property')->name('cancel');
-                    // Backward-compatible alias for clients using the previous action name.
-                    Route::post('/{property}/reject', 'cancel')->whereNumber('property')->name('reject');
-                });
+                Route::patch('/{property}/availability', [AdminPropertyModerationController::class, 'updateAvailability'])
+                    ->whereNumber('property')->name('availability.update');
+                Route::get('/{property}', [AdminPropertyModerationController::class, 'show'])->whereNumber('property')->name('show');
+                Route::post('/{property}/approve', [AdminPropertyModerationController::class, 'approve'])->whereNumber('property')->name('approve');
+                Route::post('/{property}/cancel', [AdminPropertyModerationController::class, 'cancel'])->whereNumber('property')->name('cancel');
+                Route::post('/{property}/reject', [AdminPropertyModerationController::class, 'cancel'])->whereNumber('property')->name('reject');
             });
 
             Route::prefix('student-documents')->name('student-documents.')->controller(AdminStudentVerificationController::class)->group(function (): void {
@@ -188,6 +145,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::post('/{document}/reject', 'reject')->whereNumber('document')->name('reject');
             });
 
+            Route::prefix('bookings')->name('bookings.')->controller(AdminBookingController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{booking}', 'show')->whereNumber('booking')->name('show');
+            });
 
             Route::prefix('reports')->name('reports.')->controller(PropertyReportController::class)->group(function (): void {
                 Route::get('/', 'adminIndex')->name('index');
@@ -200,6 +161,24 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::post('/', 'store')->name('store');
                 Route::patch('/{amenity}', 'update')->whereNumber('amenity')->name('update');
                 Route::delete('/{amenity}', 'destroy')->whereNumber('amenity')->name('destroy');
+            });
+
+            Route::prefix('commissions')->name('commissions.')->controller(AdminCommissionController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::put('/settings', 'updateSettings')->name('settings.update');
+                Route::get('/entries', 'entries')->name('entries');
+                Route::post('/preview', 'preview')->name('preview');
+                Route::post('/campaigns', 'storeCampaign')->name('campaigns.store');
+                Route::patch('/campaigns/{campaign}', 'updateCampaign')->whereNumber('campaign')->name('campaigns.update');
+            });
+
+            Route::get('/activity', [AdminActivityLogController::class, 'index'])->name('activity.index');
+
+            Route::prefix('content')->name('content.')->controller(AdminContentController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::patch('/{content}', 'update')->whereNumber('content')->name('update');
+                Route::delete('/{content}', 'destroy')->whereNumber('content')->name('destroy');
             });
         });
 });

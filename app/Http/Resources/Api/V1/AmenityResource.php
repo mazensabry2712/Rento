@@ -8,8 +8,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class AmenityResource extends JsonResource
 {
     /**
-     * Transform the resource into an array.
-     *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -19,6 +17,7 @@ class AmenityResource extends JsonResource
             'name_ar' => $this->name_ar,
             'name_en' => $this->name_en,
             'icon' => $this->icon,
+            'is_active' => $this->is_active,
         ];
     }
 }

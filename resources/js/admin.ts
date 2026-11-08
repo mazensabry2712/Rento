@@ -3,7 +3,7 @@ import '../css/admin.css';
 
 import { renderDashboardPage } from './admin/pages/dashboard';
 import { renderLoginPage } from './admin/pages/login';
-import { renderModulePage } from './admin/pages/module';
+import { renderSectionPage } from './admin/pages/sections';
 
 const root = document.querySelector<HTMLElement>('#admin-app');
 
@@ -12,13 +12,14 @@ if (!root) {
 }
 
 const currentPath = window.location.pathname.replace(/\/+$/, '') || '/admin';
+const hasApiToken = Boolean(sessionStorage.getItem('rento_admin_token'));
 
-if (currentPath === '/admin/login') {
+if (currentPath === '/admin/login' || !hasApiToken) {
     renderLoginPage(root);
-} else if (currentPath === '/admin' || currentPath === '/admin/') {
+} else if (currentPath === '/admin') {
     renderDashboardPage(root);
 } else if (currentPath.startsWith('/admin/')) {
-    renderModulePage(root, currentPath);
+    renderSectionPage(root, currentPath);
 } else {
     window.location.replace('/admin');
 }

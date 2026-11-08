@@ -1,25 +1,50 @@
 # Rento — Internal Admin Interface
 
-## Decision
+## Architecture
 
-The administration interface is part of the Laravel application and uses **Vite + plain TypeScript** only. It does not use Vue, React, Inertia, a JavaScript UI framework, or a separate frontend repository.
+The internal administration dashboard is served by the Laravel application at /admin and is built with Vite + plain TypeScript. It does not use Vue, React, Inertia, or a separate frontend repository. The Blade view is a small document shell that loads resources/js/admin.ts; the dashboard modules are kept under resources/js/admin/.
 
-The browser UI is built with native TypeScript and DOM APIs. Laravel Web Routes serve the page and handle session authentication, authorization, validation, and database access. The interface uses same-origin, session-protected routes under /admin. These routes are internal dashboard endpoints and are not part of the Flutter API contract at /api/v1.
+Vite and TypeScript are build-time tools. The Hostinger production server serves PHP and the compiled static assets from public/build; it does not need a Node.js process.
 
-## Authentication
+## Authentication and API access
 
-- POST /admin/session authenticates only accounts with role=admin and status=approved.
-- Laravel regenerates the session ID after login.
+- POST /admin/session authenticates only an approved administrator through Laravel's web guard.
 - GET /admin/session/me returns the authenticated administrator's safe profile.
-- POST /admin/session/logout invalidates the session and regenerates the CSRF token.
-- The admin.web middleware protects dashboard pages and dashboard data routes.
-- Sanctum authentication and existing /api/v1 routes remain unchanged.
+- POST /admin/session/logout invalidates the web session and regenerates the CSRF token.
+- The dashboard then obtains a Sanctum API token through the existing login endpoint and keeps it in the browser's session storage for the current tab/session only.
+- Admin APIs remain protected by auth:sanctum, account.approved, and role:admin.
+- admin.activity records successful admin write requests without storing request bodies, passwords, tokens, or document contents.
+- Flutter API routes and existing owner/student/tenant flows remain separate from the internal web dashboard.
 
-## Initial dashboard
+## Implemented dashboard modules
 
-The first delivery includes the administrator login, responsive Arabic RTL layout, navigation shell, database-backed dashboard overview, and recent property and booking lists.
+| Module | Current capabilities |
+|---|---|
+| Overview | Database-backed user, property, booking, and moderation summaries; recent activity lists |
+| Users | Search, role/status filters, profile details, approve, block with reason, and token revocation through the existing moderation API |
+| Properties | Search across the full result set, status/type/housing/availability filters, details, approve/reject with reason, and availability changes for approved properties |
+| Bookings | Admin-only list and details with requester, governorate, owner phone, property, duration, status, and date filters |
+| Student verification | Search and review-state filters, secured file access, approval, and rejection with reason |
+| Reports | Status/property filters and resolution updates with an admin note |
+| Amenities | Create, edit, activate/deactivate, and delete |
+| Commissions and campaigns | EGP policy settings; percentage or fixed amount; first-month rent or contract-value basis; one-time or monthly frequency; payer; all-user or role-specific promotional discount; start/end dates; preview calculator |
+| Ads and Legal Tips | Admin CRUD for localized content, image/target URLs, publication status, sort order, and scheduled dates; public read endpoint at /api/v1/content |
+| Activity log | Successful admin write requests with administrator, operation, path, response status, IP address, and timestamp |
 
-Navigation between dashboard sections uses regular same-origin Laravel web links. The Users, Properties, Bookings, Student Verification, Reports, and Amenities destinations are scaffolded. Their search, pagination, moderation, and CRUD workflows are not yet implemented.
+## Commission rules and financial safety
+
+- A default launch campaign named عرض إطلاق رينتو is seeded with a 100% discount for all roles.
+- Commission settings start disabled with a zero rate until Rento explicitly chooses its policy. The system uses EGP.
+- The configured rate can be a percentage or a fixed amount. The calculation basis, frequency, and payer are explicit settings rather than hidden assumptions.
+- The preview endpoint calculates the amount after the active campaign discount. It is informational and does not create a financial obligation or payment.
+- Approval of a booking request is not treated as proof that an actual lease has been completed.
+- No commission ledger entry or payment is generated automatically until Rento defines and records a verified lease-completion event and integrates an approved payment collection process.
+- Existing commission entries are designed to retain a settings snapshot so later policy changes do not rewrite old calculations.
+- Do not assume there is one mandatory commission rate for all Egyptian rental transactions. Rento must publish its own clear terms after legal review.
+
+## Pending product decision
+
+The Reviews module remains informational/disabled. There is no review table or API yet. Before implementing it, decide who may review, whether a completed lease is required, whether reviews need moderation, and the edit/removal policy. Deep links and viewing appointments also remain pending the decisions in DOC/13-DECISIONS-AND-OPEN-QUESTIONS.md.
 
 ## Visual tokens
 
@@ -46,6 +71,12 @@ The dashboard uses one light palette only. The brand action color is #1A1A1A.
 | Map land | #E5EEE8 |
 | Nav inactive | #8E8E8E |
 
-## Hosting
+## Deployment checklist
 
-Run npm install and npm run build on the development machine, then deploy the Laravel application and compiled public/build assets. Production serving requires PHP and static assets only; no Node.js process is needed on Hostinger Premium. The TypeScript compiler and Vite are build-time tools only.
+1. Back up the production MySQL database.
+2. Pull the reviewed main commit on the Hostinger SSH project directory.
+3. Install PHP dependencies if composer.lock changed.
+4. Build static assets on a development/build environment using npm ci && npm run build, then deploy the resulting public/build directory. No Node.js runtime is required in production.
+5. Review the new migration and run php artisan migrate --force only after confirming the backup and database target.
+6. Update cached configuration with php artisan optimize:clear after any intentional environment change.
+7. Verify /admin/login, the dashboard modules, admin API access, and a real mobile API flow. Do not use migrate:fresh, migrate:refresh, or production seeders for this rollout.
