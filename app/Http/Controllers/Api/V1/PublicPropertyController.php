@@ -90,6 +90,7 @@ class PublicPropertyController extends Controller
         $property = Property::query()
             ->visibleTo($viewer instanceof User ? $viewer : null)
             ->with(['owner', 'photos', 'amenities'])
+            ->withApprovedReviewSummary()
             ->where('is_approved', true)
             ->where('status', 'approved')
             ->findOrFail($id);
