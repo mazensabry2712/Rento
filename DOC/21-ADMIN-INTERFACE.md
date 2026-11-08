@@ -29,7 +29,7 @@ Vite and TypeScript are build-time tools. The Hostinger production server serves
 | Amenities | Create, edit, activate/deactivate, and delete |
 | Commissions and campaigns | EGP policy settings; percentage or fixed amount; first-month rent or contract-value basis; one-time or monthly frequency; payer; all-user or role-specific promotional discount; start/end dates; preview calculator |
 | Ads and Legal Tips | Admin CRUD for localized content, image/target URLs, publication status, sort order, and scheduled dates; public read endpoint at /api/v1/content |
-| Activity log | Successful admin write requests with administrator, operation, path, response status, IP address, and timestamp |
+| Reviews | Pending/approved/rejected filters, reviewer/property details, rating/comment, approve, and reject with a required reason through the Reviews API |\n| Activity log | Successful admin write requests with administrator, operation, path, response status, IP address, and timestamp |
 
 ## Commission rules and financial safety
 
@@ -42,9 +42,14 @@ Vite and TypeScript are build-time tools. The Hostinger production server serves
 - Existing commission entries are designed to retain a settings snapshot so later policy changes do not rewrite old calculations.
 - Do not assume there is one mandatory commission rate for all Egyptian rental transactions. Rento must publish its own clear terms after legal review.
 
-## Pending product decision
+## Reviews policy
 
-The Reviews module remains informational/disabled. There is no review table or API yet. Before implementing it, decide who may review, whether a completed lease is required, whether reviews need moderation, and the edit/removal policy. Deep links and viewing appointments also remain pending the decisions in DOC/13-DECISIONS-AND-OPEN-QUESTIONS.md.
+- Only an approved student or tenant account can submit a review for a property connected to their own owner-approved booking.
+- One review per user per property; rating is 1–5 and comment is optional.
+- Reviews are private while pending/rejected and become public only after admin approval.
+- Admin decisions are recorded with reviewer, administrator, timestamp, and a rejection reason when rejected.
+- The current approved-booking condition proves owner acceptance, not completion of the rental term. A future verified lease-completion workflow can tighten eligibility.
+- User edit/delete and owner/advertisement reviews are outside the current MVP. Deep links and viewing appointments remain pending in DOC/13-DECISIONS-AND-OPEN-QUESTIONS.md.
 
 ## Visual tokens
 
