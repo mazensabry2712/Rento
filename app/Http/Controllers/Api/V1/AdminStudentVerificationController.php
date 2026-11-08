@@ -92,7 +92,11 @@ class AdminStudentVerificationController extends Controller
             ]);
         });
 
-        return response()->json(['success' => true, 'message' => 'Student verification approved successfully.']);
+        return response()->json([
+            'success' => true,
+            'message' => 'Student verification approved successfully.',
+            'data' => ['verification_status' => 'approved'],
+        ]);
     }
 
     public function reject(RejectStudentVerificationDocumentRequest $request, UserDocument $document): JsonResponse
