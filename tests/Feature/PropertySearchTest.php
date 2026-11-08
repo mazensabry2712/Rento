@@ -33,6 +33,15 @@ it('is public and returns only approved, available properties', function () {
     expect(searchTitles($response))->toBe(['Approved flat']);
 });
 
+it('returns and searches properties by their permanent code', function () {
+    $property = Property::factory()->create(['title' => 'Code searchable apartment']);
+
+    $this->getJson('/api/v1/properties?q='.rawurlencode($property->code))
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $property->id)
+        ->assertJsonPath('data.0.code', $property->code);
+});
+
 it('can include rented properties when asked', function () {
     Property::factory()->create(['title' => 'Open flat']);
     Property::factory()->rented()->create(['title' => 'Rented flat']);

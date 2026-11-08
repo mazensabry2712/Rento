@@ -13,11 +13,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
  * @property int $id
  * @property int $user_id
+ * @property string $code
  * @property string $title
  * @property string $slug
  * @property bool $is_approved
@@ -81,11 +83,44 @@ class Property extends Model
     protected static function booted(): void
     {
         static::creating(function (Property $property): void {
+            // One permanent code belongs to this listing record only.
+            // Capacity never creates child codes.
+            $registryId = DB::table('property_code_registry')->insertGetId([
+                'property_id' => null,
+                'code' => 'TMP-'.Str::random(20),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $property->setAttribute('code', self::formatPropertyCode($registryId));
+
+            DB::table('property_code_registry')
+                ->where('id', $registryId)
+                ->update([
+                    'code' => $property->code,
+                    'updated_at' => now(),
+                ]);
+
             if (! filled($property->slug)) {
                 $baseSlug = Str::slug($property->title) ?: 'property';
                 $property->slug = $baseSlug.'-'.Str::lower(Str::random(8));
             }
         });
+
+        static::created(function (Property $property): void {
+            DB::table('property_code_registry')
+                ->where('code', $property->code)
+                ->whereNull('property_id')
+                ->update([
+                    'property_id' => $property->getKey(),
+                    'updated_at' => now(),
+                ]);
+        });
+    }
+
+    private static function formatPropertyCode(int $registryId): string
+    {
+        return 'RNT-'.str_pad((string) $registryId, 8, '0', STR_PAD_LEFT);
     }
 
     /**
@@ -230,6 +265,7 @@ class Property extends Model
 
                 $query->where(function (Builder $query) use ($term): void {
                     $query->whereRaw("properties.title like ? escape '!'", [$term])
+                        ->orWhereRaw("properties.code like ? escape '!'", [$term])
                         ->orWhereRaw("properties.district like ? escape '!'", [$term])
                         ->orWhereRaw("properties.notes like ? escape '!'", [$term]);
                 });

@@ -33,6 +33,7 @@ class BookingResource extends JsonResource
 
                 return [
                     'id' => $property->id,
+                    'code' => $property->code,
                     'title' => $property->title,
                     'district' => $property->district,
                     'monthly_price' => (float) $property->monthly_price,

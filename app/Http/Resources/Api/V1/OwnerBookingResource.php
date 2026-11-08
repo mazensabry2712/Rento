@@ -37,6 +37,7 @@ class OwnerBookingResource extends JsonResource
             ] : null,
             'property' => $property ? [
                 'id' => $property->id,
+                'code' => $property->code,
                 'title' => $property->title,
             ] : null,
         ];

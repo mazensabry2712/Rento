@@ -21,6 +21,7 @@ class PropertyResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'code' => $this->code,
             'title' => $this->title,
             'monthly_price' => (float) $this->monthly_price,
             'rooms_count' => $this->rooms_count,

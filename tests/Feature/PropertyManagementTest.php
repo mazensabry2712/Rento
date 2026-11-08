@@ -42,11 +42,13 @@ it('allows an owner to create a property draft with its amenities', function () 
         ->assertJsonPath('data.property.property_type', 'tenant')
         ->assertJsonPath('data.property.status', 'pending')
         ->assertJsonPath('data.property.approval_status', 'pending')
-        ->assertJsonPath('data.property.is_approved', false);
+        ->assertJsonPath('data.property.is_approved', false)
+        ->assertJsonStructure(['data' => ['property' => ['code']]]);
 
     $property = Property::query()->firstOrFail();
 
     expect($property->user_id)->toBe($owner->id)
+        ->and($property->code)->toMatch('/^RNT-\d{8,}$/')
         ->and($property->amenities()->whereKey($amenity->id)->exists())->toBeTrue();
 
     $this->assertDatabaseHas('properties', [
@@ -56,6 +58,42 @@ it('allows an owner to create a property draft with its amenities', function () 
         'bathrooms_count' => 1,
         'property_type' => 'tenant',
         'is_approved' => false,
+    ]);
+});
+
+it('assigns one permanent code per listing and never creates child codes from capacity', function () {
+    $owner = User::factory()->owner()->create();
+
+    $apartment = $owner->properties()->create(propertyPayload());
+    $studentListing = $owner->properties()->create(propertyPayload([
+        'property_type' => 'student',
+        'capacity' => 4,
+        'housing_type' => 'boys',
+    ]));
+
+    $apartmentCode = $apartment->code;
+    $studentListingCode = $studentListing->code;
+
+    expect($apartmentCode)->toMatch('/^RNT-\d{8,}$/')
+        ->and($studentListingCode)->toMatch('/^RNT-\d{8,}$/')
+        ->and($studentListingCode)->not->toBe($apartmentCode);
+
+    // A student listing with capacity 4 still owns a single listing code.
+    $this->assertDatabaseCount('property_code_registry', 2);
+
+    $apartment->update(['title' => 'Updated apartment title']);
+    expect($apartment->fresh()->code)->toBe($apartmentCode);
+
+    $apartment->delete();
+    $apartment->forceDelete();
+
+    $newListing = $owner->properties()->create(propertyPayload());
+
+    expect($newListing->code)->not->toBe($apartmentCode);
+
+    $this->assertDatabaseHas('property_code_registry', [
+        'code' => $apartmentCode,
+        'property_id' => null,
     ]);
 });
 
