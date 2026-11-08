@@ -68,6 +68,18 @@ body {
     box-shadow: -14px 0 36px rgb(0 0 0 / 18%);
 }
 
+/* Keep the sidebar scrollable without showing the browser's white scrollbar track. */
+.sidebar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.sidebar::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
 .sidebar-brand {
     border-bottom-color: rgb(182 216 137 / 13%);
 }
