@@ -13,13 +13,13 @@ class LookupController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => config('sms_ark.lookups.governorates', []),
+            'data' => config('rento.lookups.governorates', []),
         ]);
     }
 
     public function colleges(Request $request): JsonResponse
     {
-        $colleges = collect(config('sms_ark.lookups.colleges', []));
+        $colleges = collect(config('rento.lookups.colleges', []));
         $search = Str::lower(trim((string) $request->query('search', '')));
         $university = trim((string) $request->query('university', ''));
 
