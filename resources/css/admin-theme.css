@@ -358,6 +358,21 @@ body {
     color: #b5dc8a;
 }
 
+.stat-symbol svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
+
+.table-code {
+    color: #b6d889;
+    direction: ltr;
+    text-align: right;
+    font-size: 9px;
+    letter-spacing: .2px;
+    font-variant-numeric: tabular-nums;
+}
+
 .stat-value {
     margin-top: 17px;
     color: #f3f7ef;
