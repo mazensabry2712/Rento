@@ -83,6 +83,8 @@ POST /api/v1/profile/verification-document — Student Bearer، multipart key: v
 | PATCH | /api/v1/owner/properties/{id}/availability | available / rented |
 
 Create/Update common: title، monthly_price، rooms_count، bathrooms_count، property_type، district، notes، latitude، longitude. لا يرسل Flutter حقل `code`؛ Backend يولّده تلقائيًا ويعيده مع العقار في كل PropertyResource.
+
+ملاحظة: أي استجابة تعرض عقارًا داخل الحجوزات أو البلاغات أو التقييمات تعيد أيضًا `property.code`؛ ويظهر في قوائم المالك والإدارة والبحث.
 Student only: capacity، housing_type (boys/girls).
 لا يرسل Flutter user_id أو status أو is_approved أو approval_status؛ الحالة يحددها Backend والإدارة فقط.
 

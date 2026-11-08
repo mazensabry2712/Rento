@@ -24,7 +24,7 @@ class AdminBookingController extends Controller
         $bookings = Booking::query()
             ->with([
                 'tenant:id,full_name,email,phone,role,governorate',
-                'property:id,user_id,title,district,monthly_price,property_type,housing_type,status',
+                'property:id,user_id,code,title,district,monthly_price,property_type,housing_type,status',
                 'property.owner:id,full_name,phone',
             ])
             ->when(
@@ -47,6 +47,7 @@ class AdminBookingController extends Controller
                         ->orWhereHas('property', fn (Builder $property) => $property
                             ->where('title', 'like', $term)
                             ->orWhere('district', 'like', $term)
+                            ->orWhere('code', 'like', $term)
                             ->orWhereHas('owner', fn (Builder $owner) => $owner->where('full_name', 'like', $term)));
                 });
             })
@@ -79,7 +80,7 @@ class AdminBookingController extends Controller
         $record = Booking::query()
             ->with([
                 'tenant:id,full_name,email,phone,role,governorate',
-                'property:id,user_id,title,district,monthly_price,property_type,housing_type,status',
+                'property:id,user_id,code,title,district,monthly_price,property_type,housing_type,status',
                 'property.owner:id,full_name,phone,email',
             ])
             ->findOrFail($booking);
@@ -115,6 +116,7 @@ class AdminBookingController extends Controller
             ] : null,
             'property' => $property ? [
                 'id' => $property->id,
+                'code' => $property->code,
                 'title' => $property->title,
                 'district' => $property->district,
                 'monthly_price' => $property->monthly_price,
