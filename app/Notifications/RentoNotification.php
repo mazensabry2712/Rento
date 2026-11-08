@@ -5,7 +5,7 @@ namespace App\Notifications;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
-class SmsArkNotification extends Notification
+class RentoNotification extends Notification
 {
     use Queueable;
 

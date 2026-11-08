@@ -102,7 +102,7 @@ FCM:
 ## Phase 6 — Reports & Engagement Extensions
 **Property Reports, Manual Admin Flags and deduplicated Property Views implemented in 2026-11-06; Reviews and Deep Links remain pending.**
 - Implemented user property reports, admin inbox filters, manual admin flags, status workflow, and resolution audit fields.
-- Views use authenticated user_id + property_id as the identity key; the window defaults to 1440 minutes and is configurable via SMS_ARK_VIEW_DEDUP_MINUTES.
+- Views use authenticated user_id + property_id as the identity key; the window defaults to 1440 minutes and is configurable via RENTO_VIEW_DEDUP_MINUTES.
 - Reviews remain pending confirmation of eligible roles, confirmed-rental requirement, and moderation rules.
 - Deep-link fallback remains pending final domain and app-link setup.
 These features remain separate from Booking and do not affect its completion status.

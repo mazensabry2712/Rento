@@ -1,11 +1,12 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "rento/backend",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Rento backend API for the Rento mobile application.",
     "keywords": [
-        "laravel",
-        "framework"
+        "rento",
+        "property-rental",
+        "laravel"
     ],
     "license": "MIT",
     "require": {

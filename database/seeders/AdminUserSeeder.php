@@ -9,7 +9,7 @@ use RuntimeException;
 
 class AdminUserSeeder extends Seeder
 {
-    private const LOCAL_ADMIN_NAME = 'SMSArk Admin';
+    private const LOCAL_ADMIN_NAME = 'Rento Admin';
 
     private const LOCAL_ADMIN_EMAIL = 'admin@smsark.com';
 
@@ -22,25 +22,25 @@ class AdminUserSeeder extends Seeder
         $email = mb_strtolower(trim((string) (
             $useLocalCredentials
                 ? self::LOCAL_ADMIN_EMAIL
-                : config('sms_ark.admin.email')
+                : config('rento.admin.email')
         )));
         $password = (string) (
             $useLocalCredentials
                 ? self::LOCAL_ADMIN_PASSWORD
-                : config('sms_ark.admin.password')
+                : config('rento.admin.password')
         );
         $name = $useLocalCredentials
             ? self::LOCAL_ADMIN_NAME
-            : trim((string) config('sms_ark.admin.name', self::LOCAL_ADMIN_NAME));
+            : trim((string) config('rento.admin.name', self::LOCAL_ADMIN_NAME));
 
         if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
             throw new RuntimeException(
-                'Set a valid SMS_ARK_ADMIN_EMAIL and SMS_ARK_ADMIN_PASSWORD before running AdminUserSeeder.',
+                'Set a valid RENTO_ADMIN_EMAIL and RENTO_ADMIN_PASSWORD before running AdminUserSeeder.',
             );
         }
 
         if (strlen($password) < 12) {
-            throw new RuntimeException('The SMS Ark admin password must contain at least 12 characters.');
+            throw new RuntimeException('The Rento admin password must contain at least 12 characters.');
         }
 
         $admin = User::query()->where('email', $email)->first();

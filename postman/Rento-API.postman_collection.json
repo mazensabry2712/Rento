@@ -1,7 +1,7 @@
 {
   "info": {
     "_postman_id": "8cf8f315-7c38-4e2b-a5e7-7c5e5f26a001",
-    "name": "SMS Ark API - Implemented Backend",
+    "name": "Rento API - Implemented Backend",
     "description": "Postman collection aligned with the implemented routes on main. Covers registration, pending/approved/blocked accounts, owner property approval/cancellation, student document review, profiles and password management. Public property search/favorites/notifications are intentionally excluded because they are not implemented in this backend snapshot.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -153,7 +153,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\",\n  \"remember_me\": true,\n  \"device_name\": \"SMS Ark Postman Admin\"\n}",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\",\n  \"remember_me\": true,\n  \"device_name\": \"Rento Postman Admin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -284,7 +284,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Postman Test Owner\",\n  \"role\": \"owner\",\n  \"gender\": \"male\",\n  \"email\": \"{{owner_email}}\",\n  \"phone\": \"01000000001\",\n  \"national_id\": \"{{owner_national_id}}\",\n  \"password\": \"{{owner_password}}\",\n  \"password_confirmation\": \"{{owner_password}}\",\n  \"device_name\": \"SMS Ark Postman Owner\"\n}",
+              "raw": "{\n  \"full_name\": \"Postman Test Owner\",\n  \"role\": \"owner\",\n  \"gender\": \"male\",\n  \"email\": \"{{owner_email}}\",\n  \"phone\": \"01000000001\",\n  \"national_id\": \"{{owner_national_id}}\",\n  \"password\": \"{{owner_password}}\",\n  \"password_confirmation\": \"{{owner_password}}\",\n  \"device_name\": \"Rento Postman Owner\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -299,8 +299,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "const suffix = Date.now().toString();",
-                  "pm.collectionVariables.set(\"owner_email\", \"owner.\" + suffix + \"@smsark.test\");",
-                  "pm.collectionVariables.set(\"owner_password\", \"SmsArkTest123\");",
+                  "pm.collectionVariables.set(\"owner_email\", \"owner.\" + suffix + \"@rento.test\");",
+                  "pm.collectionVariables.set(\"owner_password\", \"RentoTest123\");",
                   "pm.collectionVariables.set(\"owner_national_id\", \"3\" + suffix.slice(-13));"
                 ]
               }
@@ -342,7 +342,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{owner_password}}\",\n  \"device_name\": \"SMS Ark Postman Owner\"\n}",
+              "raw": "{\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{owner_password}}\",\n  \"device_name\": \"Rento Postman Owner\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -497,7 +497,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{owner_password}}\",\n  \"remember_me\": true,\n  \"device_name\": \"SMS Ark Postman Owner\"\n}",
+              "raw": "{\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{owner_password}}\",\n  \"remember_me\": true,\n  \"device_name\": \"Rento Postman Owner\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1100,8 +1100,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "const suffix = Date.now().toString();",
-                  "pm.collectionVariables.set(\"tenant_email\", \"tenant.\" + suffix + \"@smsark.test\");",
-                  "pm.collectionVariables.set(\"tenant_password\", \"SmsArkTest123\");",
+                  "pm.collectionVariables.set(\"tenant_email\", \"tenant.\" + suffix + \"@rento.test\");",
+                  "pm.collectionVariables.set(\"tenant_password\", \"RentoTest123\");",
                   "pm.collectionVariables.set(\"tenant_national_id\", \"3\" + suffix.slice(-13));"
                 ]
               }
@@ -1172,7 +1172,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{tenant_email}}\",\n  \"password\": \"{{tenant_password}}\",\n  \"device_name\": \"SMS Ark Postman Tenant\"\n}",
+              "raw": "{\n  \"email\": \"{{tenant_email}}\",\n  \"password\": \"{{tenant_password}}\",\n  \"device_name\": \"Rento Postman Tenant\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1279,8 +1279,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "const suffix = Date.now().toString();",
-                  "pm.collectionVariables.set(\"student_email\", \"student.\" + suffix + \"@smsark.test\");",
-                  "pm.collectionVariables.set(\"student_password\", \"SmsArkTest123\");",
+                  "pm.collectionVariables.set(\"student_email\", \"student.\" + suffix + \"@rento.test\");",
+                  "pm.collectionVariables.set(\"student_password\", \"RentoTest123\");",
                   "pm.collectionVariables.set(\"student_national_id\", \"3\" + suffix.slice(-13));"
                 ]
               }
@@ -1466,7 +1466,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{student_email}}\",\n  \"password\": \"{{student_password}}\",\n  \"device_name\": \"SMS Ark Postman Student\",\n  \"fcm_token\": \"{{fcm_token}}\"\n}",
+              "raw": "{\n  \"email\": \"{{student_email}}\",\n  \"password\": \"{{student_password}}\",\n  \"device_name\": \"Rento Postman Student\",\n  \"fcm_token\": \"{{fcm_token}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1606,7 +1606,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"current_password\": \"{{tenant_password}}\",\n  \"new_password\": \"SmsArkChanged123\",\n  \"new_password_confirmation\": \"SmsArkChanged123\"\n}",
+              "raw": "{\n  \"current_password\": \"{{tenant_password}}\",\n  \"new_password\": \"RentoChanged123\",\n  \"new_password_confirmation\": \"RentoChanged123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1621,7 +1621,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"Password changed\", () => pm.expect(pm.response.json().success).to.eql(true)); pm.collectionVariables.set(\"tenant_password\",\"SmsArkChanged123\");"
+                  "pm.test(\"Password changed\", () => pm.expect(pm.response.json().success).to.eql(true)); pm.collectionVariables.set(\"tenant_password\",\"RentoChanged123\");"
                 ]
               }
             }
@@ -1723,7 +1723,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{tenant_email}}\",\n  \"reset_token\": \"{{reset_token}}\",\n  \"new_password\": \"SmsArkReset123\",\n  \"new_password_confirmation\": \"SmsArkReset123\"\n}",
+              "raw": "{\n  \"email\": \"{{tenant_email}}\",\n  \"reset_token\": \"{{reset_token}}\",\n  \"new_password\": \"RentoReset123\",\n  \"new_password_confirmation\": \"RentoReset123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

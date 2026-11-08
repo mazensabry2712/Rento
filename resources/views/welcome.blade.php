@@ -4,25 +4,25 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#123b35">
-    <meta name="description" content="SMS Ark تساعدك تكتشف خيارات السكن، تقارن تفاصيل العقارات، وتحفظ اختياراتك وتتابع طلبات الحجز في تجربة واحدة منظمة.">
-    <meta property="og:title" content="SMS Ark | سكنك المناسب يبدأ من هنا">
+    <meta name="description" content="رينتو تساعدك تكتشف خيارات السكن، تقارن تفاصيل العقارات، وتحفظ اختياراتك وتتابع طلبات الحجز في تجربة واحدة منظمة.">
+    <meta property="og:title" content="رينتو (Rento) | سكنك المناسب يبدأ من هنا">
     <meta property="og:description" content="اكتشف تجربة أوضح للبحث عن السكن ومتابعة طلبات الحجز.">
-    <title>SMS Ark | سكنك المناسب يبدأ من هنا</title>
+    <title>رينتو (Rento) | سكنك المناسب يبدأ من هنا</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/sms-ark-landing.css') }}">
-    <script src="{{ asset('js/sms-ark-landing.js') }}" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/rento-landing.css') }}">
+    <script src="{{ asset('js/rento-landing.js') }}" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#main">انتقل إلى المحتوى</a>
     <header class="site-header">
         <div class="container header-inner">
-            <a class="brand" href="#home" aria-label="SMS Ark - الرئيسية">
+            <a class="brand" href="#home" aria-label="رينتو - الرئيسية">
                 <span class="brand-mark" aria-hidden="true">
                     <svg viewBox="0 0 48 48" fill="none"><path d="M7 21.5 24 8l17 13.5v18a2.5 2.5 0 0 1-2.5 2.5h-29A2.5 2.5 0 0 1 7 39.5v-18Z" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M18 42V27h12v15M13 21h22" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </span>
-                <span class="brand-copy"><strong>SMS <b>Ark</b></strong><small>مساحتك للسكن الأفضل</small></span>
+                <span class="brand-copy"><strong>رينتو <b>Rento</b></strong><small>مساحتك للسكن الأفضل</small></span>
             </a>
             <button class="menu-toggle" type="button" aria-label="فتح القائمة" aria-controls="navigation" aria-expanded="false" data-menu-toggle><i></i><i></i><i></i></button>
             <nav class="navigation" id="navigation" aria-label="القائمة الرئيسية" data-navigation>
@@ -43,9 +43,9 @@
                 <div class="hero-copy">
                     <span class="eyebrow"><i></i> بداية أسهل لرحلة سكن جديدة</span>
                     <h1>مشوار السكن<br>يبدأ من <em>اختيار صح.</em></h1>
-                    <p class="hero-text">بتدور على سكن قريب من جامعتك أو مكان يناسب احتياجاتك؟ مع SMS Ark اكتشف العقارات، راجع التفاصيل، واحفظ اختياراتك وتابع طلبات الحجز في تجربة واحدة منظمة.</p>
+                    <p class="hero-text">بتدور على سكن قريب من جامعتك أو مكان يناسب احتياجاتك؟ مع رينتو اكتشف العقارات، راجع التفاصيل، واحفظ اختياراتك وتابع طلبات الحجز في تجربة واحدة منظمة.</p>
                     <div class="hero-actions">
-                        <a class="button button-primary" href="#features">اكتشف مميزات SMS Ark <span>←</span></a>
+                        <a class="button button-primary" href="#features">اكتشف مميزات رينتو <span>←</span></a>
                         <a class="button button-link" href="#owners">أنا صاحب عقار <span>↙</span></a>
                     </div>
                     <div class="hero-assurances">
@@ -75,7 +75,7 @@
 
         <section class="intro-band" aria-label="رحلة البحث عن السكن">
             <div class="container intro-grid">
-                <div class="intro-title"><small>SMS ARK EXPERIENCE</small><strong>من أول بحثك<br>لحد متابعة طلبك.</strong></div>
+                <div class="intro-title"><small>RENTO EXPERIENCE</small><strong>من أول بحثك<br>لحد متابعة طلبك.</strong></div>
                 <div class="intro-item"><b>01</b><span><strong>اكتشف</strong><small>ابحث عن العقار المناسب.</small></span></div>
                 <div class="intro-item"><b>02</b><span><strong>اختار</strong><small>راجع الصور والتفاصيل.</small></span></div>
                 <div class="intro-item"><b>03</b><span><strong>تابع</strong><small>أرسل طلبك وتابع حالته.</small></span></div>
@@ -85,7 +85,7 @@
         <section class="section features" id="features">
             <div class="container">
                 <div class="section-heading centered">
-                    <small class="section-kicker">WHY SMS ARK</small>
+                    <small class="section-kicker">WHY RENTO</small>
                     <h2>كل اللي يهمك في<br><em>تجربة سكن واحدة.</em></h2>
                     <p>بدل ما تفاصيل البحث تبقى متفرقة، خليك متابع رحلتك من مكان واحد.</p>
                 </div>
@@ -128,7 +128,7 @@
 
         <section class="section journey" id="steps">
             <div class="container journey-grid">
-                <div class="journey-photo"><img src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1100&q=86" alt="شقة عصرية بإضاءة طبيعية" loading="lazy"><div class="journey-caption"><small>SMS ARK</small><strong>خطوات بسيطة،<br>واختيار أهدى.</strong></div></div>
+                <div class="journey-photo"><img src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1100&q=86" alt="شقة عصرية بإضاءة طبيعية" loading="lazy"><div class="journey-caption"><small>RENTO</small><strong>خطوات بسيطة،<br>واختيار أهدى.</strong></div></div>
                 <div class="journey-copy">
                     <small class="section-kicker">YOUR JOURNEY</small>
                     <h2>من أول خطوة،<br><em>الصورة بتبقى أوضح.</em></h2>
@@ -153,7 +153,7 @@
 
         <section class="section audiences" id="owners">
             <div class="container">
-                <div class="section-heading"><small class="section-kicker">MADE FOR BOTH SIDES</small><h2>مكانك في SMS Ark<br><em>حسب احتياجك.</em></h2></div>
+                <div class="section-heading"><small class="section-kicker">MADE FOR BOTH SIDES</small><h2>مكانك في رينتو<br><em>حسب احتياجك.</em></h2></div>
                 <div class="audience-grid">
                     <article class="audience-card audience-seeker">
                         <div class="audience-top"><span>للطلبة والمستأجرين</span><b>01</b></div>
@@ -177,7 +177,7 @@
                     <div><span>⌕</span><p><b>تفاصيل في مكان واحد</b><small>السعر والصور والمرافق وبيانات العقار في تجربة منظمة.</small></p></div>
                     <div><span>◈</span><p><b>خصوصية وصلاحيات واضحة</b><small>كل حساب يتعامل مع بياناته وطلباته وفق دوره وصلاحياته.</small></p></div>
                 </div>
-                <span class="trust-watermark" aria-hidden="true">SMS ARK</span>
+                <span class="trust-watermark" aria-hidden="true">RENTO</span>
             </div>
         </section>
 
@@ -185,7 +185,7 @@
             <div class="container faq-grid">
                 <div class="faq-heading"><small class="section-kicker">NEED TO KNOW</small><h2>أسئلة بتدور<br><em>في بالك؟</em></h2><p>إجابات سريعة تساعدك تفهم طريقة استخدام المنصة.</p></div>
                 <div class="faq-list">
-                    <details open><summary>هل SMS Ark للطلبة فقط؟<i></i></summary><p>لا. المنصة تدعم الطالب والمستأجر العادي في البحث عن العقارات، كما تتيح لأصحاب العقارات عرض وحداتهم وإدارة طلبات الحجز.</p></details>
+                    <details open><summary>هل رينتو للطلبة فقط؟<i></i></summary><p>لا. المنصة تدعم الطالب والمستأجر العادي في البحث عن العقارات، كما تتيح لأصحاب العقارات عرض وحداتهم وإدارة طلبات الحجز.</p></details>
                     <details><summary>هل العقار بيظهر بمجرد ما المالك يضيفه؟<i></i></summary><p>لا. المالك يرسل الإعلان للمراجعة، ولا يظهر في نتائج البحث العامة إلا بعد اعتماد الإدارة له.</p></details>
                     <details><summary>هل طلب الحجز معناه إن الإيجار اتأكد؟<i></i></summary><p>طلب الحجز هو طلب يُرسل للمالك. المالك يقدر يقبله أو يرفضه، وتقدر تتابع حالة الطلب من حسابك.</p></details>
                     <details><summary>هل أقدر أتابع العقارات اللي عجبتني؟<i></i></summary><p>أيوه. تقدر تضيف العقارات للمفضلة وترجع لها لاحقًا من حسابك.</p></details>
@@ -194,17 +194,17 @@
         </section>
 
         <section class="final-cta">
-            <div class="container"><div class="cta-box"><span class="cta-orb" aria-hidden="true"></span><div><small class="section-kicker light-kicker">YOUR NEXT STEP STARTS HERE</small><h2>خلي بداية سكنك<br>أبسط وأوضح.</h2><p>اختار المسار المناسب ليك، وخد أول خطوة في رحلتك مع SMS Ark.</p></div><div class="cta-actions"><a class="button button-light" href="#steps">أنا بدور على سكن <b>←</b></a><a class="button button-outline" href="#owners">أنا عندي عقار <b>←</b></a></div></div></div>
+            <div class="container"><div class="cta-box"><span class="cta-orb" aria-hidden="true"></span><div><small class="section-kicker light-kicker">YOUR NEXT STEP STARTS HERE</small><h2>خلي بداية سكنك<br>أبسط وأوضح.</h2><p>اختار المسار المناسب ليك، وخد أول خطوة في رحلتك مع رينتو.</p></div><div class="cta-actions"><a class="button button-light" href="#steps">أنا بدور على سكن <b>←</b></a><a class="button button-outline" href="#owners">أنا عندي عقار <b>←</b></a></div></div></div>
         </section>
     </main>
 
     <footer class="footer">
         <div class="container footer-main">
-            <div class="footer-about"><a class="brand" href="#home"><span class="brand-mark"><svg viewBox="0 0 48 48" fill="none"><path d="M7 21.5 24 8l17 13.5v18a2.5 2.5 0 0 1-2.5 2.5h-29A2.5 2.5 0 0 1 7 39.5v-18Z" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M18 42V27h12v15M13 21h22" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-copy"><strong>SMS <b>Ark</b></strong><small>مساحتك للسكن الأفضل</small></span></a><p>منصة تساعدك تكتشف خيارات السكن وتتابع تفاصيل رحلتك، وتمنح أصحاب العقارات طريقة أكثر تنظيمًا لعرض وحداتهم.</p></div>
+            <div class="footer-about"><a class="brand" href="#home"><span class="brand-mark"><svg viewBox="0 0 48 48" fill="none"><path d="M7 21.5 24 8l17 13.5v18a2.5 2.5 0 0 1-2.5 2.5h-29A2.5 2.5 0 0 1 7 39.5v-18Z" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M18 42V27h12v15M13 21h22" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-copy"><strong>رينتو <b>Rento</b></strong><small>مساحتك للسكن الأفضل</small></span></a><p>منصة تساعدك تكتشف خيارات السكن وتتابع تفاصيل رحلتك، وتمنح أصحاب العقارات طريقة أكثر تنظيمًا لعرض وحداتهم.</p></div>
             <div class="footer-links"><b>استكشف</b><a href="#features">مميزات المنصة</a><a href="#steps">كيف تعمل؟</a><a href="#owners">لأصحاب العقارات</a><a href="#faq">الأسئلة الشائعة</a></div>
-            <div class="footer-links"><b>SMS Ark</b><a href="#home">الرئيسية</a><a href="/admin/login">دخول الإدارة</a></div>
+            <div class="footer-links"><b>رينتو</b><a href="#home">الرئيسية</a><a href="/admin/login">دخول الإدارة</a></div>
         </div>
-        <div class="container footer-bottom"><span>© {{ now()->year }} SMS Ark. جميع الحقوق محفوظة.</span><a href="#home">العودة للأعلى ↑</a></div>
+        <div class="container footer-bottom"><span>© {{ now()->year }} رينتو. جميع الحقوق محفوظة.</span><a href="#home">العودة للأعلى ↑</a></div>
     </footer>
 </body>
 </html>

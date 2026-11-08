@@ -17,7 +17,7 @@ class PropertyViewTracker
     public function record(Property $property, User $viewer): bool
     {
         $now = now();
-        $dedupMinutes = max(1, (int) config('sms_ark.views.dedup_minutes', 1440));
+        $dedupMinutes = max(1, (int) config('rento.views.dedup_minutes', 1440));
         $cutoff = $now->copy()->subMinutes($dedupMinutes);
 
         $inserted = DB::table('property_views')->insertOrIgnore([

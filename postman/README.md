@@ -1,9 +1,9 @@
-# SMS Ark — Postman
+# Rento — Postman
 
 ## Import
-1. Import `SMS-Ark-API.postman_collection.json`.
-2. Import and select `SMS-Ark-Local.postman_environment.json`.
-3. Set `admin_password` in the environment to the same value configured by `SMS_ARK_ADMIN_PASSWORD` in your local `.env`. Do not commit real credentials.
+1. Import `Rento-API.postman_collection.json`.
+2. Import and select `Rento-Local.postman_environment.json`.
+3. Set `admin_password` in the environment to the same value configured by `RENTO_ADMIN_PASSWORD` in your local `.env`. Do not commit real credentials.
 4. Start Laravel with `php artisan serve` and confirm the local Admin account was seeded.
 
 ## Recommended run order
@@ -30,4 +30,4 @@ The collection includes response assertions for Booking list/detail/cancel, owne
 - Admin APIs require an Admin Bearer token; owner APIs require an approved Owner Bearer token.
 
 ## Local URL
-The environment defaults to `http://sms_ark.test/api/v1` for Laravel Herd. When using `php artisan serve`, change `base_url` to `http://127.0.0.1:8000/api/v1`.
+The environment defaults to `http://rento.test/api/v1` for Laravel Herd. When using `php artisan serve`, change `base_url` to `http://127.0.0.1:8000/api/v1`.

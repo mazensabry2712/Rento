@@ -1,4 +1,4 @@
-# SMS Ark — Internal Admin Interface
+# Rento — Internal Admin Interface
 
 ## Decision
 

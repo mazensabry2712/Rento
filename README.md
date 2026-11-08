@@ -1,6 +1,6 @@
-# SMS Ark Backend
+# Rento Backend
 
-SMS Ark is a student-housing and apartment discovery platform. This repository contains the Laravel backend API used by the mobile client.
+**رينتو (Rento)** is a student-housing and apartment discovery platform. This repository contains the Laravel backend API used by the separate Flutter mobile client.
 
 ## Stack
 - Laravel 13
@@ -63,6 +63,9 @@ A successful backend test run does not prove delivery to a physical device; test
 
 ## Not included in this repository
 The Flutter application and a visual Admin Dashboard are separate deliverables. Reviews, deep-link domain association, viewing appointments, Ads/CMS, and Legal Tips remain roadmap items pending the product decisions documented in `DOC/13-DECISIONS-AND-OPEN-QUESTIONS.md`.
+
+## Brand
+The official Arabic app name is **رينتو** and its English/technical brand is **Rento**. See [DOC/22-BRAND-IDENTITY.md](DOC/22-BRAND-IDENTITY.md) for the technical rename and safe migration steps.
 
 ## Documentation
 Start at [DOC/README.md](DOC/README.md). The API contract is in [DOC/09-API-CONTRACT.md](DOC/09-API-CONTRACT.md), field mapping in [DOC/18-SCREEN-FIELD-MAPPING.md](DOC/18-SCREEN-FIELD-MAPPING.md), and implementation status in [DOC/14-IMPLEMENTATION-PLAN.md](DOC/14-IMPLEMENTATION-PLAN.md).

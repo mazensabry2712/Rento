@@ -136,7 +136,7 @@ id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، dis
 | last_viewed_at | وقت آخر مشاهدة تم احتسابها |
 | created_at / updated_at | timestamps |
 
-قيد unique على property_id + user_id؛ يوجد صف واحد لكل مستخدم وعقار، ولا يتم تخزين IP أو Session ID. نافذة منع التكرار الافتراضية 1440 دقيقة ويمكن تغييرها من SMS_ARK_VIEW_DEDUP_MINUTES. عند انتهاء النافذة يتم تحديث last_viewed_at وزيادة properties.views_count مرة أخرى.
+قيد unique على property_id + user_id؛ يوجد صف واحد لكل مستخدم وعقار، ولا يتم تخزين IP أو Session ID. نافذة منع التكرار الافتراضية 1440 دقيقة ويمكن تغييرها من RENTO_VIEW_DEDUP_MINUTES. عند انتهاء النافذة يتم تحديث last_viewed_at وزيادة properties.views_count مرة أخرى.
 
 ## الجداول الأخرى
 تغطي الجداول Favorites وReports وproperty_views وReviews وAds وLegal Tips والمعاينات حسب المستندات 06 و07 و10. Property Reports ما زالت ميزة مستقلة مؤجلة عن مسار Booking الأساسي.

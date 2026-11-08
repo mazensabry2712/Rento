@@ -40,6 +40,9 @@
 - [Local Environment](../postman/SMS-Ark-Local.postman_environment.json): إعدادات Postman المحلية؛ أدخل كلمة مرور Admin محليًا ولا ترفعها إلى Git.
 - [Postman Guide](../postman/README.md): خطوات الاستيراد وترتيب الاختبارات وقراءة OTP محليًا.
 
+## هوية المنتج
+- [Rento Brand Identity](22-BRAND-IDENTITY.md): الاسم الرسمي رينتو (Rento)، أسماء الإعدادات والكلاسات والملفات، وخطوات ترحيل اسم المستودع والبيئة المحلية.
+
 ## المشروع
 - Repository: mazensabry2712/sms_ark
 - Branch: main

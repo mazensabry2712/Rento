@@ -34,7 +34,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#FFFFFF">
-    <title>SMS Ark | لوحة الإدارة</title>
+    <title>رينتو | لوحة الإدارة</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -354,9 +354,9 @@ class HttpError extends Error {
 
 const Token = {
     mem: null,
-    get() { try { return sessionStorage.getItem('sms_ark_admin_token') || this.mem; } catch { return this.mem; } },
-    set(t) { this.mem = t; try { sessionStorage.setItem('sms_ark_admin_token', t); } catch { /* storage unavailable */ } },
-    clear() { this.mem = null; try { sessionStorage.removeItem('sms_ark_admin_token'); } catch { /* ignore */ } },
+    get() { try { return sessionStorage.getItem('rento_admin_token') || this.mem; } catch { return this.mem; } },
+    set(t) { this.mem = t; try { sessionStorage.setItem('rento_admin_token', t); } catch { /* storage unavailable */ } },
+    clear() { this.mem = null; try { sessionStorage.removeItem('rento_admin_token'); } catch { /* ignore */ } },
 };
 
 function errorMessage(payload, fallback = 'حدث خطأ غير متوقع. حاول مرة أخرى.') {
@@ -598,7 +598,7 @@ function renderShell() {
     $('#app').innerHTML = `
     <div class="shell" id="shell">
         <aside class="sidebar" aria-label="القائمة الرئيسية">
-            <div class="brand"><div class="brand-mark">S</div><div><strong>SMS Ark</strong><span>لوحة الإدارة</span></div></div>
+            <div class="brand"><div class="brand-mark">R</div><div><strong>رينتو</strong><span>لوحة الإدارة</span></div></div>
             <nav class="nav">
                 ${Object.entries(VIEWS).map(([key, v]) => `
                     <button data-nav="${key}" ${state.view === key ? 'aria-current="page"' : ''}>
@@ -1175,7 +1175,7 @@ function renderLogin() {
             <div class="login-card">
                 <div class="brand-mark">S</div>
                 <h1>تسجيل دخول الإدارة</h1>
-                <p>لوحة التحكم في تطبيق SMS Ark</p>
+                <p>لوحة التحكم في تطبيق رينتو</p>
                 <form id="login-form" novalidate>
                     <label class="field">البريد الإلكتروني<input class="input ltr" type="email" name="email" autocomplete="username" required autofocus></label>
                     <label class="field">كلمة المرور<input class="input" type="password" name="password" autocomplete="current-password" required></label>

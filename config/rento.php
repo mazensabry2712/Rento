@@ -2,12 +2,12 @@
 
 return [
     'views' => [
-        'dedup_minutes' => env('SMS_ARK_VIEW_DEDUP_MINUTES', 1440),
+        'dedup_minutes' => env('RENTO_VIEW_DEDUP_MINUTES', 1440),
     ],
     'admin' => [
-        'name' => env('SMS_ARK_ADMIN_NAME', 'SMS Ark Admin'),
-        'email' => env('SMS_ARK_ADMIN_EMAIL'),
-        'password' => env('SMS_ARK_ADMIN_PASSWORD'),
+        'name' => env('RENTO_ADMIN_NAME', 'Rento Admin'),
+        'email' => env('RENTO_ADMIN_EMAIL'),
+        'password' => env('RENTO_ADMIN_PASSWORD'),
     ],
     'lookups' => [
         'governorates' => [

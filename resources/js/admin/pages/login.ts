@@ -10,9 +10,9 @@ const icons = {
 export function renderLoginPage(root: HTMLElement): void {
     root.innerHTML = '<main class="login-page"><div class="login-shell">'
         + '<header class="login-brand-row">'
-        + '<a class="login-brand" href="/admin/login" aria-label="SMS Ark">'
+        + '<a class="login-brand" href="/admin/login" aria-label="رينتو">'
         + '<span class="login-brand-mark" aria-hidden="true">S</span>'
-        + '<span class="login-brand-copy"><strong>SMS Ark</strong><small>إدارة المنصة</small></span></a>'
+        + '<span class="login-brand-copy"><strong>رينتو</strong><small>إدارة المنصة</small></span></a>'
         + '</header>'
         + '<section class="login-card" aria-labelledby="login-title">'
         + '<div class="login-card-heading"><span class="login-overline">لوحة الإدارة</span>'
@@ -35,9 +35,9 @@ export function renderLoginPage(root: HTMLElement): void {
         + '<button class="button button-primary login-submit" type="submit">'
         + '<span data-login-label>دخول</span><span class="login-submit-arrow" aria-hidden="true">←</span></button>'
         + '</form>'
-        + '<div class="login-card-foot"><span>هذه الصفحة مخصصة لمشرفي SMS Ark المعتمدين.</span></div>'
+        + '<div class="login-card-foot"><span>هذه الصفحة مخصصة لمشرفي رينتو المعتمدين.</span></div>'
         + '</section>'
-        + '<footer class="login-footer"><span>© ' + String(new Date().getFullYear()) + ' SMS Ark</span>'
+        + '<footer class="login-footer"><span>© ' + String(new Date().getFullYear()) + ' رينتو</span>'
         + '<span>جميع الحقوق محفوظة</span></footer>'
         + '</div></main>';
 

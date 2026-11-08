@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Jobs\SendFcmNotification;
 use App\Models\User;
-use App\Notifications\SmsArkNotification;
+use App\Notifications\RentoNotification;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -24,12 +24,12 @@ class NotificationDispatcher
         string $body,
         array $data = [],
     ): void {
-        $notification = new SmsArkNotification($eventType, $title, $body, $data);
+        $notification = new RentoNotification($eventType, $title, $body, $data);
 
         try {
             $recipient->notify($notification);
         } catch (Throwable $exception) {
-            Log::error('SMS Ark database notification could not be stored.', [
+            Log::error('Rento database notification could not be stored.', [
                 'user_id' => $recipient->id,
                 'notification_type' => $eventType,
                 'exception' => $exception::class,
@@ -41,7 +41,7 @@ class NotificationDispatcher
                 SendFcmNotification::dispatch($recipient->id, $notification->toFcmPayload());
             }
         } catch (Throwable $exception) {
-            Log::warning('SMS Ark FCM notification could not be queued.', [
+            Log::warning('Rento FCM notification could not be queued.', [
                 'user_id' => $recipient->id,
                 'notification_type' => $eventType,
                 'exception' => $exception::class,
