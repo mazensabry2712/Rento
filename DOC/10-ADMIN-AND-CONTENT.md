@@ -1,7 +1,7 @@
 # 10. Admin & Content Management
 
-## طريقة التنفيذ
-يمكن استخدام Admin Package جاهز بدل بناء اللوحة يدويًا. لا توجد حزمة محددة معتمدة في هذا المستند. قبل الاختيار، تحقق من توافق Laravel 13 وPHP والترخيص والصيانة والاعتماديات وإمكانية حماية كل إجراء واختباره.
+## طريقة التنفيذ — محسومة في 8 نوفمبر 2026
+لوحة إدارة داخل Laravel باستخدام Blade shell صغير + Vite + TypeScript عادي، بدون Vue أو React أو Inertia أو Admin Package. واجهة الإدارة داخل resources/js/admin، وواجهات API الإدارية محمية بـ Sanctum ودور admin. تفاصيل التنفيذ في DOC/21-ADMIN-INTERFACE.md.
 
 ## مهام الإدارة
 - مراجعة حسابات التسجيل الجديدة لكل الأدوار.
@@ -39,10 +39,14 @@
 ## Bootstrap حساب الإدارة
 يوجد AdminUserSeeder لإنشاء/تحديث حساب إداري من متغيرات البيئة، دون فتح تسجيل Admin للعامة. عيّن RENTO_ADMIN_NAME وRENTO_ADMIN_EMAIL وRENTO_ADMIN_PASSWORD في .env، واختر كلمة مرور قوية لا تقل عن 12 حرفًا، ثم نفذ: php artisan db:seed --class=AdminUserSeeder. لا تضع بيانات الاعتماد في Git.
 
-## حالة لوحة الإدارة
-واجهات Admin API لمراجعة العقارات ومستندات الطلاب وإدارة المرافق موجودة. واجهة Admin Panel المرئية باستخدام Package لم تُثبّت بعد؛ اختيارها وتوصيلها بالـ APIs/Models خطوة منفصلة قبل تسليم لوحة إدارة جاهزة للمستخدم النهائي.
+## حالة لوحة الإدارة — محدّثة 8 نوفمبر 2026
+الواجهة المرئية موحّدة ومتصلة بالـ APIs، وتشمل نظرة عامة، المستخدمين، العقارات وصورها وحالات التوافر، الحجوزات، مستندات الطلاب، البلاغات، المرافق، العمولات والعروض، الإعلانات والنصائح القانونية، وسجل نشاط الإدارة.
 
-كل Admin routes محمية في Backend، وإخفاء الأزرار في واجهة Package ليس بديلًا عن Authorization.
+تمت إضافة إدارة للعمولة بالجنيه المصري EGP، نسبة أو مبلغ ثابت، أساس الحساب والتكرار والطرف المتحمل، مع حملة إطلاق افتراضية بخصم 100% على العمولة لكل المستخدمين. إعداد العمولة الأساسية يبدأ غير مفعّل وبقيمة صفر حتى يحدد المشرف القيمة وشروطها.
+
+الحاسبة تعرض قيمة العمولة والخصم فقط. لا تنشأ مطالبة مالية ولا تحصيل بسبب قبول Booking؛ يلزم إثبات إتمام الإيجار واعتماد وسيلة التحصيل أولًا. مراجعات Reviews لا تزال غير مفعّلة لعدم اعتماد سياسة الأهلية والمراجعة.
+
+كل Admin API routes محمية في Backend. سجل النشاط يحتفظ بعمليات الكتابة الإدارية الناجحة دون حفظ كلمات المرور أو التوكنات أو محتويات الطلبات.
 ## Property Reports API — Implemented 2026-11-06
 
 Admin API currently supports:
@@ -52,4 +56,4 @@ Admin API currently supports:
 - Resolution audit data (resolved_by_admin_id, resolved_at).
 - Reporter identity is only returned from admin routes. No owner-facing report API exposes reporter details.
 
-A visual Admin Panel is still a separate roadmap task; these endpoints do not claim that a dashboard UI has been built.
+The visual Admin Panel is now implemented in the Laravel application. See DOC/21-ADMIN-INTERFACE.md for the current modules and safe production rollout.
