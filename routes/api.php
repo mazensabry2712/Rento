@@ -35,7 +35,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('/properties', [PublicPropertyController::class, 'search'])
         ->middleware('throttle:60,1')->name('properties.search');
     Route::get('/properties/{property}/reviews', [ReviewController::class, 'index'])
-        ->whereNumber('property')->name('properties.reviews.index');
+        ->whereNumber('property')->middleware('throttle:60,1')->name('properties.reviews.index');
     Route::get('/properties/{slug}/photos/{photo}', [PropertyPhotoController::class, 'publicPhoto'])
         ->whereNumber('photo')->name('properties.photos.show');
 
