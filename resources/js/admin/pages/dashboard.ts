@@ -8,6 +8,7 @@ type StatKey = 'users' | 'pending_users' | 'approved_users' | 'blocked_users' | 
 interface PropertyRow {
     id: number;
     title: string;
+    code: string;
     district: string | null;
     monthly_price: string | number;
     status: string;
@@ -33,39 +34,52 @@ interface Overview {
 const statCards: Array<{
     key: StatKey;
     label: string;
-    symbol: string;
+    icon: string;
     tone: string;
     note: (stats: Record<StatKey, number>) => string;
 }> = [
     {
         key: 'users',
         label: 'إجمالي المستخدمين',
-        symbol: '◎',
+        icon: 'users',
         tone: 'tone-neutral',
         note: (stats) => formatNumber(stats.pending_users) + ' حساب بانتظار الموافقة',
     },
     {
         key: 'properties',
         label: 'إجمالي العقارات',
-        symbol: '⌂',
+        icon: 'home',
         tone: 'tone-neutral',
         note: (stats) => formatNumber(stats.pending_properties) + ' عقار قيد المراجعة',
     },
     {
         key: 'bookings',
         label: 'طلبات الحجز',
-        symbol: '▦',
+        icon: 'calendar',
         tone: 'tone-neutral',
         note: (stats) => formatNumber(stats.pending_bookings) + ' طلب قيد الانتظار',
     },
     {
         key: 'approved_properties',
         label: 'العقارات المعتمدة',
-        symbol: '✓',
+        icon: 'check',
         tone: 'tone-success',
         note: (stats) => formatNumber(stats.rented_properties) + ' عقار مؤجر',
     },
 ];
+
+function renderStatIcon(name: string): string {
+    const paths: Record<string, string> = {
+        users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6m3-3h-6',
+        home: 'm3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+        calendar: 'M7 2v4m10-4v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+        check: 'm5 12 4 4L19 6',
+    };
+
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"'
+        + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'
+        + (paths[name] ?? paths.home) + '"></path></svg>';
+}
 
 export function renderDashboardPage(root: HTMLElement): void {
     renderAdminLayout(
@@ -117,7 +131,7 @@ function renderOverview(overview: Overview): string {
     const cards = statCards.map((card) => (
         '<article class="stat-card"><div class="stat-card-top">'
         + '<span class="stat-label">' + escapeHtml(card.label) + '</span>'
-        + '<span class="stat-symbol ' + card.tone + '">' + card.symbol + '</span></div>'
+        + '<span class="stat-symbol ' + card.tone + '">' + renderStatIcon(card.icon) + '</span></div>'
         + '<strong class="stat-value">' + formatNumber(stats[card.key]) + '</strong>'
         + '<span class="stat-note">' + escapeHtml(card.note(stats)) + '</span></article>'
     )).join('');
@@ -125,6 +139,7 @@ function renderOverview(overview: Overview): string {
     const propertyRows = overview.recent_properties.map((property) => (
         '<tr><td><strong class="table-primary">' + escapeHtml(property.title) + '</strong>'
         + '<span class="table-secondary">' + escapeHtml(property.district || 'منطقة غير محددة') + '</span>'
+        + '<span class="table-meta table-code">كود الإعلان: ' + escapeHtml(property.code || '—') + '</span>'
         + '<span class="table-meta">إعلان #' + formatNumber(property.id) + '</span></td>'
         + '<td>' + escapeHtml(property.owner_name || '—') + '</td>'
         + '<td class="table-amount">' + escapeHtml(formatCurrency(property.monthly_price)) + '</td>'
