@@ -186,6 +186,55 @@ Owner List Response:
 
 ملاحظة التنفيذ (2026-11-06): مسارات Booking واختباراتها منفذة. قوائم الطالب/المستأجر والمالك تستخدم Pagination افتراضيًا 20 عنصرًا؛ لا ترجع موارد الحجز بريدًا إلكترونيًا، ويظل `tenant.governorate` قراءة مباشرة من المستخدم. أحداث الحجز تنشئ Database Notifications، ويُرسل Push عند تهيئة FCM وتشغيل Queue Worker.
 
+
+## Property Reviews — Implemented
+
+### Student / Tenant
+تتطلب مسارات التقييم Bearer Token وحسابًا معتمدًا ودور `student` أو `tenant`.
+
+| Method | Endpoint | Request / الاستخدام |
+|---|---|---|
+| GET | /api/v1/properties/{property}/reviews | قائمة التقييمات المعتمدة للعقار؛ `per_page` اختياري (1–50) |
+| GET | /api/v1/bookings/{booking}/review | التحقق من أهلية التقييم وعرض تقييم المستخدم الحالي للعقار إن وجد |
+| POST | /api/v1/bookings/{booking}/review | إرسال تقييم مرتبط بحجز مقبول؛ `rating` و`comment?` |
+
+Create Request:
+```json
+{
+  "rating": 5,
+  "comment": "الشقة نظيفة والتعامل ممتاز."
+}
+```
+
+- `rating`: عدد صحيح من 1 إلى 5.
+- `comment`: اختياري، nullable، بحد أقصى 2,000 حرف.
+- Backend يستنتج `user_id` و`property_id` من الحجز المملوك للمستخدم؛ لا يقبل هذه القيم من Flutter.
+- لا يقبل Backend تقييم حجز غير `approved`، أو عقار غير معتمد، أو عقار يملكه المراجع.
+- مراجعة واحدة فقط لكل مستخدم لكل عقار، حتى لو كان لديه أكثر من حجز على العقار.
+- التقييم الجديد يبدأ `pending`؛ لا يظهر في القائمة العامة قبل اعتماد الإدارة.
+- استجابة GET الخاصة بالحجز تتضمن `can_review` و`review` الحالية (status/rejection_reason عند وجودها).
+
+Public reviews response يتضمن `data[]` و`meta` و`summary.average` و`summary.count`. لا يعرض إلا التقييمات المعتمدة، ومتوسط النجوم يحسب منها فقط. Property search/detail response يضيف `rating_summary.average` و`rating_summary.count`.
+
+### Admin Review Moderation
+كل المسارات التالية تتطلب Admin Bearer Token وتُسجل في Admin Activity Log:
+
+| Method | Endpoint | الاستخدام |
+|---|---|---|
+| GET | /api/v1/admin/reviews?status=pending | قائمة التقييمات المعلقة افتراضيًا |
+| GET | /api/v1/admin/reviews?status=approved | التقييمات المعتمدة |
+| GET | /api/v1/admin/reviews?status=rejected | التقييمات المرفوضة |
+| GET | /api/v1/admin/reviews?status=all | كل التقييمات؛ يدعم search وproperty_id |
+| GET | /api/v1/admin/reviews/{id} | تفاصيل التقييم |
+| POST | /api/v1/admin/reviews/{id}/approve | اعتماد ونشر التقييم المعلق |
+| POST | /api/v1/admin/reviews/{id}/reject | رفض التقييم المعلق؛ Request: reason مطلوب |
+
+- قرار المراجعة متاح للتقييمات `pending` فقط. محاولة القرار مرة ثانية تعيد HTTP 409.
+- الرفض يتطلب `reason` من 3 إلى 1,000 حرف.
+- لا توجد واجهة تعديل/حذف ذاتي للتقييم في MVP.
+- أهلية التقييم الحالية تعتمد على موافقة المالك على الحجز، ولا تعتبر ذلك دليلًا على اكتمال الإيجار. يمكن إضافة تأكيد إتمام الإيجار لاحقًا دون تغيير مسارات القراءة والإدارة.
+
+
 ## Notifications — Implemented
 كل المسارات تتطلب Bearer وحسابًا معتمدًا، وتعرض إشعارات المستخدم الحالي فقط.
 
