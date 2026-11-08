@@ -85,6 +85,9 @@ it('returns a review eligibility status for the current booking owner only', fun
         ->assertJsonPath('data.can_review', true)
         ->assertJsonPath('data.review', null);
 
+    // Sanctum's resolved guard is cached between requests in the same test.
+    $this->app['auth']->forgetGuards();
+
     $this->withToken(reviewTestToken($otherStudent))
         ->getJson('/api/v1/bookings/'.$booking->id.'/review')
         ->assertNotFound();
@@ -281,6 +284,9 @@ it('does not allow owners to submit reviews or administrators to moderate anothe
     $this->withToken(reviewTestToken($owner))
         ->postJson('/api/v1/bookings/'.$booking->id.'/review', ['rating' => 5])
         ->assertForbidden();
+
+    // Reset the cached owner identity before authenticating the admin token.
+    $this->app['auth']->forgetGuards();
 
     $this->withToken(reviewTestToken($admin))
         ->postJson('/api/v1/admin/reviews/'.$review->id.'/approve')
