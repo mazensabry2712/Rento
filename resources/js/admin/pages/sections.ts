@@ -61,6 +61,13 @@ async function protectedFile(url: string): Promise<void> {
     if (!tab) window.location.assign(objectUrl);
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
 }
+
+async function loadProtectedImage(url: string): Promise<string> {
+    const token = sessionStorage.getItem('rento_admin_token');
+    const response = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+    if (!response.ok) throw new Error('تعذر تحميل صورة العقار.');
+    return URL.createObjectURL(await response.blob());
+}
 function detail(label: string, value: unknown): string {
     return '<div><span class="admin-detail-label">' + esc(label) + '</span><strong class="admin-detail-value">' + esc(value) + '</strong></div>';
 }
@@ -250,12 +257,150 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
     }
     if (approveUser) { try { await api('/admin/users/' + approveUser.dataset.userApprove + '/approve', 'POST', {}); toast(root, 'تم تفعيل الحساب.'); await reload(); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر التفعيل', true); } }
     if (blockUser) { const reason = window.prompt('سبب الحظر:'); if (!reason?.trim()) return; try { await api('/admin/users/' + blockUser.dataset.userBlock + '/block', 'POST', { reason }); toast(root, 'تم حظر الحساب.'); await reload(); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر الحظر', true); } }
-    if (viewProperty || viewBooking) {
-        const url = viewProperty ? '/admin/properties/' + viewProperty.dataset.propertyView : '/admin/bookings/' + viewBooking!.dataset.bookingView;
-        const d = modal(viewProperty ? 'تفاصيل العقار' : 'تفاصيل الحجز', '<div class="admin-loading">جارٍ التحميل...</div>');
-        try { const p = await api(url); const x = viewProperty ? p.data?.property ?? {} : p.data?.booking ?? {};
-            d.querySelector('.admin-dialog-body')!.innerHTML = '<div class="admin-detail-grid">' + detail('العنوان / العقار', viewProperty ? x.title : x.property?.title) + detail('المالك', viewProperty ? x.owner?.full_name : x.owner?.name) + detail('مقدم الطلب', x.requester?.name) + detail('الهاتف', x.requester?.phone ?? x.owner?.phone) + detail('المحافظة', x.requester?.governorate) + detail('السعر الشهري', money(x.monthly_price ?? x.property?.monthly_price)) + detail('المدة', x.duration_months ? x.duration_months + ' شهر' : '—') + detail('الحالة', state[x.status] ?? x.status) + detail('الملاحظات', x.notes) + '</div>';
-        } catch (e) { d.querySelector('.admin-dialog-body')!.textContent = e instanceof Error ? e.message : 'تعذر التحميل'; }
+    if (viewProperty) {
+        const d = modal('تفاصيل العقار', '<div class="admin-loading">جارٍ تحميل تفاصيل العقار وصوره...</div>');
+        try {
+            const response = await api('/admin/properties/' + viewProperty.dataset.propertyView);
+            const x = response.data?.property ?? {};
+            const pending = x.status === 'pending' && Boolean(x.submitted_at);
+            const coordinatesAvailable = x.latitude !== null && x.longitude !== null
+                && Number.isFinite(Number(x.latitude)) && Number.isFinite(Number(x.longitude));
+            const map = coordinatesAvailable
+                ? '<a class="admin-button" href="https://www.google.com/maps?q=' + encodeURIComponent(String(x.latitude) + ',' + String(x.longitude)) + '" target="_blank" rel="noopener">عرض الموقع على الخريطة</a>'
+                : '—';
+            const amenities = Array.isArray(x.amenities) && x.amenities.length
+                ? '<div class="admin-chip-list">' + x.amenities.map((item: R) => '<span class="admin-chip">' + esc(item.name_ar ?? item.name_en) + '</span>').join('') + '</div>'
+                : '<p class="admin-muted">لم تتم إضافة مرافق لهذا العقار.</p>';
+            const photos: R[] = Array.isArray(x.photos) ? x.photos : [];
+            const gallery = photos.length
+                ? '<div class="admin-photo-grid">' + photos.map((photo: R) => '<figure class="admin-photo">'
+                    + '<div class="admin-photo-frame"><img alt="' + esc(photo.category ?? 'صورة العقار') + '" data-admin-photo="' + esc(photo.url) + '" loading="lazy"></div>'
+                    + '<figcaption>' + (photo.is_cover ? 'صورة الغلاف' : esc(photo.category ?? 'صورة إضافية')) + '</figcaption></figure>').join('') + '</div>'
+                : '<div class="admin-empty">لم يرفع المالك صورًا لهذا العقار.</div>';
+            const details = '<div class="admin-detail-grid">'
+                + detail('عنوان العقار', x.title)
+                + detail('المنطقة', x.district)
+                + detail('الإيجار الشهري', money(x.monthly_price))
+                + detail('نوع السكن', x.property_type === 'student' ? 'سكن طلاب' : 'شقة عادية')
+                + detail('سكن شباب / بنات', x.housing_type)
+                + detail('عدد الغرف', x.rooms_count)
+                + detail('عدد الحمامات', x.bathrooms_count)
+                + detail('السعة', x.capacity)
+                + detail('عدد المشاهدات', x.views_count)
+                + detail('المالك', x.owner?.full_name)
+                + detail('هاتف المالك', x.owner?.phone)
+                + detail('الحالة', state[x.status] ?? x.status)
+                + detail('التوافر', x.availability_status === 'rented' ? 'مؤجر' : x.availability_status === 'available' ? 'متاح' : '—')
+                + detail('تاريخ الإضافة', date(x.created_at))
+                + detail('تاريخ الإرسال للمراجعة', date(x.submitted_at))
+                + detail('تاريخ المراجعة', date(x.reviewed_at))
+                + detail('الموقع', map)
+                + detail('ملاحظات المالك', x.notes)
+                + detail('سبب الرفض', x.cancellation_reason)
+                + '</div>';
+            const availability = x.status === 'approved'
+                ? '<label class="admin-field">حالة التوافر<select class="admin-select" id="property-availability">'
+                    + '<option value="available" ' + (x.availability_status === 'available' ? 'selected' : '') + '>متاح</option>'
+                    + '<option value="rented" ' + (x.availability_status === 'rented' ? 'selected' : '') + '>مؤجر</option>'
+                    + '</select></label>'
+                : '';
+            const actions = pending
+                ? '<div class="admin-dialog-actions"><button id="approve-property" class="admin-button admin-button-primary">اعتماد ونشر العقار</button>'
+                    + '<button id="reject-property" class="admin-button admin-button-danger">رفض مع ذكر السبب</button></div>'
+                : availability;
+            d.querySelector('.admin-dialog-body')!.innerHTML = details
+                + '<h3 class="admin-subheading">المرافق</h3>' + amenities
+                + '<h3 class="admin-subheading">صور العقار (' + photos.length + ')</h3>' + gallery
+                + actions;
+
+            d.querySelectorAll<HTMLImageElement>('[data-admin-photo]').forEach(async image => {
+                try {
+                    const objectUrl = await loadProtectedImage(String(image.dataset.adminPhoto ?? ''));
+                    if (!d.open) {
+                        URL.revokeObjectURL(objectUrl);
+                        return;
+                    }
+                    image.src = objectUrl;
+                    image.addEventListener('click', () => {
+                        const opened = window.open(objectUrl, '_blank', 'noopener');
+                        if (!opened) image.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    });
+                    d.addEventListener('close', () => URL.revokeObjectURL(objectUrl), { once: true });
+                } catch {
+                    image.replaceWith(document.createTextNode('تعذر تحميل الصورة'));
+                }
+            });
+
+            d.querySelector<HTMLButtonElement>('#approve-property')?.addEventListener('click', async buttonEvent => {
+                const button = buttonEvent.currentTarget as HTMLButtonElement;
+                button.disabled = true;
+                try {
+                    await api('/admin/properties/' + x.id + '/approve', 'POST', {});
+                    toast(root, 'تم اعتماد العقار ونشره.');
+                    d.close();
+                    await reload();
+                } catch (error) {
+                    button.disabled = false;
+                    toast(root, error instanceof Error ? error.message : 'تعذر اعتماد العقار.', true);
+                }
+            });
+
+            d.querySelector<HTMLButtonElement>('#reject-property')?.addEventListener('click', async () => {
+                const reason = window.prompt('اكتب سبب رفض العقار ليظهر للمالك:');
+                if (!reason?.trim()) return;
+                try {
+                    await api('/admin/properties/' + x.id + '/cancel', 'POST', { reason: reason.trim() });
+                    toast(root, 'تم رفض العقار وتسجيل السبب.');
+                    d.close();
+                    await reload();
+                } catch (error) {
+                    toast(root, error instanceof Error ? error.message : 'تعذر رفض العقار.', true);
+                }
+            });
+
+            d.querySelector<HTMLSelectElement>('#property-availability')?.addEventListener('change', async event => {
+                const select = event.currentTarget as HTMLSelectElement;
+                select.disabled = true;
+                try {
+                    await api('/admin/properties/' + x.id + '/availability', 'PATCH', { availability_status: select.value });
+                    toast(root, 'تم تحديث حالة توافر العقار.');
+                    await reload();
+                } catch (error) {
+                    toast(root, error instanceof Error ? error.message : 'تعذر تحديث التوافر.', true);
+                } finally {
+                    select.disabled = false;
+                }
+            });
+        } catch (error) {
+            d.querySelector('.admin-dialog-body')!.textContent = error instanceof Error ? error.message : 'تعذر تحميل العقار.';
+        }
+    }
+
+    if (viewBooking) {
+        const d = modal('تفاصيل الحجز', '<div class="admin-loading">جارٍ تحميل بيانات الحجز...</div>');
+        try {
+            const response = await api('/admin/bookings/' + viewBooking.dataset.bookingView);
+            const x = response.data?.booking ?? {};
+            d.querySelector('.admin-dialog-body')!.innerHTML = '<div class="admin-detail-grid">'
+                + detail('رقم الطلب', x.id)
+                + detail('الحالة', state[x.status] ?? x.status)
+                + detail('تاريخ الطلب', date(x.created_at))
+                + detail('مقدم الطلب', x.requester?.name)
+                + detail('نوع الحساب', role[x.requester?.role] ?? x.requester?.role)
+                + detail('هاتف مقدم الطلب', x.requester?.phone)
+                + detail('محافظة مقدم الطلب', x.requester?.governorate)
+                + detail('البريد الإلكتروني', x.requester?.email)
+                + detail('العقار', x.property?.title)
+                + detail('المنطقة', x.property?.district)
+                + detail('الإيجار الشهري', money(x.property?.monthly_price))
+                + detail('المالك', x.owner?.name)
+                + detail('هاتف المالك', x.owner?.phone)
+                + detail('مدة الإيجار', x.duration_months ? x.duration_months + ' شهر' : '—')
+                + detail('ملاحظات', x.notes)
+                + '</div>';
+        } catch (error) {
+            d.querySelector('.admin-dialog-body')!.textContent = error instanceof Error ? error.message : 'تعذر تحميل الحجز.';
+        }
     }
     if (docOpen) { try { await protectedFile(String(docOpen.dataset.url)); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر فتح الملف', true); } }
     if (docApprove) { try { await api('/admin/student-documents/' + docApprove.dataset.docApprove + '/approve', 'POST', {}); toast(root, 'تم اعتماد المستند.'); await reload(); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر الاعتماد', true); } }
