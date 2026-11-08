@@ -43,6 +43,7 @@ class PropertyReportController extends Controller
                 'report' => [
                     'id' => $report->id,
                     'property_id' => $report->property_id,
+                    'property_code' => $target->code,
                     'reason' => $report->reason,
                     'description' => $report->description,
                     'status' => $report->status,
@@ -72,7 +73,7 @@ class PropertyReportController extends Controller
                 fn (Builder $query) => $query->where('property_id', $validated['property_id']),
             )
             ->with([
-                'property:id,title,slug,status',
+                'property:id,code,title,slug,status',
                 'reporter:id,full_name,role',
                 'createdByAdmin:id,full_name',
                 'resolvedByAdmin:id,full_name',
@@ -102,7 +103,7 @@ class PropertyReportController extends Controller
         ]);
 
         $report->load([
-            'property:id,title,slug,status',
+            'property:id,code,title,slug,status',
             'reporter:id,full_name,role',
             'createdByAdmin:id,full_name',
             'resolvedByAdmin:id,full_name',
@@ -148,7 +149,7 @@ class PropertyReportController extends Controller
             $record->forceFill($changes)->save();
 
             return $record->load([
-                'property:id,title,slug,status',
+                'property:id,code,title,slug,status',
                 'reporter:id,full_name,role',
                 'createdByAdmin:id,full_name',
                 'resolvedByAdmin:id,full_name',

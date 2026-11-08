@@ -73,6 +73,7 @@ class BookingController extends Controller
                     'id' => $booking->id,
                     'status' => $booking->status,
                     'property_id' => $booking->property_id,
+                    'property_code' => $booking->property?->code,
                     'duration_months' => $booking->duration_months,
                     'notes' => $booking->notes,
                     'created_at' => $booking->created_at,

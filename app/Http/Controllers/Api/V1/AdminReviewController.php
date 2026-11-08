@@ -26,7 +26,7 @@ class AdminReviewController extends Controller
         $reviews = Review::query()
             ->with([
                 'reviewer:id,full_name,role',
-                'property:id,title,slug',
+                'property:id,code,title,slug',
                 'booking:id,status',
                 'moderator:id,full_name',
             ])
@@ -44,7 +44,9 @@ class AdminReviewController extends Controller
                 $query->where(function (Builder $search) use ($term): void {
                     $search->where('comment', 'like', $term)
                         ->orWhereHas('reviewer', fn (Builder $reviewer) => $reviewer->where('full_name', 'like', $term))
-                        ->orWhereHas('property', fn (Builder $property) => $property->where('title', 'like', $term));
+                        ->orWhereHas('property', fn (Builder $property) => $property
+                            ->where('title', 'like', $term)
+                            ->orWhere('code', 'like', $term));
                 });
             })
             ->orderByRaw("case when status = 'pending' then 0 else 1 end")
@@ -125,7 +127,7 @@ class AdminReviewController extends Controller
         return Review::query()
             ->with([
                 'reviewer:id,full_name,role',
-                'property:id,title,slug',
+                'property:id,code,title,slug',
                 'booking:id,status',
                 'moderator:id,full_name',
             ])
