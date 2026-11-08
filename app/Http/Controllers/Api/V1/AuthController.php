@@ -139,7 +139,7 @@ class AuthController extends Controller
         }
 
         $tokenLifetimeInDays = ($validated['remember_me'] ?? false) ? 30 : 7;
-        $deviceName = $validated['device_name'] ?? 'sms-ark-mobile';
+        $deviceName = $validated['device_name'] ?? 'rento-mobile';
 
         $token = DB::transaction(function () use ($user, $validated, $tokenLifetimeInDays, $deviceName) {
             $user->forceFill(['last_login_at' => now()])->save();
