@@ -23,6 +23,15 @@ function date(value: unknown): string {
     const d = new Date(String(value));
     return Number.isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }).format(d);
 }
+
+function dateTimeLocal(value: unknown): string {
+    if (!value) return '';
+    const d = new Date(String(value));
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (part: number): string => String(part).padStart(2, '0');
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+        + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
 function money(value: unknown): string {
     const n = Number(value); return Number.isFinite(n) ? new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP' }).format(n) : '—';
 }
@@ -455,6 +464,45 @@ function contentManager(root: HTMLElement): void {
     void load();
 }
 function contentModal(root: HTMLElement, type: string, item: R | null, reload: () => Promise<void>): void {
-    const d = modal(item ? 'تعديل المحتوى' : 'إضافة محتوى', '<form id="content-form" class="admin-form"><label>العنوان<input class="admin-input" name="title" required value="' + esc(item?.title) + '"></label><label>الوصف<textarea class="admin-textarea" name="body">' + esc(item?.body) + '</textarea></label><label>رابط الصورة<input class="admin-input" name="image_url" type="url" value="' + esc(item?.image_url) + '"></label><label>الرابط المستهدف<input class="admin-input" name="target_url" type="url" value="' + esc(item?.target_url) + '"></label><label>اللغة<select name="locale" class="admin-select"><option value="ar">العربية</option><option value="en">English</option></select></label><label>الترتيب<input class="admin-input" name="sort_order" type="number" value="' + esc(item?.sort_order ?? 0) + '"></label><label><input type="checkbox" name="is_active" ' + (item?.is_active ? 'checked' : '') + '> نشر</label><button class="admin-button admin-button-primary">حفظ</button></form>');
-    d.querySelector<HTMLFormElement>('#content-form')?.addEventListener('submit', async e => { e.preventDefault(); const v = new FormData(e.currentTarget as HTMLFormElement); const data = { content_type: type, title: v.get('title'), body: v.get('body'), image_url: v.get('image_url') || null, target_url: v.get('target_url') || null, locale: v.get('locale'), sort_order: Number(v.get('sort_order')), is_active: v.get('is_active') === 'on' }; try { if (item) await api('/admin/content/' + item.id, 'PATCH', data); else await api('/admin/content', 'POST', data); d.close(); toast(root, 'تم الحفظ.'); await reload(); } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر الحفظ', true); } });
+    const d = modal(item ? 'تعديل المحتوى' : 'إضافة محتوى',
+        '<form id="content-form" class="admin-form">'
+        + '<label>العنوان<input class="admin-input" name="title" maxlength="180" required value="' + esc(item?.title) + '"></label>'
+        + '<label>الوصف<textarea class="admin-textarea" name="body" maxlength="20000">' + esc(item?.body) + '</textarea></label>'
+        + '<label>رابط الصورة<input class="admin-input" name="image_url" type="url" value="' + esc(item?.image_url) + '"></label>'
+        + '<label>الرابط المستهدف<input class="admin-input" name="target_url" type="url" value="' + esc(item?.target_url) + '"></label>'
+        + '<label>اللغة<select name="locale" class="admin-select"><option value="ar" ' + (item?.locale === 'ar' || !item ? 'selected' : '') + '>العربية</option><option value="en" ' + (item?.locale === 'en' ? 'selected' : '') + '>English</option></select></label>'
+        + '<label>الترتيب<input class="admin-input" name="sort_order" type="number" min="0" value="' + esc(item?.sort_order ?? 0) + '"></label>'
+        + '<label>بداية النشر<input class="admin-input" name="starts_at" type="datetime-local" value="' + dateTimeLocal(item?.starts_at) + '"></label>'
+        + '<label>نهاية النشر<input class="admin-input" name="ends_at" type="datetime-local" value="' + dateTimeLocal(item?.ends_at) + '"></label>'
+        + '<label class="admin-check"><input type="checkbox" name="is_active" ' + (item?.is_active ? 'checked' : '') + '> تفعيل / نشر المحتوى</label>'
+        + '<button class="admin-button admin-button-primary">حفظ المحتوى</button></form>');
+
+    d.querySelector<HTMLFormElement>('#content-form')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget as HTMLFormElement);
+        const startsAt = String(values.get('starts_at') ?? '');
+        const endsAt = String(values.get('ends_at') ?? '');
+        const data = {
+            content_type: type,
+            title: values.get('title'),
+            body: values.get('body'),
+            image_url: values.get('image_url') || null,
+            target_url: values.get('target_url') || null,
+            locale: values.get('locale'),
+            sort_order: Number(values.get('sort_order') ?? 0),
+            is_active: values.get('is_active') === 'on',
+            starts_at: startsAt ? new Date(startsAt).toISOString() : null,
+            ends_at: endsAt ? new Date(endsAt).toISOString() : null,
+        };
+
+        try {
+            if (item) await api('/admin/content/' + item.id, 'PATCH', data);
+            else await api('/admin/content', 'POST', data);
+            d.close();
+            toast(root, 'تم حفظ المحتوى وجدولته.');
+            await reload();
+        } catch (error) {
+            toast(root, error instanceof Error ? error.message : 'تعذر حفظ المحتوى.', true);
+        }
+    });
 }
