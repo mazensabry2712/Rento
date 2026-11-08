@@ -138,8 +138,30 @@ id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، dis
 
 قيد unique على property_id + user_id؛ يوجد صف واحد لكل مستخدم وعقار، ولا يتم تخزين IP أو Session ID. نافذة منع التكرار الافتراضية 1440 دقيقة ويمكن تغييرها من RENTO_VIEW_DEDUP_MINUTES. عند انتهاء النافذة يتم تحديث last_viewed_at وزيادة properties.views_count مرة أخرى.
 
+## Reviews — Implemented 2026-11-08
+جدول `reviews` مرتبط بالحجز والعقار والمراجع:
+
+| العمود | المعنى |
+|---|---|
+| booking_id | FK فريد إلى bookings؛ الحجز الذي يثبت أهلية إرسال التقييم |
+| property_id | FK إلى العقار محل التقييم |
+| user_id | FK إلى الطالب أو المستأجر الذي أرسل التقييم |
+| rating | عدد صحيح من 1 إلى 5 |
+| comment | تعليق اختياري حتى 2,000 حرف |
+| status | pending / approved / rejected؛ الافتراضي pending |
+| reviewed_by_admin_id | المشرف الذي اتخذ قرار المراجعة، nullable |
+| reviewed_at | وقت قرار المراجعة، nullable |
+| rejection_reason | سبب الرفض، nullable |
+| timestamps | created_at / updated_at |
+
+قيود وفهارس:
+- Unique على `booking_id` وUnique على `property_id + user_id`.
+- Index على `property_id + status + created_at`.
+- لا ينشر API العام إلا السجلات ذات `status=approved`؛ متوسط التقييم والعدد يعتمدان على هذه السجلات فقط.
+- حذف الحجز أو العقار أو المستخدم يحذف التقييم المرتبط به، بينما حذف المشرف يترك التقييم ويحذف مرجع المشرف فقط.
+
 ## الجداول الأخرى
-تغطي الجداول Favorites وReports وproperty_views وReviews وAds وLegal Tips والمعاينات حسب المستندات 06 و07 و10. Property Reports ما زالت ميزة مستقلة مؤجلة عن مسار Booking الأساسي.
+تغطي الجداول Favorites وReports وproperty_views وAds وLegal Tips والمعاينات حسب المستندات 06 و07 و10. Property Reports تظل مسارًا مستقلًا عن Booking الأساسي.
 
 ## العلاقات والقيود
 - User 1—N Properties.
