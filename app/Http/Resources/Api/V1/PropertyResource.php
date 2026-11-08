@@ -37,6 +37,13 @@ class PropertyResource extends JsonResource
             'approval_status' => $this->status,
             'availability_status' => $this->availability_status,
             'views_count' => (int) $this->views_count,
+            'rating_summary' => $this->when(
+                array_key_exists('rating_average', $this->resource->getAttributes()),
+                fn (): array => [
+                    'average' => round((float) ($this->rating_average ?? 0), 1),
+                    'count' => (int) ($this->reviews_count ?? 0),
+                ],
+            ),
             'cancellation_reason' => $this->when(
                 $this->status === 'cancelled',
                 $this->cancellation_reason,
