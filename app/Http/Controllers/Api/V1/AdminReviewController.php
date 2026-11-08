@@ -31,9 +31,12 @@ class AdminReviewController extends Controller
                 'moderator:id,full_name',
             ])
             ->when(
+                ! isset($validated['status']),
+                fn (Builder $query) => $query->where('status', 'pending'),
+            )
+            ->when(
                 isset($validated['status']) && $validated['status'] !== 'all',
                 fn (Builder $query) => $query->where('status', $validated['status']),
-                fn (Builder $query) => $query->where('status', 'pending'),
             )
             ->when(isset($validated['property_id']), fn (Builder $query) => $query->where('property_id', $validated['property_id']))
             ->when(isset($validated['search']), function (Builder $query) use ($validated): void {
