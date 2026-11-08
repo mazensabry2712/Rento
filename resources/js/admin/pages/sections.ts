@@ -1,0 +1,218 @@
+import { renderAdminLayout } from '../layout';
+import { adminApiRequest, escapeHtml } from '../utils';
+
+type R = Record<string, any>;
+const role: R = { student: 'طالب', tenant: 'مستأجر', owner: 'مالك' };
+const state: R = { pending: 'قيد الانتظار', approved: 'معتمد', blocked: 'محظور', rejected: 'مرفوض', cancelled: 'ملغي', open: 'مفتوح', under_review: 'قيد المراجعة', resolved: 'تم الحل', dismissed: 'مستبعد', paid: 'محصّل', waived: 'معفى' };
+
+function api<T = R>(path: string, method = 'GET', data?: R): Promise<T> {
+    const options: RequestInit = { method };
+    if (data !== undefined) options.body = JSON.stringify(data);
+    return adminApiRequest<T>('/api/v1' + path, options);
+}
+function query(values: R): string {
+    const p = new URLSearchParams();
+    Object.entries(values).forEach(([key, value]) => { if (value !== '' && value !== null && value !== undefined) p.set(key, String(value)); });
+    return p.toString() ? '?' + p.toString() : '';
+}
+function rows(payload: R): R[] { return Array.isArray(payload.data) ? payload.data : Array.isArray(payload.data?.data) ? payload.data.data : []; }
+function esc(value: unknown): string { return escapeHtml(value ?? '—'); }
+function date(value: unknown): string {
+    if (!value) return '—';
+    const d = new Date(String(value));
+    return Number.isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }).format(d);
+}
+function money(value: unknown): string {
+    const n = Number(value); return Number.isFinite(n) ? new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP' }).format(n) : '—';
+}
+function badge(value: string): string { return '<span class="admin-status">' + esc(state[value] ?? value) + '</span>'; }
+function table(headers: string[], items: string[], empty: string): string {
+    return items.length ? '<div class="admin-table-wrap"><table class="admin-table"><thead><tr>' + headers.map(h => '<th>' + esc(h) + '</th>').join('')
+        + '</tr></thead><tbody>' + items.join('') + '</tbody></table></div>' : '<div class="admin-empty">' + esc(empty) + '</div>';
+}
+function pager(meta: R, page: number): string {
+    const last = Number(meta.last_page ?? 1); return last <= 1 ? '' : '<div class="admin-pager"><span>صفحة ' + page + ' من ' + last + ' · ' + Number(meta.total ?? 0) + '</span>'
+        + '<button class="admin-button" data-page="' + Math.max(1, page - 1) + '" ' + (page <= 1 ? 'disabled' : '') + '>السابق</button>'
+        + '<button class="admin-button" data-page="' + Math.min(last, page + 1) + '" ' + (page >= last ? 'disabled' : '') + '>التالي</button></div>';
+}
+function shell(root: HTMLElement, title: string, description: string, body: string): void {
+    renderAdminLayout(root, title, '<div class="admin-page-heading"><div><p class="admin-eyebrow">إدارة رينتو</p><p class="admin-description">' + esc(description) + '</p></div></div>' + body);
+}
+function toast(root: HTMLElement, message: string, bad = false): void {
+    let item = root.querySelector<HTMLElement>('.admin-toast');
+    if (!item) { item = document.createElement('div'); item.className = 'admin-toast'; root.append(item); }
+    item.textContent = message; item.classList.toggle('bad', bad); item.hidden = false;
+    window.setTimeout(() => { if (item) item.hidden = true; }, 3500);
+}
+function modal(title: string, body: string): HTMLDialogElement {
+    document.querySelector('#rento-modal')?.remove();
+    const d = document.createElement('dialog'); d.id = 'rento-modal'; d.className = 'admin-dialog';
+    d.innerHTML = '<header><h2>' + esc(title) + '</h2><button data-close aria-label="إغلاق">×</button></header><div class="admin-dialog-body">' + body + '</div>';
+    d.addEventListener('click', e => { if (e.target === d || (e.target instanceof HTMLElement && e.target.closest('[data-close]'))) d.close(); });
+    d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal(); return d;
+}
+async function protectedFile(url: string): Promise<void> {
+    const token = sessionStorage.getItem('rento_admin_token');
+    const response = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+    if (!response.ok) throw new Error('تعذر فتح المستند.');
+    const objectUrl = URL.createObjectURL(await response.blob());
+    const tab = window.open(objectUrl, '_blank', 'noopener');
+    if (!tab) window.location.assign(objectUrl);
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+}
+function detail(label: string, value: unknown): string {
+    return '<div><span class="admin-detail-label">' + esc(label) + '</span><strong class="admin-detail-value">' + esc(value) + '</strong></div>';
+}
+function detailGrid(parts: string[]): string { return '<div class="admin-detail-grid">' + parts.join('') + '</div>'; }
+
+export function renderSectionPage(root: HTMLElement, path: string): void {
+    const key = path.split('/').filter(Boolean)[1] ?? '';
+    const pages: Record<string, [string, string, string]> = {
+        users: ['إدارة المستخدمين', 'طلبات التسجيل والحالات والحظر.', 'users'],
+        properties: ['إدارة العقارات', 'مراجعة الإعلانات وحالة توافرها.', 'properties'],
+        bookings: ['إدارة الحجوزات', 'متابعة طلبات الحجز وبيانات مقدم الطلب والمالك.', 'bookings'],
+        'student-documents': ['مراجعة الطلاب', 'فحص مستندات إثبات قيد الطلاب.', 'student-documents'],
+        reports: ['إدارة البلاغات', 'تسجيل قرارات الإدارة على بلاغات العقارات.', 'reports'],
+        amenities: ['إدارة المرافق', 'إضافة وتعديل وحذف المرافق.', 'amenities'],
+        activity: ['سجل نشاط الإدارة', 'مراجعة عمليات المشرفين الناجحة.', 'activity'],
+    };
+    if (key === 'commissions') return commissions(root);
+    if (key === 'content') return contentManager(root);
+    if (key === 'reviews') return shell(root, 'إدارة التقييمات', 'سيتم تفعيلها بعد اعتماد سياسة التقييم.', '<section class="admin-card"><h2>التقييمات غير مفعّلة</h2><p>لا توجد قاعدة بيانات أو API للتقييمات حاليًا. يلزم اعتماد أهلية التقييم وربطه بإيجار مكتمل وسياسة المراجعة والنشر والتعديل والحذف.</p></section>');
+    const config = pages[key];
+    if (!config) return shell(root, 'القسم غير موجود', '', '<section class="admin-card">القسم المطلوب غير متاح.</section>');
+    genericPage(root, key, config[0], config[1]);
+}
+
+function genericPage(root: HTMLElement, key: string, title: string, description: string): void {
+    const filters: R = { page: 1, status: ['users', 'properties', 'student-documents'].includes(key) ? 'pending' : '', search: '', role: '', property_type: '', housing_type: '', availability_status: '', from: '', to: '', action: '', property_id: '' };
+    const filterMarkup = key === 'users'
+        ? '<input class="admin-input" name="search" placeholder="الاسم أو البريد أو الهاتف"><select class="admin-select" name="status"><option value="pending">بانتظار المراجعة</option><option value="approved">مفعّل</option><option value="blocked">محظور</option><option value="all">الكل</option></select><select class="admin-select" name="role"><option value="">كل الأدوار</option><option value="student">طالب</option><option value="tenant">مستأجر</option><option value="owner">مالك</option></select>'
+        : key === 'properties'
+        ? '<input class="admin-input" name="search" placeholder="العنوان أو المنطقة أو المالك"><select class="admin-select" name="status"><option value="pending">قيد المراجعة</option><option value="approved">معتمدة</option><option value="cancelled">مرفوضة</option><option value="all">الكل</option></select><select class="admin-select" name="property_type"><option value="">كل الأنواع</option><option value="student">سكن طلاب</option><option value="tenant">شقق عادية</option></select><select class="admin-select" name="housing_type"><option value="">شباب / بنات</option><option value="boys">شباب</option><option value="girls">بنات</option></select><select class="admin-select" name="availability_status"><option value="">كل حالات التوافر</option><option value="available">متاح</option><option value="rented">مؤجر</option></select>'
+        : key === 'student-documents'
+        ? '<input class="admin-input" name="search" placeholder="اسم الطالب أو البريد"><select class="admin-select" name="status"><option value="pending">قيد المراجعة</option><option value="approved">معتمد</option><option value="rejected">مرفوض</option><option value="all">الكل</option></select>'
+        : key === 'bookings'
+        ? '<input class="admin-input" name="search" placeholder="العميل أو الهاتف أو العقار"><select class="admin-select" name="status"><option value="all">كل الحالات</option><option value="pending">قيد الانتظار</option><option value="approved">مقبول</option><option value="rejected">مرفوض</option><option value="cancelled">ملغي</option></select><select class="admin-select" name="role"><option value="">طالب ومستأجر</option><option value="student">طالب</option><option value="tenant">مستأجر</option></select><input class="admin-input" type="date" name="from"><input class="admin-input" type="date" name="to">'
+        : key === 'reports'
+        ? '<select class="admin-select" name="status"><option value="">كل الحالات</option><option value="open">مفتوح</option><option value="under_review">قيد المراجعة</option><option value="resolved">تم الحل</option><option value="dismissed">مستبعد</option></select><input class="admin-input" name="property_id" type="number" placeholder="رقم العقار">'
+        : key === 'activity'
+        ? '<select class="admin-select" name="action"><option value="">كل العمليات</option><option value="post">POST</option><option value="patch">PATCH</option><option value="put">PUT</option><option value="delete">DELETE</option></select><input class="admin-input" name="from" type="date"><input class="admin-input" name="to" type="date">'
+        : '';
+    shell(root, title, description, '<section class="admin-card"><form id="filters" class="admin-toolbar">' + filterMarkup + '<button class="admin-button admin-button-primary">تصفية</button></form><div id="records" class="admin-loading">جارٍ التحميل...</div></section>');
+    const form = root.querySelector<HTMLFormElement>('#filters'); const box = root.querySelector<HTMLElement>('#records');
+    if (!form || !box) return;
+    const endpoint: Record<string, string> = { users: '/admin/users', properties: '/admin/properties', bookings: '/admin/bookings', 'student-documents': '/admin/student-documents', reports: '/admin/reports', amenities: '/admin/amenities', activity: '/admin/activity' };
+    const load = async (): Promise<void> => {
+        try {
+            const p = await api(endpoint[key] + query(filters));
+            const resultRows = rows(p).map(item => rowFor(key, item));
+            const headers: Record<string, string[]> = {
+                users: ['المستخدم', 'النوع', 'الهاتف', 'المحافظة', 'الحالة', 'آخر دخول', 'إجراء'],
+                properties: ['العقار', 'المالك', 'النوع', 'الإيجار الشهري', 'الحالة', 'التاريخ', 'إجراء'],
+                bookings: ['الطلب', 'مقدم الطلب', 'العقار', 'المالك', 'المدة', 'الحالة', 'إجراء'],
+                'student-documents': ['الطالب', 'الكلية', 'المحافظة', 'المستند', 'الحالة', 'إجراء'],
+                reports: ['البلاغ', 'العقار', 'المبلّغ', 'السبب', 'الحالة', 'إجراء'],
+                amenities: ['العربية', 'English', 'الأيقونة', 'الحالة'],
+                activity: ['المشرف', 'العملية', 'المسار', 'النتيجة', 'IP', 'التاريخ'],
+            };
+            box.innerHTML = table(headers[key], resultRows, 'لا توجد نتائج مطابقة.') + pager(p.meta ?? p.data?.meta ?? {}, filters.page);
+        } catch (error) { box.innerHTML = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل البيانات.') + '</p>'; }
+    };
+    form.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(form); d.forEach((v, k) => { filters[k] = String(v); }); filters.page = 1; void load(); });
+    root.addEventListener('click', async e => {
+        const t = e.target; if (!(t instanceof HTMLElement)) return;
+        const pg = t.closest<HTMLElement>('[data-page]'); if (pg && box.contains(pg)) { filters.page = Number(pg.dataset.page); await load(); return; }
+        await action(root, key, t, load);
+    });
+    void load();
+}
+
+function rowFor(key: string, x: R): string {
+    if (key === 'users') return '<tr><td>' + esc(x.full_name) + '<small>' + esc(x.email) + '</small></td><td>' + esc(role[x.role] ?? x.role) + '</td><td dir="ltr">' + esc(x.phone) + '</td><td>' + esc(x.governorate) + '</td><td>' + badge(x.status) + '</td><td>' + esc(date(x.last_login_at)) + '</td><td><button class="admin-button" data-user-view="' + x.id + '">تفاصيل</button>' + (x.status !== 'approved' ? '<button class="admin-button admin-button-primary" data-user-approve="' + x.id + '">تفعيل</button>' : '') + (x.status === 'approved' ? '<button class="admin-button admin-button-danger" data-user-block="' + x.id + '">حظر</button>' : '') + '</td></tr>';
+    if (key === 'properties') return '<tr><td>' + esc(x.title) + '<small>' + esc(x.district) + '</small></td><td>' + esc(x.owner?.full_name) + '</td><td>' + (x.property_type === 'student' ? 'سكن طلاب' : 'شقة عادية') + '</td><td>' + esc(money(x.monthly_price)) + '</td><td>' + badge(x.status) + '</td><td>' + esc(date(x.created_at)) + '</td><td><button class="admin-button" data-property-view="' + x.id + '">تفاصيل</button></td></tr>';
+    if (key === 'bookings') return '<tr><td>#' + x.id + '<small>' + esc(date(x.created_at)) + '</small></td><td>' + esc(x.requester?.name) + '<small>' + esc(role[x.requester?.role] ?? x.requester?.role) + ' · ' + esc(x.requester?.governorate) + '</small></td><td>' + esc(x.property?.title) + '</td><td>' + esc(x.owner?.name) + '<small dir="ltr">' + esc(x.owner?.phone) + '</small></td><td>' + esc(x.duration_months ? x.duration_months + ' شهر' : '—') + '</td><td>' + badge(x.status) + '</td><td><button class="admin-button" data-booking-view="' + x.id + '">تفاصيل</button></td></tr>';
+    if (key === 'student-documents') return '<tr><td>' + esc(x.student?.full_name) + '<small>' + esc(x.student?.email) + '</small></td><td>' + esc(x.student?.college) + '</td><td>' + esc(x.student?.governorate) + '</td><td>' + esc(x.original_name) + '</td><td>' + badge(x.review_status) + '</td><td><button class="admin-button" data-doc-open="' + x.id + '" data-url="' + esc(x.file_url) + '">عرض</button>' + (x.review_status === 'pending' ? '<button class="admin-button admin-button-primary" data-doc-approve="' + x.id + '">اعتماد</button><button class="admin-button admin-button-danger" data-doc-reject="' + x.id + '">رفض</button>' : '') + '</td></tr>';
+    if (key === 'reports') return '<tr><td>#' + x.id + '</td><td>' + esc(x.property?.title) + '</td><td>' + esc(x.reporter?.full_name ?? x.created_by_admin?.full_name ?? 'إشارة إدارية') + '</td><td>' + esc(x.reason) + '</td><td>' + badge(x.status) + '</td><td><button class="admin-button" data-report="' + x.id + '" data-note="' + esc(x.admin_note) + '">قرار</button></td></tr>';
+    if (key === 'amenities') return '<tr><td>' + esc(x.name_ar) + '</td><td>' + esc(x.name_en) + '</td><td>' + esc(x.icon) + '</td><td>' + (x.is_active ? 'نشط' : 'متوقف') + '</td></tr>';
+    if (key === 'activity') return '<tr><td>' + esc(x.admin?.name) + '</td><td>' + esc(x.method) + '</td><td dir="ltr">' + esc(x.path) + '</td><td>' + esc(x.status_code) + '</td><td dir="ltr">' + esc(x.ip_address) + '</td><td>' + esc(date(x.created_at)) + '</td></tr>';
+    return '';
+}
+
+async function action(root: HTMLElement, key: string, t: HTMLElement, reload: () => Promise<void>): Promise<void> {
+    const viewUser = t.closest<HTMLElement>('[data-user-view]'); const approveUser = t.closest<HTMLElement>('[data-user-approve]'); const blockUser = t.closest<HTMLElement>('[data-user-block]');
+    const viewProperty = t.closest<HTMLElement>('[data-property-view]'); const viewBooking = t.closest<HTMLElement>('[data-booking-view]');
+    const docOpen = t.closest<HTMLElement>('[data-doc-open]'); const docApprove = t.closest<HTMLElement>('[data-doc-approve]'); const docReject = t.closest<HTMLElement>('[data-doc-reject]');
+    const report = t.closest<HTMLElement>('[data-report]');
+    if (viewUser) {
+        const d = modal('بيانات المستخدم', '<div class="admin-loading">جارٍ التحميل...</div>');
+        try { const p = await api('/admin/users/' + viewUser.dataset.userView); const x = p.data?.user ?? {};
+            d.querySelector('.admin-dialog-body')!.innerHTML = '<div class="admin-detail-grid">' + detail('الاسم', x.full_name) + detail('البريد', x.email) + detail('الهاتف', x.phone) + detail('النوع', role[x.role] ?? x.role) + detail('المحافظة', x.governorate) + detail('الكلية', x.student_profile?.college) + detail('سبب الحظر', p.data?.blocked_reason) + '</div>';
+        } catch (e) { d.querySelector('.admin-dialog-body')!.textContent = e instanceof Error ? e.message : 'تعذر التحميل'; }
+    }
+    if (approveUser) { try { await api('/admin/users/' + approveUser.dataset.userApprove + '/approve', 'POST', {}); toast(root, 'تم تفعيل الحساب.'); await reload(); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر التفعيل', true); } }
+    if (blockUser) { const reason = window.prompt('سبب الحظر:'); if (!reason?.trim()) return; try { await api('/admin/users/' + blockUser.dataset.userBlock + '/block', 'POST', { reason }); toast(root, 'تم حظر الحساب.'); await reload(); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر الحظر', true); } }
+    if (viewProperty || viewBooking) {
+        const url = viewProperty ? '/admin/properties/' + viewProperty.dataset.propertyView : '/admin/bookings/' + viewBooking!.dataset.bookingView;
+        const d = modal(viewProperty ? 'تفاصيل العقار' : 'تفاصيل الحجز', '<div class="admin-loading">جارٍ التحميل...</div>');
+        try { const p = await api(url); const x = viewProperty ? p.data?.property ?? {} : p.data?.booking ?? {};
+            d.querySelector('.admin-dialog-body')!.innerHTML = '<div class="admin-detail-grid">' + detail('العنوان / العقار', viewProperty ? x.title : x.property?.title) + detail('المالك', viewProperty ? x.owner?.full_name : x.owner?.name) + detail('مقدم الطلب', x.requester?.name) + detail('الهاتف', x.requester?.phone ?? x.owner?.phone) + detail('المحافظة', x.requester?.governorate) + detail('السعر الشهري', money(x.monthly_price ?? x.property?.monthly_price)) + detail('المدة', x.duration_months ? x.duration_months + ' شهر' : '—') + detail('الحالة', state[x.status] ?? x.status) + detail('الملاحظات', x.notes) + '</div>';
+        } catch (e) { d.querySelector('.admin-dialog-body')!.textContent = e instanceof Error ? e.message : 'تعذر التحميل'; }
+    }
+    if (docOpen) { try { await protectedFile(String(docOpen.dataset.url)); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر فتح الملف', true); } }
+    if (docApprove) { try { await api('/admin/student-documents/' + docApprove.dataset.docApprove + '/approve', 'POST', {}); toast(root, 'تم اعتماد المستند.'); await reload(); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر الاعتماد', true); } }
+    if (docReject) { const reason = window.prompt('سبب رفض المستند:'); if (!reason?.trim()) return; try { await api('/admin/student-documents/' + docReject.dataset.docReject + '/reject', 'POST', { reason }); toast(root, 'تم رفض المستند.'); await reload(); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر الرفض', true); } }
+    if (report) {
+        const d = modal('قرار البلاغ', '<form id="report-form" class="admin-form"><label>الحالة<select class="admin-select" name="status"><option value="under_review">قيد المراجعة</option><option value="resolved">تم الحل</option><option value="dismissed">استبعاد</option><option value="open">إعادة فتح</option></select></label><label>ملاحظة<textarea class="admin-textarea" name="admin_note">' + esc(report.dataset.note) + '</textarea></label><button class="admin-button admin-button-primary">حفظ</button></form>');
+        d.querySelector<HTMLFormElement>('#report-form')?.addEventListener('submit', async e => { e.preventDefault(); const v = new FormData(e.currentTarget as HTMLFormElement); try { await api('/admin/reports/' + report.dataset.report + '/status', 'PATCH', { status: v.get('status'), admin_note: v.get('admin_note') }); d.close(); toast(root, 'تم تحديث البلاغ.'); await reload(); } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر التحديث', true); } });
+    }
+}
+function commissions(root: HTMLElement): void {
+    shell(root, 'العمولات والعروض', 'التحكم في مبلغ العمولة والخصومات حسب الفئة والفترة.',
+        '<div id="commission-page" class="admin-stack"><div class="admin-loading">جارٍ التحميل...</div></div>');
+    const host = root.querySelector<HTMLElement>('#commission-page'); if (!host) return;
+    const load = async () => {
+        try {
+            const p = await api('/admin/commissions'); const x = p.data ?? {}; const s = x.settings ?? {}; const campaigns: R[] = x.campaigns?.data ?? [];
+            host.innerHTML = '<section class="admin-card"><div class="admin-metric-grid">' + metric('قبل الخصم', money(x.summary?.gross_amount)) + metric('الخصومات', money(x.summary?.discount_amount)) + metric('صافي العمولة', money(x.summary?.net_amount)) + metric('المحصّل', money(x.summary?.paid_amount)) + '</div></section>'
+                + '<section class="admin-card"><h2>إعدادات العمولة الأساسية</h2><p class="admin-note">العمولة معطلة افتراضيًا حتى تحدد قيمتها. حملة الإطلاق الافتراضية تمنح خصمًا 100% على عمولة المنصة.</p><form id="settings" class="admin-form-grid">'
+                + '<label>التفعيل<select name="is_enabled" class="admin-select"><option value="0" ' + (!s.is_enabled ? 'selected' : '') + '>متوقفة</option><option value="1" ' + (s.is_enabled ? 'selected' : '') + '>مفعّلة</option></select></label>'
+                + '<label>طريقة الحساب<select name="calculation_type" class="admin-select"><option value="percentage" ' + (s.calculation_type === 'percentage' ? 'selected' : '') + '>نسبة مئوية</option><option value="fixed" ' + (s.calculation_type === 'fixed' ? 'selected' : '') + '>مبلغ ثابت</option></select></label>'
+                + '<label>القيمة<input name="rate" class="admin-input" type="number" min="0" step=".01" value="' + esc(s.rate ?? 0) + '"></label>'
+                + '<label>الأساس<select name="basis" class="admin-select"><option value="first_month_rent" ' + (s.basis === 'first_month_rent' ? 'selected' : '') + '>إيجار شهر</option><option value="contract_value" ' + (s.basis === 'contract_value' ? 'selected' : '') + '>قيمة العقد</option></select></label>'
+                + '<label>التكرار<select name="frequency" class="admin-select"><option value="one_time" ' + (s.frequency === 'one_time' ? 'selected' : '') + '>مرة واحدة</option><option value="monthly" ' + (s.frequency === 'monthly' ? 'selected' : '') + '>شهريًا</option></select></label>'
+                + '<label>المتحمل<select name="payer" class="admin-select"><option value="owner" ' + (s.payer === 'owner' ? 'selected' : '') + '>المالك</option><option value="tenant" ' + (s.payer === 'tenant' ? 'selected' : '') + '>المستأجر</option><option value="split" ' + (s.payer === 'split' ? 'selected' : '') + '>مقسمة بينهما</option></select></label>'
+                + '<button class="admin-button admin-button-primary">حفظ الإعدادات</button></form></section>'
+                + '<section class="admin-card"><h2>العروض والخصومات</h2><form id="campaign" class="admin-form-grid"><label>اسم العرض<input class="admin-input" name="name" value="عرض ترويجي جديد" required></label><label>الخصم %<input class="admin-input" name="discount_percentage" type="number" min="0" max="100" value="100"></label><label>الفئة<select class="admin-select" name="audience"><option value="all">كل المستخدمين</option><option value="student">الطلاب</option><option value="tenant">المستأجرون</option><option value="owner">الملاك</option></select></label><label>يبدأ<input class="admin-input" name="starts_at" type="datetime-local"></label><label>ينتهي<input class="admin-input" name="ends_at" type="datetime-local"></label><label><input name="is_active" type="checkbox" checked> نشط</label><button class="admin-button admin-button-primary">إضافة عرض</button></form>'
+                + table(['العرض', 'الخصم', 'الفئة', 'الحالة', ''], campaigns.map(c => '<tr><td>' + esc(c.name) + '</td><td>' + c.discount_percentage + '%</td><td>' + esc(c.audience) + '</td><td>' + (c.is_active ? 'نشط' : 'متوقف') + '</td><td><button class="admin-button" data-campaign="' + c.id + '" data-active="' + c.is_active + '">' + (c.is_active ? 'إيقاف' : 'تفعيل') + '</button></td></tr>'), 'لا توجد عروض.') + '</section>'
+                + '<section class="admin-card"><h2>حاسبة العمولة التوضيحية</h2><p class="admin-note">الحاسبة لا تنشئ مطالبة مالية أو عملية دفع.</p><form id="preview" class="admin-form-grid"><label>الإيجار الشهري<input class="admin-input" name="monthly_rent" type="number" value="5000"></label><label>المدة بالشهور<input class="admin-input" name="duration_months" type="number" min="1" value="12"></label><label>الدور<select class="admin-select" name="role"><option value="tenant">مستأجر</option><option value="student">طالب</option><option value="owner">مالك</option></select></label><button class="admin-button admin-button-primary">احسب</button></form><div id="preview-result"></div></section>'
+                + '<section class="admin-card"><h2>سجل العمولات</h2><p class="admin-note">' + esc(x.ledger_note) + '</p><div id="ledger"></div></section>';
+            host.querySelector<HTMLFormElement>('#settings')?.addEventListener('submit', async e => { e.preventDefault(); const d = new FormData(e.currentTarget as HTMLFormElement); try { await api('/admin/commissions/settings', 'PUT', { is_enabled: d.get('is_enabled') === '1', calculation_type: d.get('calculation_type'), rate: Number(d.get('rate')), basis: d.get('basis'), frequency: d.get('frequency'), payer: d.get('payer'), currency: 'EGP' }); toast(root, 'تم حفظ الإعدادات.'); await load(); } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر الحفظ', true); } });
+            host.querySelector<HTMLFormElement>('#campaign')?.addEventListener('submit', async e => { e.preventDefault(); const d = new FormData(e.currentTarget as HTMLFormElement); try { await api('/admin/commissions/campaigns', 'POST', { name: d.get('name'), discount_percentage: Number(d.get('discount_percentage')), audience: d.get('audience'), is_active: d.get('is_active') === 'on', starts_at: d.get('starts_at') ? new Date(String(d.get('starts_at'))).toISOString() : null, ends_at: d.get('ends_at') ? new Date(String(d.get('ends_at'))).toISOString() : null }); toast(root, 'تم إنشاء العرض.'); await load(); } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر إنشاء العرض', true); } });
+            host.querySelectorAll<HTMLElement>('[data-campaign]').forEach(b => b.addEventListener('click', async () => { try { await api('/admin/commissions/campaigns/' + b.dataset.campaign, 'PATCH', { is_active: b.dataset.active !== 'true' }); toast(root, 'تم تحديث العرض.'); await load(); } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر التحديث', true); } }));
+            host.querySelector<HTMLFormElement>('#preview')?.addEventListener('submit', async e => { e.preventDefault(); const d = new FormData(e.currentTarget as HTMLFormElement); try { const v = (await api('/admin/commissions/preview', 'POST', { monthly_rent: Number(d.get('monthly_rent')), duration_months: Number(d.get('duration_months')), role: d.get('role') })).data; host.querySelector('#preview-result')!.innerHTML = '<div class="admin-detail-grid">' + detail('قبل الخصم', money(v.gross_commission)) + detail('الخصم', v.discount_percentage + '% · ' + money(v.discount_amount)) + detail('الصافي', money(v.net_commission)) + detail('العرض', v.campaign?.name) + '</div><p>' + esc(v.note) + '</p>'; } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر الحساب', true); } });
+            const ledger = await api('/admin/commissions/entries');
+            host.querySelector('#ledger')!.innerHTML = table(['رقم', 'العقار', 'المتحمل', 'قبل الخصم', 'الخصم', 'الصافي', 'الحالة'], rows(ledger).map(e => '<tr><td>' + e.id + '</td><td>' + esc(e.property_title) + '</td><td>' + esc(e.payer_name) + '</td><td>' + money(e.gross_amount) + '</td><td>' + e.discount_percentage + '%</td><td>' + money(e.net_amount) + '</td><td>' + badge(e.status) + '</td></tr>'), 'لا توجد قيود فعلية بعد. لا تُنشأ عمولة عند مجرد قبول الحجز.');
+        } catch (e) { host.innerHTML = '<p class="admin-error">' + esc(e instanceof Error ? e.message : 'تعذر تحميل العمولة') + '</p>'; }
+    };
+    void load();
+}
+function metric(label: string, value: string): string { return '<article class="admin-metric"><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></article>'; }
+function detail(label: string, value: unknown): string { return '<div><span class="admin-detail-label">' + esc(label) + '</span><strong class="admin-detail-value">' + esc(value) + '</strong></div>'; }
+
+function contentManager(root: HTMLElement): void {
+    const f = { type: 'ad', search: '', status: 'all', page: 1 };
+    shell(root, 'الإعلانات والنصائح القانونية', 'إدارة الإعلانات وبنرات التطبيق والنصائح القانونية.',
+        '<section class="admin-card"><div class="admin-toolbar"><button class="admin-button admin-button-primary" data-kind="ad">الإعلانات</button><button class="admin-button" data-kind="legal_tip">النصائح القانونية</button><form id="filters" class="admin-inline-form"><input class="admin-input" name="search" placeholder="العنوان"><select class="admin-select" name="status"><option value="all">الكل</option><option value="active">نشط</option><option value="inactive">متوقف</option></select><button class="admin-button">بحث</button></form><button class="admin-button admin-button-primary" id="add">إضافة</button></div><div id="content-list"></div></section>');
+    const box = root.querySelector<HTMLElement>('#content-list'); const form = root.querySelector<HTMLFormElement>('#filters'); if (!box || !form) return;
+    const load = async () => { try { const p = await api('/admin/content' + query(f)); box.innerHTML = table(['العنوان', 'النوع', 'الحالة', 'الترتيب', ''], rows(p).map(x => '<tr><td>' + esc(x.title) + '</td><td>' + (x.content_type === 'ad' ? 'إعلان' : 'نصيحة') + '</td><td>' + (x.is_active ? 'نشط' : 'متوقف') + '</td><td>' + x.sort_order + '</td><td><button class="admin-button" data-edit="' + x.id + '">تعديل</button> <button class="admin-button admin-button-danger" data-delete="' + x.id + '">حذف</button></td></tr>'), 'لا يوجد محتوى.') + pager(p.meta ?? {}, f.page); } catch (e) { box.textContent = e instanceof Error ? e.message : 'تعذر التحميل'; } };
+    form.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(form); f.search = String(d.get('search') ?? ''); f.status = String(d.get('status') ?? 'all'); f.page = 1; void load(); });
+    root.querySelectorAll<HTMLElement>('[data-kind]').forEach(b => b.addEventListener('click', () => { f.type = b.dataset.kind ?? 'ad'; void load(); }));
+    root.querySelector('#add')?.addEventListener('click', () => contentModal(root, f.type, null, load));
+    root.addEventListener('click', async e => { const t = e.target; if (!(t instanceof HTMLElement)) return; const pg = t.closest<HTMLElement>('[data-page]'); if (pg && box.contains(pg)) { f.page = Number(pg.dataset.page); await load(); return; } const edit = t.closest<HTMLElement>('[data-edit]'); const del = t.closest<HTMLElement>('[data-delete]'); if (edit) { const p = await api('/admin/content' + query({ type: f.type, status: 'all' })); const item = rows(p).find(x => x.id === Number(edit.dataset.edit)); if (item) contentModal(root, f.type, item, load); } if (del && window.confirm('حذف المحتوى؟')) { try { await api('/admin/content/' + del.dataset.delete, 'DELETE'); notify(root, 'تم الحذف.'); await load(); } catch (err) { notify(root, err instanceof Error ? err.message : 'تعذر الحذف', true); } } });
+    void load();
+}
+function contentModal(root: HTMLElement, type: string, item: R | null, reload: () => Promise<void>): void {
+    const d = modal(item ? 'تعديل المحتوى' : 'إضافة محتوى', '<form id="content-form" class="admin-form"><label>العنوان<input class="admin-input" name="title" required value="' + esc(item?.title) + '"></label><label>الوصف<textarea class="admin-textarea" name="body">' + esc(item?.body) + '</textarea></label><label>رابط الصورة<input class="admin-input" name="image_url" type="url" value="' + esc(item?.image_url) + '"></label><label>الرابط المستهدف<input class="admin-input" name="target_url" type="url" value="' + esc(item?.target_url) + '"></label><label>اللغة<select name="locale" class="admin-select"><option value="ar">العربية</option><option value="en">English</option></select></label><label>الترتيب<input class="admin-input" name="sort_order" type="number" value="' + esc(item?.sort_order ?? 0) + '"></label><label><input type="checkbox" name="is_active" ' + (item?.is_active ? 'checked' : '') + '> نشر</label><button class="admin-button admin-button-primary">حفظ</button></form>');
+    d.querySelector<HTMLFormElement>('#content-form')?.addEventListener('submit', async e => { e.preventDefault(); const v = new FormData(e.currentTarget as HTMLFormElement); const data = { content_type: type, title: v.get('title'), body: v.get('body'), image_url: v.get('image_url') || null, target_url: v.get('target_url') || null, locale: v.get('locale'), sort_order: Number(v.get('sort_order')), is_active: v.get('is_active') === 'on' }; try { if (item) await api('/admin/content/' + item.id, 'PATCH', data); else await api('/admin/content', 'POST', data); d.close(); toast(root, 'تم الحفظ.'); await reload(); } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر الحفظ', true); } });
+}
