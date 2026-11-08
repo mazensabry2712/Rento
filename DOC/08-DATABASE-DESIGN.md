@@ -35,7 +35,7 @@
 | العمود | المعنى |
 |---|---|
 | id | Primary key |
-| code | كود إعلان فريد وثابت يولده Backend تلقائيًا |
+| code | كود إعلان مطلوب (NOT NULL) وفريد (UNIQUE) وثابت يولده Backend تلقائيًا لكل سجل، سواء `property_type=student` أو `tenant` |
 | user_id | FK إلى users.id |
 | title | عنوان الإعلان |
 | monthly_price | السعر الشهري EGP |
