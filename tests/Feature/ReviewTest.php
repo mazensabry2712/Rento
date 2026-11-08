@@ -61,7 +61,7 @@ it('allows only authenticated students and tenants to submit a review for their 
         ->assertCreated()
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.review.rating', 5)
-        ->assertJsonPath('data.review.status', null);
+        ->assertJsonPath('data.review.status', 'pending');
 
     $this->assertDatabaseHas('reviews', [
         'booking_id' => $booking->id,
