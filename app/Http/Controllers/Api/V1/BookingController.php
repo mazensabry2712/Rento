@@ -28,6 +28,7 @@ class BookingController extends Controller
         $booking = DB::transaction(function () use ($request, $validated): Booking {
             $property = Property::query()
                 ->whereKey($validated['property_id'])
+                ->visibleTo($request->user())
                 ->where('status', 'approved')
                 ->where('is_approved', true)
                 ->where('availability_status', 'available')
@@ -91,6 +92,7 @@ class BookingController extends Controller
 
         $bookings = Booking::query()
             ->where('tenant_id', $request->user()->id)
+            ->whereHas('property', fn (Builder $query) => $query->visibleTo($request->user()))
             ->when(
                 isset($validated['status']),
                 fn (Builder $query) => $query->where('status', $validated['status']),
@@ -113,6 +115,7 @@ class BookingController extends Controller
     {
         $booking = Booking::query()
             ->where('tenant_id', $request->user()->id)
+            ->whereHas('property', fn (Builder $query) => $query->visibleTo($request->user()))
             ->with(['property.photos', 'property.amenities', 'property.owner'])
             ->findOrFail($booking);
 

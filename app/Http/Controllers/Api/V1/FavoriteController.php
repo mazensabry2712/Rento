@@ -22,6 +22,7 @@ class FavoriteController extends Controller
     {
         $properties = $request->user()
             ->favoriteProperties()
+            ->visibleTo($request->user())
             ->where('properties.is_approved', true)
             ->where('properties.status', 'approved')
             ->with(['owner', 'photos', 'amenities'])

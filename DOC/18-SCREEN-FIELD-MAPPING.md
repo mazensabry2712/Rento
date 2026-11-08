@@ -57,6 +57,8 @@ Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرس�
 
 `min_rooms` compares with `properties.rooms_count`. `city_id` is not implemented until a cities/areas lookup and its data source are agreed.
 
+Backend visibility by authenticated role: `tenant` sees regular apartments only (`property_type=tenant`); `student` sees both regular apartments and student housing (`property_type=student`). Guests retain the current public-search behavior. `housing_type` remains the boys/girls category inside student housing.
+
 ## 8. API / DB mapping
 | Concept | Field |
 |---|---|

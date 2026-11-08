@@ -94,12 +94,43 @@ it('lets a student favorite an approved property', function () {
     ]);
 });
 
-it('lets a tenant favorite an approved property', function () {
+it('lets a tenant favorite an approved regular apartment', function () {
     $tenant = User::factory()->create();
+    $apartment = favoritableProperty([
+        'property_type' => 'tenant',
+        'capacity' => null,
+        'housing_type' => null,
+    ]);
 
     $this->withToken(favoriteToken($tenant))
-        ->postJson('/api/v1/favorites', ['property_id' => favoritableProperty()->id])
+        ->postJson('/api/v1/favorites', ['property_id' => $apartment->id])
         ->assertCreated();
+});
+
+it('prevents tenants from favoriting student housing and hides legacy student favorites', function () {
+    $tenant = User::factory()->create();
+    $studentHousing = favoritableProperty();
+    $apartment = favoritableProperty([
+        'property_type' => 'tenant',
+        'capacity' => null,
+        'housing_type' => null,
+    ]);
+    Favorite::query()->create(['user_id' => $tenant->id, 'property_id' => $studentHousing->id]);
+    Favorite::query()->create(['user_id' => $tenant->id, 'property_id' => $apartment->id]);
+    $token = favoriteToken($tenant);
+
+    $this->withToken($token)
+        ->postJson('/api/v1/favorites', ['property_id' => $studentHousing->id])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('property_id');
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/favorites')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $apartment->id);
 });
 
 it('is idempotent when favoriting the same property twice', function () {

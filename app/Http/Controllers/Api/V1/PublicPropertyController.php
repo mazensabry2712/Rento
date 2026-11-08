@@ -16,8 +16,10 @@ class PublicPropertyController extends Controller
     public function search(SearchPropertiesRequest $request): JsonResponse
     {
         $filters = $request->validated();
+        $viewer = $request->user('sanctum');
 
         $properties = Property::query()
+            ->visibleTo($viewer instanceof User ? $viewer : null)
             ->approved()
             ->when(! $request->boolean('include_rented'), fn ($query) => $query->available())
             ->applySearchFilters($filters)
@@ -33,7 +35,11 @@ class PublicPropertyController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = Property::with(['owner', 'photos', 'amenities'])
+        $viewer = $request->user('sanctum');
+
+        $query = Property::query()
+            ->visibleTo($viewer instanceof User ? $viewer : null)
+            ->with(['owner', 'photos', 'amenities'])
             ->where('is_approved', true)
             ->where('status', 'approved');
 
@@ -78,12 +84,14 @@ class PublicPropertyController extends Controller
 
     public function show(Request $request, int $id, PropertyViewTracker $viewTracker): JsonResponse
     {
-        $property = Property::with(['owner', 'photos', 'amenities'])
+        $viewer = $request->user();
+        $property = Property::query()
+            ->visibleTo($viewer instanceof User ? $viewer : null)
+            ->with(['owner', 'photos', 'amenities'])
             ->where('is_approved', true)
             ->where('status', 'approved')
             ->findOrFail($id);
 
-        $viewer = $request->user();
 
         if ($viewer instanceof User) {
             $viewTracker->record($property, $viewer);

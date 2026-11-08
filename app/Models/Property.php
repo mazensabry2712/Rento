@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -163,6 +164,20 @@ class Property extends Model
     protected function available(Builder $query): void
     {
         $query->where('properties.availability_status', 'available');
+    }
+
+    /**
+     * Restrict property discovery to listings available to the authenticated role.
+     * Students can browse both categories; regular tenants can browse apartments only.
+     *
+     * @param  Builder<Property>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, ?User $viewer): void
+    {
+        if ($viewer?->role === UserRole::Tenant) {
+            $query->where('properties.property_type', 'tenant');
+        }
     }
 
     /**

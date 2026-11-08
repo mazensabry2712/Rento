@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Enums\UserRole;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,7 +28,11 @@ class StoreBookingRequest extends FormRequest
                         ->where('status', 'approved')
                         ->where('is_approved', true)
                         ->where('availability_status', 'available')
-                        ->whereNull('deleted_at'),
+                        ->whereNull('deleted_at')
+                        ->when(
+                            $this->user()?->role === UserRole::Tenant,
+                            fn (Builder $query) => $query->where('property_type', 'tenant'),
+                        ),
                 ),
             ],
             'duration_months' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:65535'],

@@ -80,6 +80,57 @@ it('allows both students and tenants to create bookings and derives tenant_id fr
     ]);
 });
 
+it('allows students to book student housing but prevents tenants from booking it', function () {
+    $owner = User::factory()->owner()->create();
+    $studentHousing = bookingTestProperty($owner, [
+        'property_type' => 'student',
+        'capacity' => 3,
+        'housing_type' => 'girls',
+    ]);
+    $student = User::factory()->student()->create();
+    $tenant = User::factory()->create();
+
+    $this->withToken(bookingTestToken($student))
+        ->postJson('/api/v1/bookings', ['property_id' => $studentHousing->id])
+        ->assertCreated();
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken(bookingTestToken($tenant))
+        ->postJson('/api/v1/bookings', ['property_id' => $studentHousing->id])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('property_id');
+
+    $this->assertDatabaseCount('bookings', 1);
+});
+
+it('hides student-property bookings from tenant booking history and details', function () {
+    $owner = User::factory()->owner()->create();
+    $studentHousing = bookingTestProperty($owner, [
+        'property_type' => 'student',
+        'capacity' => 2,
+        'housing_type' => 'boys',
+    ]);
+    $tenant = User::factory()->create();
+    $booking = Booking::query()->create([
+        'property_id' => $studentHousing->id,
+        'tenant_id' => $tenant->id,
+        'status' => 'pending',
+    ]);
+    $token = bookingTestToken($tenant);
+
+    $this->withToken($token)
+        ->getJson('/api/v1/bookings')
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/bookings/'.$booking->id)
+        ->assertNotFound();
+});
+
 it('rejects missing, unapproved, unavailable and archived properties when creating bookings', function () {
     $owner = User::factory()->owner()->create();
     $student = User::factory()->student()->create();

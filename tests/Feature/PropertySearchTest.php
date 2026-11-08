@@ -4,6 +4,7 @@ use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
 
@@ -48,6 +49,65 @@ it('never exposes owner or identity details in public results', function () {
         ->assertOk()
         ->assertJsonMissingPath('data.0.owner')
         ->assertJsonMissingPath('data.0.cancellation_reason');
+});
+
+it('limits tenant discovery to regular apartments even when student housing is requested', function () {
+    $tenant = User::factory()->create();
+    Property::factory()->create(['title' => 'Regular apartment']);
+    Property::factory()->student('girls')->create(['title' => 'Student beds']);
+    $token = $tenant->createToken('tenant-search')->plainTextToken;
+
+    $response = $this->withToken($token)
+        ->getJson('/api/v1/properties')
+        ->assertOk();
+
+    expect(searchTitles($response))->toBe(['Regular apartment']);
+
+    $this->app['auth']->forgetGuards();
+
+    expect(searchTitles(
+        $this->withToken($token)->getJson('/api/v1/properties?property_type=student')->assertOk(),
+    ))->toBe([]);
+});
+
+it('allows students to discover both student housing and regular apartments', function () {
+    $student = User::factory()->student()->create();
+    Property::factory()->create(['title' => 'Regular apartment']);
+    Property::factory()->student('girls')->create(['title' => 'Student beds']);
+    $token = $student->createToken('student-search')->plainTextToken;
+
+    $response = $this->withToken($token)
+        ->getJson('/api/v1/properties')
+        ->assertOk();
+
+    expect(searchTitles($response))->toContain('Regular apartment', 'Student beds')
+        ->and(searchTitles($response))->toHaveCount(2);
+});
+
+it('prevents tenants from opening student property details and public photos directly', function () {
+    Storage::fake('local');
+    $tenant = User::factory()->create();
+    $property = Property::factory()->student('girls')->create(['title' => 'Private student beds']);
+    $photoPath = 'properties/'.$property->id.'/student-room.jpg';
+    $photo = $property->photos()->create([
+        'category' => 'room',
+        'disk' => 'local',
+        'storage_path' => $photoPath,
+        'sort_order' => 0,
+        'is_cover' => true,
+    ]);
+    Storage::disk('local')->put($photoPath, 'test-image-content');
+    $token = $tenant->createToken('tenant-property-access')->plainTextToken;
+
+    $this->withToken($token)
+        ->getJson('/api/v1/properties/'.$property->id)
+        ->assertNotFound();
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($token)
+        ->get(route('api.v1.properties.photos.show', [$property->slug, $photo->id]))
+        ->assertNotFound();
 });
 
 it('filters by budget range on monthly price', function () {

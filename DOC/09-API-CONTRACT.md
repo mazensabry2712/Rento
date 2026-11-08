@@ -118,6 +118,12 @@ Student only: capacity، housing_type (boys/girls).
 
 Query fields implemented: `q`, `district`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, and `per_page` (max 50). `city_id` remains pending a cities/areas lookup and approved data source; it is not accepted by the current API.
 
+Role visibility:
+- Search remains public for guests; authenticated Flutter requests may send the existing Bearer token without making the endpoint mandatory-authentication.
+- A `tenant` account receives only `property_type=tenant` apartments, even if the client explicitly requests `property_type=student`.
+- A `student` account can discover both regular apartments (`tenant`) and student housing (`student`). `housing_type=boys|girls` only distinguishes student-housing gender categories.
+- The same visibility rule applies to property details and public property-photo URLs. A tenant receives 404 for a student-housing detail/photo URL.
+
 ## Favorites
 تتطلب Bearer Token وحسابًا معتمدًا، وتسمح للأدوار `student` و`tenant` و`owner`.
 
@@ -131,6 +137,7 @@ Query fields implemented: `q`, `district`, `property_type`, `min_price`, `max_pr
 - القائمة تعرض أحدث العناصر أولًا مع Pagination.
 - بيانات المالك داخل Favorite Response تقتصر على `full_name` و`phone` فقط، دون `id` أو `email`.
 - لا تظهر العقارات المؤرشفة أو غير المعتمدة في القائمة، لكن يمكن إزالة سجل المفضلة الخاص بها.
+- حساب `tenant` لا يستطيع إضافة سكن الطلبة للمفضلة، كما تُخفى أي سجلات مفضلة قديمة تخص سكن الطلبة من قائمته. الطالب والمالك يحتفظان بسلوك المفضلة الحالي.
 
 ## Booking Requests — Implemented
 **كل مسارات مقدم الطلب** تتطلب Bearer وحسابًا معتمدًا ودور `student` أو `tenant`. **مسارات المالك** تتطلب Bearer وحسابًا معتمدًا ودور `owner`.
@@ -153,6 +160,8 @@ Create Request:
 ```
 
 Create Response: HTTP 201، ويعيد `id` و`status=pending` و`property_id` و`duration_months` و`notes` و`created_at`.
+
+حساب `tenant` يمكنه إنشاء حجز للشقق العادية فقط (`property_type=tenant`). حساب `student` يستطيع الحجز من الفئتين، بما فيهما سكن الطلبة. كما لا تظهر للمستأجر العادي سجلات الحجز القديمة المرتبطة بسكن الطلبة في سجل الطلبات أو تفاصيلها.
 
 List Response: `success`، `data[]`، `meta`. كل عنصر يتضمن بيانات الطلب وملخص العقار (`id` و`title` و`district` و`monthly_price` و`cover_photo` إن وجدت) واسم المالك. Detail Response يتضمن تفاصيل العقار وبيانات تواصل المالك (`full_name` و`phone`).
 

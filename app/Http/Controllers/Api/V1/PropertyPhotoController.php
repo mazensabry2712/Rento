@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Property;
 use App\Models\PropertyPhoto;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,9 +28,11 @@ class PropertyPhotoController extends Controller
         return $this->privatePhotoResponse($propertyPhoto);
     }
 
-    public function publicPhoto(string $slug, int $photo): Response
+    public function publicPhoto(Request $request, string $slug, int $photo): Response
     {
+        $viewer = $request->user('sanctum');
         $property = Property::query()
+            ->visibleTo($viewer instanceof User ? $viewer : null)
             ->where('slug', $slug)
             ->where('is_approved', true)
             ->where('status', 'approved')
