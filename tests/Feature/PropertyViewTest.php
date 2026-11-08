@@ -32,7 +32,7 @@ it('counts the first property detail view and preserves the existing response sh
 });
 
 it('does not count repeated views by the same user inside the deduplication window', function () {
-    config()->set('sms_ark.views.dedup_minutes', 60);
+    config()->set('rento.views.dedup_minutes', 60);
 
     $viewer = User::factory()->create();
     $property = Property::factory()->create(['views_count' => 2]);
@@ -65,7 +65,7 @@ it('does not count repeated views by the same user inside the deduplication wind
 });
 
 it('counts a new view after the deduplication window expires without creating another row', function () {
-    config()->set('sms_ark.views.dedup_minutes', 60);
+    config()->set('rento.views.dedup_minutes', 60);
 
     $viewer = User::factory()->create();
     $property = Property::factory()->create(['views_count' => 0]);

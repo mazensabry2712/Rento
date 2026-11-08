@@ -13,9 +13,9 @@ it('creates an admin account from environment-backed configuration', function ()
     app()->detectEnvironment(fn () => 'production');
 
     config([
-        'sms_ark.admin.name' => 'Configured SMS Ark Admin',
-        'sms_ark.admin.email' => 'configured-admin@example.com',
-        'sms_ark.admin.password' => 'StrongAdminPassword123',
+        'rento.admin.name' => 'Configured Rento Admin',
+        'rento.admin.email' => 'configured-admin@example.com',
+        'rento.admin.password' => 'StrongAdminPassword123',
     ]);
 
     (new AdminUserSeeder())->run();
@@ -26,7 +26,7 @@ it('creates an admin account from environment-backed configuration', function ()
 
     expect($admin->role)->toBe(UserRole::Admin)
         ->and($admin->status)->toBe('approved')
-        ->and($admin->full_name)->toBe('Configured SMS Ark Admin')
+        ->and($admin->full_name)->toBe('Configured Rento Admin')
         ->and(Hash::check('StrongAdminPassword123', $admin->password))->toBeTrue();
 });
 
@@ -38,9 +38,9 @@ it('refuses to promote an existing non-admin user through the admin seeder', fun
     ]);
 
     config([
-        'sms_ark.admin.name' => 'Configured SMS Ark Admin',
-        'sms_ark.admin.email' => 'existing-owner@example.com',
-        'sms_ark.admin.password' => 'StrongAdminPassword123',
+        'rento.admin.name' => 'Configured Rento Admin',
+        'rento.admin.email' => 'existing-owner@example.com',
+        'rento.admin.password' => 'StrongAdminPassword123',
     ]);
 
     expect(fn () => (new AdminUserSeeder())->run())
@@ -53,9 +53,9 @@ it('uses the requested local admin credentials and allows administrator sign-in'
     app()->detectEnvironment(fn () => 'testing');
 
     config([
-        'sms_ark.admin.name' => 'Old Configured Admin',
-        'sms_ark.admin.email' => 'old-admin@example.com',
-        'sms_ark.admin.password' => 'OldConfiguredPassword123',
+        'rento.admin.name' => 'Old Configured Admin',
+        'rento.admin.email' => 'old-admin@example.com',
+        'rento.admin.password' => 'OldConfiguredPassword123',
     ]);
 
     (new AdminUserSeeder())->run();
@@ -66,7 +66,7 @@ it('uses the requested local admin credentials and allows administrator sign-in'
 
     expect($admin->role)->toBe(UserRole::Admin)
         ->and($admin->status)->toBe('approved')
-        ->and($admin->full_name)->toBe('SMSArk Admin')
+        ->and($admin->full_name)->toBe('Rento Admin')
         ->and(Hash::check('admin@smsark.com', $admin->password))->toBeTrue();
 
     $this->postJson('/admin/session', [

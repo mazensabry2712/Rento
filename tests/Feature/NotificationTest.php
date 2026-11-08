@@ -3,7 +3,7 @@
 use App\Models\Booking;
 use App\Models\Property;
 use App\Models\User;
-use App\Notifications\SmsArkNotification;
+use App\Notifications\RentoNotification;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
 uses(LazilyRefreshDatabase::class);
@@ -43,15 +43,15 @@ it('lists only the current users notifications with unread count and read filter
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
 
-    $unread = new SmsArkNotification('booking_received', 'New booking', 'A new booking arrived.', [
+    $unread = new RentoNotification('booking_received', 'New booking', 'A new booking arrived.', [
         'booking_id' => '10',
         'property_id' => '20',
     ]);
-    $read = new SmsArkNotification('booking_approved', 'Booking approved', 'Your booking was approved.');
+    $read = new RentoNotification('booking_approved', 'Booking approved', 'Your booking was approved.');
     $user->notify($unread);
     $user->notify($read);
     $user->notifications()->where('data->type', 'booking_approved')->firstOrFail()->markAsRead();
-    $otherUser->notify(new SmsArkNotification('property_approved', 'Property approved', 'Your property was approved.'));
+    $otherUser->notify(new RentoNotification('property_approved', 'Property approved', 'Your property was approved.'));
 
     $token = notificationTestToken($user);
 
@@ -82,8 +82,8 @@ it('marks one notification as read only when it belongs to the current user', fu
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
 
-    $user->notify(new SmsArkNotification('booking_received', 'New booking', 'A new booking arrived.'));
-    $otherUser->notify(new SmsArkNotification('booking_received', 'New booking', 'Another new booking arrived.'));
+    $user->notify(new RentoNotification('booking_received', 'New booking', 'A new booking arrived.'));
+    $otherUser->notify(new RentoNotification('booking_received', 'New booking', 'Another new booking arrived.'));
 
     $ownNotification = $user->notifications()->firstOrFail();
     $otherNotification = $otherUser->notifications()->firstOrFail();
@@ -107,9 +107,9 @@ it('marks all and only the current users unread notifications as read', function
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
 
-    $user->notify(new SmsArkNotification('booking_received', 'First', 'First notification.'));
-    $user->notify(new SmsArkNotification('booking_cancelled', 'Second', 'Second notification.'));
-    $otherUser->notify(new SmsArkNotification('property_approved', 'Other', 'Other notification.'));
+    $user->notify(new RentoNotification('booking_received', 'First', 'First notification.'));
+    $user->notify(new RentoNotification('booking_cancelled', 'Second', 'Second notification.'));
+    $otherUser->notify(new RentoNotification('property_approved', 'Other', 'Other notification.'));
 
     $otherNotification = $otherUser->notifications()->firstOrFail();
 
