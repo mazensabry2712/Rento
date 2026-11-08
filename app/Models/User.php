@@ -90,4 +90,14 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(Property::class, 'favorites')->withPivot('created_at');
     }
+
+    /**
+     * Get reviews submitted by this student or tenant.
+     *
+     * @return HasMany<Review, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
 }
