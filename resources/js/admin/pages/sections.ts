@@ -96,10 +96,106 @@ export function renderSectionPage(root: HTMLElement, path: string): void {
     if (key === 'commissions') return commissions(root);
     if (key === 'content') return contentManager(root);
     if (key === 'amenities') return amenitiesPage(root);
-    if (key === 'reviews') return shell(root, 'إدارة التقييمات', 'سيتم تفعيلها بعد اعتماد سياسة التقييم.', '<section class="admin-card"><h2>التقييمات غير مفعّلة</h2><p>لا توجد قاعدة بيانات أو API للتقييمات حاليًا. يلزم اعتماد أهلية التقييم وربطه بإيجار مكتمل وسياسة المراجعة والنشر والتعديل والحذف.</p></section>');
+    if (key === 'reviews') return reviewsPage(root);
     const config = pages[key];
     if (!config) return shell(root, 'القسم غير موجود', '', '<section class="admin-card">القسم المطلوب غير متاح.</section>');
     genericPage(root, key, config[0], config[1]);
+}
+
+
+function reviewsPage(root: HTMLElement): void {
+    const filters: R = { status: 'pending', search: '', page: 1 };
+    shell(root, 'إدارة التقييمات', 'مراجعة تقييمات الطلاب والمستأجرين قبل ظهورها للعامة.',
+        '<section class="admin-card"><form id="review-filters" class="admin-toolbar">'
+        + '<input class="admin-input" name="search" placeholder="اسم المراجع أو العقار أو نص التقييم">'
+        + '<select class="admin-select" name="status"><option value="pending">بانتظار المراجعة</option><option value="approved">معتمدة</option><option value="rejected">مرفوضة</option><option value="all">الكل</option></select>'
+        + '<button class="admin-button admin-button-primary">تصفية</button></form><div id="review-records" class="admin-loading">جارٍ تحميل التقييمات...</div></section>');
+
+    const form = root.querySelector<HTMLFormElement>('#review-filters');
+    const box = root.querySelector<HTMLElement>('#review-records');
+    if (!form || !box) return;
+
+    const load = async (): Promise<void> => {
+        try {
+            const payload = await api('/admin/reviews' + query(filters));
+            const items = rows(payload);
+            const resultRows = items.map(item => {
+                const reviewerName = item.reviewer?.full_name ?? 'مستخدم محذوف';
+                const reviewerRole = role[item.reviewer?.role] ?? item.reviewer?.role ?? '—';
+                const propertyTitle = item.property?.title ?? 'عقار محذوف';
+                const actions = item.status === 'pending'
+                    ? '<button class="admin-button admin-button-primary" data-review-approve="' + item.id + '">اعتماد</button>'
+                        + '<button class="admin-button admin-button-danger" data-review-reject="' + item.id + '">رفض</button>'
+                    : '—';
+                return '<tr><td><strong>' + esc(propertyTitle) + '</strong></td>'
+                    + '<td>' + esc(reviewerName) + '<small>' + esc(reviewerRole) + '</small></td>'
+                    + '<td><strong>' + esc(item.rating) + ' / 5</strong></td>'
+                    + '<td>' + esc(item.comment || 'بدون تعليق') + '</td>'
+                    + '<td>' + badge(String(item.status)) + '</td>'
+                    + '<td>' + date(item.created_at) + '</td>'
+                    + '<td class="admin-actions">' + actions + '</td></tr>';
+            });
+            box.innerHTML = table(['العقار', 'صاحب التقييم', 'الدرجة', 'التعليق', 'الحالة', 'التاريخ', 'الإجراء'], resultRows, 'لا توجد تقييمات مطابقة.')
+                + pager(pagination(payload), filters.page);
+        } catch (error) {
+            box.innerHTML = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل التقييمات.') + '</p>';
+        }
+    };
+
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        const values = new FormData(form);
+        filters.search = String(values.get('search') ?? '');
+        filters.status = String(values.get('status') ?? 'pending');
+        filters.page = 1;
+        void load();
+    });
+
+    root.addEventListener('click', async event => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+        const page = target.closest<HTMLElement>('[data-page]');
+        if (page && box.contains(page)) {
+            filters.page = Number(page.dataset.page);
+            await load();
+            return;
+        }
+
+        const approve = target.closest<HTMLElement>('[data-review-approve]');
+        if (approve) {
+            try {
+                await api('/admin/reviews/' + approve.dataset.reviewApprove + '/approve', 'POST', {});
+                toast(root, 'تم اعتماد التقييم ونشره.');
+                await load();
+            } catch (error) {
+                toast(root, error instanceof Error ? error.message : 'تعذر اعتماد التقييم.', true);
+            }
+            return;
+        }
+
+        const reject = target.closest<HTMLElement>('[data-review-reject]');
+        if (reject) {
+            const dialog = modal('رفض التقييم', '<form id="review-reject-form" class="admin-form">'
+                + '<label>سبب الرفض<textarea class="admin-textarea" name="reason" minlength="3" maxlength="1000" required></textarea></label>'
+                + '<button class="admin-button admin-button-danger">تأكيد الرفض</button></form>');
+            dialog.querySelector<HTMLFormElement>('#review-reject-form')?.addEventListener('submit', async formEvent => {
+                formEvent.preventDefault();
+                const values = new FormData(formEvent.currentTarget as HTMLFormElement);
+                try {
+                    await api('/admin/reviews/' + reject.dataset.reviewReject + '/reject', 'POST', {
+                        reason: String(values.get('reason') ?? ''),
+                    });
+                    dialog.close();
+                    toast(root, 'تم رفض التقييم وتسجيل السبب.');
+                    await load();
+                } catch (error) {
+                    toast(root, error instanceof Error ? error.message : 'تعذر رفض التقييم.', true);
+                }
+            });
+        }
+    });
+
+    void load();
 }
 
 function genericPage(root: HTMLElement, key: string, title: string, description: string): void {
