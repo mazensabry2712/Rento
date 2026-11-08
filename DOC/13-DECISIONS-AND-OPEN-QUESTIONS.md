@@ -56,8 +56,8 @@
 | DEC-18 | مدة الحجز الدنيا والعليا | duration_months اختياري؛ يلزم اعتماد الحدود إذا كانت مطلوبة |
 | DEC-19 | Firebase credentials وطريقة الإرسال | FCM HTTP v1 sender منفذ؛ يلزم تجهيز Service Account credentials على السيرفر والتحقق من صلاحيات FCM API |
 | DEC-20 | هل نحتاج endpoint منفصل لتسجيل FCM Token؟ | Login/Logout هما المسار الأساسي حسب طلب العميل؛ endpoint منفصل اختياري عند الحاجة |
-| DEC-21 | أهلية Reviews | هل يُسمح بالتقييم للـ tenant فقط أم student أيضًا؟ وما تعريف الإيجار المؤكد؟ Booking approved لا يثبت اكتمال الإيجار وحده |
-| DEC-22 | مراجعة Reviews | هل تنشر التقييمات فورًا أم تحتاج Moderation من الإدارة؟ وما سياسة التعديل والحذف؟ |
+| DEC-21 | أهلية Reviews | حُسم ونُفذ: student وtenant فقط، بعد قبول المالك للحجز المرتبط بالعقار. هذا يثبت قبول الطلب ولا يثبت اكتمال مدة الإيجار؛ يمكن تشديده عند إضافة إتمام إيجار موثق. |
+| DEC-22 | مراجعة Reviews | حُسم ونُفذ: التقييم يبدأ pending ولا يظهر للعامة إلا بعد اعتماد الإدارة؛ حالات pending/approved/rejected، والرفض يتطلب سببًا. مراجعة واحدة لكل مستخدم لكل عقار. لا يوجد تعديل أو حذف ذاتي في MVP. |
 | DEC-23 | Viewing Appointments | اعتماد مدة Slot، مهلة الإلغاء وإعادة الجدولة، حدود المواعيد، ومنع التعارض الزمني، وقواعد قبول المالك |
 | DEC-24 | Deep Links | اعتماد الدومين النهائي، صفحة fallback للويب، وربط Android App Links وiOS Universal Links مع Flutter |
 | DEC-25 | Ads CMS | CRUD أولي منفذ في لوحة الإدارة: عنوان/نص/صورة/رابط/لغة/ترتيب/تفعيل/جدولة بداية ونهاية. ما زال اعتماد مواضع وأشكال العرض داخل Flutter وسياسة النشر النهائي مطلوبًا. |
@@ -69,7 +69,7 @@
 - المدن الأولية أسيوط وأسيوط الجديدة.
 - المقارنة مستبعدة من MVP.
 - Roommate Matching والفيديو والمعاينات المتقدمة وSaaS والوسيط والدفع الفعلي خارج MVP.
-- Favorites وReports وViews وReviews وNotifications وAds وLegal Tips وDeep Links تبقى ضمن النطاق، مع اعتماد صلاحية Owner في Favorites وتقليص بيانات المالك داخل Favorite Response إلى الاسم والهاتف.
+- Favorites وReports وViews وReviews وNotifications وAds وLegal Tips وDeep Links تبقى ضمن النطاق، مع اعتماد صلاحية Owner في Favorites وتقليص بيانات المالك داخل Favorite Response إلى الاسم والهاتف. Reviews API ومراجعتها الإدارية منفذتان؛ deep links والمعاينات ما زالت قرارات لاحقة.
 - Booking Requests وDatabase Notifications وFCM token lifecycle وFCM HTTP v1 sender منفذة في الكود؛ التوصيل الفعلي لـ Push ينتظر بيانات Firebase الآمنة واختبار جهاز فعلي.
 
 عند حسم أي نقطة، سجل التاريخ وصاحب الاعتماد والأثر على DB/API/Flutter.
