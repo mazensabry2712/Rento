@@ -25,6 +25,7 @@ class PublicPropertyController extends Controller
             ->applySearchFilters($filters)
             ->applySearchSort($filters['sort'] ?? null)
             ->with(['photos', 'amenities'])
+            ->withApprovedReviewSummary()
             ->paginate($request->integer('per_page', 20))
             ->withQueryString();
 
@@ -40,6 +41,7 @@ class PublicPropertyController extends Controller
         $query = Property::query()
             ->visibleTo($viewer instanceof User ? $viewer : null)
             ->with(['owner', 'photos', 'amenities'])
+            ->withApprovedReviewSummary()
             ->where('is_approved', true)
             ->where('status', 'approved');
 
