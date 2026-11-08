@@ -7,8 +7,8 @@ interface LoginPayload {
 
 export function renderLoginPage(root: HTMLElement): void {
     root.innerHTML = '<main class="login-page"><section class="login-card">'
-        + '<div class="login-brand"><span class="brand-mark">R</span><div><strong>رينتو</strong><small>إدارة المنصة</small></div></div>'
-        + '<p class="eyebrow">RENTO / ADMIN</p><h1>تسجيل الدخول</h1>'
+        + '<div class="login-brand"><span class="brand-mark">س</span><div><strong>سمسارك</strong><small>إدارة المنصة</small></div></div>'
+        + '<p class="eyebrow">SEMSARK / ADMIN</p><h1>تسجيل الدخول</h1>'
         + '<p class="section-description">أدخل بيانات حساب المشرف المعتمد للمتابعة.</p>'
         + '<form id="admin-login-form" class="admin-form">'
         + '<label>البريد الإلكتروني<input class="admin-input" name="email" type="email" autocomplete="username" required></label>'
@@ -16,7 +16,7 @@ export function renderLoginPage(root: HTMLElement): void {
         + '<label class="admin-check"><input name="remember" type="checkbox"> تذكرني</label>'
         + '<p id="login-error" class="admin-error" role="alert" hidden></p>'
         + '<button class="admin-button admin-button-primary" type="submit">دخول</button></form>'
-        + '<p class="admin-muted">هذه الصفحة مخصصة لمشرفي رينتو المعتمدين.</p></section></main>';
+        + '<p class="admin-muted">هذه الصفحة مخصصة لمشرفي سمسارك المعتمدين.</p></section></main>';
 
     const form = root.querySelector<HTMLFormElement>('#admin-login-form');
     const errorElement = root.querySelector<HTMLElement>('#login-error');
