@@ -36,6 +36,7 @@ it('allows an owner to create a property draft with its amenities', function () 
     $this->withToken($token->plainTextToken)
         ->postJson('/api/v1/owner/properties', propertyPayload([
             'amenities' => [$amenity->id],
+            'code' => 'OWNER-DEFINED-CODE',
         ]))
         ->assertCreated()
         ->assertJsonPath('success', true)
