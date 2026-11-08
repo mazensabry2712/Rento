@@ -18,6 +18,8 @@ use App\Http\Controllers\Api\V1\OwnerBookingController;
 use App\Http\Controllers\Api\V1\OwnerPropertyController;
 use App\Http\Controllers\Api\V1\PasswordResetOtpController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\ReviewController;
+use App\Http\Controllers\Api\V1\AdminReviewController;
 use App\Http\Controllers\Api\V1\PropertyPhotoController;
 use App\Http\Controllers\Api\V1\PropertyReportController;
 use App\Http\Controllers\Api\V1\PublicPropertyController;
@@ -32,6 +34,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
     Route::get('/properties', [PublicPropertyController::class, 'search'])
         ->middleware('throttle:60,1')->name('properties.search');
+    Route::get('/properties/{property}/reviews', [ReviewController::class, 'index'])
+        ->whereNumber('property')->name('properties.reviews.index');
     Route::get('/properties/{slug}/photos/{photo}', [PropertyPhotoController::class, 'publicPhoto'])
         ->whereNumber('photo')->name('properties.photos.show');
 
@@ -87,6 +91,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
             Route::get('/{booking}', 'show')->whereNumber('booking')->name('show');
+            Route::get('/{booking}/review', [ReviewController::class, 'bookingReview'])
+                ->whereNumber('booking')->name('review.show');
+            Route::post('/{booking}/review', [ReviewController::class, 'store'])
+                ->whereNumber('booking')->middleware('throttle:10,1')->name('review.store');
             Route::delete('/{booking}', 'destroy')->whereNumber('booking')->name('destroy');
         });
 
@@ -143,6 +151,13 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('/{document}/file', 'download')->whereNumber('document')->name('file');
                 Route::post('/{document}/approve', 'approve')->whereNumber('document')->name('approve');
                 Route::post('/{document}/reject', 'reject')->whereNumber('document')->name('reject');
+            });
+
+            Route::prefix('reviews')->name('reviews.')->controller(AdminReviewController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{review}', 'show')->whereNumber('review')->name('show');
+                Route::post('/{review}/approve', 'approve')->whereNumber('review')->name('approve');
+                Route::post('/{review}/reject', 'reject')->whereNumber('review')->name('reject');
             });
 
             Route::prefix('bookings')->name('bookings.')->controller(AdminBookingController::class)->group(function (): void {
