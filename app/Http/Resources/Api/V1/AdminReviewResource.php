@@ -31,6 +31,7 @@ class AdminReviewResource extends JsonResource
             ] : null),
             'property' => $this->whenLoaded('property', fn (): ?array => $this->property ? [
                 'id' => $this->property->id,
+                'code' => $this->property->code,
                 'title' => $this->property->title,
                 'slug' => $this->property->slug,
             ] : null),

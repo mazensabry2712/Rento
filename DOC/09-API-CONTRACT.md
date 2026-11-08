@@ -82,7 +82,7 @@ POST /api/v1/profile/verification-document — Student Bearer، multipart key: v
 | DELETE | /api/v1/owner/properties/{id}/photos/{photoId} | حذف صورة |
 | PATCH | /api/v1/owner/properties/{id}/availability | available / rented |
 
-Create/Update common: title، monthly_price، rooms_count، bathrooms_count، property_type، district، notes، latitude، longitude.
+Create/Update common: title، monthly_price، rooms_count، bathrooms_count، property_type، district، notes، latitude، longitude. لا يرسل Flutter حقل `code`؛ Backend يولّده تلقائيًا ويعيده مع العقار في كل PropertyResource.
 Student only: capacity، housing_type (boys/girls).
 لا يرسل Flutter user_id أو status أو is_approved أو approval_status؛ الحالة يحددها Backend والإدارة فقط.
 
@@ -116,7 +116,7 @@ Student only: capacity، housing_type (boys/girls).
 | GET | /api/v1/properties | بحث وقائمة العقارات المعتمدة |
 | GET | /api/v1/properties/{id} | تفاصيل عقار معتمد؛ يتطلب Bearer وحسابًا معتمدًا في Backend الحالي |
 
-Query fields implemented: `q`, `district`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, and `per_page` (max 50). `city_id` remains pending a cities/areas lookup and approved data source; it is not accepted by the current API.
+Query fields implemented: `q` (يشمل البحث بعنوان الإعلان أو كوده أو منطقته أو ملاحظاته), `district`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, and `per_page` (max 50). `city_id` remains pending a cities/areas lookup and approved data source; it is not accepted by the current API.
 
 Role visibility:
 - Search remains public for guests; authenticated Flutter requests may send the existing Bearer token without making the endpoint mandatory-authentication.
@@ -163,7 +163,7 @@ Create Response: HTTP 201، ويعيد `id` و`status=pending` و`property_id` �
 
 حساب `tenant` يمكنه إنشاء حجز للشقق العادية فقط (`property_type=tenant`). حساب `student` يستطيع الحجز من الفئتين، بما فيهما سكن الطلبة. كما لا تظهر للمستأجر العادي سجلات الحجز القديمة المرتبطة بسكن الطلبة في سجل الطلبات أو تفاصيلها.
 
-List Response: `success`، `data[]`، `meta`. كل عنصر يتضمن بيانات الطلب وملخص العقار (`id` و`title` و`district` و`monthly_price` و`cover_photo` إن وجدت) واسم المالك. Detail Response يتضمن تفاصيل العقار وبيانات تواصل المالك (`full_name` و`phone`).
+List Response: `success`، `data[]`، `meta`. كل عنصر يتضمن بيانات الطلب وملخص العقار (`id` و`code` و`title` و`district` و`monthly_price` و`cover_photo` إن وجدت) واسم المالك. Detail Response يتضمن تفاصيل العقار وبيانات تواصل المالك (`full_name` و`phone`).
 
 Filter `status` يقبل `pending` و`approved` و`rejected` و`cancelled`. الإلغاء مسموح فقط عندما تكون الحالة `pending`؛ الحالات النهائية لا تقبل الإلغاء.
 
@@ -177,7 +177,7 @@ Filter `status` يقبل `pending` و`approved` و`rejected` و`cancelled`. ال
 Owner List Response:
 - بيانات الطلب: `id` و`status` و`created_at` و`duration_months` و`notes`.
 - مقدم الطلب تحت المفتاح `tenant`: `id` و`full_name` و`phone` و`role` و`governorate`.
-- العقار تحت المفتاح `property`: `id` و`title` على الأقل.
+- العقار تحت المفتاح `property`: `id` و`code` و`title` على الأقل.
 - `tenant.governorate` تأتي من `users.governorate` لكل من student وtenant؛ لا تنشئ نسخة منها في bookings.
 
 كل عمليات approve/reject تتحقق من ملكية العقار ومن أن الحالة الحالية Pending، وتعيد HTTP 200 عند النجاح. لا يُسمح للمالك بالتصرف في طلب يخص عقار مستخدم آخر.

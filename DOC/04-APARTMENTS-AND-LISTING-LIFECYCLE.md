@@ -45,7 +45,15 @@ location_map عنصر واجهة فقط؛ لا يرسل Flutter كائن خري�
 - Amenities منظمة بعلاقة Many-to-Many.
 
 ## نموذج بيانات العقار
-جدول properties يرتبط بالمالك عبر user_id. الحقول تشمل بيانات العقار، status، submitted_at، cancellation_reason، cancelled_at، cancelled_by_user_id، reviewed_by_admin_id، reviewed_at، availability_status، slug وtimestamps. يحتفظ is_approved كحقل توافق داخلي مع منطق الصور القديم، لكن status هو الحقل الأساسي الذي يجب أن يعتمد عليه Flutter.
+جدول properties يرتبط بالمالك عبر user_id. الحقول تشمل بيانات العقار، **code**، status، submitted_at، cancellation_reason، cancelled_at، cancelled_by_user_id، reviewed_by_admin_id، reviewed_at، availability_status، slug وtimestamps.
+
+## كود الإعلان التلقائي
+- كل سجل إعلان جديد يحصل تلقائيًا على كود موحد بصيغة `RNT-00000001` وما بعدها؛ سواء كان شقة عادية أو إعلان سرير/سكن طلاب مستقلًا.
+- السرير الذي يُنشأ كإعلان مستقل يُعامل كأي شقة: كود مستقل واحد للإعلان نفسه. لا تُنشأ أكواد فرعية من قيمة `capacity`.
+- Backend وحده يولّد الكود عند إنشاء السجل؛ لا يقبله من Flutter ولا يسمح بتعديله أو إعادة توليده.
+- الكود يظهر في موارد العقار والحجوزات والداشبورد الإداري، ويمكن البحث به.
+- `property_code_registry` يحتفظ بكل كود صدر بشكل دائم. عند أرشفة الإعلان أو حذفه حذفًا نهائيًا لا يتحرر الكود ولا يُعاد استخدامه.
+- Migration تعبئ أكوادًا للإعلانات الموجودة بالفعل دون تغيير أرقامها أو بياناتها الأخرى. يحتفظ is_approved كحقل توافق داخلي مع منطق الصور القديم، لكن status هو الحقل الأساسي الذي يجب أن يعتمد عليه Flutter.
 
 ## دورة المراجعة
 - is_approved حقل Boolean في قاعدة البيانات؛ true يعني Approved.

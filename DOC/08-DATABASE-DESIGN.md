@@ -35,6 +35,7 @@
 | العمود | المعنى |
 |---|---|
 | id | Primary key |
+| code | كود إعلان فريد وثابت يولده Backend تلقائيًا |
 | user_id | FK إلى users.id |
 | title | عنوان الإعلان |
 | monthly_price | السعر الشهري EGP |
@@ -57,6 +58,19 @@
 | timestamps | created_at / updated_at |
 
 is_approved هو حقل قاعدة البيانات الأساسي: true يعني Approved. عند false وreviewed_at فارغ تكون الحالة Pending؛ وعند false وreviewed_at موجود وrejection_reason موجود تكون Rejected. يعيد API approval_status كقيمة مشتقة (pending / approved / rejected). يعاد ضبط reviewed_at وrejection_reason عند إعادة الإرسال. لا تظهر Pending أو Rejected للعامة.
+
+## property_code_registry
+
+سجل دائم لأكواد الإعلانات الصادرة، مستقل عن دورة حياة سجل العقار:
+
+| العمود | المعنى |
+|---|---|
+| id | Primary key متزايد يُستخدم لتكوين الكود |
+| property_id | FK nullable وunique إلى properties؛ يصبح NULL عند الحذف النهائي |
+| code | كود RNT- متزايد وفريد على مستوى المنصة |
+| timestamps | وقت حجز الكود وربطه |
+
+لا يُحذف سجل الكود عند حذف العقار، لذلك لا يعاد إصدار كود قديم. Migration تعبئ السجل لكل الإعلانات الحالية، ثم يقوم Model event بحجز كود تلقائي لكل إعلان جديد.
 
 ## property_photos
 id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، disk (local/private افتراضيًا)، storage_path، sort_order، is_cover، timestamps.
@@ -165,6 +179,7 @@ id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، dis
 
 ## العلاقات والقيود
 - User 1—N Properties.
+- Property 1—1 permanent property_code_registry entry; registry entries survive hard deletion with property_id = NULL.
 - Property 1—N PropertyPhotos.
 - Property N—N Amenities.
 - User 1—N Bookings عبر bookings.tenant_id (مقدم الطلب student أو tenant).

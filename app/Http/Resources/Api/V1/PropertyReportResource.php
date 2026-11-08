@@ -22,6 +22,7 @@ class PropertyReportResource extends JsonResource
             'id' => $this->id,
             'property' => $this->whenLoaded('property', fn (): array => [
                 'id' => $this->property->id,
+                'code' => $this->property->code,
                 'title' => $this->property->title,
                 'slug' => $this->property->slug,
                 'status' => $this->property->status,

@@ -43,6 +43,7 @@ class AdminPropertyModerationController extends Controller
                 $builder->where(function (Builder $search) use ($term): void {
                     $search->where('title', 'like', $term)
                         ->orWhere('district', 'like', $term)
+                        ->orWhere('code', $validated['search'])
                         ->orWhereHas('owner', fn (Builder $owner) => $owner->where('full_name', 'like', $term)->orWhere('phone', 'like', $term));
                 });
             });
