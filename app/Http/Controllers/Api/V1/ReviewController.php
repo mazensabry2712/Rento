@@ -20,6 +20,10 @@ class ReviewController extends Controller
      */
     public function index(Request $request, int $property): JsonResponse
     {
+        $validated = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
+        ]);
+
         $target = Property::query()->approved()->findOrFail($property);
         $approvedReviews = $target->approvedReviews();
 
@@ -32,7 +36,7 @@ class ReviewController extends Controller
             ->with('reviewer:id,full_name')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate($request->integer('per_page', 20))
+            ->paginate($validated['per_page'] ?? 20)
             ->withQueryString();
 
         return ReviewResource::collection($reviews)
@@ -54,13 +58,11 @@ class ReviewController extends Controller
             ->findOrFail($booking);
 
         $existing = Review::query()
-            ->where('booking_id', $record->id)
-            ->first();
-
-        $alreadyReviewedProperty = Review::query()
             ->where('property_id', $record->property_id)
             ->where('user_id', $request->user()->id)
-            ->exists();
+            ->first();
+
+        $alreadyReviewedProperty = $existing !== null;
 
         $canReview = $record->status === 'approved'
             && $record->property !== null
