@@ -46,7 +46,7 @@ function pager(meta: R, page: number): string {
         + '<button class="admin-button" data-page="' + Math.min(last, page + 1) + '" ' + (page >= last ? 'disabled' : '') + '>التالي</button></div>';
 }
 function shell(root: HTMLElement, title: string, description: string, body: string): void {
-    renderAdminLayout(root, title, '<div class="admin-page-heading"><div><p class="admin-eyebrow">إدارة رينتو</p><p class="admin-description">' + esc(description) + '</p></div></div>' + body);
+    renderAdminLayout(root, title, '<div class="admin-page-heading"><div><p class="admin-eyebrow">إدارة سمسارك</p><p class="admin-description">' + esc(description) + '</p></div></div>' + body);
 }
 function toast(root: HTMLElement, message: string, bad = false): void {
     let item = root.querySelector<HTMLElement>('.admin-toast');
