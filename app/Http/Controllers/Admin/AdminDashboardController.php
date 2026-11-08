@@ -18,9 +18,10 @@ class AdminDashboardController extends Controller
             ->with('owner:id,full_name')
             ->latest()
             ->limit(5)
-            ->get(['id', 'user_id', 'title', 'district', 'monthly_price', 'status', 'created_at'])
+            ->get(['id', 'user_id', 'code', 'title', 'district', 'monthly_price', 'status', 'created_at'])
             ->map(fn (Property $property): array => [
                 'id' => $property->id,
+                'code' => $property->code,
                 'title' => $property->title,
                 'district' => $property->district,
                 'monthly_price' => $property->monthly_price,
