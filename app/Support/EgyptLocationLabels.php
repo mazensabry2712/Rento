@@ -29,7 +29,16 @@ final class EgyptLocationLabels
             return $value;
         }
 
-        foreach (config('egypt_cities.'.$governorate, []) as $city) {
+        $governorateValue = $governorate;
+
+        foreach (config('rento.lookups.governorates', []) as $item) {
+            if (($item['label'] ?? null) === $governorate) {
+                $governorateValue = $item['value'] ?? $governorate;
+                break;
+            }
+        }
+
+        foreach (config('egypt_cities.'.$governorateValue, []) as $city) {
             if (($city['value'] ?? null) === $value || ($city['label'] ?? null) === $value) {
                 return $city['label'] ?? $value;
             }
