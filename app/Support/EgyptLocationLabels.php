@@ -6,13 +6,57 @@ final class EgyptLocationLabels
 {
     public static function governorate(?string $value): ?string
     {
+        $canonical = self::governorateValue($value);
+
+        if ($canonical === null || $canonical === '') {
+            return $canonical;
+        }
+
+        foreach (config('rento.lookups.governorates', []) as $governorate) {
+            if (($governorate['value'] ?? null) === $canonical) {
+                return $governorate['label'] ?? $value;
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * Resolve either a canonical governorate value or its Arabic label.
+     */
+    public static function governorateValue(?string $value): ?string
+    {
         if ($value === null || $value === '') {
             return $value;
         }
 
         foreach (config('rento.lookups.governorates', []) as $governorate) {
             if (($governorate['value'] ?? null) === $value || ($governorate['label'] ?? null) === $value) {
-                return $governorate['label'] ?? $value;
+                return $governorate['value'] ?? $value;
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * Resolve either a canonical city value or its Arabic label for a governorate.
+     */
+    public static function cityValue(?string $governorate, ?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return $value;
+        }
+
+        $governorateValue = self::governorateValue($governorate);
+
+        if ($governorateValue === null || $governorateValue === '') {
+            return $value;
+        }
+
+        foreach (config('egypt_cities.'.$governorateValue, []) as $city) {
+            if (($city['value'] ?? null) === $value || ($city['label'] ?? null) === $value) {
+                return $city['value'] ?? $value;
             }
         }
 
@@ -21,25 +65,19 @@ final class EgyptLocationLabels
 
     public static function city(?string $governorate, ?string $value): ?string
     {
-        if ($value === null || $value === '') {
+        $canonicalGovernorate = self::governorateValue($governorate);
+        $canonicalCity = self::cityValue($governorate, $value);
+
+        if ($canonicalCity === null || $canonicalCity === '') {
+            return $canonicalCity;
+        }
+
+        if ($canonicalGovernorate === null || $canonicalGovernorate === '') {
             return $value;
         }
 
-        if ($governorate === null || $governorate === '') {
-            return $value;
-        }
-
-        $governorateValue = $governorate;
-
-        foreach (config('rento.lookups.governorates', []) as $item) {
-            if (($item['label'] ?? null) === $governorate) {
-                $governorateValue = $item['value'] ?? $governorate;
-                break;
-            }
-        }
-
-        foreach (config('egypt_cities.'.$governorateValue, []) as $city) {
-            if (($city['value'] ?? null) === $value || ($city['label'] ?? null) === $value) {
+        foreach (config('egypt_cities.'.$canonicalGovernorate, []) as $city) {
+            if (($city['value'] ?? null) === $canonicalCity) {
                 return $city['label'] ?? $value;
             }
         }
