@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class LookupController extends Controller
 {
@@ -14,6 +15,20 @@ class LookupController extends Controller
         return response()->json([
             'success' => true,
             'data' => config('rento.lookups.governorates', []),
+        ]);
+    }
+
+    public function cities(Request $request): JsonResponse
+    {
+        $governorates = array_column(config('rento.lookups.governorates', []), 'value');
+
+        $validated = $request->validate([
+            'governorate' => ['required', 'string', Rule::in($governorates)],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => config('egypt_cities.'.$validated['governorate'], []),
         ]);
     }
 
