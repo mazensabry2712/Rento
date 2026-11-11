@@ -47,7 +47,11 @@ PATCH /api/v1/profile يرسل full_name وphone، ويمكنه إرسال gover
 Login Request يضيف fcm_token اختياريًا، وLogin Response يعيده داخل data عند إرساله. Logout Request يرسل fcm_token الخاص بالجهاز الحالي كي يحذفه Backend مع إبطال Sanctum Token.
 
 ## 6. Add Property
-Common: title، monthly_price، rooms_count، bathrooms_count، property_type (student/tenant)، district، notes اختياري، latitude، longitude.
+Common: title، monthly_price، rooms_count، bathrooms_count، property_type (student/tenant)، governorate، city، district، address_description اختياري، notes اختياري، latitude، longitude.
+- المحافظة: GET /api/v1/lookups/governorates.
+- المدينة: GET /api/v1/lookups/cities?governorate={selectedGovernorateValue}؛ لا تعرض Flutter مدن محافظة أخرى.
+- يرسل Flutter قيمتي governorate وcity من حقل value، وليس label.
+- address_description نص اختياري nullable لوصف الوصول إلى عنوان الشقة (حد أقصى 1,000 حرف).
 location_map اسم عنصر UI وليس مفتاح API؛ يرسل Flutter latitude وlongitude رقمية.
 Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرسل الحقلين.
 
@@ -55,7 +59,7 @@ Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرس�
 
 `GET /api/v1/properties` accepts: `q`, `district`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, `per_page`.
 
-`min_rooms` compares with `properties.rooms_count`. `city_id` is not implemented until a cities/areas lookup and its data source are agreed.
+`min_rooms` compares with `properties.rooms_count`. بيانات governorate وcity تحفظ مع الإعلان؛ فلاتر البحث بالموقع ليست ضمن هذا التغيير.
 
 Backend visibility by authenticated role: `tenant` sees regular apartments only (`property_type=tenant`); `student` sees both regular apartments and student housing (`property_type=student`). Guests retain the current public-search behavior. `housing_type` remains the boys/girls category inside student housing.
 
