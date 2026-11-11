@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Enums\UserRole;
 use App\Models\Property;
+use App\Support\EgyptLocationLabels;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,8 +31,7 @@ class PropertyResource extends JsonResource
             'bathrooms_count' => $this->bathrooms_count,
             'property_type' => $this->property_type,
             'district' => $this->district,
-            'governorate' => $this->governorate,
-            'city' => $this->city,
+            ...EgyptLocationLabels::fields($this->governorate, $this->city),
             'address_description' => $locationVisible ? $this->address_description : null,
             'notes' => $this->notes,
             'latitude' => $locationVisible && $this->latitude !== null ? (float) $this->latitude : null,
