@@ -56,11 +56,20 @@ class PropertyResource extends JsonResource
                 $this->cancellation_reason,
             ),
             'slug' => $this->slug,
-            'owner' => $this->whenLoaded('owner', fn (): array => [
-                'id' => $this->owner->id,
-                'full_name' => $this->owner->full_name,
-                'phone' => $this->owner->phone,
-            ]),
+            'owner' => $this->whenLoaded('owner', function () use ($request): array {
+                // Property discovery is public: show the owner's name only, never contact details.
+                if ($request->routeIs('api.v1.properties.search')) {
+                    return [
+                        'full_name' => $this->owner->full_name,
+                    ];
+                }
+
+                return [
+                    'id' => $this->owner->id,
+                    'full_name' => $this->owner->full_name,
+                    'phone' => $this->owner->phone,
+                ];
+            }),
             'photos' => $this->whenLoaded('photos', fn (): array => $this->photos->map(fn ($photo): array => [
                 'id' => $photo->id,
                 'category' => $photo->category,
