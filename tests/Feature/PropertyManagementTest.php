@@ -18,6 +18,8 @@ function propertyPayload(array $overrides = []): array
         'bathrooms_count' => 1,
         'property_type' => 'tenant',
         'district' => 'Asyut',
+        'governorate' => 'Asyut',
+        'city' => 'Assuit',
         'notes' => 'Close to public transport.',
         'latitude' => 27.18096,
         'longitude' => 31.18368,
@@ -44,6 +46,9 @@ it('allows an owner to create a property draft with its amenities', function () 
         ->assertJsonPath('data.property.status', 'pending')
         ->assertJsonPath('data.property.approval_status', 'pending')
         ->assertJsonPath('data.property.is_approved', false)
+        ->assertJsonPath('data.property.governorate', 'Asyut')
+        ->assertJsonPath('data.property.city', 'Assuit')
+        ->assertJsonPath('data.property.address_description', null)
         ->assertJsonStructure(['data' => ['property' => ['code']]]);
 
     $property = Property::query()->firstOrFail();
@@ -110,6 +115,45 @@ it('requires capacity and housing type for student properties', function () {
         ->assertJsonValidationErrors(['capacity', 'housing_type']);
 
     $this->assertDatabaseCount('properties', 0);
+});
+
+it('rejects a city that does not belong to the selected governorate', function () {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('owner-device');
+
+    $this->withToken($token->plainTextToken)
+        ->postJson('/api/v1/owner/properties', propertyPayload([
+            'governorate' => 'Alexandria',
+            'city' => 'Assuit',
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('city');
+
+    $this->assertDatabaseCount('properties', 0);
+});
+
+it('accepts an optional address description when creating and updating a property', function () {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('owner-device');
+
+    $response = $this->withToken($token->plainTextToken)
+        ->postJson('/api/v1/owner/properties', propertyPayload([
+            'address_description' => 'Near the university main gate, beside the pharmacy.',
+        ]))
+        ->assertCreated()
+        ->assertJsonPath(
+            'data.property.address_description',
+            'Near the university main gate, beside the pharmacy.',
+        );
+
+    $propertyId = $response->json('data.property.id');
+
+    $this->withToken($token->plainTextToken)
+        ->patchJson('/api/v1/owner/properties/'.$propertyId, [
+            'address_description' => null,
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.address_description', null);
 });
 
 it('stores student-only property fields when a student property is created', function () {
