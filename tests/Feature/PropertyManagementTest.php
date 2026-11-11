@@ -368,7 +368,13 @@ it('keeps draft property photos private until the property is approved', functio
         'reviewed_at' => now(),
     ])->save();
 
-    $this->get('/api/v1/properties/'.$property->slug.'/photos/'.$photo->id)
+    $student = User::factory()->student()->create();
+    $studentToken = $student->createToken('student-device');
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($studentToken->plainTextToken)
+        ->get('/api/v1/properties/'.$property->slug.'/photos/'.$photo->id)
         ->assertOk()
         ->assertHeader('Cache-Control', 'max-age=3600, public');
 });
