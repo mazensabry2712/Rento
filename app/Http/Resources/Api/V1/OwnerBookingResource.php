@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Models\Booking;
+use App\Support\EgyptLocationLabels;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,7 +36,8 @@ class OwnerBookingResource extends JsonResource
                 'phone' => $tenant->phone,
                 'role' => $roleValue,
                 'gender' => $tenant->gender,
-                'governorate' => $tenant->governorate,
+                'governorate' => EgyptLocationLabels::governorate($tenant->governorate),
+                'governorate_value' => $tenant->governorate,
                 ...($roleValue === 'student' ? [
                     'college' => $tenant->studentProfile?->college,
                 ] : []),
@@ -44,8 +46,7 @@ class OwnerBookingResource extends JsonResource
                 'id' => $property->id,
                 'code' => $property->code,
                 'title' => $property->title,
-                'governorate' => $property->governorate,
-                'city' => $property->city,
+                ...EgyptLocationLabels::fields($property->governorate, $property->city),
                 'address_description' => $property->address_description,
                 'latitude' => $property->latitude === null ? null : (float) $property->latitude,
                 'longitude' => $property->longitude === null ? null : (float) $property->longitude,
