@@ -31,6 +31,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('/lookups/colleges', [LookupController::class, 'colleges'])->name('lookups.colleges');
     Route::get('/amenities', [AmenityController::class, 'index'])->name('amenities.index');
     Route::get('/content', [AdminContentController::class, 'publicIndex'])->name('content.index');
+    Route::get('/users/{user}/avatar', [ProfileController::class, 'avatar'])
+        ->whereNumber('user')->name('users.avatar');
 
     Route::get('/properties', [PublicPropertyController::class, 'search'])
         ->middleware('throttle:60,1')->name('properties.search');
