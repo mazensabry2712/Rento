@@ -294,6 +294,8 @@ it('allows a broker to review and approve booking requests for their own listing
         ->assertOk()
         ->assertJsonPath('data.booking.status', 'approved');
 
+    $this->app['auth']->forgetGuards();
+
     $this->withToken(bookingTestToken($student))
         ->getJson('/api/v1/bookings/'.$booking->id)
         ->assertOk()

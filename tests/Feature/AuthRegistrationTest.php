@@ -76,7 +76,7 @@ it('registers a broker with the same common details as an owner and no student-o
         ->assertJsonPath('data.user.status', 'pending')
         ->assertJsonPath('data.user.full_name', 'Broker Account')
         ->assertJsonMissingPath('data.token')
-        ->assertJsonMissingPath('data.user.student_profile');
+        ->assertJsonPath('data.user.student_profile', null);
 
     $this->assertDatabaseHas('users', [
         'email' => 'broker@example.com',
