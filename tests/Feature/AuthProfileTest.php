@@ -59,6 +59,7 @@ it('updates full name, phone and governorate while ignoring protected profile fi
 
 it('uploads a profile avatar privately from the user profile endpoint', function () {
     Storage::fake('public');
+    Storage::fake('all_photos');
 
     $user = User::factory()->create();
     $oldPath = 'avatars/'.$user->id.'/old.jpg';
@@ -75,14 +76,17 @@ it('uploads a profile avatar privately from the user profile endpoint', function
         ])
         ->assertOk()
         ->assertJsonPath('success', true)
-        ->assertJsonPath('data.user.full_name', $user->full_name);
+        ->assertJsonPath('data.user.full_name', $user->full_name)
+        ->assertJsonPath('data.user.avatar_url', route('api.v1.users.avatar', $user->id));
 
     $user->refresh();
 
     expect($user->avatar_path)->not->toBe($oldPath);
 
     Storage::disk('public')->assertMissing($oldPath);
-    Storage::disk('public')->assertExists($user->avatar_path);
+    Storage::disk('all_photos')->assertExists($user->avatar_path);
+
+    $this->get(route('api.v1.users.avatar', $user->id))->assertOk();
 });
 
 it('returns 401 when the profile is requested without authentication', function () {
