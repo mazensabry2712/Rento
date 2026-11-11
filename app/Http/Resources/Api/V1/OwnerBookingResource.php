@@ -21,6 +21,7 @@ class OwnerBookingResource extends JsonResource
         $tenant = $this->tenant;
         $property = $this->property;
         $role = $tenant?->role;
+        $roleValue = $role?->value ?? $role;
 
         return [
             'id' => $this->id,
@@ -32,8 +33,11 @@ class OwnerBookingResource extends JsonResource
                 'id' => $tenant->id,
                 'full_name' => $tenant->full_name,
                 'phone' => $tenant->phone,
-                'role' => $role?->value ?? $role,
+                'role' => $roleValue,
                 'governorate' => $tenant->governorate,
+                ...($roleValue === 'student' ? [
+                    'college' => $tenant->studentProfile?->college,
+                ] : []),
             ] : null,
             'property' => $property ? [
                 'id' => $property->id,
