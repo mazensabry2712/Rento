@@ -24,7 +24,18 @@ class StorePropertyRequest extends FormRequest
             'rooms_count' => ['required', 'integer', 'min:0', 'max:100'],
             'bathrooms_count' => ['required', 'integer', 'min:0', 'max:100'],
             'property_type' => ['required', Rule::in(['student', 'tenant'])],
+            'governorate' => [
+                'required',
+                'string',
+                Rule::in(array_column(config('rento.lookups.governorates', []), 'value')),
+            ],
+            'city' => [
+                'required',
+                'string',
+                Rule::in(array_column(config('egypt_cities.'.$this->input('governorate'), []), 'value')),
+            ],
             'district' => ['required', 'string', 'max:255'],
+            'address_description' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
