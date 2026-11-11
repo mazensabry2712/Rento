@@ -18,9 +18,14 @@ class SearchPropertiesRequest extends FormRequest
      */
     public function rules(): array
     {
+        $governorates = array_column(config('rento.lookups.governorates', []), 'value');
+        $cities = array_column(config('egypt_cities.'.$this->input('governorate'), []), 'value');
+
         return [
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'district' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'governorate' => ['sometimes', 'nullable', 'string', Rule::in($governorates)],
+            'city' => ['sometimes', 'nullable', 'string', 'max:255', Rule::in($cities)],
             'min_rooms' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
             'min_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999'],
             'max_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999', ...$this->atLeast('min_price')],
