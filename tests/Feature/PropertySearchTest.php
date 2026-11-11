@@ -162,11 +162,13 @@ it('filters public properties by governorate and its dependent city', function (
         'title' => 'Damanhur apartment',
         'governorate' => 'Beheira',
         'city' => 'Damanhur',
+        'created_at' => now()->subDay(),
     ]);
     Property::factory()->create([
         'title' => 'Kafr El Dawwar apartment',
         'governorate' => 'Beheira',
         'city' => 'Kafr Al-Dawwar',
+        'created_at' => now()->subDays(2),
     ]);
     Property::factory()->create([
         'title' => 'Assiut apartment',
