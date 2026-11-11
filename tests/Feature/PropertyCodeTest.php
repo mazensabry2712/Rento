@@ -16,6 +16,8 @@ it('assigns a different automatic code to every owner listing category', functio
         'rooms_count' => 3,
         'bathrooms_count' => 1,
         'district' => 'Asyut',
+        'governorate' => 'Asyut',
+        'city' => 'Assuit',
         'notes' => 'Close to public transport.',
         'latitude' => 27.18096,
         'longitude' => 31.18368,
