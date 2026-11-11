@@ -205,8 +205,42 @@ it('returns booking details and owner contact only to the requester', function (
         ->assertOk()
         ->assertJsonPath('data.booking.id', $booking->id)
         ->assertJsonPath('data.booking.property.owner.full_name', $owner->full_name)
-        ->assertJsonPath('data.booking.property.owner.phone', '+201011111111')
+        ->assertJsonPath('data.booking.property.owner.phone', null)
         ->assertJsonMissingPath('data.booking.property.owner.email');
+});
+
+it('reveals the owner phone to the requester only after the owner approves the booking', function () {
+    $owner = User::factory()->owner()->create(['phone' => '+201011111111']);
+    $property = bookingTestProperty($owner);
+    $student = User::factory()->student()->create();
+    $booking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+    ]);
+    $studentToken = bookingTestToken($student);
+
+    $this->withToken($studentToken)
+        ->getJson('/api/v1/bookings/'.$booking->id)
+        ->assertOk()
+        ->assertJsonPath('data.booking.property.owner.full_name', $owner->full_name)
+        ->assertJsonPath('data.booking.property.owner.phone', null);
+
+    $this->withToken(bookingTestToken($owner))
+        ->patchJson('/api/v1/owner/bookings/'.$booking->id.'/approve')
+        ->assertOk()
+        ->assertJsonPath('data.booking.status', 'approved');
+
+    $this->withToken($studentToken)
+        ->getJson('/api/v1/bookings/'.$booking->id)
+        ->assertOk()
+        ->assertJsonPath('data.booking.status', 'approved')
+        ->assertJsonPath('data.booking.property.owner.phone', '+201011111111');
+
+    $this->withToken($studentToken)
+        ->getJson('/api/v1/bookings')
+        ->assertOk()
+        ->assertJsonPath('data.0.property.owner.phone', '+201011111111');
 });
 
 it('does not allow a requester to read or cancel another users booking', function () {
