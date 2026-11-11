@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Console\\Commands;
+namespace App\Console\Commands;
 
-use App\\Models\\PropertyPhoto;
-use App\\Models\\User;
-use App\\Models\\UserDocument;
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Facades\\Storage;
+use App\Models\PropertyPhoto;
+use App\Models\User;
+use App\Models\UserDocument;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Storage;
 
 class MigrateImagesToAllPhotos extends Command
 {
