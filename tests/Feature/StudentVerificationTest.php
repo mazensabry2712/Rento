@@ -47,6 +47,29 @@ it('stores a replacement student document privately and resets verification to p
     $this->assertDatabaseCount('user_documents', 1);
 });
 
+it('stores image-based student verification documents in ALL_PHOTOS', function () {
+    Storage::fake('all_photos');
+    Storage::fake('local');
+
+    $student = User::factory()->student()->create();
+    $student->studentProfile()->create(['college' => 'Engineering']);
+    $token = $student->createToken('student-device');
+
+    $this->post('/api/v1/profile/verification-document', [
+        'verification_document' => UploadedFile::fake()->image('university-card.png'),
+    ], [
+        'Accept' => 'application/json',
+        'Authorization' => 'Bearer '.$token->plainTextToken,
+    ])->assertCreated();
+
+    $document = $student->documents()->latest('id')->firstOrFail();
+
+    expect($document->disk)->toBe('all_photos');
+
+    Storage::disk('all_photos')->assertExists($document->storage_path);
+    Storage::disk('local')->assertMissing($document->storage_path);
+});
+
 it('returns 403 when a non-student uploads a verification document', function () {
     $tenant = User::factory()->create();
     $token = $tenant->createToken('tenant-device');
