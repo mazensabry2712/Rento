@@ -259,6 +259,34 @@
               }
             }
           ]
+        },
+        {
+          "name": "04 - Get Cities for Governorate",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/lookups/cities?governorate=Asyut",
+            "description": "Returns only cities and administrative centres belonging to the selected governorate. Change Asyut to another value from 02 - Get Governorates."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Lookup response is successful\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"Assiut options are returned\", () => pm.expect(body.data.some((city) => city.value === \"Assuit\")).to.eql(true));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
