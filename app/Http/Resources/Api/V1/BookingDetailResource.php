@@ -45,7 +45,9 @@ class BookingDetailResource extends BookingResource
             ])->values()->all(),
             'owner' => [
                 'full_name' => $property->owner?->full_name,
-                'phone' => $property->owner?->phone,
+                'phone' => $this->status === 'approved'
+                    ? $property->owner?->phone
+                    : null,
             ],
         ]);
 
