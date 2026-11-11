@@ -27,7 +27,20 @@ class UpdatePropertyRequest extends FormRequest
             'rooms_count' => ['sometimes', 'required', 'integer', 'min:0', 'max:100'],
             'bathrooms_count' => ['sometimes', 'required', 'integer', 'min:0', 'max:100'],
             'property_type' => ['sometimes', 'required', Rule::in(['student', 'tenant'])],
+            'governorate' => [
+                'sometimes',
+                'required',
+                'string',
+                Rule::in(array_column(config('rento.lookups.governorates', []), 'value')),
+            ],
+            'city' => [
+                'sometimes',
+                'required_with:governorate',
+                'string',
+                Rule::in(array_column(config('egypt_cities.'.$this->effectiveGovernorate(), []), 'value')),
+            ],
             'district' => ['sometimes', 'required', 'string', 'max:255'],
+            'address_description' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'latitude' => ['sometimes', 'required', 'numeric', 'between:-90,90'],
             'longitude' => ['sometimes', 'required', 'numeric', 'between:-180,180'],
@@ -46,6 +59,26 @@ class UpdatePropertyRequest extends FormRequest
             'amenities' => ['sometimes', 'array', 'max:50'],
             'amenities.*' => ['integer', 'distinct', 'exists:amenities,id'],
         ];
+    }
+
+    private function effectiveGovernorate(): ?string
+    {
+        $requestedGovernorate = $this->input('governorate');
+
+        if (is_string($requestedGovernorate)) {
+            return $requestedGovernorate;
+        }
+
+        $propertyId = $this->route('property');
+
+        if (! is_numeric($propertyId) || $this->user() === null) {
+            return null;
+        }
+
+        return Property::query()
+            ->where('user_id', $this->user()->getKey())
+            ->whereKey((int) $propertyId)
+            ->value('governorate');
     }
 
     private function effectivePropertyType(): ?string
