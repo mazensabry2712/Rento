@@ -60,9 +60,10 @@ OTP أربعة أرقام. Verify يصدر reset_token قصير العمر. Rese
 | Method | Endpoint | الاستخدام |
 |---|---|---|
 | GET | /api/v1/lookups/governorates | خيارات المحافظات |
+| GET | /api/v1/lookups/cities?governorate={value} | خيارات المدن/المراكز التابعة للمحافظة المختارة |
 | GET | /api/v1/lookups/colleges | خيارات الكليات |
 
-ترسل القيم تحت governorate وcollege حسب عقد الشاشة الحالي. تحويلها إلى IDs يتطلب تحديثًا متزامنًا للـ DOC وFlutter.
+استجابة المحافظات والمدن تستخدم نفس الشكل: `value` للقيمة التي يرسلها Flutter و`label` للنص المعروض. يجب إرسال قيمة المحافظة الإنجليزية كما وردت من Lookup، ثم تمريرها في `governorate` لجلب المدن التابعة لها. يرفض Backend أي مدينة لا تنتمي للمحافظة المختارة.
 
 ## Student Verification
 POST /api/v1/profile/verification-document — Student Bearer، multipart key: verification_document. الملف خاص ولا يعاد storage_path أو رابط عام.
@@ -82,7 +83,7 @@ POST /api/v1/profile/verification-document — Student Bearer، multipart key: v
 | DELETE | /api/v1/owner/properties/{id}/photos/{photoId} | حذف صورة |
 | PATCH | /api/v1/owner/properties/{id}/availability | available / rented |
 
-Create/Update common: title، monthly_price، rooms_count، bathrooms_count، property_type، district، notes، latitude، longitude. لا يرسل Flutter حقل `code`؛ Backend يولّده تلقائيًا ويعيده مع العقار في كل PropertyResource.
+Create/Update common: title، monthly_price، rooms_count، bathrooms_count، property_type، governorate، city، district، address_description?، notes?، latitude، longitude. `governorate` و`city` مطلوبان عند إنشاء الإعلان، وفي التعديل يجب إرسال المدينة مع المحافظة عند تغيير المحافظة. `address_description` اختياري وnullable بحد أقصى 1,000 حرف. لا يرسل Flutter حقل `code`؛ Backend يولّده تلقائيًا ويعيده مع العقار في كل PropertyResource.
 
 قاعدة الكود: كل سجل إعلان ينشئه Owner عبر هذا المسار يأخذ كودًا فريدًا واحدًا، سواء كان `property_type=student` أو `property_type=tenant`. الطالب والمستأجر هما جمهور/مقدما طلب الحجز وفق الصلاحيات الحالية، ولا يتغير توزيع الصلاحيات بهذا التعديل. صور الإعلان ومرافقه تتبع نفس سجل العقار ولا تأخذ أكوادًا مستقلة. عمود الكود مطلوب وفريد في قاعدة البيانات، ويظل محجوزًا بعد الحذف ولا يعاد استخدامه.
 
