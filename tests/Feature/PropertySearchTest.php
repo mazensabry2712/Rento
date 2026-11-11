@@ -79,6 +79,34 @@ it('limits tenant discovery to regular apartments even when student housing is r
     ))->toBe([]);
 });
 
+it('hides an owner\'s own listings from public apartment discovery', function () {
+    $owner = User::factory()->owner()->create();
+    $anotherOwner = User::factory()->owner()->create();
+
+    $ownProperty = Property::factory()->create([
+        'user_id' => $owner->id,
+        'title' => 'My own apartment',
+    ]);
+    Property::factory()->create([
+        'user_id' => $anotherOwner->id,
+        'title' => 'Another owner apartment',
+    ]);
+
+    $token = $owner->createToken('owner-discovery')->plainTextToken;
+
+    $response = $this->withToken($token)->getJson('/api/v1/properties')->assertOk();
+
+    expect(searchTitles($response))
+        ->toContain('Another owner apartment')
+        ->not->toContain('My own apartment');
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/properties/'.$ownProperty->id)
+        ->assertNotFound();
+});
+
 it('allows students to discover both student housing and regular apartments', function () {
     $student = User::factory()->student()->create();
     Property::factory()->create(['title' => 'Regular apartment']);
@@ -94,18 +122,18 @@ it('allows students to discover both student housing and regular apartments', fu
 });
 
 it('prevents tenants from opening student property details and public photos directly', function () {
-    Storage::fake('local');
+    Storage::fake('all_photos');
     $tenant = User::factory()->create();
     $property = Property::factory()->student('girls')->create(['title' => 'Private student beds']);
     $photoPath = 'properties/'.$property->id.'/student-room.jpg';
     $photo = $property->photos()->create([
         'category' => 'room',
-        'disk' => 'local',
+        'disk' => 'all_photos',
         'storage_path' => $photoPath,
         'sort_order' => 0,
         'is_cover' => true,
     ]);
-    Storage::disk('local')->put($photoPath, 'test-image-content');
+    Storage::disk('all_photos')->put($photoPath, 'test-image-content');
     $token = $tenant->createToken('tenant-property-access')->plainTextToken;
 
     $this->withToken($token)
