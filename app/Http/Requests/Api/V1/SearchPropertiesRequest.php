@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1;
 
 use App\Models\Property;
+use App\Support\EgyptLocationLabels;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -11,6 +12,29 @@ class SearchPropertiesRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $governorate = $this->input('governorate');
+        $city = $this->input('city');
+        $normalized = [];
+
+        if (is_string($governorate)) {
+            $governorate = trim($governorate);
+            $normalized['governorate'] = EgyptLocationLabels::governorateValue($governorate);
+        }
+
+        if (is_string($city)) {
+            $normalized['city'] = EgyptLocationLabels::cityValue(
+                is_string($governorate) ? $governorate : null,
+                trim($city),
+            );
+        }
+
+        if ($normalized !== []) {
+            $this->merge($normalized);
+        }
     }
 
     /**

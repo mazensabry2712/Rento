@@ -222,6 +222,53 @@ it('filters public properties by governorate and its dependent city', function (
         ->toBe(['Assiut apartment']);
 });
 
+it('filters public properties by Arabic governorate and city labels', function () {
+    Property::factory()->create([
+        'title' => 'Minshat Nasir apartment',
+        'governorate' => 'Cairo',
+        'city' => 'Minshat Nasir',
+    ]);
+    Property::factory()->create([
+        'title' => 'Maadi apartment',
+        'governorate' => 'Cairo',
+        'city' => 'Maadi',
+    ]);
+    Property::factory()->create([
+        'title' => 'Damanhur apartment',
+        'governorate' => 'Beheira',
+        'city' => 'Damanhur',
+    ]);
+
+    $cairoOnly = http_build_query(['governorate' => 'القاهرة']);
+    expect(searchTitles($this->getJson('/api/v1/properties?'.$cairoOnly)))
+        ->toBe(['Maadi apartment', 'Minshat Nasir apartment']);
+
+    $arabicLocation = http_build_query([
+        'governorate' => 'القاهرة',
+        'city' => 'منشأة ناصر',
+    ]);
+    expect(searchTitles($this->getJson('/api/v1/properties?'.$arabicLocation)))
+        ->toBe(['Minshat Nasir apartment']);
+
+    $mixedLocation = http_build_query([
+        'governorate' => 'Cairo',
+        'city' => 'منشأة ناصر',
+    ]);
+    expect(searchTitles($this->getJson('/api/v1/properties?'.$mixedLocation)))
+        ->toBe(['Minshat Nasir apartment']);
+});
+
+it('rejects an Arabic city that does not belong to the selected governorate', function () {
+    $query = http_build_query([
+        'governorate' => 'القاهرة',
+        'city' => 'قسم دمنهور',
+    ]);
+
+    $this->getJson('/api/v1/properties?'.$query)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('city');
+});
+
 it('filters by number of occupants', function () {
     Property::factory()->student('boys', 2)->create(['title' => 'Two']);
     Property::factory()->student('boys', 4)->create(['title' => 'Four']);
