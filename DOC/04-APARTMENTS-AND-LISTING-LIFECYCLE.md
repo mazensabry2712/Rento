@@ -14,11 +14,14 @@
 | عدد الغرف | rooms_count | عدد صحيح غير سالب؛ حد الاستوديو يحتاج تأكيدًا |
 | عدد الحمامات | bathrooms_count | عدد صحيح غير سالب |
 | نوع العقار | property_type | student أو tenant |
-| الحي | district | نص الموقع/الحي |
+| المحافظة | governorate | مطلوب؛ من GET /api/v1/lookups/governorates |
+| المدينة / المركز | city | مطلوب؛ خيارات تابعة للمحافظة من GET /api/v1/lookups/cities?governorate={value} |
+| الحي | district | نص الموقع/الحي كما في العقد الحالي |
+| وصف العنوان | address_description | اختياري، حتى 1,000 حرف |
 | الملاحظات | notes | اختياري |
 | اختيار الموقع | latitude وlongitude | إحداثيات رقمية |
 
-location_map عنصر واجهة فقط؛ لا يرسل Flutter كائن خريطة، بل يرسل latitude وlongitude. district هو النص المطلوب في الشاشة. لا تضف address كحقل إلزامي دون وجوده في التصميم.
+يختار Flutter المحافظة أولًا، ثم يحمّل المدن/المراكز الخاصة بها فقط. قيم governorate وcity المرسلة إلى Backend هي value من Lookup وليست label المعروضة. location_map عنصر واجهة فقط؛ لا يرسل Flutter كائن خريطة، بل يرسل latitude وlongitude. district يظل حقل الحي الحالي، أما address_description فهو وصف اختياري يساعد في الوصول إلى عنوان الشقة.
 
 ## حقول عقار الطلاب فقط
 عندما property_type = student:
