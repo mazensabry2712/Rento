@@ -282,6 +282,8 @@ class Property extends Model
                     '%'.self::escapeLikeWildcards(trim((string) $filters['district'])).'%',
                 ]);
             })
+            ->when(filled($filters['governorate'] ?? null), fn (Builder $query) => $query->where('properties.governorate', $filters['governorate']))
+            ->when(filled($filters['city'] ?? null), fn (Builder $query) => $query->where('properties.city', $filters['city']))
             ->when(isset($filters['min_price']), fn (Builder $query) => $query->where('properties.monthly_price', '>=', $filters['min_price']))
             ->when(isset($filters['max_price']), fn (Builder $query) => $query->where('properties.monthly_price', '<=', $filters['max_price']))
             ->when(isset($filters['min_rooms']), fn (Builder $query) => $query->where('properties.rooms_count', '>=', $filters['min_rooms']))
