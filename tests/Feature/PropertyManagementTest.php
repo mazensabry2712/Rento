@@ -213,7 +213,7 @@ it('allows an admin to cancel a pending property with a reason', function () {
 });
 
 it('allows owners to upload multiple categorized photos and update availability only after approval', function () {
-    Storage::fake('local');
+    Storage::fake('all_photos');
 
     $owner = User::factory()->owner()->create();
     $admin = User::factory()->create(['role' => 'admin']);
@@ -252,6 +252,10 @@ it('allows owners to upload multiple categorized photos and update availability 
             'photos' => [
                 UploadedFile::fake()->image('bedroom-one.jpg'),
                 UploadedFile::fake()->image('bedroom-two.jpg'),
+                UploadedFile::fake()->image('bedroom-three.jpg'),
+                UploadedFile::fake()->image('bedroom-four.jpg'),
+                UploadedFile::fake()->image('bedroom-five.jpg'),
+                UploadedFile::fake()->image('bedroom-six.jpg'),
             ],
         ], [
             'Accept' => 'application/json',
@@ -260,25 +264,89 @@ it('allows owners to upload multiple categorized photos and update availability 
         ->assertCreated()
         ->assertJsonPath('success', true);
 
-    $this->assertDatabaseCount('property_photos', 2);
+    $this->assertDatabaseCount('property_photos', 6);
 
     expect($property->fresh()->approval_status)->toBe('pending');
 
-    Storage::disk('local')->assertExists($property->fresh()->photos()->firstOrFail()->storage_path);
+    Storage::disk('all_photos')->assertExists($property->fresh()->photos()->firstOrFail()->storage_path);
+});
+
+it('requires at least six photos and rejects more than thirty in one upload', function () {
+    Storage::fake('all_photos');
+
+    $owner = User::factory()->owner()->create();
+    $property = $owner->properties()->create(propertyPayload());
+    $token = $owner->createToken('owner-device');
+
+    $this->withToken($token->plainTextToken)
+        ->post('/api/v1/owner/properties/'.$property->id.'/photos', [
+            'category' => 'main',
+            'photos' => array_map(
+                fn (int $index) => UploadedFile::fake()->image("too-few-{$index}.jpg"),
+                range(1, 5),
+            ),
+        ], ['Accept' => 'application/json'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('photos');
+
+    $this->withToken($token->plainTextToken)
+        ->post('/api/v1/owner/properties/'.$property->id.'/photos', [
+            'category' => 'main',
+            'photos' => array_map(
+                fn (int $index) => UploadedFile::fake()->image("too-many-{$index}.jpg"),
+                range(1, 31),
+            ),
+        ], ['Accept' => 'application/json'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('photos');
+
+    $this->assertDatabaseCount('property_photos', 0);
+});
+
+it('rejects an upload that would take a property above thirty photos in total', function () {
+    Storage::fake('all_photos');
+
+    $owner = User::factory()->owner()->create();
+    $property = $owner->properties()->create(propertyPayload());
+
+    foreach (range(1, 25) as $index) {
+        $property->photos()->create([
+            'category' => 'main',
+            'disk' => 'all_photos',
+            'storage_path' => 'properties/'.$property->id.'/existing-'.$index.'.jpg',
+            'sort_order' => $index - 1,
+            'is_cover' => $index === 1,
+        ]);
+    }
+
+    $token = $owner->createToken('owner-device');
+
+    $this->withToken($token->plainTextToken)
+        ->post('/api/v1/owner/properties/'.$property->id.'/photos', [
+            'category' => 'main',
+            'photos' => array_map(
+                fn (int $index) => UploadedFile::fake()->image("overflow-{$index}.jpg"),
+                range(1, 6),
+            ),
+        ], ['Accept' => 'application/json'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('photos');
+
+    $this->assertDatabaseCount('property_photos', 25);
 });
 
 it('keeps draft property photos private until the property is approved', function () {
-    Storage::fake('local');
+    Storage::fake('all_photos');
 
     $owner = User::factory()->owner()->create();
     $property = $owner->properties()->create(propertyPayload([
         'submitted_at' => now(),
     ]));
-    $path = $property->id.'/private-photo.jpg';
-    Storage::disk('local')->put($path, 'private image bytes');
+    $path = 'properties/'.$property->id.'/private-photo.jpg';
+    Storage::disk('all_photos')->put($path, 'private image bytes');
     $photo = $property->photos()->create([
         'category' => 'main',
-        'disk' => 'local',
+        'disk' => 'all_photos',
         'storage_path' => $path,
         'sort_order' => 0,
         'is_cover' => true,
