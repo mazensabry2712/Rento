@@ -41,7 +41,7 @@ it('requires authentication for requester and owner booking endpoints', function
     $this->patchJson('/api/v1/owner/bookings/1/approve')->assertUnauthorized();
 });
 
-it('allows both students and tenants to create bookings and derives tenant_id from authentication', function () {
+it('allows students and tenants to create bookings and derives tenant_id from authentication', function () {
     $owner = User::factory()->owner()->create();
     $property = bookingTestProperty($owner);
     $student = User::factory()->student()->create();
@@ -78,6 +78,61 @@ it('allows both students and tenants to create bookings and derives tenant_id fr
         'tenant_id' => $tenant->id,
         'status' => 'pending',
     ]);
+});
+
+it('allows an owner to rent another owners property and reveals owner contact only after approval', function () {
+    $renter = User::factory()->owner()->create();
+    $listingOwner = User::factory()->owner()->create(['phone' => '+201011119999']);
+    $property = bookingTestProperty($listingOwner, [
+        'governorate' => 'Beheira',
+        'city' => 'Damanhur',
+        'address_description' => 'Near the university gate.',
+    ]);
+    $ownProperty = bookingTestProperty($renter, [
+        'title' => 'My own listing',
+    ]);
+    $renterToken = bookingTestToken($renter);
+
+    $this->withToken($renterToken)
+        ->getJson('/api/v1/properties')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.owner.full_name', $listingOwner->full_name)
+        ->assertJsonMissingPath('data.0.owner.phone');
+
+    $bookingResponse = $this->withToken($renterToken)
+        ->postJson('/api/v1/bookings', ['property_id' => $property->id])
+        ->assertCreated()
+        ->assertJsonPath('data.booking.status', 'pending');
+
+    $bookingId = $bookingResponse->json('data.booking.id');
+
+    $this->withToken($renterToken)
+        ->getJson('/api/v1/bookings/'.$bookingId)
+        ->assertOk()
+        ->assertJsonPath('data.booking.property.owner.full_name', $listingOwner->full_name)
+        ->assertJsonPath('data.booking.property.owner.phone', null);
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken(bookingTestToken($listingOwner))
+        ->patchJson('/api/v1/owner/bookings/'.$bookingId.'/approve')
+        ->assertOk()
+        ->assertJsonPath('data.booking.status', 'approved');
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($renterToken)
+        ->getJson('/api/v1/bookings/'.$bookingId)
+        ->assertOk()
+        ->assertJsonPath('data.booking.property.owner.full_name', $listingOwner->full_name)
+        ->assertJsonPath('data.booking.property.owner.phone', '+201011119999')
+        ->assertJsonPath('data.booking.property.location_visible', true);
+
+    $this->withToken($renterToken)
+        ->postJson('/api/v1/bookings', ['property_id' => $ownProperty->id])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('property_id');
 });
 
 it('allows students to book student housing but prevents tenants from booking it', function () {
@@ -502,11 +557,19 @@ it('prevents a second owner decision after a booking has left pending', function
     expect($booking->fresh()->status)->toBe('approved');
 });
 
-it('restricts requester and owner routes to their intended roles', function () {
+it('allows owners to use requester booking routes but keeps brokers and students in their intended roles', function () {
     $owner = User::factory()->owner()->create();
+    $broker = User::factory()->broker()->create();
     $student = User::factory()->student()->create();
 
     $this->withToken(bookingTestToken($owner))
+        ->getJson('/api/v1/bookings')
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken(bookingTestToken($broker))
         ->getJson('/api/v1/bookings')
         ->assertForbidden();
 
