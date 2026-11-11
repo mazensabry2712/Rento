@@ -25,9 +25,13 @@ class StudentVerificationController extends Controller
             throw new RuntimeException('The student verification document is missing.');
         }
 
+        $disk = str_starts_with($document->getMimeType() ?? '', 'image/')
+            ? 'all_photos'
+            : 'local';
+
         $storedDocumentPath = $document->store(
             'verification-documents/'.$user->id,
-            'local',
+            $disk,
         );
 
         if (! is_string($storedDocumentPath)) {
@@ -35,12 +39,12 @@ class StudentVerificationController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($user, $document, $storedDocumentPath): void {
+            DB::transaction(function () use ($user, $document, $storedDocumentPath, $disk): void {
                 $studentProfile = $user->studentProfile()->firstOrFail();
 
                 $user->documents()->create([
                     'document_type' => 'student_verification',
-                    'disk' => 'local',
+                    'disk' => $disk,
                     'storage_path' => $storedDocumentPath,
                     'original_name' => $document->getClientOriginalName(),
                     'mime_type' => $document->getMimeType() ?? 'application/octet-stream',
@@ -56,7 +60,7 @@ class StudentVerificationController extends Controller
                 ])->save();
             });
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($storedDocumentPath);
+            Storage::disk($disk)->delete($storedDocumentPath);
 
             throw $exception;
         }
