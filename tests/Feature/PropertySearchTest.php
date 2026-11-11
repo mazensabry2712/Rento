@@ -157,6 +157,33 @@ it('filters by budget range on monthly price', function () {
     expect(searchTitles($this->getJson('/api/v1/properties?min_price=2500&sort=price_asc')))->toBe(['Mid', 'Pricey']);
 });
 
+it('filters public properties by governorate and its dependent city', function () {
+    Property::factory()->create([
+        'title' => 'Damanhur apartment',
+        'governorate' => 'Beheira',
+        'city' => 'Damanhur',
+    ]);
+    Property::factory()->create([
+        'title' => 'Kafr El Dawwar apartment',
+        'governorate' => 'Beheira',
+        'city' => 'Kafr Al-Dawwar',
+    ]);
+    Property::factory()->create([
+        'title' => 'Assiut apartment',
+        'governorate' => 'Asyut',
+        'city' => 'Assuit',
+    ]);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?governorate=Beheira')))
+        ->toBe(['Damanhur apartment', 'Kafr El Dawwar apartment']);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?governorate=Beheira&city=Damanhur')))
+        ->toBe(['Damanhur apartment']);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?governorate=Asyut&city=Assuit')))
+        ->toBe(['Assiut apartment']);
+});
+
 it('filters by number of occupants', function () {
     Property::factory()->student('boys', 2)->create(['title' => 'Two']);
     Property::factory()->student('boys', 4)->create(['title' => 'Four']);
@@ -301,6 +328,10 @@ it('rejects invalid filter values', function (string $query, string $field) {
     'unknown sort' => ['sort=monthly_price;drop', 'sort'],
     'unknown housing type' => ['housing_type=mixed', 'housing_type'],
     'unknown property type' => ['property_type=villa', 'property_type'],
+    'unknown governorate' => ['governorate=Atlantis', 'governorate'],
+    'city without governorate' => ['city=Damanhur', 'city'],
+    'city outside selected governorate' => ['governorate=Beheira&city=Assuit', 'city'],
+    'unknown city in selected governorate' => ['governorate=Beheira&city=UnknownCity', 'city'],
     'negative price' => ['min_price=-5', 'min_price'],
     'inverted budget' => ['min_price=3000&max_price=1000', 'max_price'],
     'inverted occupants' => ['min_capacity=5&max_capacity=2', 'max_capacity'],
