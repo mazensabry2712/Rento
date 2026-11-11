@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 
 class ProfileController extends Controller
 {
@@ -38,11 +39,28 @@ class ProfileController extends Controller
         ]);
     }
 
+    public function avatar(User $user): Response
+    {
+        $path = $user->avatar_path;
+
+        abort_unless(is_string($path) && $path !== '', 404);
+
+        $disk = Storage::disk('all_photos')->exists($path) ? 'all_photos' : 'public';
+
+        abort_unless(Storage::disk($disk)->exists($path), 404);
+
+        return Storage::disk($disk)->response(
+            $path,
+            null,
+            ['Cache-Control' => 'public, max-age=3600'],
+        );
+    }
+
     public function updateAvatar(UploadProfileAvatarRequest $request): JsonResponse
     {
         $user = $request->user();
         $oldPath = $user->avatar_path;
-        $newPath = $request->file('avatar')->store('avatars/'.$user->id, 'public');
+        $newPath = $request->file('avatar')->store('avatars/'.$user->id, 'all_photos');
 
         if (! is_string($newPath)) {
             throw new RuntimeException('The avatar could not be stored.');
@@ -50,7 +68,8 @@ class ProfileController extends Controller
 
         $user->forceFill(['avatar_path' => $newPath])->save();
 
-        if (is_string($oldPath) && $oldPath !== '') {
+        if (is_string($oldPath) && $oldPath !== '' && $oldPath !== $newPath) {
+            Storage::disk('all_photos')->delete($oldPath);
             Storage::disk('public')->delete($oldPath);
         }
 
