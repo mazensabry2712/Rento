@@ -248,6 +248,10 @@ class Property extends Model
         if ($viewer?->role === UserRole::Tenant) {
             $query->where('properties.property_type', 'tenant');
         }
+
+        if ($viewer?->role === UserRole::Owner) {
+            $query->where('properties.user_id', '!=', $viewer->id);
+        }
     }
 
     /**
