@@ -265,19 +265,29 @@ it('lists only bookings for the current owner and includes requester role and go
     $anotherOwner = User::factory()->owner()->create();
     $property = bookingTestProperty($owner);
     $anotherProperty = bookingTestProperty($anotherOwner);
-    $student = User::factory()->student()->create(['governorate' => 'Asyut']);
-    $tenant = User::factory()->create(['governorate' => 'Cairo']);
+    $student = User::factory()->student()->create([
+        'governorate' => 'Asyut',
+        'phone' => '+201011111111',
+    ]);
+    $student->studentProfile()->create(['college' => 'Faculty of Computer Science']);
+
+    $tenant = User::factory()->create([
+        'governorate' => 'Cairo',
+        'phone' => '+201022222222',
+    ]);
     $otherTenant = User::factory()->create();
 
     $studentBooking = Booking::query()->create([
         'property_id' => $property->id,
         'tenant_id' => $student->id,
         'status' => 'pending',
+        'created_at' => now()->subMinute(),
+        'updated_at' => now()->subMinute(),
     ]);
     Booking::query()->create([
         'property_id' => $property->id,
         'tenant_id' => $tenant->id,
-        'status' => 'approved',
+        'status' => 'pending',
     ]);
     Booking::query()->create([
         'property_id' => $anotherProperty->id,
@@ -288,20 +298,30 @@ it('lists only bookings for the current owner and includes requester role and go
     $this->withToken(bookingTestToken($owner))
         ->getJson('/api/v1/owner/bookings?status=pending&property_id='.$property->id)
         ->assertOk()
-        ->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.id', $studentBooking->id)
-        ->assertJsonPath('data.0.tenant.id', $student->id)
-        ->assertJsonPath('data.0.tenant.role', 'student')
-        ->assertJsonPath('data.0.tenant.governorate', 'Asyut')
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.tenant.id', $tenant->id)
+        ->assertJsonPath('data.0.tenant.role', 'tenant')
+        ->assertJsonPath('data.0.tenant.full_name', $tenant->full_name)
+        ->assertJsonPath('data.0.tenant.governorate', 'Cairo')
+        ->assertJsonPath('data.0.tenant.phone', '+201022222222')
+        ->assertJsonMissingPath('data.0.tenant.college')
+        ->assertJsonPath('data.1.id', $studentBooking->id)
+        ->assertJsonPath('data.1.tenant.id', $student->id)
+        ->assertJsonPath('data.1.tenant.role', 'student')
+        ->assertJsonPath('data.1.tenant.full_name', $student->full_name)
+        ->assertJsonPath('data.1.tenant.governorate', 'Asyut')
+        ->assertJsonPath('data.1.tenant.phone', '+201011111111')
+        ->assertJsonPath('data.1.tenant.college', 'Faculty of Computer Science')
         ->assertJsonPath('data.0.property.title', $property->title)
         ->assertJsonMissingPath('data.0.tenant.email')
-        ->assertJsonPath('meta.total', 1);
+        ->assertJsonPath('meta.total', 2);
 });
 
 it('lets the owner approve a pending booking without changing property availability', function () {
     $owner = User::factory()->owner()->create();
     $property = bookingTestProperty($owner);
     $student = User::factory()->student()->create();
+    $student->studentProfile()->create(['college' => 'Faculty of Engineering']);
     $booking = Booking::query()->create([
         'property_id' => $property->id,
         'tenant_id' => $student->id,
@@ -313,7 +333,9 @@ it('lets the owner approve a pending booking without changing property availabil
         ->assertOk()
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.booking.status', 'approved')
-        ->assertJsonPath('data.booking.tenant.governorate', $student->governorate);
+        ->assertJsonPath('data.booking.tenant.role', 'student')
+        ->assertJsonPath('data.booking.tenant.governorate', $student->governorate)
+        ->assertJsonPath('data.booking.tenant.college', 'Faculty of Engineering');
 
     expect($booking->fresh()->status)->toBe('approved')
         ->and($property->fresh()->availability_status)->toBe('available');
