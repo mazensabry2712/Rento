@@ -226,10 +226,14 @@ it('reveals the owner phone to the requester only after the owner approves the b
         ->assertJsonPath('data.booking.property.owner.full_name', $owner->full_name)
         ->assertJsonPath('data.booking.property.owner.phone', null);
 
+    $this->app['auth']->forgetGuards();
+
     $this->withToken(bookingTestToken($owner))
         ->patchJson('/api/v1/owner/bookings/'.$booking->id.'/approve')
         ->assertOk()
         ->assertJsonPath('data.booking.status', 'approved');
+
+    $this->app['auth']->forgetGuards();
 
     $this->withToken($studentToken)
         ->getJson('/api/v1/bookings/'.$booking->id)
