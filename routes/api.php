@@ -88,7 +88,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 ->whereNumber('property')->name('destroy');
         });
 
-    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant'])
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner'])
         ->prefix('bookings')->name('bookings.')->controller(BookingController::class)
         ->group(function (): void {
             Route::get('/', 'index')->name('index');
