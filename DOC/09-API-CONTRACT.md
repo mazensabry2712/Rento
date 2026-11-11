@@ -121,7 +121,12 @@ Student only: capacity، housing_type (boys/girls).
 | GET | /api/v1/properties | بحث وقائمة العقارات المعتمدة |
 | GET | /api/v1/properties/{id} | تفاصيل عقار معتمد؛ يتطلب Bearer وحسابًا معتمدًا في Backend الحالي |
 
-Query fields implemented: `q` (يشمل البحث بعنوان الإعلان أو كوده أو منطقته أو ملاحظاته), `district`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, and `per_page` (max 50). `city_id` remains pending a cities/areas lookup and approved data source; it is not accepted by the current API.
+Query fields implemented: `q` (يشمل البحث بعنوان الإعلان أو كوده أو منطقته أو ملاحظاته), `district`, `governorate`, `city`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, and `per_page` (max 50).
+
+- `governorate`: قيمة المحافظة من `GET /api/v1/lookups/governorates`.
+- `city`: قيمة المدينة من `GET /api/v1/lookups/cities?governorate={governorate}`. يجب إرسال المحافظة عند إرسال المدينة، ويتحقق Backend أن المدينة تابعة للمحافظة المختارة.
+- يمكن إرسال المحافظة وحدها لعرض كل العقارات داخلها، أو المحافظة والمدينة معًا لتضييق النتائج. الفلتران اختياريان ويمكن دمجهما مع بقية فلاتر البحث.
+- مثال: `GET /api/v1/properties?governorate=Beheira&city=Damanhur`.
 
 Role visibility:
 - Search remains public for guests; authenticated Flutter requests may send the existing Bearer token without making the endpoint mandatory-authentication.
