@@ -1,0 +1,191 @@
+<?php
+
+use App\Jobs\SendFirebaseBroadcast;
+use App\Models\FirebaseBroadcast;
+use App\Models\FirebaseIntegration;
+use App\Models\User;
+use App\Models\UserFcmToken;
+use App\Services\FcmDeviceTokenManager;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+
+uses(LazilyRefreshDatabase::class);
+
+beforeEach(function (): void {
+    $this->admin = User::factory()->create([
+        'role' => 'admin',
+        'status' => 'approved',
+    ]);
+
+    $this->adminToken = $this->admin->createToken('firebase-admin-test')->plainTextToken;
+});
+
+function adminFirebaseCredentials(): array
+{
+    $key = openssl_pkey_new([
+        'private_key_bits' => 2048,
+        'private_key_type' => OPENSSL_KEYTYPE_RSA,
+    ]);
+
+    openssl_pkey_export($key, $privateKey);
+
+    return [
+        'type' => 'service_account',
+        'project_id' => 'smsark-firebase-test',
+        'private_key_id' => 'test-key-id',
+        'private_key' => $privateKey,
+        'client_email' => 'firebase-admin@smsark-firebase-test.iam.gserviceaccount.com',
+        'token_uri' => 'https://oauth2.googleapis.com/token',
+    ];
+}
+
+function adminFirebaseIntegration(array $overrides = []): FirebaseIntegration
+{
+    $credentials = adminFirebaseCredentials();
+
+    return FirebaseIntegration::query()->create(array_merge([
+        'project_id' => $credentials['project_id'],
+        'service_account_json' => json_encode($credentials, JSON_THROW_ON_ERROR),
+        'is_enabled' => true,
+    ], $overrides));
+}
+
+it('protects Firebase administration endpoints from guests and non-admin users', function (): void {
+    $this->getJson('/api/v1/admin/firebase')->assertUnauthorized();
+
+    $student = User::factory()->create([
+        'role' => 'student',
+        'status' => 'approved',
+    ]);
+
+    $this->withToken($student->createToken('student')->plainTextToken)
+        ->getJson('/api/v1/admin/firebase')
+        ->assertForbidden();
+});
+
+it('stores a service account encrypted and never returns its private key', function (): void {
+    $credentials = adminFirebaseCredentials();
+    $json = json_encode($credentials, JSON_THROW_ON_ERROR);
+
+    $response = $this->withToken($this->adminToken)->post('/api/v1/admin/firebase/settings', [
+        'enabled' => '1',
+        'service_account' => UploadedFile::fake()->createWithContent('firebase-service-account.json', $json),
+    ], ['Accept' => 'application/json']);
+
+    $response->assertOk()
+        ->assertJsonPath('data.project_id', 'smsark-firebase-test')
+        ->assertJsonPath('data.enabled', true)
+        ->assertJsonMissingPath('data.service_account_json')
+        ->assertJsonMissingPath('data.private_key');
+
+    $stored = FirebaseIntegration::query()->firstOrFail();
+
+    expect($stored->service_account_json)->toBe($json)
+        ->and($stored->getRawOriginal('service_account_json'))->not->toBe($json);
+
+    $this->withToken($this->adminToken)
+        ->getJson('/api/v1/admin/firebase')
+        ->assertOk()
+        ->assertJsonPath('data.configured', true)
+        ->assertJsonPath('data.service_account_email', $credentials['client_email'])
+        ->assertJsonMissingPath('data.service_account_json')
+        ->assertJsonMissingPath('data.private_key');
+});
+
+it('rejects invalid service account JSON without saving it', function (): void {
+    $response = $this->withToken($this->adminToken)->post('/api/v1/admin/firebase/settings', [
+        'enabled' => '1',
+        'service_account' => UploadedFile::fake()->createWithContent('broken.json', '{invalid'),
+    ], ['Accept' => 'application/json']);
+
+    $response->assertUnprocessable()
+        ->assertJsonValidationErrors('service_account');
+
+    $this->assertDatabaseCount('firebase_integrations', 0);
+});
+
+it('tests FCM permission using validate-only and does not deliver a message', function (): void {
+    adminFirebaseIntegration();
+
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'firebase-test-access-token'], 200),
+        'https://fcm.googleapis.com/v1/projects/*/messages:send' => Http::response(['name' => 'projects/smsark-firebase-test/messages/test'], 200),
+    ]);
+
+    $this->withToken($this->adminToken)
+        ->postJson('/api/v1/admin/firebase/test-connection')
+        ->assertOk()
+        ->assertJsonPath('data.connected', true)
+        ->assertJsonPath('data.project_id', 'smsark-firebase-test');
+
+    Http::assertSent(fn (Request $request): bool =>
+        str_contains($request->url(), '/messages:send')
+        && $request['validate_only'] === true
+        && $request['message']['topic'] === 'smsark-connection-check'
+    );
+
+    $this->assertDatabaseHas('firebase_integrations', [
+        'id' => 1,
+        'last_test_status' => 'connected',
+    ]);
+});
+
+it('lists registered devices without exposing their FCM tokens and allows removal', function (): void {
+    $user = User::factory()->create([
+        'role' => 'tenant',
+        'status' => 'approved',
+        'email' => 'firebase-device@example.com',
+    ]);
+    $token = 'sensitive-fcm-device-token-for-admin-list-test';
+    app(FcmDeviceTokenManager::class)->register($user, $token, 'Android device');
+
+    $response = $this->withToken($this->adminToken)
+        ->getJson('/api/v1/admin/firebase/devices')
+        ->assertOk()
+        ->assertJsonPath('data.0.user.email', 'firebase-device@example.com')
+        ->assertJsonPath('data.0.device_name', 'Android device')
+        ->assertJsonMissingPath('data.0.token');
+
+    expect($response->getContent())->not->toContain($token);
+
+    $device = UserFcmToken::query()->firstOrFail();
+
+    $this->withToken($this->adminToken)
+        ->deleteJson('/api/v1/admin/firebase/devices/'.$device->id)
+        ->assertOk();
+
+    $this->assertDatabaseMissing('user_fcm_tokens', ['id' => $device->id]);
+});
+
+it('queues a broadcast for approved users in the selected audience', function (): void {
+    adminFirebaseIntegration();
+    User::factory()->count(2)->create(['role' => 'student', 'status' => 'approved']);
+    User::factory()->create(['role' => 'tenant', 'status' => 'approved']);
+    User::factory()->create(['role' => 'student', 'status' => 'pending']);
+
+    Queue::fake([SendFirebaseBroadcast::class]);
+
+    $this->withToken($this->adminToken)
+        ->postJson('/api/v1/admin/firebase/broadcasts', [
+            'audience' => 'student',
+            'title' => 'تنبيه للطلاب',
+            'body' => 'رسالة اختبار لإدارة المنصة.',
+        ])
+        ->assertStatus(202)
+        ->assertJsonPath('data.recipient_count', 2)
+        ->assertJsonPath('data.status', 'queued');
+
+    $broadcast = FirebaseBroadcast::query()->firstOrFail();
+
+    expect($broadcast->audience)->toBe('student')
+        ->and($broadcast->recipient_count)->toBe(2)
+        ->and($broadcast->status)->toBe('queued');
+
+    Queue::assertPushed(SendFirebaseBroadcast::class, fn (SendFirebaseBroadcast $job): bool =>
+        $job->broadcastId === $broadcast->id
+    );
+});

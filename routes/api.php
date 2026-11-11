@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AdminActivityLogController;
 use App\Http\Controllers\Api\V1\AdminBookingController;
 use App\Http\Controllers\Api\V1\AdminCommissionController;
 use App\Http\Controllers\Api\V1\AdminContentController;
+use App\Http\Controllers\Api\V1\AdminFirebaseController;
 use App\Http\Controllers\Api\V1\AdminPropertyModerationController;
 use App\Http\Controllers\Api\V1\AdminStudentVerificationController;
 use App\Http\Controllers\Api\V1\AdminUserModerationController;
@@ -188,6 +189,17 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::post('/preview', 'preview')->name('preview');
                 Route::post('/campaigns', 'storeCampaign')->name('campaigns.store');
                 Route::patch('/campaigns/{campaign}', 'updateCampaign')->whereNumber('campaign')->name('campaigns.update');
+            });
+
+            Route::prefix('firebase')->name('firebase.')->controller(AdminFirebaseController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::post('/settings', 'updateSettings')->name('settings.update');
+                Route::post('/test-connection', 'testConnection')->middleware('throttle:5,1')->name('test-connection');
+                Route::get('/devices', 'devices')->name('devices.index');
+                Route::delete('/devices/{device}', 'destroyDevice')->whereNumber('device')->name('devices.destroy');
+                Route::post('/devices/{device}/test', 'testDevice')->whereNumber('device')->middleware('throttle:10,1')->name('devices.test');
+                Route::get('/broadcasts', 'broadcasts')->name('broadcasts.index');
+                Route::post('/broadcasts', 'sendBroadcast')->middleware('throttle:5,1')->name('broadcasts.store');
             });
 
             Route::get('/activity', [AdminActivityLogController::class, 'index'])->name('activity.index');
