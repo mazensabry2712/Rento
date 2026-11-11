@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -159,11 +160,18 @@ class OwnerPropertyController extends Controller
         $createdPhotos = [];
         $storedPaths = [];
         $existingPhotoCount = $property->photos()->count();
+        $incomingPhotoCount = count($request->file('photos', []));
+
+        if ($existingPhotoCount + $incomingPhotoCount > 30) {
+            throw ValidationException::withMessages([
+                'photos' => ['A property cannot have more than 30 photos in total.'],
+            ]);
+        }
 
         try {
             DB::transaction(function () use ($request, $property, $validated, &$createdPhotos, &$storedPaths, $existingPhotoCount): void {
                 foreach ($request->file('photos', []) as $index => $photo) {
-                    $path = $photo->store('properties/'.$property->id, 'local');
+                    $path = $photo->store('properties/'.$property->id, 'all_photos');
 
                     if (! is_string($path)) {
                         throw new \RuntimeException('A property photo could not be stored.');
@@ -172,7 +180,7 @@ class OwnerPropertyController extends Controller
                     $storedPaths[] = $path;
                     $createdPhotos[] = $property->photos()->create([
                         'category' => $validated['category'],
-                        'disk' => 'local',
+                        'disk' => 'all_photos',
                         'storage_path' => $path,
                         'sort_order' => $existingPhotoCount + $index,
                         'is_cover' => $existingPhotoCount === 0 && $index === 0,
@@ -183,7 +191,7 @@ class OwnerPropertyController extends Controller
             });
         } catch (Throwable $exception) {
             foreach ($storedPaths as $storedPath) {
-                Storage::disk('local')->delete($storedPath);
+                Storage::disk('all_photos')->delete($storedPath);
             }
 
             throw $exception;
