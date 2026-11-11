@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
 uses(LazilyRefreshDatabase::class);
@@ -43,7 +44,7 @@ it('requires a valid governorate for the city lookup', function () {
 });
 
 it('returns Arabic governorate labels in the authenticated profile and keeps the canonical value', function () {
-    $user = \\App\\Models\\User::factory()->create([
+    $user = User::factory()->create([
         'governorate' => 'Cairo',
     ]);
 
