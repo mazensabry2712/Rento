@@ -46,8 +46,10 @@ it('allows an owner to create a property draft with its amenities', function () 
         ->assertJsonPath('data.property.status', 'pending')
         ->assertJsonPath('data.property.approval_status', 'pending')
         ->assertJsonPath('data.property.is_approved', false)
-        ->assertJsonPath('data.property.governorate', 'Asyut')
-        ->assertJsonPath('data.property.city', 'Assuit')
+        ->assertJsonPath('data.property.governorate', 'أسيوط')
+        ->assertJsonPath('data.property.governorate_value', 'Asyut')
+        ->assertJsonPath('data.property.city', 'مركز أسيوط')
+        ->assertJsonPath('data.property.city_value', 'Assuit')
         ->assertJsonPath('data.property.address_description', null)
         ->assertJsonStructure(['data' => ['property' => ['code']]]);
 
