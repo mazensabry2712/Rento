@@ -630,7 +630,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Postman Student Housing Test\",\n  \"monthly_price\": 3500,\n  \"rooms_count\": 3,\n  \"bathrooms_count\": 1,\n  \"property_type\": \"student\",\n  \"district\": \"Asyut\",\n  \"notes\": \"Temporary test property created from Postman.\",\n  \"latitude\": 27.18096,\n  \"longitude\": 31.18368,\n  \"capacity\": 4,\n  \"housing_type\": \"girls\"\n}",
+              "raw": "{\n  \"title\": \"Postman Student Housing Test\",\n  \"monthly_price\": 3500,\n  \"rooms_count\": 3,\n  \"bathrooms_count\": 1,\n  \"property_type\": \"student\",\n  \"district\": \"Asyut\",\n  \"notes\": \"Temporary test property created from Postman.\",\n  \"latitude\": 27.18096,\n  \"longitude\": 31.18368,\n  \"capacity\": 4,\n  \"housing_type\": \"girls\",\n  \"governorate\": \"Asyut\",\n  \"city\": \"Assuit\",\n  \"address_description\": \"Near the university main gate.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -955,7 +955,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Postman Property Cancellation Test\",\n  \"monthly_price\": 2800,\n  \"rooms_count\": 2,\n  \"bathrooms_count\": 1,\n  \"property_type\": \"tenant\",\n  \"district\": \"Damanhur\",\n  \"notes\": \"Temporary cancellation test.\",\n  \"latitude\": 31.034,\n  \"longitude\": 30.468\n}",
+              "raw": "{\n  \"title\": \"Postman Property Cancellation Test\",\n  \"monthly_price\": 2800,\n  \"rooms_count\": 2,\n  \"bathrooms_count\": 1,\n  \"property_type\": \"tenant\",\n  \"district\": \"Damanhur\",\n  \"notes\": \"Temporary cancellation test.\",\n  \"latitude\": 31.034,\n  \"longitude\": 30.468,\n  \"governorate\": \"Asyut\",\n  \"city\": \"Assuit\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
