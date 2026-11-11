@@ -52,12 +52,19 @@ it('can include rented properties when asked', function () {
     expect(searchTitles($response))->toContain('Open flat', 'Rented flat');
 });
 
-it('never exposes owner or identity details in public results', function () {
-    Property::factory()->create();
+it('shows the owner name in public search results without exposing contact or identity details', function () {
+    $owner = User::factory()->owner()->create([
+        'email' => 'private.owner@example.com',
+        'phone' => '+201011112222',
+    ]);
+    Property::factory()->create(['user_id' => $owner->id]);
 
     $this->getJson('/api/v1/properties')
         ->assertOk()
-        ->assertJsonMissingPath('data.0.owner')
+        ->assertJsonPath('data.0.owner.full_name', $owner->full_name)
+        ->assertJsonMissingPath('data.0.owner.id')
+        ->assertJsonMissingPath('data.0.owner.phone')
+        ->assertJsonMissingPath('data.0.owner.email')
         ->assertJsonMissingPath('data.0.cancellation_reason');
 });
 
@@ -92,14 +99,20 @@ it('hides an owner\'s own listings from public apartment discovery', function ()
         'user_id' => $anotherOwner->id,
         'title' => 'Another owner apartment',
     ]);
+    Property::factory()->student('girls')->create([
+        'user_id' => $anotherOwner->id,
+        'title' => 'Another owner student housing',
+    ]);
 
     $token = $owner->createToken('owner-discovery')->plainTextToken;
 
     $response = $this->withToken($token)->getJson('/api/v1/properties')->assertOk();
 
     expect(searchTitles($response))
-        ->toContain('Another owner apartment')
-        ->not->toContain('My own apartment');
+        ->toContain('Another owner apartment', 'Another owner student housing')
+        ->not->toContain('My own apartment')
+        ->and(searchTitles($response))->toHaveCount(2);
+    expect($response->json('data.0.owner.full_name'))->not->toBeNull();
 
     $this->app['auth']->forgetGuards();
 
