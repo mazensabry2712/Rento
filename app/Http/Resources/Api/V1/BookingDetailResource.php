@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Support\EgyptLocationLabels;
 use Illuminate\Http\Request;
 
 /**
@@ -22,8 +23,7 @@ class BookingDetailResource extends BookingResource
             'bathrooms_count' => $property->bathrooms_count,
             'property_type' => $property->property_type,
             'notes' => $property->notes,
-            'governorate' => $property->governorate,
-            'city' => $property->city,
+            ...EgyptLocationLabels::fields($property->governorate, $property->city),
             'address_description' => $this->status === 'approved' ? $property->address_description : null,
             'latitude' => $this->status === 'approved' && $property->latitude !== null ? (float) $property->latitude : null,
             'longitude' => $this->status === 'approved' && $property->longitude !== null ? (float) $property->longitude : null,
