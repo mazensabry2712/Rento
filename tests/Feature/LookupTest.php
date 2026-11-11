@@ -18,6 +18,30 @@ it('returns the Egypt governorates used by the registration dropdown', function 
         ]);
 });
 
+it('returns only the cities and administrative centres for the selected governorate', function () {
+    $this->getJson('/api/v1/lookups/cities?governorate=Asyut')
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonFragment([
+            'value' => 'Assuit',
+            'label' => 'مركز أسيوط',
+        ])
+        ->assertJsonMissing([
+            'value' => 'Damanhour',
+            'label' => 'مركز دمنهور',
+        ]);
+});
+
+it('requires a valid governorate for the city lookup', function () {
+    $this->getJson('/api/v1/lookups/cities')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('governorate');
+
+    $this->getJson('/api/v1/lookups/cities?governorate=Not-A-Governorate')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('governorate');
+});
+
 it('returns Assiut colleges and supports search filtering', function () {
     $this->getJson('/api/v1/lookups/colleges?search=حاسبات')
         ->assertOk()
