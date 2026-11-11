@@ -34,6 +34,7 @@ class OwnerBookingResource extends JsonResource
                 'full_name' => $tenant->full_name,
                 'phone' => $tenant->phone,
                 'role' => $roleValue,
+                'gender' => $tenant->gender,
                 'governorate' => $tenant->governorate,
                 ...($roleValue === 'student' ? [
                     'college' => $tenant->studentProfile?->college,
