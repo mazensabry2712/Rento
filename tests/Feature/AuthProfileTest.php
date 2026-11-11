@@ -45,7 +45,8 @@ it('updates full name, phone and governorate while ignoring protected profile fi
         ->assertJsonPath('data.user.full_name', 'Updated Name')
         ->assertJsonPath('data.user.phone', '+201111222333')
         ->assertJsonPath('data.user.role', 'tenant')
-        ->assertJsonPath('data.user.governorate', 'Cairo')
+        ->assertJsonPath('data.user.governorate', 'القاهرة')
+        ->assertJsonPath('data.user.governorate_value', 'Cairo')
         ->assertJsonPath('data.user.national_id', $user->national_id);
 
     $user->refresh();
