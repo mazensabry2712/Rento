@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Models\User;
+use App\Support\EgyptLocationLabels;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,7 +31,8 @@ class UserResource extends JsonResource
             'role' => $this->role->value,
             'status' => $this->status,
             'last_login_at' => $this->last_login_at,
-            'governorate' => $this->governorate,
+            'governorate' => EgyptLocationLabels::governorate($this->governorate),
+            'governorate_value' => $this->governorate,
             'student_profile' => $this->whenLoaded('studentProfile', function (): ?array {
                 if ($this->studentProfile === null) {
                     return null;
