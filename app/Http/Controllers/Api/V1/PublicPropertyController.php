@@ -22,6 +22,11 @@ class PublicPropertyController extends Controller
             ->visibleTo($viewer instanceof User ? $viewer : null)
             ->approved()
             ->when(! $request->boolean('include_rented'), fn ($query) => $query->available())
+            ->when($viewer instanceof User, fn ($query) => $query->withExists([
+                'bookings as viewer_has_approved_booking' => fn ($bookings) => $bookings
+                    ->where('tenant_id', $viewer->id)
+                    ->where('status', 'approved'),
+            ]))
             ->applySearchFilters($filters)
             ->applySearchSort($filters['sort'] ?? null)
             ->with(['photos', 'amenities'])
@@ -89,6 +94,11 @@ class PublicPropertyController extends Controller
         $viewer = $request->user();
         $property = Property::query()
             ->visibleTo($viewer instanceof User ? $viewer : null)
+            ->when($viewer instanceof User, fn ($query) => $query->withExists([
+                'bookings as viewer_has_approved_booking' => fn ($bookings) => $bookings
+                    ->where('tenant_id', $viewer->id)
+                    ->where('status', 'approved'),
+            ]))
             ->with(['owner', 'photos', 'amenities'])
             ->withApprovedReviewSummary()
             ->where('is_approved', true)

@@ -211,7 +211,13 @@ it('returns booking details and owner contact only to the requester', function (
 
 it('reveals the owner phone to the requester only after the owner approves the booking', function () {
     $owner = User::factory()->owner()->create(['phone' => '+201011111111']);
-    $property = bookingTestProperty($owner);
+    $property = bookingTestProperty($owner, [
+        'governorate' => 'Beheira',
+        'city' => 'Damanhur',
+        'address_description' => 'Next to the university gate.',
+        'latitude' => 31.034,
+        'longitude' => 30.468,
+    ]);
     $student = User::factory()->student()->create();
     $booking = Booking::query()->create([
         'property_id' => $property->id,
@@ -224,7 +230,13 @@ it('reveals the owner phone to the requester only after the owner approves the b
         ->getJson('/api/v1/bookings/'.$booking->id)
         ->assertOk()
         ->assertJsonPath('data.booking.property.owner.full_name', $owner->full_name)
-        ->assertJsonPath('data.booking.property.owner.phone', null);
+        ->assertJsonPath('data.booking.property.owner.phone', null)
+        ->assertJsonPath('data.booking.property.governorate', 'Beheira')
+        ->assertJsonPath('data.booking.property.city', 'Damanhur')
+        ->assertJsonPath('data.booking.property.address_description', null)
+        ->assertJsonPath('data.booking.property.latitude', null)
+        ->assertJsonPath('data.booking.property.longitude', null)
+        ->assertJsonPath('data.booking.property.location_visible', false);
 
     $this->app['auth']->forgetGuards();
 
@@ -239,12 +251,56 @@ it('reveals the owner phone to the requester only after the owner approves the b
         ->getJson('/api/v1/bookings/'.$booking->id)
         ->assertOk()
         ->assertJsonPath('data.booking.status', 'approved')
-        ->assertJsonPath('data.booking.property.owner.phone', '+201011111111');
+        ->assertJsonPath('data.booking.property.owner.phone', '+201011111111')
+        ->assertJsonPath('data.booking.property.address_description', 'Next to the university gate.')
+        ->assertJsonPath('data.booking.property.latitude', 31.034)
+        ->assertJsonPath('data.booking.property.longitude', 30.468)
+        ->assertJsonPath('data.booking.property.location_visible', true);
 
     $this->withToken($studentToken)
         ->getJson('/api/v1/bookings')
         ->assertOk()
-        ->assertJsonPath('data.0.property.owner.phone', '+201011111111');
+        ->assertJsonPath('data.0.property.owner.phone', '+201011111111')
+        ->assertJsonPath('data.0.property.address_description', 'Next to the university gate.')
+        ->assertJsonPath('data.0.property.latitude', 31.034)
+        ->assertJsonPath('data.0.property.longitude', 30.468)
+        ->assertJsonPath('data.0.property.location_visible', true);
+});
+
+it('allows a broker to review and approve booking requests for their own listings', function () {
+    $broker = User::factory()->broker()->create();
+    $property = bookingTestProperty($broker, [
+        'governorate' => 'Beheira',
+        'city' => 'Damanhur',
+        'address_description' => 'Beside the main square.',
+    ]);
+    $student = User::factory()->student()->create();
+    $booking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+    ]);
+
+    $this->withToken(bookingTestToken($broker))
+        ->getJson('/api/v1/owner/bookings')
+        ->assertOk()
+        ->assertJsonPath('data.0.property.governorate', 'Beheira')
+        ->assertJsonPath('data.0.property.city', 'Damanhur')
+        ->assertJsonPath('data.0.property.address_description', 'Beside the main square.')
+        ->assertJsonPath('data.0.property.location_visible', true);
+
+    $this->withToken(bookingTestToken($broker))
+        ->patchJson('/api/v1/owner/bookings/'.$booking->id.'/approve')
+        ->assertOk()
+        ->assertJsonPath('data.booking.status', 'approved');
+
+    $this->withToken(bookingTestToken($student))
+        ->getJson('/api/v1/bookings/'.$booking->id)
+        ->assertOk()
+        ->assertJsonPath('data.booking.property.address_description', 'Beside the main square.')
+        ->assertJsonPath('data.booking.property.location_visible', true);
+
+    expect($booking->fresh()->status)->toBe('approved');
 });
 
 it('does not allow a requester to read or cancel another users booking', function () {

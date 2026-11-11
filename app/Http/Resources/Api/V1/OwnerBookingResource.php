@@ -44,6 +44,12 @@ class OwnerBookingResource extends JsonResource
                 'id' => $property->id,
                 'code' => $property->code,
                 'title' => $property->title,
+                'governorate' => $property->governorate,
+                'city' => $property->city,
+                'address_description' => $property->address_description,
+                'latitude' => $property->latitude === null ? null : (float) $property->latitude,
+                'longitude' => $property->longitude === null ? null : (float) $property->longitude,
+                'location_visible' => true,
             ] : null,
         ];
     }

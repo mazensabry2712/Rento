@@ -19,6 +19,8 @@ class PropertyResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $locationVisible = $this->canViewPrivateLocation($request);
+
         return [
             'id' => $this->id,
             'code' => $this->code,
@@ -30,10 +32,11 @@ class PropertyResource extends JsonResource
             'district' => $this->district,
             'governorate' => $this->governorate,
             'city' => $this->city,
-            'address_description' => $this->address_description,
+            'address_description' => $locationVisible ? $this->address_description : null,
             'notes' => $this->notes,
-            'latitude' => (float) $this->latitude,
-            'longitude' => (float) $this->longitude,
+            'latitude' => $locationVisible && $this->latitude !== null ? (float) $this->latitude : null,
+            'longitude' => $locationVisible && $this->longitude !== null ? (float) $this->longitude : null,
+            'location_visible' => $locationVisible,
             'capacity' => $this->capacity,
             'housing_type' => $this->housing_type,
             'status' => $this->status,
@@ -77,6 +80,35 @@ class PropertyResource extends JsonResource
         ];
     }
 
+    private function canViewPrivateLocation(Request $request): bool
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            return false;
+        }
+
+        $role = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
+
+        if ($role === UserRole::Admin->value) {
+            return true;
+        }
+
+        if (in_array($role, [UserRole::Owner->value, UserRole::Broker->value], true)
+            && (int) $this->user_id === (int) $user->id) {
+            return true;
+        }
+
+        if (array_key_exists('viewer_has_approved_booking', $this->resource->getAttributes())) {
+            return (bool) $this->viewer_has_approved_booking;
+        }
+
+        return $this->resource->bookings()
+            ->where('tenant_id', $user->id)
+            ->where('status', 'approved')
+            ->exists();
+    }
+
     private function photoUrl(Request $request, int $photoId): ?string
     {
         $user = $request->user();
@@ -86,7 +118,7 @@ class PropertyResource extends JsonResource
             $role = $role->value;
         }
 
-        if ($role === UserRole::Owner->value && $user->id === $this->user_id) {
+        if (in_array($role, [UserRole::Owner->value, UserRole::Broker->value], true) && $user->id === $this->user_id) {
             return route('api.v1.owner.properties.photos.show', [$this->id, $photoId]);
         }
 

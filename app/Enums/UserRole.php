@@ -10,6 +10,8 @@ enum UserRole: string
 
     case Owner = 'owner';
 
+    case Broker = 'broker';
+
     case Admin = 'admin';
 
     /**
@@ -21,6 +23,7 @@ enum UserRole: string
             self::Student->value,
             self::Tenant->value,
             self::Owner->value,
+            self::Broker->value,
         ];
     }
 }

@@ -58,6 +58,37 @@ it('registers a tenant as pending without issuing an API token', function () {
     $this->assertDatabaseCount('personal_access_tokens', 0);
 });
 
+it('registers a broker with the same common details as an owner and no student-only fields', function () {
+    $response = $this->postJson('/api/v1/auth/register', [
+        'full_name' => 'Broker Account',
+        'role' => 'broker',
+        'gender' => 'male',
+        'email' => 'broker@example.com',
+        'phone' => '+201001234580',
+        'national_id' => '29501011234580',
+        'password' => 'BrokerPass123',
+        'password_confirmation' => 'BrokerPass123',
+    ]);
+
+    $response
+        ->assertCreated()
+        ->assertJsonPath('data.user.role', 'broker')
+        ->assertJsonPath('data.user.status', 'pending')
+        ->assertJsonPath('data.user.full_name', 'Broker Account')
+        ->assertJsonMissingPath('data.token')
+        ->assertJsonMissingPath('data.user.student_profile');
+
+    $this->assertDatabaseHas('users', [
+        'email' => 'broker@example.com',
+        'role' => 'broker',
+        'status' => 'pending',
+        'governorate' => null,
+        'phone' => '+201001234580',
+    ]);
+
+    $this->assertDatabaseCount('personal_access_tokens', 0);
+});
+
 it('registers a student with a pending verification profile and a private document', function () {
     Storage::fake('local');
 

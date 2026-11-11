@@ -41,7 +41,7 @@ class RegisterRequest extends FormRequest
                 'required_if:role,student,tenant',
                 'string',
                 Rule::in(array_column(config('rento.lookups.governorates', []), 'value')),
-                'prohibited_if:role,owner',
+                'prohibited_if:role,owner,broker',
             ],
             'college' => [
                 'required_if:role,student',

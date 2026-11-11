@@ -103,6 +103,20 @@ it('assigns one permanent code per listing and never creates child codes from ca
     ]);
 });
 
+it('requires latitude and longitude when creating a property', function () {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('owner-device')->plainTextToken;
+    $payload = propertyPayload();
+    unset($payload['latitude'], $payload['longitude']);
+
+    $this->withToken($token)
+        ->postJson('/api/v1/owner/properties', $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['latitude', 'longitude']);
+
+    $this->assertDatabaseCount('properties', 0);
+});
+
 it('requires capacity and housing type for student properties', function () {
     $owner = User::factory()->owner()->create();
     $token = $owner->createToken('owner-device');

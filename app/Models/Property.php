@@ -177,6 +177,16 @@ class Property extends Model
     }
 
     /**
+     * Get booking requests submitted for this property.
+     *
+     * @return HasMany<Booking, $this>
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    /**
      * Get every review submitted for this property.
      *
      * @return HasMany<Review, $this>
@@ -252,7 +262,7 @@ class Property extends Model
             $query->where('properties.property_type', 'tenant');
         }
 
-        if ($viewer?->role === UserRole::Owner) {
+        if (in_array($viewer?->role, [UserRole::Owner, UserRole::Broker], true)) {
             $query->where('properties.user_id', '!=', $viewer->id);
         }
     }

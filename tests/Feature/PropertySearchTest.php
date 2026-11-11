@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Booking;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -107,6 +108,28 @@ it('hides an owner\'s own listings from public apartment discovery', function ()
         ->assertNotFound();
 });
 
+it('hides a broker\'s own listings from public apartment discovery', function () {
+    $broker = User::factory()->broker()->create();
+    $anotherBroker = User::factory()->broker()->create();
+
+    Property::factory()->create([
+        'user_id' => $broker->id,
+        'title' => 'Broker own apartment',
+    ]);
+    Property::factory()->create([
+        'user_id' => $anotherBroker->id,
+        'title' => 'Another broker apartment',
+    ]);
+
+    $response = $this->withToken($broker->createToken('broker-discovery')->plainTextToken)
+        ->getJson('/api/v1/properties')
+        ->assertOk();
+
+    expect(searchTitles($response))
+        ->toContain('Another broker apartment')
+        ->not->toContain('Broker own apartment');
+});
+
 it('allows students to discover both student housing and regular apartments', function () {
     $student = User::factory()->student()->create();
     Property::factory()->create(['title' => 'Regular apartment']);
@@ -205,6 +228,71 @@ it('filters by minimum room count', function () {
     $matches = searchTitles($this->getJson('/api/v1/properties?min_rooms=2'));
 
     expect($matches)->toHaveCount(2)->toContain('Two rooms', 'Four rooms');
+});
+
+it('shows governorate and city publicly but locks exact location until a booking is approved', function () {
+    $owner = User::factory()->owner()->create();
+    $property = Property::factory()->create([
+        'user_id' => $owner->id,
+        'governorate' => 'Beheira',
+        'city' => 'Damanhur',
+        'address_description' => 'Next to the university gate.',
+        'latitude' => 31.034,
+        'longitude' => 30.468,
+    ]);
+    $student = User::factory()->student()->create();
+    $token = $student->createToken('location-access')->plainTextToken;
+
+    $this->getJson('/api/v1/properties')
+        ->assertOk()
+        ->assertJsonPath('data.0.governorate', 'Beheira')
+        ->assertJsonPath('data.0.city', 'Damanhur')
+        ->assertJsonPath('data.0.address_description', null)
+        ->assertJsonPath('data.0.latitude', null)
+        ->assertJsonPath('data.0.longitude', null)
+        ->assertJsonPath('data.0.location_visible', false);
+
+    $this->withToken($token)
+        ->getJson('/api/v1/properties/'.$property->id)
+        ->assertOk()
+        ->assertJsonPath('data.governorate', 'Beheira')
+        ->assertJsonPath('data.city', 'Damanhur')
+        ->assertJsonPath('data.address_description', null)
+        ->assertJsonPath('data.latitude', null)
+        ->assertJsonPath('data.longitude', null)
+        ->assertJsonPath('data.location_visible', false);
+
+    $booking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+    ]);
+
+    $this->withToken($token)
+        ->getJson('/api/v1/bookings/'.$booking->id)
+        ->assertOk()
+        ->assertJsonPath('data.booking.property.address_description', null)
+        ->assertJsonPath('data.booking.property.latitude', null)
+        ->assertJsonPath('data.booking.property.longitude', null)
+        ->assertJsonPath('data.booking.property.location_visible', false);
+
+    $booking->forceFill(['status' => 'approved'])->save();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/properties/'.$property->id)
+        ->assertOk()
+        ->assertJsonPath('data.address_description', 'Next to the university gate.')
+        ->assertJsonPath('data.latitude', 31.034)
+        ->assertJsonPath('data.longitude', 30.468)
+        ->assertJsonPath('data.location_visible', true);
+
+    $this->withToken($token)
+        ->getJson('/api/v1/bookings/'.$booking->id)
+        ->assertOk()
+        ->assertJsonPath('data.booking.property.address_description', 'Next to the university gate.')
+        ->assertJsonPath('data.booking.property.latitude', 31.034)
+        ->assertJsonPath('data.booking.property.longitude', 30.468)
+        ->assertJsonPath('data.booking.property.location_visible', true);
 });
 
 it('returns owner phone but never exposes owner email in property details', function () {

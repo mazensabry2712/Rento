@@ -70,4 +70,15 @@ class UserFactory extends Factory
             'governorate' => null,
         ]);
     }
+
+    /**
+     * Set the role to broker, who can manage listings like an owner.
+     */
+    public function broker(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Broker,
+            'governorate' => null,
+        ]);
+    }
 }

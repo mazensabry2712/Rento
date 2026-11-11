@@ -3,7 +3,7 @@
 هذا الملف هو المرجع الموحد لأسماء الحقول في الشاشات الحالية. أي تغيير يجب أن يحدث هنا وفي DOC/09 مع إبلاغ فريق Flutter.
 
 ## 1. User Roles
-القيم المسموحة: student، tenant، owner. admin غير مسموح في Register.
+القيم المسموحة في Register: student، tenant، owner، broker. قيمة admin لا يسمح بها في التسجيل العام.
 
 ## 2. Login
 | UI | API key | Type |
@@ -17,7 +17,7 @@
 Common fields: full_name، gender (male/female)، email، phone، national_id (14 digits)، password، password_confirmation.
 Student only: governorate، college، verification_document.
 Tenant only: governorate.
-Owner: لا حقول إضافية.
+Owner وBroker: نفس بيانات التسجيل العامة دون حقول إضافية خاصة بالدور، ولا يرسلان governorate أو college أو verification_document.
 
 بعد نجاح Register يعود المستخدم بحالة status=pending دون token. على Flutter عرض شاشة «طلبك قيد المراجعة». Login لا ينجح إلا عندما status=approved؛ pending وblocked يرجعان 403 مع code ثابت لكل حالة.
 
@@ -52,16 +52,16 @@ Common: title، monthly_price، rooms_count، bathrooms_count، property_type (s
 - المدينة: GET /api/v1/lookups/cities?governorate={selectedGovernorateValue}؛ لا تعرض Flutter مدن محافظة أخرى.
 - يرسل Flutter قيمتي governorate وcity من حقل value، وليس label.
 - address_description نص اختياري nullable لوصف الوصول إلى عنوان الشقة (حد أقصى 1,000 حرف).
-location_map اسم عنصر UI وليس مفتاح API؛ يرسل Flutter latitude وlongitude رقمية.
+location_map اسم عنصر UI وليس مفتاح API؛ يرسل Flutter latitude وlongitude رقميتين مطلوبتين مع طلب إنشاء/تعديل العقار. المالك والسمسار يحددان نقطة الشقة على الخريطة، ويحفظها Backend مع الإعلان.
 Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرسل الحقلين.
 
 ## 7. Search & Discovery
 
-`GET /api/v1/properties` accepts: `q`, `district`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, `per_page`.
+`GET /api/v1/properties` accepts: `q`, `district`, `governorate`, `city`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, `per_page`.
 
-`min_rooms` compares with `properties.rooms_count`. بيانات governorate وcity تحفظ مع الإعلان؛ فلاتر البحث بالموقع ليست ضمن هذا التغيير.
+`min_rooms` compares with `properties.rooms_count`. المحافظة والمدينة تظهران مع بيانات العقار. الإحداثيات ووصف العنوان لا يظهران إلا لصاحب الإعلان (Owner/Broker)، والإدارة، أو مقدم طلب الإيجار بعد حالة approved. Backend يعيد `location_visible` كقيمة Boolean، ويعيد `address_description` و`latitude` و`longitude` بقيم null قبل إتاحة الموقع.
 
-Backend visibility by authenticated role: `tenant` sees regular apartments only (`property_type=tenant`); `student` sees both regular apartments and student housing (`property_type=student`). Guests retain the current public-search behavior. `housing_type` remains the boys/girls category inside student housing.
+Backend visibility by authenticated role: `tenant` sees regular apartments only (`property_type=tenant`); `student` sees both regular apartments and student housing (`property_type=student`). `owner` and `broker` do not see their own listings in public discovery. Guests retain the current public-search behavior. `housing_type` remains the boys/girls category inside student housing.
 
 ## 8. API / DB mapping
 | Concept | Field |
@@ -95,7 +95,7 @@ Backend visibility by authenticated role: `tenant` sees regular apartments only 
 - Admin APIs تعرض حسابات المستخدمين وتسمح بالاعتماد والحظر مع سبب؛ Block يسحب كل Tokens.
 - last_login_at يسجل آخر دخول ناجح ويسمح للإدارة بمعرفة الحسابات التي لم تدخل.
 - حالة العقار status تقتصر على pending / approved / cancelled؛ Availability تظل available / rented مستقلة عنها.
-- Owner APIs وAdmin moderation APIs ومراجعة مستندات الطلاب وAmenity APIs موجودة.
+- Owner وBroker APIs وAdmin moderation APIs ومراجعة مستندات الطلاب وAmenity APIs موجودة.
 - صور العقارات خاصة قبل الموافقة؛ رابطها العام لا يعمل إلا للعقار المعتمد.
 - المحافظات والكليات ترجع من Lookup APIs، ويجب أن تطابق قيم التسجيل القائمة المسموح بها.
 
@@ -121,9 +121,9 @@ Endpoints المستهدفة:
 - GET /api/v1/bookings
 - GET /api/v1/bookings/{id}
 - DELETE /api/v1/bookings/{id}
-- GET /api/v1/owner/bookings
-- PATCH /api/v1/owner/bookings/{id}/approve
-- PATCH /api/v1/owner/bookings/{id}/reject
+- GET /api/v1/owner/bookings (Owner أو Broker)
+- PATCH /api/v1/owner/bookings/{id}/approve (Owner أو Broker)
+- PATCH /api/v1/owner/bookings/{id}/reject (Owner أو Broker)
 
 move_in_date غير معتمد بعد؛ لا ترسله Flutter ولا تتوقعه من Response حتى يصدر قرار مشترك.
 

@@ -69,7 +69,7 @@ OTP أربعة أرقام. Verify يصدر reset_token قصير العمر. Rese
 POST /api/v1/profile/verification-document — Student Bearer، multipart key: verification_document. الملف خاص ولا يعاد storage_path أو رابط عام.
 
 ## Owner Properties
-كل المسارات تتطلب Bearer وrole=owner.
+كل المسارات تتطلب Bearer وحسابًا معتمدًا، وتقبل الدور `owner` أو `broker`. السمسار يستخدم نفس مسارات `/owner/...` ونفس بيانات العقار والحجوزات.
 
 | Method | Endpoint | الاستخدام |
 |---|---|---|
@@ -85,7 +85,7 @@ POST /api/v1/profile/verification-document — Student Bearer، multipart key: v
 
 Create/Update common: title، monthly_price، rooms_count، bathrooms_count، property_type، governorate، city، district، address_description?، notes?، latitude، longitude. `governorate` و`city` مطلوبان عند إنشاء الإعلان، وفي التعديل يجب إرسال المدينة مع المحافظة عند تغيير المحافظة. `address_description` اختياري وnullable بحد أقصى 1,000 حرف. لا يرسل Flutter حقل `code`؛ Backend يولّده تلقائيًا ويعيده مع العقار في كل PropertyResource.
 
-قاعدة الكود: كل سجل إعلان ينشئه Owner عبر هذا المسار يأخذ كودًا فريدًا واحدًا، سواء كان `property_type=student` أو `property_type=tenant`. الطالب والمستأجر هما جمهور/مقدما طلب الحجز وفق الصلاحيات الحالية، ولا يتغير توزيع الصلاحيات بهذا التعديل. صور الإعلان ومرافقه تتبع نفس سجل العقار ولا تأخذ أكوادًا مستقلة. عمود الكود مطلوب وفريد في قاعدة البيانات، ويظل محجوزًا بعد الحذف ولا يعاد استخدامه.
+قاعدة الكود: كل سجل إعلان ينشئه Owner أو Broker عبر هذا المسار يأخذ كودًا فريدًا واحدًا، سواء كان `property_type=student` أو `property_type=tenant`. الطالب والمستأجر هما جمهور/مقدما طلب الحجز وفق الصلاحيات الحالية، ولا يتغير توزيع الصلاحيات بهذا التعديل. صور الإعلان ومرافقه تتبع نفس سجل العقار ولا تأخذ أكوادًا مستقلة. عمود الكود مطلوب وفريد في قاعدة البيانات، ويظل محجوزًا بعد الحذف ولا يعاد استخدامه.
 
 ملاحظة: أي استجابة تعرض عقارًا داخل الحجوزات أو البلاغات أو التقييمات تعيد أيضًا `property.code`؛ ويظهر في قوائم المالك والإدارة والبحث.
 Student only: capacity، housing_type (boys/girls).
@@ -130,8 +130,11 @@ Query fields implemented: `q` (يشمل البحث بعنوان الإعلان �
 
 Role visibility:
 - Search remains public for guests; authenticated Flutter requests may send the existing Bearer token without making the endpoint mandatory-authentication.
+- يظهر `governorate` و`city` في بيانات العقار العامة. أما `address_description` و`latitude` و`longitude` فتُخفى بإرجاع `null` إلى أن يكون للمستخدم الحالي طلب إيجار معتمد على العقار، أو يكون هو Owner/Broker صاحب الإعلان، أو Admin. الحقل `location_visible` يوضح حالة إتاحة الموقع.
+- بعد اعتماد المالك أو السمسار لطلب الإيجار، تظهر بيانات الموقع الدقيقة لمقدم الطلب المقبول في Property Details وBooking List وBooking Details.
 - A `tenant` account receives only `property_type=tenant` apartments, even if the client explicitly requests `property_type=student`.
 - A `student` account can discover both regular apartments (`tenant`) and student housing (`student`). `housing_type=boys|girls` only distinguishes student-housing gender categories.
+- A `broker` account cannot see its own listings in public discovery, like an `owner`, but can manage its listings through the existing owner property and booking endpoints.
 - The same visibility rule applies to property details and public property-photo URLs. A tenant receives 404 for a student-housing detail/photo URL.
 
 ## Favorites
@@ -150,7 +153,7 @@ Role visibility:
 - حساب `tenant` لا يستطيع إضافة سكن الطلبة للمفضلة، كما تُخفى أي سجلات مفضلة قديمة تخص سكن الطلبة من قائمته. الطالب والمالك يحتفظان بسلوك المفضلة الحالي.
 
 ## Booking Requests — Implemented
-**كل مسارات مقدم الطلب** تتطلب Bearer وحسابًا معتمدًا ودور `student` أو `tenant`. **مسارات المالك** تتطلب Bearer وحسابًا معتمدًا ودور `owner`.
+**كل مسارات مقدم الطلب** تتطلب Bearer وحسابًا معتمدًا ودور `student` أو `tenant`. **مسارات إدارة طلبات الإعلان** تتطلب Bearer وحسابًا معتمدًا ودور `owner` أو `broker`.
 
 ### Student / Tenant
 | Method | Endpoint | Request / الاستخدام |
@@ -173,15 +176,15 @@ Create Response: HTTP 201، ويعيد `id` و`status=pending` و`property_id` �
 
 حساب `tenant` يمكنه إنشاء حجز للشقق العادية فقط (`property_type=tenant`). حساب `student` يستطيع الحجز من الفئتين، بما فيهما سكن الطلبة. كما لا تظهر للمستأجر العادي سجلات الحجز القديمة المرتبطة بسكن الطلبة في سجل الطلبات أو تفاصيلها.
 
-List Response: `success`، `data[]`، `meta`. كل عنصر يتضمن بيانات الطلب وملخص العقار (`id` و`code` و`title` و`district` و`monthly_price` و`cover_photo` إن وجدت) واسم المالك. Detail Response يتضمن تفاصيل العقار وبيانات تواصل المالك (`full_name` و`phone`).
+List Response: `success`، `data[]`، `meta`. كل عنصر يتضمن بيانات الطلب وملخص العقار (`id` و`code` و`title` و`district` و`governorate` و`city` و`monthly_price` و`cover_photo` إن وجدت). يظهر `address_description` و`latitude` و`longitude` فقط عندما يكون الطلب `approved`، وإلا ترجع قيمها `null` و`location_visible=false`. Detail Response يتبع قاعدة الإظهار نفسها ويضيف بيانات تواصل المالك (`full_name` و`phone`) بعد الموافقة.
 
 Filter `status` يقبل `pending` و`approved` و`rejected` و`cancelled`. الإلغاء مسموح فقط عندما تكون الحالة `pending`؛ الحالات النهائية لا تقبل الإلغاء.
 
 ### Owner
 | Method | Endpoint | Request / الاستخدام |
 |---|---|---|
-| GET | /api/v1/owner/bookings | قائمة الطلبات الواردة لعقارات المالك؛ status وproperty_id وpage اختيارية |
-| PATCH | /api/v1/owner/bookings/{id}/approve | قبول طلب Pending يخص عقارًا يملكه المستخدم |
+| GET | /api/v1/owner/bookings | قائمة الطلبات الواردة لعقارات المالك أو السمسار؛ status وproperty_id وpage اختيارية |
+| PATCH | /api/v1/owner/bookings/{id}/approve | قبول طلب Pending يخص عقارًا يملكه المستخدم (Owner أو Broker) |
 | PATCH | /api/v1/owner/bookings/{id}/reject | رفض طلب Pending يخص عقارًا يملكه المستخدم |
 
 Owner List Response:

@@ -36,6 +36,12 @@ class BookingResource extends JsonResource
                     'code' => $property->code,
                     'title' => $property->title,
                     'district' => $property->district,
+                    'governorate' => $property->governorate,
+                    'city' => $property->city,
+                    'address_description' => $this->status === 'approved' ? $property->address_description : null,
+                    'latitude' => $this->status === 'approved' && $property->latitude !== null ? (float) $property->latitude : null,
+                    'longitude' => $this->status === 'approved' && $property->longitude !== null ? (float) $property->longitude : null,
+                    'location_visible' => $this->status === 'approved',
                     'monthly_price' => (float) $property->monthly_price,
                     'cover_photo' => $coverPhoto
                         ? route('api.v1.properties.photos.show', [$property->slug, $coverPhoto->id])

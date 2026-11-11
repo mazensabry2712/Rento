@@ -75,11 +75,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('throttle:5,1')->name('profile.verification-document.store');
     });
 
-    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner'])
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner,broker'])
         ->post('/properties/{property}/reports', [PropertyReportController::class, 'store'])
         ->whereNumber('property')->middleware('throttle:10,1')->name('properties.reports.store');
 
-    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner'])
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner,broker'])
         ->prefix('favorites')->name('favorites.')->controller(FavoriteController::class)
         ->group(function (): void {
             Route::get('/', 'index')->name('index');
@@ -101,7 +101,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::delete('/{booking}', 'destroy')->whereNumber('booking')->name('destroy');
         });
 
-    Route::middleware(['auth:sanctum', 'account.approved', 'role:owner'])
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:owner,broker'])
         ->prefix('owner/bookings')->name('owner.bookings.')->controller(OwnerBookingController::class)
         ->group(function (): void {
             Route::get('/', 'index')->name('index');
@@ -109,7 +109,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::patch('/{booking}/reject', 'reject')->whereNumber('booking')->name('reject');
         });
 
-    Route::middleware(['auth:sanctum', 'account.approved', 'role:owner'])
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:owner,broker'])
         ->prefix('owner/properties')->name('owner.properties.')->controller(OwnerPropertyController::class)
         ->group(function (): void {
             Route::get('/', 'index')->name('index');

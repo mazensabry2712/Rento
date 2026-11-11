@@ -11,7 +11,7 @@ class UpdatePropertyRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->role === UserRole::Owner;
+        return in_array($this->user()?->role, [UserRole::Owner, UserRole::Broker], true);
     }
 
     /**
