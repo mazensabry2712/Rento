@@ -258,8 +258,10 @@ it('shows governorate and city publicly but locks exact location until a booking
 
     $this->getJson('/api/v1/properties')
         ->assertOk()
-        ->assertJsonPath('data.0.governorate', 'Beheira')
-        ->assertJsonPath('data.0.city', 'Damanhur')
+        ->assertJsonPath('data.0.governorate', 'البحيرة')
+        ->assertJsonPath('data.0.governorate_value', 'Beheira')
+        ->assertJsonPath('data.0.city', 'قسم دمنهور')
+        ->assertJsonPath('data.0.city_value', 'Damanhur')
         ->assertJsonPath('data.0.address_description', null)
         ->assertJsonPath('data.0.latitude', null)
         ->assertJsonPath('data.0.longitude', null)
@@ -268,8 +270,10 @@ it('shows governorate and city publicly but locks exact location until a booking
     $this->withToken($token)
         ->getJson('/api/v1/properties/'.$property->id)
         ->assertOk()
-        ->assertJsonPath('data.governorate', 'Beheira')
-        ->assertJsonPath('data.city', 'Damanhur')
+        ->assertJsonPath('data.governorate', 'البحيرة')
+        ->assertJsonPath('data.governorate_value', 'Beheira')
+        ->assertJsonPath('data.city', 'قسم دمنهور')
+        ->assertJsonPath('data.city_value', 'Damanhur')
         ->assertJsonPath('data.address_description', null)
         ->assertJsonPath('data.latitude', null)
         ->assertJsonPath('data.longitude', null)
@@ -306,6 +310,21 @@ it('shows governorate and city publicly but locks exact location until a booking
         ->assertJsonPath('data.booking.property.latitude', 31.034)
         ->assertJsonPath('data.booking.property.longitude', 30.468)
         ->assertJsonPath('data.booking.property.location_visible', true);
+});
+
+it('returns Arabic governorate and city labels with canonical values for Flutter forms', function () {
+    $property = Property::factory()->create([
+        'governorate' => 'Cairo',
+        'city' => 'Minshat Nasir',
+    ]);
+
+    $this->getJson('/api/v1/properties')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $property->id)
+        ->assertJsonPath('data.0.governorate', 'القاهرة')
+        ->assertJsonPath('data.0.governorate_value', 'Cairo')
+        ->assertJsonPath('data.0.city', 'منشأة ناصر')
+        ->assertJsonPath('data.0.city_value', 'Minshat Nasir');
 });
 
 it('returns owner phone but never exposes owner email in property details', function () {
