@@ -29,7 +29,7 @@ class PublicPropertyController extends Controller
             ]))
             ->applySearchFilters($filters)
             ->applySearchSort($filters['sort'] ?? null)
-            ->with(['photos', 'amenities'])
+            ->with(['owner', 'photos', 'amenities'])
             ->withApprovedReviewSummary()
             ->paginate($request->integer('per_page', 20))
             ->withQueryString();

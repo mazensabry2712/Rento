@@ -83,7 +83,7 @@ class BookingController extends Controller
     }
 
     /**
-     * List only the current student's or tenant's bookings.
+     * List only the current requester's bookings.
      */
     public function index(Request $request): JsonResponse
     {
@@ -110,7 +110,7 @@ class BookingController extends Controller
     }
 
     /**
-     * Show a booking only to the student or tenant who created it.
+     * Show a booking only to the requester who created it.
      */
     public function show(Request $request, int $booking): JsonResponse
     {
