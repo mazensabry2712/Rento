@@ -668,3 +668,96 @@ it('rejects invalid booking status filters', function () {
         ->getJson('/api/v1/bookings?status=completed')
         ->assertUnprocessable();
 });
+
+
+it('deducts approved bookings from remaining student housing spots and prevents overbooking', function () {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner, [
+        'property_type' => 'student',
+        'capacity' => 2,
+        'housing_type' => 'boys',
+    ]);
+    $firstStudent = User::factory()->student()->create();
+    $secondStudent = User::factory()->student()->create();
+    $thirdStudent = User::factory()->student()->create();
+
+    $firstBooking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $firstStudent->id,
+        'status' => 'pending',
+    ]);
+    $secondBooking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $secondStudent->id,
+        'status' => 'pending',
+    ]);
+    $thirdBooking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $thirdStudent->id,
+        'status' => 'pending',
+    ]);
+
+    $ownerToken = bookingTestToken($owner);
+
+    $this->withToken($ownerToken)
+        ->patchJson('/api/v1/owner/bookings/'.$firstBooking->id.'/approve')
+        ->assertOk()
+        ->assertJsonPath('data.booking.status', 'approved');
+
+    $this->getJson('/api/v1/properties?capacity=1')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.capacity', 2)
+        ->assertJsonPath('data.0.available_spots', 1);
+
+    $this->getJson('/api/v1/properties?capacity=2')
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
+
+    expect($property->fresh()->availability_status)->toBe('available');
+
+    $this->withToken($ownerToken)
+        ->patchJson('/api/v1/owner/bookings/'.$secondBooking->id.'/approve')
+        ->assertOk()
+        ->assertJsonPath('data.booking.status', 'approved');
+
+    expect($property->fresh()->availability_status)->toBe('rented');
+
+    $this->withToken($ownerToken)
+        ->patchJson('/api/v1/owner/bookings/'.$thirdBooking->id.'/approve')
+        ->assertConflict();
+
+    expect($thirdBooking->fresh()->status)->toBe('pending')
+        ->and($property->fresh()->availability_status)->toBe('rented');
+
+    $this->withToken(bookingTestToken(User::factory()->student()->create()))
+        ->postJson('/api/v1/bookings', ['property_id' => $property->id])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('property_id');
+});
+
+it('rejects a new booking if old approved bookings already consumed every spot', function () {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner, [
+        'property_type' => 'student',
+        'capacity' => 1,
+        'housing_type' => 'girls',
+        // Simulate a legacy record whose availability flag was not synchronized.
+        'availability_status' => 'available',
+    ]);
+    $existingStudent = User::factory()->student()->create();
+    $newStudent = User::factory()->student()->create();
+
+    Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $existingStudent->id,
+        'status' => 'approved',
+    ]);
+
+    $this->withToken(bookingTestToken($newStudent))
+        ->postJson('/api/v1/bookings', ['property_id' => $property->id])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('property_id');
+
+    $this->assertDatabaseCount('bookings', 1);
+});
