@@ -23,7 +23,7 @@ class PasswordResetOtpMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Your Rento password reset code',
+            subject: 'Your RENTO password reset code',
         );
     }
 
