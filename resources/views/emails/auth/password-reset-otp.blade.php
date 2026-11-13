@@ -7,7 +7,7 @@
 </head>
 <body>
     <main>
-        <h1>Reset your Rento password</h1>
+        <h1>Reset your RENTO password</h1>
         <p>Use the following verification code to continue resetting your password:</p>
         <p style="font-size: 2rem; font-weight: bold; letter-spacing: 0.5rem;">
             {{ $otp }}
