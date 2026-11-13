@@ -9,8 +9,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 use App\Models\User;
+use Illuminate\View\View;
 
 class AdminAuthController extends Controller
 {
@@ -70,7 +70,7 @@ class AdminAuthController extends Controller
                 'token' => $token,
                 'token_type' => 'Bearer',
             ],
-        ]);
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function refreshToken(Request $request): JsonResponse
@@ -85,7 +85,7 @@ class AdminAuthController extends Controller
                 'token' => $this->createDashboardToken($user, 7),
                 'token_type' => 'Bearer',
             ],
-        ]);
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     private function createDashboardToken(User $user, int $lifetimeDays): string
