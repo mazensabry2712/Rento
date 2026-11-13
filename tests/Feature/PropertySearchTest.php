@@ -281,53 +281,51 @@ it('filters by number of occupants', function () {
     expect(searchTitles($this->getJson('/api/v1/properties?min_capacity=3&max_capacity=5')))->toBe(['Four']);
 });
 
-it('treats min_capacity as a minimum total capacity and separately excludes rented properties', function () {
-    Property::factory()->student('boys', 1)->create(['title' => 'Capacity one']);
-    Property::factory()->student('boys', 2)->create(['title' => 'Capacity two']);
-    Property::factory()->student('boys', 3)->create(['title' => 'Capacity three']);
-    Property::factory()->student('boys', 5)->create(['title' => 'Capacity five']);
-    Property::factory()->student('boys', 8)->rented()->create(['title' => 'Rented capacity eight']);
+it('filters by remaining spots after approved bookings, not by the original total capacity', function () {
+    $one = Property::factory()->student('boys', 1)->create(['title' => 'Total one']);
+    $two = Property::factory()->student('boys', 2)->create(['title' => 'Total two']);
+    $three = Property::factory()->student('boys', 3)->create(['title' => 'Total three']);
+    $five = Property::factory()->student('boys', 5)->create(['title' => 'Total five']);
+    $full = Property::factory()->student('boys', 4)->create(['title' => 'Already full']);
+    Property::factory()->student('boys', 8)->rented()->create(['title' => 'Manually rented']);
 
-    $minimumOne = $this->getJson('/api/v1/properties?min_capacity=1&per_page=50')->assertOk();
+    $occupant = fn () => User::factory()->student()->create()->id;
 
-    expect(searchTitles($minimumOne))
+    Booking::query()->create(['property_id' => $two->id, 'tenant_id' => $occupant(), 'status' => 'approved']);
+    Booking::query()->create(['property_id' => $three->id, 'tenant_id' => $occupant(), 'status' => 'approved']);
+    Booking::query()->create(['property_id' => $five->id, 'tenant_id' => $occupant(), 'status' => 'approved']);
+    Booking::query()->create(['property_id' => $five->id, 'tenant_id' => $occupant(), 'status' => 'approved']);
+    Booking::query()->create(['property_id' => $five->id, 'tenant_id' => $occupant(), 'status' => 'pending']);
+
+    foreach (range(1, 4) as $_) {
+        Booking::query()->create(['property_id' => $full->id, 'tenant_id' => $occupant(), 'status' => 'approved']);
+    }
+
+    $noMinimum = $this->getJson('/api/v1/properties?capacity=0&per_page=50')->assertOk();
+
+    expect(searchTitles($noMinimum))
         ->toHaveCount(4)
-        ->toContain('Capacity one', 'Capacity two', 'Capacity three', 'Capacity five')
-        ->not->toContain('Rented capacity eight');
+        ->toContain('Total one', 'Total two', 'Total three', 'Total five')
+        ->not->toContain('Already full', 'Manually rented');
 
-    $minimumThree = $this->getJson('/api/v1/properties?min_capacity=3&per_page=50')->assertOk();
-
-    expect(searchTitles($minimumThree))
-        ->toHaveCount(2)
-        ->toContain('Capacity three', 'Capacity five')
-        ->not->toContain('Capacity one', 'Capacity two', 'Rented capacity eight');
-
-    $minimumFive = $this->getJson('/api/v1/properties?min_capacity=5&per_page=50')->assertOk();
-
-    expect(searchTitles($minimumFive))
-        ->toBe(['Capacity five']);
-});
-
-it('treats the legacy capacity parameter as a minimum total capacity and still excludes rented properties', function () {
-    Property::factory()->student('boys', 1)->create(['title' => 'Capacity one']);
-    Property::factory()->student('boys', 2)->create(['title' => 'Capacity two']);
-    Property::factory()->student('boys', 3)->create(['title' => 'Capacity three']);
-    Property::factory()->student('boys', 5)->create(['title' => 'Capacity five']);
-    Property::factory()->student('boys', 8)->rented()->create(['title' => 'Rented capacity eight']);
+    $noMinimum
+        ->assertJsonPath('data.0.available_spots', 1)
+        ->assertJsonPath('data.1.available_spots', 1)
+        ->assertJsonPath('data.2.available_spots', 2)
+        ->assertJsonPath('data.3.available_spots', 3);
 
     $minimumOne = $this->getJson('/api/v1/properties?capacity=1&per_page=50')->assertOk();
+    expect(searchTitles($minimumOne))->toHaveCount(4);
 
-    expect(searchTitles($minimumOne))
-        ->toHaveCount(4)
-        ->toContain('Capacity one', 'Capacity two', 'Capacity three', 'Capacity five')
-        ->not->toContain('Rented capacity eight');
+    $minimumThree = $this->getJson('/api/v1/properties?min_capacity=3&per_page=50')->assertOk();
+    expect(searchTitles($minimumThree))->toBe(['Total five']);
 
-    $minimumThree = $this->getJson('/api/v1/properties?capacity=3&per_page=50')->assertOk();
+    $minimumFour = $this->getJson('/api/v1/properties?capacity=4&per_page=50')->assertOk();
+    expect(searchTitles($minimumFour))->toBe([]);
 
-    expect(searchTitles($minimumThree))
-        ->toHaveCount(2)
-        ->toContain('Capacity three', 'Capacity five')
-        ->not->toContain('Capacity one', 'Capacity two', 'Rented capacity eight');
+    $maximumTwo = $this->getJson('/api/v1/properties?max_capacity=2&per_page=50')->assertOk();
+    expect(searchTitles($maximumTwo))->toContain('Total one', 'Total two', 'Total three')
+        ->not->toContain('Total five');
 });
 
 it('filters by minimum room count', function () {
@@ -555,7 +553,7 @@ it('rejects invalid filter values', function (string $query, string $field) {
     'inverted budget' => ['min_price=3000&max_price=1000', 'max_price'],
     'inverted occupants' => ['min_capacity=5&max_capacity=2', 'max_capacity'],
     'inverted legacy capacity range' => ['capacity=5&max_capacity=2', 'max_capacity'],
-    'zero occupants' => ['capacity=0', 'capacity'],
+    'negative occupants' => ['capacity=-1', 'capacity'],
     'negative minimum rooms' => ['min_rooms=-1', 'min_rooms'],
     'oversized page' => ['per_page=500', 'per_page'],
 ]);
