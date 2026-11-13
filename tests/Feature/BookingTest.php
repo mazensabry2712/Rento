@@ -761,3 +761,32 @@ it('rejects a new booking if old approved bookings already consumed every spot',
 
     $this->assertDatabaseCount('bookings', 1);
 });
+
+
+it('prevents owners from reducing student housing capacity below approved occupancy', function () {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner, [
+        'property_type' => 'student',
+        'capacity' => 2,
+        'housing_type' => 'boys',
+    ]);
+
+    foreach (range(1, 2) as $_) {
+        $student = User::factory()->student()->create();
+
+        Booking::query()->create([
+            'property_id' => $property->id,
+            'tenant_id' => $student->id,
+            'status' => 'approved',
+        ]);
+    }
+
+    $this->withToken(bookingTestToken($owner))
+        ->patchJson('/api/v1/owner/properties/'.$property->id, [
+            'capacity' => 1,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('capacity');
+
+    expect((int) $property->fresh()->capacity)->toBe(2);
+});
