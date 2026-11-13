@@ -1782,15 +1782,189 @@ function commissionCampaignModal(root: HTMLElement, item: R, reload: () => Promi
 function metric(label: string, value: string): string { return '<article class="admin-metric"><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></article>'; }
 
 function contentManager(root: HTMLElement): void {
-    const f = { type: 'ad', search: '', status: 'all', page: 1 };
+    const f: R = { type: 'ad', search: '', status: 'all', locale: '', page: 1 };
     shell(root, 'الإعلانات والنصائح القانونية', 'إدارة الإعلانات وبنرات التطبيق والنصائح القانونية.',
-        '<section class="admin-card"><div class="admin-toolbar"><button class="admin-button admin-button-primary" data-kind="ad">الإعلانات</button><button class="admin-button" data-kind="legal_tip">النصائح القانونية</button><form id="filters" class="admin-inline-form"><input class="admin-input" name="search" placeholder="العنوان"><select class="admin-select" name="status"><option value="all">الكل</option><option value="active">نشط</option><option value="inactive">متوقف</option></select><button class="admin-button">بحث</button></form><button class="admin-button admin-button-primary" id="add">إضافة</button></div><div id="content-list"></div></section>');
-    const box = root.querySelector<HTMLElement>('#content-list'); const form = root.querySelector<HTMLFormElement>('#filters'); if (!box || !form) return;
-    const load = async () => { try { const p = await api('/admin/content' + query(f)); box.innerHTML = table(['العنوان', 'النوع', 'الحالة', 'الترتيب', ''], rows(p).map(x => '<tr><td>' + esc(x.title) + '</td><td>' + (x.content_type === 'ad' ? 'إعلان' : 'نصيحة') + '</td><td>' + (x.is_active ? 'نشط' : 'متوقف') + '</td><td>' + x.sort_order + '</td><td><button class="admin-button" data-edit="' + x.id + '">تعديل</button> <button class="admin-button admin-button-danger" data-delete="' + x.id + '">حذف</button></td></tr>'), 'لا يوجد محتوى.') + pager(p.meta ?? {}, f.page); } catch (e) { box.textContent = e instanceof Error ? e.message : 'تعذر التحميل'; } };
-    form.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(form); f.search = String(d.get('search') ?? ''); f.status = String(d.get('status') ?? 'all'); f.page = 1; void load(); });
-    root.querySelectorAll<HTMLElement>('[data-kind]').forEach(b => b.addEventListener('click', () => { f.type = b.dataset.kind ?? 'ad'; void load(); }));
+        '<section class="admin-card">'
+        + '<div class="admin-toolbar">'
+        + '<button class="admin-button admin-button-primary" data-kind="ad" aria-pressed="true">الإعلانات</button>'
+        + '<button class="admin-button" data-kind="legal_tip" aria-pressed="false">النصائح القانونية</button>'
+        + '<form id="filters" class="admin-inline-form">'
+        + '<input class="admin-input" type="search" name="search" placeholder="العنوان أو نص المحتوى">'
+        + '<select class="admin-select" name="locale"><option value="">كل اللغات</option><option value="ar">العربية</option><option value="en">English</option></select>'
+        + '<select class="admin-select" name="status"><option value="all">كل الحالات</option><option value="published">منشور الآن</option><option value="scheduled">مجدول</option><option value="expired">انتهى موعده</option><option value="active">مفعّل</option><option value="inactive">متوقف</option></select>'
+        + '<button class="admin-button admin-button-primary" type="submit">تصفية</button>'
+        + '<button class="admin-button" type="reset">مسح</button>'
+        + '</form><button class="admin-button admin-button-primary" id="add">إضافة محتوى</button></div>'
+        + '<div id="content-summary" class="admin-metric-grid"><div class="admin-loading">جارٍ تحميل الملخص...</div></div>'
+        + '<div id="content-list" class="admin-loading">جارٍ تحميل المحتوى...</div></section>');
+
+    const box = root.querySelector<HTMLElement>('#content-list');
+    const form = root.querySelector<HTMLFormElement>('#filters');
+    const summaryBox = root.querySelector<HTMLElement>('#content-summary');
+    if (!box || !form) return;
+
+    let requestSequence = 0;
+    let currentItems = new Map<number, R>();
+
+    const setKindButtons = (): void => {
+        root.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach(button => {
+            const selected = button.dataset.kind === f.type;
+            button.classList.toggle('admin-button-primary', selected);
+            button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
+    };
+
+    const publicationState = (item: R): { label: string; tone: string } => {
+        if (!item.is_active) return { label: 'متوقف', tone: 'neutral' };
+        const now = Date.now();
+        const startsAt = item.starts_at ? new Date(String(item.starts_at)).getTime() : null;
+        const endsAt = item.ends_at ? new Date(String(item.ends_at)).getTime() : null;
+        if (startsAt !== null && Number.isFinite(startsAt) && startsAt > now) return { label: 'مجدول', tone: 'warn' };
+        if (endsAt !== null && Number.isFinite(endsAt) && endsAt < now) return { label: 'منتهي', tone: 'bad' };
+        return { label: 'منشور', tone: 'good' };
+    };
+
+    const safeHttpUrl = (value: unknown): string => {
+        if (typeof value !== 'string' || !value.trim()) return '';
+        try {
+            const parsed = new URL(value);
+            return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '';
+        } catch {
+            return '';
+        }
+    };
+
+    const load = async (): Promise<void> => {
+        const sequence = ++requestSequence;
+        box.innerHTML = '<div class="admin-loading">جارٍ تحميل المحتوى...</div>';
+
+        try {
+            const payload = await api('/admin/content' + query(f));
+            if (sequence !== requestSequence) return;
+
+            const items = rows(payload);
+            currentItems = new Map(items.map(item => [Number(item.id), item]));
+            const summary = payload.summary ?? {};
+
+            if (summaryBox) {
+                summaryBox.innerHTML = metric('إجمالي المحتوى', String(summary.total ?? 0))
+                    + metric('منشور الآن', String(summary.published ?? 0))
+                    + metric('مجدول', String(summary.scheduled ?? 0))
+                    + metric('منتهي', String(summary.expired ?? 0))
+                    + metric('متوقف', String(summary.inactive ?? 0));
+            }
+
+            const resultRows = items.map(item => {
+                const state = publicationState(item);
+                const imageUrl = safeHttpUrl(item.image_url);
+                const language = item.locale === 'ar' ? 'العربية' : item.locale === 'en' ? 'English' : item.locale;
+                const bodyPreview = String(item.body ?? '').trim();
+                const details = (item.starts_at ? 'من: ' + date(item.starts_at) : 'يبدأ فورًا')
+                    + ' · ' + (item.ends_at ? 'إلى: ' + date(item.ends_at) : 'دون تاريخ انتهاء');
+
+                return '<tr><td><strong>' + esc(item.title) + '</strong>'
+                    + (bodyPreview ? '<small class="admin-note">' + esc(bodyPreview.slice(0, 110)) + (bodyPreview.length > 110 ? '…' : '') + '</small>' : '')
+                    + '</td><td>' + esc(item.content_type === 'ad' ? 'إعلان' : 'نصيحة قانونية') + '</td>'
+                    + '<td>' + esc(language) + '</td>'
+                    + '<td>' + (imageUrl ? '<a href="' + esc(imageUrl) + '" target="_blank" rel="noopener noreferrer">عرض الصورة</a>' : '—') + '</td>'
+                    + '<td><span class="admin-status ' + esc(state.tone) + '">' + esc(state.label) + '</span></td>'
+                    + '<td>' + esc(item.sort_order ?? 0) + '</td>'
+                    + '<td><small>' + esc(details) + '</small></td>'
+                    + '<td><button class="admin-button" data-edit="' + esc(item.id) + '">تعديل</button> '
+                    + '<button class="admin-button" data-toggle="' + esc(item.id) + '">' + (item.is_active ? 'إيقاف' : 'تفعيل') + '</button> '
+                    + '<button class="admin-button admin-button-danger" data-delete="' + esc(item.id) + '">حذف</button></td></tr>';
+            });
+
+            box.innerHTML = table(['العنوان والمحتوى', 'النوع', 'اللغة', 'الصورة', 'حالة النشر', 'الترتيب', 'فترة النشر', 'الإجراءات'], resultRows, 'لا يوجد محتوى مطابق للفلاتر.')
+                + pager(payload.meta ?? {}, Number(payload.meta?.current_page ?? f.page));
+        } catch (error) {
+            if (sequence !== requestSequence) return;
+            box.innerHTML = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل المحتوى.') + '</p>';
+        }
+    };
+
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        const values = new FormData(form);
+        f.search = String(values.get('search') ?? '').trim();
+        f.status = String(values.get('status') ?? 'all');
+        f.locale = String(values.get('locale') ?? '');
+        f.page = 1;
+        void load();
+    });
+
+    form.addEventListener('reset', () => {
+        window.setTimeout(() => {
+            f.search = '';
+            f.status = 'all';
+            f.locale = '';
+            f.page = 1;
+            void load();
+        }, 0);
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach(button => {
+        button.addEventListener('click', () => {
+            f.type = button.dataset.kind === 'legal_tip' ? 'legal_tip' : 'ad';
+            f.page = 1;
+            setKindButtons();
+            void load();
+        });
+    });
+
     root.querySelector('#add')?.addEventListener('click', () => contentModal(root, f.type, null, load));
-    root.addEventListener('click', async e => { const t = e.target; if (!(t instanceof HTMLElement)) return; const pg = t.closest<HTMLElement>('[data-page]'); if (pg && box.contains(pg)) { f.page = Number(pg.dataset.page); await load(); return; } const edit = t.closest<HTMLElement>('[data-edit]'); const del = t.closest<HTMLElement>('[data-delete]'); if (edit) { const p = await api('/admin/content' + query(f)); const item = rows(p).find(x => x.id === Number(edit.dataset.edit)); if (item) contentModal(root, f.type, item, load); } if (del && window.confirm('حذف المحتوى؟')) { try { await api('/admin/content/' + del.dataset.delete, 'DELETE'); toast(root, 'تم الحذف.'); await load(); } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر الحذف', true); } } });
+
+    root.addEventListener('click', async event => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+
+        const pageButton = target.closest<HTMLElement>('[data-page]');
+        if (pageButton && box.contains(pageButton)) {
+            const nextPage = Number(pageButton.dataset.page);
+            if (Number.isInteger(nextPage) && nextPage > 0) {
+                f.page = nextPage;
+                await load();
+            }
+            return;
+        }
+
+        const editButton = target.closest<HTMLElement>('[data-edit]');
+        if (editButton && box.contains(editButton)) {
+            const item = currentItems.get(Number(editButton.dataset.edit));
+            if (item) contentModal(root, item.content_type || f.type, item, load);
+            return;
+        }
+
+        const toggleButton = target.closest<HTMLElement>('[data-toggle]');
+        if (toggleButton && box.contains(toggleButton)) {
+            const item = currentItems.get(Number(toggleButton.dataset.toggle));
+            if (!item) return;
+
+            try {
+                await api('/admin/content/' + item.id, 'PATCH', { is_active: !item.is_active });
+                toast(root, item.is_active ? 'تم إيقاف المحتوى.' : 'تم تفعيل المحتوى.');
+                await load();
+            } catch (error) {
+                toast(root, error instanceof Error ? error.message : 'تعذر تغيير حالة المحتوى.', true);
+            }
+            return;
+        }
+
+        const deleteButton = target.closest<HTMLElement>('[data-delete]');
+        if (deleteButton && box.contains(deleteButton)) {
+            if (!window.confirm('سيتم حذف هذا المحتوى نهائيًا. هل تريد المتابعة؟')) return;
+
+            try {
+                await api('/admin/content/' + deleteButton.dataset.delete, 'DELETE');
+                toast(root, 'تم حذف المحتوى.');
+                await load();
+            } catch (error) {
+                toast(root, error instanceof Error ? error.message : 'تعذر حذف المحتوى.', true);
+            }
+        }
+    });
+
+    setKindButtons();
     void load();
 }
 async function uploadCmsImage(file: File): Promise<string> {
@@ -1814,14 +1988,14 @@ function contentModal(root: HTMLElement, type: string, item: R | null, reload: (
         + '<label>الوصف<textarea class="admin-textarea" name="body" maxlength="20000">' + esc(item?.body) + '</textarea></label>'
         + '<label>رابط الصورة<input class="admin-input" name="image_url" type="url" value="' + esc(item?.image_url) + '" placeholder="https://..."></label>'
         + '<label>أو ارفع صورة من جهازك<input class="admin-input" name="image_file" type="file" accept="image/jpeg,image/png,image/webp"></label>'
-        + '<p class="admin-note">الأنواع المسموحة JPG وPNG وWEBP، بحد أقصى 5 ميجابايت.</p>'
-        + '<label>الرابط المستهدف<input class="admin-input" name="target_url" type="url" value="' + esc(item?.target_url) + '"></label>'
+        + '<p class="admin-note">الأنواع المسموحة JPG وPNG وWEBP، بحد أقصى 5 ميجابايت. عند اختيار ملف جديد سيحل محل رابط الصورة الحالي.</p>'
+        + '<label>الرابط المستهدف<input class="admin-input" name="target_url" type="url" value="' + esc(item?.target_url) + '" placeholder="https://..."></label>'
         + '<label>اللغة<select name="locale" class="admin-select"><option value="ar" ' + (item?.locale === 'ar' || !item ? 'selected' : '') + '>العربية</option><option value="en" ' + (item?.locale === 'en' ? 'selected' : '') + '>English</option></select></label>'
-        + '<label>الترتيب<input class="admin-input" name="sort_order" type="number" min="0" value="' + esc(item?.sort_order ?? 0) + '"></label>'
+        + '<label>الترتيب<input class="admin-input" name="sort_order" type="number" min="0" max="65535" step="1" required value="' + esc(item?.sort_order ?? 0) + '"></label>'
         + '<label>بداية النشر<input class="admin-input" name="starts_at" type="datetime-local" value="' + dateTimeLocal(item?.starts_at) + '"></label>'
         + '<label>نهاية النشر<input class="admin-input" name="ends_at" type="datetime-local" value="' + dateTimeLocal(item?.ends_at) + '"></label>'
-        + '<label class="admin-check"><input type="checkbox" name="is_active" ' + (item?.is_active ? 'checked' : '') + '> تفعيل / نشر المحتوى</label>'
-        + '<button class="admin-button admin-button-primary">حفظ المحتوى</button></form>'
+        + '<label class="admin-check"><input type="checkbox" name="is_active" ' + (item?.is_active ? 'checked' : '') + '> تفعيل المحتوى (يظهر خلال فترة النشر فقط)</label>'
+        + '<button class="admin-button admin-button-primary" type="submit">حفظ المحتوى</button></form>'
         + '<section class="admin-content-preview"><h3>معاينة قبل النشر</h3><div id="content-preview-card" class="content-preview-card"></div></section>');
 
     const preview = d.querySelector<HTMLElement>('#content-preview-card');
@@ -1830,7 +2004,10 @@ function contentModal(root: HTMLElement, type: string, item: R | null, reload: (
     const imageInput = d.querySelector<HTMLInputElement>('[name="image_url"]');
     const imageFileInput = d.querySelector<HTMLInputElement>('[name="image_file"]');
     const targetInput = d.querySelector<HTMLInputElement>('[name="target_url"]');
+    const startsAtInput = d.querySelector<HTMLInputElement>('[name="starts_at"]');
+    const endsAtInput = d.querySelector<HTMLInputElement>('[name="ends_at"]');
     let previewObjectUrl: string | null = null;
+
     d.addEventListener('close', () => {
         if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
     }, { once: true });
@@ -1840,8 +2017,10 @@ function contentModal(root: HTMLElement, type: string, item: R | null, reload: (
         const title = titleInput?.value.trim() || 'عنوان المحتوى';
         const body = bodyInput?.value.trim() || 'سيظهر نص المحتوى هنا.';
         const target = targetInput?.value.trim() || '';
+
         if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
         previewObjectUrl = null;
+
         let image = '';
         const selectedFile = imageFileInput?.files?.[0];
         if (selectedFile) {
@@ -1858,6 +2037,7 @@ function contentModal(root: HTMLElement, type: string, item: R | null, reload: (
                 }
             }
         }
+
         preview.innerHTML = (image
             ? '<img class="content-preview-image" src="' + esc(image) + '" alt="معاينة صورة المحتوى">'
             : '<div class="content-preview-image content-preview-image-empty">لا توجد صورة</div>')
@@ -1865,6 +2045,7 @@ function contentModal(root: HTMLElement, type: string, item: R | null, reload: (
             + '<p>' + esc(body) + '</p>'
             + (target ? '<small dir="ltr">' + esc(target) + '</small>' : '')
             + '<span>' + (type === 'ad' ? 'إعلان RENTO' : 'نصيحة قانونية') + '</span></div>';
+
         const imageElement = preview.querySelector<HTMLImageElement>('img');
         imageElement?.addEventListener('error', () => {
             imageElement.replaceWith(Object.assign(document.createElement('div'), {
@@ -1878,6 +2059,9 @@ function contentModal(root: HTMLElement, type: string, item: R | null, reload: (
         input?.addEventListener('input', updatePreview);
     });
     imageFileInput?.addEventListener('change', updatePreview);
+    startsAtInput?.addEventListener('change', () => {
+        if (endsAtInput) endsAtInput.min = startsAtInput.value;
+    });
     updatePreview();
 
     d.querySelector<HTMLFormElement>('#content-form')?.addEventListener('submit', async event => {
@@ -1886,27 +2070,43 @@ function contentModal(root: HTMLElement, type: string, item: R | null, reload: (
         const values = new FormData(form);
         const startsAt = String(values.get('starts_at') ?? '');
         const endsAt = String(values.get('ends_at') ?? '');
-        const saveButton = form.querySelector<HTMLButtonElement>('button[type="submit"],button:not([type])');
+        const sortOrder = Number(values.get('sort_order') ?? 0);
+        const saveButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+        if (startsAt && endsAt && new Date(endsAt).getTime() < new Date(startsAt).getTime()) {
+            toast(root, 'تاريخ نهاية النشر يجب أن يكون بعد تاريخ البداية أو مساويًا له.', true);
+            endsAtInput?.focus();
+            return;
+        }
+        if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 65535) {
+            toast(root, 'الترتيب يجب أن يكون رقمًا صحيحًا بين 0 و65535.', true);
+            return;
+        }
+
         if (saveButton) saveButton.disabled = true;
 
         try {
             let imageUrl = String(values.get('image_url') ?? '').trim();
             const imageFile = imageFileInput?.files?.[0];
+
             if (imageFile) {
                 if (imageFile.size > 5 * 1024 * 1024) {
                     throw new Error('حجم الصورة يجب ألا يتجاوز 5 ميجابايت.');
+                }
+                if (!['image/jpeg', 'image/png', 'image/webp'].includes(imageFile.type)) {
+                    throw new Error('صيغة الصورة يجب أن تكون JPG أو PNG أو WEBP.');
                 }
                 imageUrl = await uploadCmsImage(imageFile);
             }
 
             const data = {
                 content_type: type,
-                title: values.get('title'),
-                body: values.get('body'),
+                title: String(values.get('title') ?? '').trim(),
+                body: String(values.get('body') ?? '').trim() || null,
                 image_url: imageUrl || null,
-                target_url: values.get('target_url') || null,
-                locale: values.get('locale'),
-                sort_order: Number(values.get('sort_order') ?? 0),
+                target_url: String(values.get('target_url') ?? '').trim() || null,
+                locale: String(values.get('locale') ?? 'ar'),
+                sort_order: sortOrder,
                 is_active: values.get('is_active') === 'on',
                 starts_at: startsAt ? new Date(startsAt).toISOString() : null,
                 ends_at: endsAt ? new Date(endsAt).toISOString() : null,
@@ -1914,8 +2114,9 @@ function contentModal(root: HTMLElement, type: string, item: R | null, reload: (
 
             if (item) await api('/admin/content/' + item.id, 'PATCH', data);
             else await api('/admin/content', 'POST', data);
+
             d.close();
-            toast(root, imageFile ? 'تم رفع الصورة وحفظ المحتوى وجدولته.' : 'تم حفظ المحتوى وجدولته.');
+            toast(root, imageFile ? 'تم رفع الصورة وحفظ المحتوى.' : 'تم حفظ المحتوى.');
             await reload();
         } catch (error) {
             toast(root, error instanceof Error ? error.message : 'تعذر حفظ المحتوى.', true);
