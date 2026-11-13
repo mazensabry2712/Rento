@@ -25,6 +25,7 @@ class OwnerPropertyController extends Controller
         $properties = $request->user()
             ->properties()
             ->with(['photos', 'amenities'])
+            ->withApprovedBookingsCount()
             ->latest()
             ->paginate(20);
 
@@ -50,6 +51,7 @@ class OwnerPropertyController extends Controller
         });
 
         $property->refresh()->load(['photos', 'amenities']);
+        $this->loadApprovedBookingsCount($property);
 
         return response()->json([
             'success' => true,
@@ -65,6 +67,7 @@ class OwnerPropertyController extends Controller
         $property = $request->user()
             ->properties()
             ->with(['photos', 'amenities'])
+            ->withApprovedBookingsCount()
             ->findOrFail($property);
 
         return response()->json([
@@ -117,7 +120,7 @@ class OwnerPropertyController extends Controller
             'success' => true,
             'message' => 'Property updated successfully.',
             'data' => [
-                'property' => new PropertyResource($property->fresh()->load(['photos', 'amenities'])),
+                'property' => new PropertyResource($this->loadApprovedBookingsCount($property->fresh()->load(['photos', 'amenities']))),
             ],
         ]);
     }
@@ -143,6 +146,8 @@ class OwnerPropertyController extends Controller
             'reviewed_by_admin_id' => null,
             'reviewed_at' => null,
         ])->save();
+
+        $this->loadApprovedBookingsCount($property);
 
         return response()->json([
             'success' => true,
@@ -250,7 +255,7 @@ class OwnerPropertyController extends Controller
             'success' => true,
             'message' => 'Property availability updated successfully.',
             'data' => [
-                'property' => new PropertyResource($property->load(['photos', 'amenities'])),
+                'property' => new PropertyResource($this->loadApprovedBookingsCount($property->load(['photos', 'amenities']))),
             ],
         ]);
     }
@@ -268,6 +273,14 @@ class OwnerPropertyController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Property archived successfully.',
+        ]);
+    }
+
+    private function loadApprovedBookingsCount(Property $property): Property
+    {
+        return $property->loadCount([
+            'bookings as approved_bookings_count' => fn ($bookings) => $bookings
+                ->where('status', 'approved'),
         ]);
     }
 
