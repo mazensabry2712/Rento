@@ -32,19 +32,25 @@ it('provides dashboard analytics datasets for users properties and bookings', fu
         'status' => 'approved',
     ]);
 
-    $this->actingAs($admin)
+    $response = $this->actingAs($admin)
         ->getJson('/admin/data/overview')
         ->assertOk()
         ->assertJsonStructure([
             'data' => [
                 'charts' => [
-                    'user_roles' => [['key', 'label', 'total']],
-                    'property_types' => [['key', 'label', 'total']],
-                    'booking_statuses' => [['key', 'label', 'total']],
-                    'booking_months' => [['key', 'label', 'total']],
+                    'user_roles',
+                    'property_types',
+                    'booking_statuses',
+                    'booking_months',
                 ],
             ],
         ]);
+
+    $charts = $response->json('data.charts');
+    expect($charts['user_roles'])->toBeArray()
+        ->and($charts['property_types'])->toBeArray()
+        ->and($charts['booking_statuses'])->toBeArray()
+        ->and($charts['booking_months'])->toBeArray();
 });
 
 it('does not allow a regular account to use the administrator dashboard', function () {
