@@ -1,4 +1,4 @@
-import { csrfToken, requestJson, type ApiEnvelope } from '../utils';
+import { appPath, csrfToken, requestJson, type ApiEnvelope } from '../utils';
 
 interface LoginPayload {
     token: string;
@@ -37,33 +37,18 @@ export function renderLoginPage(root: HTMLElement): void {
         button.textContent = 'جارٍ تسجيل الدخول...';
 
         try {
-            await requestJson<ApiEnvelope<null>>('/admin/session', {
+            const response = await requestJson<ApiEnvelope<LoginPayload>>('/admin/session', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken() },
                 body: JSON.stringify({ email, password, remember }),
             });
 
-            try {
-                const apiResponse = await requestJson<ApiEnvelope<LoginPayload>>('/api/v1/auth/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        email,
-                        password,
-                        device_name: 'rento-admin-dashboard',
-                        remember_me: remember,
-                    }),
-                });
-                sessionStorage.setItem('rento_admin_token', apiResponse.data.token);
-            } catch (error) {
-                await requestJson('/admin/session/logout', {
-                    method: 'POST',
-                    headers: { 'X-CSRF-TOKEN': csrfToken() },
-                }).catch(() => undefined);
-                throw error;
+            if (!response.data?.token) {
+                throw new Error('لم يستطع الخادم إنشاء جلسة لوحة الإدارة.');
             }
 
-            window.location.assign('/admin');
+            sessionStorage.setItem('rento_admin_token', response.data.token);
+            window.location.assign(appPath('/admin'));
         } catch (error) {
             errorElement.textContent = error instanceof Error ? error.message : 'تعذر تسجيل الدخول.';
             errorElement.hidden = false;

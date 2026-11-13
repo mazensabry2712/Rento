@@ -18,6 +18,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         ->name('session.store');
 
     Route::middleware('admin.web')->group(function (): void {
+        Route::post('/session/token', [AdminAuthController::class, 'refreshToken'])
+            ->middleware('throttle:10,1')
+            ->name('session.token');
         Route::post('/session/logout', [AdminAuthController::class, 'destroy'])->name('session.destroy');
         Route::get('/session/me', [AdminAuthController::class, 'show'])->name('session.me');
         Route::get('/data/overview', [AdminDashboardController::class, 'overview'])->name('data.overview');

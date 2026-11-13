@@ -74,7 +74,19 @@ it('authenticates administrators through a web session', function () {
         'email' => $admin->email,
         'password' => 'StrongAdminPass123',
         'remember' => true,
-    ])->assertOk()->assertJsonPath('success', true);
+    ])->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.token_type', 'Bearer')
+        ->assertJsonStructure(['data' => ['token']]);
+
+    $this->assertDatabaseHas('personal_access_tokens', [
+        'tokenable_id' => $admin->id,
+        'name' => 'rento-admin-dashboard',
+    ]);
+
+    $dashboardToken = $admin->tokens()->where('name', 'rento-admin-dashboard')->latest('id')->firstOrFail();
+    expect($dashboardToken->expires_at->toDateString())->toBe(now()->addDays(30)->toDateString());
 
     $this->getJson('/admin/session/me')
         ->assertOk()
@@ -97,4 +109,66 @@ it('rejects non-administrator credentials on the administrator login', function 
     ])->assertUnprocessable();
 
     $this->assertGuest('web');
+});
+
+
+it('renders the administrator sign-in shell with CSRF protection and noindex metadata', function () {
+    $this->get('/admin/login')
+        ->assertOk()
+        ->assertSee('name="csrf-token"', false)
+        ->assertSee('name="robots" content="noindex, nofollow"', false)
+        ->assertSee('RENTO | لوحة الإدارة');
+});
+
+it('redirects an authenticated approved administrator from login to the dashboard', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'status' => 'approved',
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/login')
+        ->assertRedirect('/admin');
+});
+
+it('clears a non-admin web session before rendering the administrator sign-in page', function () {
+    $tenant = User::factory()->create([
+        'role' => UserRole::Tenant,
+        'status' => 'approved',
+    ]);
+
+    $this->actingAs($tenant)
+        ->get('/admin/login')
+        ->assertOk()
+        ->assertSee('admin-app', false);
+
+    $this->assertGuest('web');
+});
+
+
+it('refreshes an admin dashboard token from an existing approved web session', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'status' => 'approved',
+    ]);
+
+    $this->actingAs($admin, 'web')
+        ->postJson('/admin/session/token')
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.token_type', 'Bearer')
+        ->assertJsonStructure(['data' => ['token']]);
+
+    $this->assertDatabaseHas('personal_access_tokens', [
+        'tokenable_id' => $admin->id,
+        'name' => 'rento-admin-dashboard',
+    ]);
+});
+
+it('does not allow guests to refresh an admin dashboard token', function () {
+    $this->postJson('/admin/session/token')
+        ->assertUnauthorized();
+
+    $this->assertDatabaseCount('personal_access_tokens', 0);
 });

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,16 +14,19 @@ use Illuminate\View\View;
 
 class AdminAuthController extends Controller
 {
-    public function create(): RedirectResponse|View
+    public function create(Request $request): RedirectResponse|View
     {
-        $user = Auth::guard('web')->user();
+        $guard = Auth::guard('web');
+        $user = $guard->user();
 
         if ($user !== null && $user->role === UserRole::Admin && $user->status === 'approved') {
             return redirect()->route('admin.dashboard');
         }
 
         if ($user !== null) {
-            Auth::guard('web')->logout();
+            $guard->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
         }
 
         return view('admin.app');
@@ -51,7 +55,46 @@ class AdminAuthController extends Controller
 
         $request->session()->regenerate();
 
-        return response()->json(['success' => true, 'message' => 'تم تسجيل الدخول بنجاح.']);
+        $user = $request->user('web');
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        $token = $this->createDashboardToken(
+            $user,
+            (bool) ($validated['remember'] ?? false) ? 30 : 7,
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم تسجيل الدخول بنجاح.',
+            'data' => [
+                'token' => $token,
+                'token_type' => 'Bearer',
+            ],
+        ])->header('Cache-Control', 'no-store, private');
+    }
+
+    public function refreshToken(Request $request): JsonResponse
+    {
+        $user = $request->user('web');
+
+        abort_unless($user instanceof User, 401);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'token' => $this->createDashboardToken($user, 7),
+                'token_type' => 'Bearer',
+            ],
+        ])->header('Cache-Control', 'no-store, private');
+    }
+
+    private function createDashboardToken(User $user, int $lifetimeDays): string
+    {
+        return $user->createToken(
+            'rento-admin-dashboard',
+            ['*'],
+            now()->addDays($lifetimeDays),
+        )->plainTextToken;
     }
 
     public function show(Request $request): JsonResponse

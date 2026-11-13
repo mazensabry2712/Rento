@@ -1,5 +1,5 @@
 import { renderAdminLayout } from '../layout';
-import { adminApiRequest, escapeHtml } from '../utils';
+import { adminApiRequest, appPath, escapeHtml } from '../utils';
 import { renderFirebasePage } from './firebase';
 
 type R = Record<string, any>;
@@ -129,7 +129,7 @@ async function protectedFile(url: string): Promise<void> {
     tab.document.title = 'جارٍ تحميل المستند...';
 
     try {
-        const response = await fetch(url, {
+        const response = await fetch(appPath(url), {
             credentials: 'same-origin',
             cache: 'no-store',
             headers: { Authorization: 'Bearer ' + token },
@@ -137,7 +137,7 @@ async function protectedFile(url: string): Promise<void> {
 
         if (response.status === 401) {
             sessionStorage.removeItem('rento_admin_token');
-            window.location.assign('/admin/login');
+            window.location.assign(appPath('/admin/login'));
             throw new Error('انتهت صلاحية جلسة الإدارة. سجّل الدخول مرة أخرى.');
         }
 
@@ -154,7 +154,7 @@ async function protectedFile(url: string): Promise<void> {
 
 async function loadProtectedImage(url: string): Promise<string> {
     const token = sessionStorage.getItem('rento_admin_token');
-    const response = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+    const response = await fetch(appPath(url), { headers: { Authorization: 'Bearer ' + token } });
     if (!response.ok) throw new Error('تعذر تحميل صورة العقار.');
     return URL.createObjectURL(await response.blob());
 }
