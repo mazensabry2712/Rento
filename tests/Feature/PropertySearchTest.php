@@ -554,6 +554,7 @@ it('rejects invalid filter values', function (string $query, string $field) {
     'negative price' => ['min_price=-5', 'min_price'],
     'inverted budget' => ['min_price=3000&max_price=1000', 'max_price'],
     'inverted occupants' => ['min_capacity=5&max_capacity=2', 'max_capacity'],
+    'inverted legacy capacity range' => ['capacity=5&max_capacity=2', 'max_capacity'],
     'zero occupants' => ['capacity=0', 'capacity'],
     'negative minimum rooms' => ['min_rooms=-1', 'min_rooms'],
     'oversized page' => ['per_page=500', 'per_page'],
