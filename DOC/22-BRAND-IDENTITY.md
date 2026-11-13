@@ -1,10 +1,10 @@
-# Rento — Brand Identity and Technical Naming
+# RENTO — Brand Identity and Technical Naming
 
 ## Approved product name
 
-- Arabic app/store name: **رينتو**
-- English brand and technical identifier: **Rento**
-- Arabic customer-facing copy should use **رينتو**. English technical identifiers, package names, config names, and code classes should use **Rento** or lowercase **rento**.
+- Arabic app/store name: **RENTO**
+- English brand and technical identifier: **RENTO**
+- Arabic customer-facing copy should use **RENTO**. English technical identifiers, package names, config names, and code classes should use **RENTO** or lowercase **rento**.
 - Do not use the previous product name in new UI, emails, Postman assets, or documentation.
 
 ## Renamed backend identifiers
@@ -30,9 +30,9 @@
    git remote set-url origin https://github.com/mazensabry2712/rento.git
    ```
 2. Rename the local Herd project folder from `C:\\Herd\\sms_ark` to `C:\\Herd\\rento`. Herd will then use `http://rento.test`; update the local `.env` value to `APP_URL=http://rento.test`.
-3. Update the deployed environment before the next deployment: use `APP_NAME=Rento` and the `RENTO_*` keys shown in `.env.example`. Preserve the existing admin email/password values when copying them to the new keys. After changing environment values, clear Laravel's cached configuration.
-4. The Flutter application is maintained in a separate repository and is not included in this backend repository. Its Android/iOS display name, launcher label, splash screen, store listing name (**رينتو**), and app icon must be updated in that Flutter project separately.
+3. Update the deployed environment before the next deployment: use `APP_NAME=RENTO` and the `RENTO_*` keys shown in `.env.example`. Preserve the existing admin email/password values when copying them to the new keys. After changing environment values, clear Laravel's cached configuration.
+4. The Flutter application is maintained in a separate repository and is not included in this backend repository. Its Android/iOS display name, launcher label, splash screen, store listing name (**RENTO**), and app icon must be updated in that Flutter project separately.
 
 ## Local Postman
 
-After renaming the local Herd folder, import the new Rento collection and environment. The environment uses `http://rento.test/api/v1`.
+After renaming the local Herd folder, import the new RENTO collection and environment. The environment uses `http://rento.test/api/v1`.
