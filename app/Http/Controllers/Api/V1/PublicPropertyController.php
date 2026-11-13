@@ -30,6 +30,10 @@ class PublicPropertyController extends Controller
                     ->where('status', 'approved'),
             ]))
             ->applySearchFilters($filters)
+            ->when($request->filled('max_capacity'), fn ($query) => $query->whereRaw(
+                '(properties.capacity - '.Property::APPROVED_BOOKINGS_COUNT_SQL.') <= ?',
+                [$request->integer('max_capacity')],
+            ))
             ->applySearchSort($filters['sort'] ?? null)
             ->with(['owner', 'photos', 'amenities'])
             ->withApprovedReviewSummary()
