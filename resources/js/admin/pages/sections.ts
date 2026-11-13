@@ -1681,7 +1681,7 @@ function commissions(root: HTMLElement): void {
                         + detail('الصافي', money(result.net_commission))
                         + detail('العرض', result.campaign?.name ?? 'لا يوجد')
                         + detail('المتحمل', ({ owner: 'المالك', tenant: 'المستأجر', split: 'حسب اتفاق الطرفين' } as R)[result.payer] ?? result.payer)
-                        + '</div><p class="admin-note">' + esc(result.note) + '</p>';
+                        + '</div><p class="admin-note">' + esc(result.note) + ' ' + esc(result.campaign_note ?? '') + '</p>';
                 } catch (error) {
                     toast(root, error instanceof Error ? error.message : 'تعذر حساب العمولة.', true);
                 } finally {
