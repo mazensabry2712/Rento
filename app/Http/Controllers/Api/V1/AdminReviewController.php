@@ -151,7 +151,7 @@ class AdminReviewController extends Controller
     {
         return Review::query()
             ->with([
-                'reviewer:id,full_name,role',
+                'reviewer:id,full_name,email,role',
                 'property:id,code,title,slug',
                 'booking:id,status',
                 'moderator:id,full_name',
