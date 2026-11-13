@@ -1,7 +1,7 @@
 {
   "info": {
     "_postman_id": "8cf8f315-7c38-4e2b-a5e7-7c5e5f26a001",
-    "name": "Rento API - Implemented Backend",
+    "name": "RENTO API - Implemented Backend",
     "description": "Postman collection aligned with the implemented routes on main. Covers registration, pending/approved/blocked accounts, owner property approval/cancellation, student document review, profiles and password management. Public property search/favorites/notifications are intentionally excluded because they are not implemented in this backend snapshot.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -153,7 +153,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\",\n  \"remember_me\": true,\n  \"device_name\": \"Rento Postman Admin\"\n}",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\",\n  \"remember_me\": true,\n  \"device_name\": \"RENTO Postman Admin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -312,7 +312,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Postman Test Owner\",\n  \"role\": \"owner\",\n  \"gender\": \"male\",\n  \"email\": \"{{owner_email}}\",\n  \"phone\": \"01000000001\",\n  \"national_id\": \"{{owner_national_id}}\",\n  \"password\": \"{{owner_password}}\",\n  \"password_confirmation\": \"{{owner_password}}\",\n  \"device_name\": \"Rento Postman Owner\"\n}",
+              "raw": "{\n  \"full_name\": \"Postman Test Owner\",\n  \"role\": \"owner\",\n  \"gender\": \"male\",\n  \"email\": \"{{owner_email}}\",\n  \"phone\": \"01000000001\",\n  \"national_id\": \"{{owner_national_id}}\",\n  \"password\": \"{{owner_password}}\",\n  \"password_confirmation\": \"{{owner_password}}\",\n  \"device_name\": \"RENTO Postman Owner\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -370,7 +370,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{owner_password}}\",\n  \"device_name\": \"Rento Postman Owner\"\n}",
+              "raw": "{\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{owner_password}}\",\n  \"device_name\": \"RENTO Postman Owner\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -525,7 +525,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{owner_password}}\",\n  \"remember_me\": true,\n  \"device_name\": \"Rento Postman Owner\"\n}",
+              "raw": "{\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{owner_password}}\",\n  \"remember_me\": true,\n  \"device_name\": \"RENTO Postman Owner\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -642,7 +642,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Postman Test Broker\",\n  \"role\": \"broker\",\n  \"gender\": \"male\",\n  \"email\": \"{{broker_email}}\",\n  \"phone\": \"01000000001\",\n  \"national_id\": \"{{broker_national_id}}\",\n  \"password\": \"{{broker_password}}\",\n  \"password_confirmation\": \"{{broker_password}}\",\n  \"device_name\": \"Rento Postman Broker\"\n}",
+              "raw": "{\n  \"full_name\": \"Postman Test Broker\",\n  \"role\": \"broker\",\n  \"gender\": \"male\",\n  \"email\": \"{{broker_email}}\",\n  \"phone\": \"01000000001\",\n  \"national_id\": \"{{broker_national_id}}\",\n  \"password\": \"{{broker_password}}\",\n  \"password_confirmation\": \"{{broker_password}}\",\n  \"device_name\": \"RENTO Postman Broker\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -815,7 +815,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{broker_email}}\",\n  \"password\": \"{{broker_password}}\",\n  \"remember_me\": true,\n  \"device_name\": \"Rento Postman Broker\"\n}",
+              "raw": "{\n  \"email\": \"{{broker_email}}\",\n  \"password\": \"{{broker_password}}\",\n  \"remember_me\": true,\n  \"device_name\": \"RENTO Postman Broker\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1490,7 +1490,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{tenant_email}}\",\n  \"password\": \"{{tenant_password}}\",\n  \"device_name\": \"Rento Postman Tenant\"\n}",
+              "raw": "{\n  \"email\": \"{{tenant_email}}\",\n  \"password\": \"{{tenant_password}}\",\n  \"device_name\": \"RENTO Postman Tenant\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1784,7 +1784,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{student_email}}\",\n  \"password\": \"{{student_password}}\",\n  \"device_name\": \"Rento Postman Student\",\n  \"fcm_token\": \"{{fcm_token}}\"\n}",
+              "raw": "{\n  \"email\": \"{{student_email}}\",\n  \"password\": \"{{student_password}}\",\n  \"device_name\": \"RENTO Postman Student\",\n  \"fcm_token\": \"{{fcm_token}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
