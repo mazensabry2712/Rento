@@ -9,6 +9,43 @@ export interface ApiErrorPayload {
     errors?: Record<string, string[]>;
 }
 
+/**
+ * Resolves the application's mount prefix from the current admin URL.
+ * Supports root deployments (/admin) and public-folder URLs (/public/admin).
+ */
+export function appBasePath(): string {
+    const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+    const marker = pathname.lastIndexOf('/admin');
+
+    if (marker >= 0) {
+        const suffix = pathname.slice(marker + '/admin'.length);
+        if (suffix === '' || suffix.startsWith('/')) {
+            return pathname.slice(0, marker).replace(/\/+$/, '');
+        }
+    }
+
+    const configured = document.querySelector<HTMLMetaElement>('meta[name="app-base-path"]')?.content ?? '';
+    return configured.replace(/\/+$/, '');
+}
+
+/** Prefixes internal absolute paths without changing external URLs or already-prefixed paths. */
+export function appPath(path: string): string {
+    if (!path.startsWith('/') || path.startsWith('//')) return path;
+
+    const base = appBasePath();
+    if (!base || path === base || path.startsWith(base + '/')) return path;
+
+    return base + path;
+}
+
+/** Returns the admin route without the hosting subdirectory prefix. */
+export function adminRoutePath(): string {
+    const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+    const base = appBasePath();
+
+    return base && pathname.startsWith(base + '/') ? pathname.slice(base.length) : pathname;
+}
+
 export class HttpError extends Error {
     constructor(
         message: string,
@@ -23,7 +60,7 @@ export class HttpError extends Error {
 export async function requestJson<T>(url: string, options: RequestInit = {}): Promise<T> {
     const headers = new Headers(options.headers);
     headers.set('Accept', 'application/json');
-    const response = await fetch(url, { ...options, credentials: 'same-origin', headers });
+    const response = await fetch(appPath(url), { ...options, credentials: 'same-origin', headers });
     const payload = await response.json().catch(() => null) as (ApiErrorPayload & T) | null;
 
     if (!response.ok) {
@@ -53,7 +90,7 @@ export async function adminApiRequest<T>(path: string, options: RequestInit = {}
         headers.set('Content-Type', 'application/json');
     }
 
-    const response = await fetch(path, {
+    const response = await fetch(appPath(path), {
         ...options,
         credentials: 'same-origin',
         headers,
