@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Http\\Resources\\Api\\V1;
+namespace App\Http\Resources\Api\V1;
 
-use App\\Models\\PropertyReport;
-use App\\Support\\EgyptLocationLabels;
-use Illuminate\\Http\\Request;
-use Illuminate\\Http\\Resources\\Json\\JsonResource;
+use App\Models\PropertyReport;
+use App\Support\EgyptLocationLabels;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * @mixin PropertyReport
