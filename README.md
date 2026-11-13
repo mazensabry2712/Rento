@@ -1,6 +1,6 @@
 # RENTO Backend
 
-**رينتو (RENTO)** is a student-housing and apartment discovery platform. This repository contains the Laravel backend API used by the separate Flutter mobile client.
+**RENTO** is a student-housing and apartment discovery platform. This repository contains the Laravel backend API used by the separate Flutter mobile client.
 
 ## Stack
 - Laravel 13
@@ -52,8 +52,8 @@ CI runs migrations and tests against SQLite in-memory using PHP 8.4.
 
 ## Postman
 Import:
-- `postman/RENTO-API.postman_collection.json`
-- `postman/RENTO-Local.postman_environment.json`
+- `postman/Rento-API.postman_collection.json`
+- `postman/Rento-Local.postman_environment.json`
 
 Follow `postman/README.md` for execution order and required local values.
 
@@ -73,7 +73,7 @@ The commission module stores policy and promotional campaigns, and can preview t
 The new admin tables are introduced by a normal Laravel migration. Back up the production database and review the migration before running php artisan migrate --force on Hostinger. Do not use migrate:fresh or migrate:refresh on production.
 
 ## Brand
-The official Arabic app name is **رينتو** and its English/technical brand is **RENTO**. See [DOC/22-BRAND-IDENTITY.md](DOC/22-BRAND-IDENTITY.md) for the technical rename and safe migration steps.
+The official Arabic app name is **RENTO** and its English/technical brand is **RENTO**. See [DOC/22-BRAND-IDENTITY.md](DOC/22-BRAND-IDENTITY.md) for the technical rename and safe migration steps.
 
 ## Documentation
 Start at [DOC/README.md](DOC/README.md). The API contract is in [DOC/09-API-CONTRACT.md](DOC/09-API-CONTRACT.md), field mapping in [DOC/18-SCREEN-FIELD-MAPPING.md](DOC/18-SCREEN-FIELD-MAPPING.md), and implementation status in [DOC/14-IMPLEMENTATION-PLAN.md](DOC/14-IMPLEMENTATION-PLAN.md).
