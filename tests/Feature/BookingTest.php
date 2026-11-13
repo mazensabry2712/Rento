@@ -117,6 +117,8 @@ it('creates a booking with only property_id and ignores legacy rental duration i
         'status' => 'approved',
     ]);
 
+    $this->app['auth']->forgetGuards();
+
     $this->withToken(bookingTestToken($admin))
         ->getJson('/api/v1/admin/bookings')
         ->assertOk()
