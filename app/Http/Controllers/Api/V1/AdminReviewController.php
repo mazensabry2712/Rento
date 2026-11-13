@@ -51,9 +51,7 @@ class AdminReviewController extends Controller
 
                     if (ctype_digit($searchTerm)) {
                         $search->orWhere('id', (int) $searchTerm)
-                            ->orWhere('booking_id', (int) $searchTerm)
-                            ->orWhere('property_id', (int) $searchTerm)
-                            ->orWhere('user_id', (int) $searchTerm);
+                            ->orWhere('booking_id', (int) $searchTerm);
                     }
                 });
             });
