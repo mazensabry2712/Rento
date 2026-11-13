@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#123b35">
-    <meta name="description" content="رينتو تساعدك تكتشف خيارات السكن، تقارن تفاصيل العقارات، وتحفظ اختياراتك وتتابع طلبات الحجز في تجربة واحدة منظمة.">
-    <meta property="og:title" content="رينتو (Rento) | سكنك المناسب يبدأ من هنا">
+    <meta name="description" content="RENTO تساعدك تكتشف خيارات السكن، تقارن تفاصيل العقارات، وتحفظ اختياراتك وتتابع طلبات الحجز في تجربة واحدة منظمة.">
+    <meta property="og:title" content="RENTO (RENTO) | سكنك المناسب يبدأ من هنا">
     <meta property="og:description" content="اكتشف تجربة أوضح للبحث عن السكن ومتابعة طلبات الحجز.">
-    <title>رينتو (Rento) | سكنك المناسب يبدأ من هنا</title>
+    <title>RENTO (RENTO) | سكنك المناسب يبدأ من هنا</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -18,11 +18,11 @@
     <a class="skip-link" href="#main">انتقل إلى المحتوى</a>
     <header class="site-header">
         <div class="container header-inner">
-            <a class="brand" href="#home" aria-label="رينتو - الرئيسية">
+            <a class="brand" href="#home" aria-label="RENTO - الرئيسية">
                 <span class="brand-mark" aria-hidden="true">
                     <svg viewBox="0 0 48 48" fill="none"><path d="M7 21.5 24 8l17 13.5v18a2.5 2.5 0 0 1-2.5 2.5h-29A2.5 2.5 0 0 1 7 39.5v-18Z" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M18 42V27h12v15M13 21h22" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </span>
-                <span class="brand-copy"><strong>رينتو <b>Rento</b></strong><small>مساحتك للسكن الأفضل</small></span>
+                <span class="brand-copy"><strong>RENTO <b>RENTO</b></strong><small>مساحتك للسكن الأفضل</small></span>
             </a>
             <button class="menu-toggle" type="button" aria-label="فتح القائمة" aria-controls="navigation" aria-expanded="false" data-menu-toggle><i></i><i></i><i></i></button>
             <nav class="navigation" id="navigation" aria-label="القائمة الرئيسية" data-navigation>
@@ -43,9 +43,9 @@
                 <div class="hero-copy">
                     <span class="eyebrow"><i></i> بداية أسهل لرحلة سكن جديدة</span>
                     <h1>مشوار السكن<br>يبدأ من <em>اختيار صح.</em></h1>
-                    <p class="hero-text">بتدور على سكن قريب من جامعتك أو مكان يناسب احتياجاتك؟ مع رينتو اكتشف العقارات، راجع التفاصيل، واحفظ اختياراتك وتابع طلبات الحجز في تجربة واحدة منظمة.</p>
+                    <p class="hero-text">بتدور على سكن قريب من جامعتك أو مكان يناسب احتياجاتك؟ مع RENTO اكتشف العقارات، راجع التفاصيل، واحفظ اختياراتك وتابع طلبات الحجز في تجربة واحدة منظمة.</p>
                     <div class="hero-actions">
-                        <a class="button button-primary" href="#features">اكتشف مميزات رينتو <span>←</span></a>
+                        <a class="button button-primary" href="#features">اكتشف مميزات RENTO <span>←</span></a>
                         <a class="button button-link" href="#owners">أنا صاحب عقار <span>↙</span></a>
                     </div>
                     <div class="hero-assurances">
@@ -153,7 +153,7 @@
 
         <section class="section audiences" id="owners">
             <div class="container">
-                <div class="section-heading"><small class="section-kicker">MADE FOR BOTH SIDES</small><h2>مكانك في رينتو<br><em>حسب احتياجك.</em></h2></div>
+                <div class="section-heading"><small class="section-kicker">MADE FOR BOTH SIDES</small><h2>مكانك في RENTO<br><em>حسب احتياجك.</em></h2></div>
                 <div class="audience-grid">
                     <article class="audience-card audience-seeker">
                         <div class="audience-top"><span>للطلبة والمستأجرين</span><b>01</b></div>
@@ -185,7 +185,7 @@
             <div class="container faq-grid">
                 <div class="faq-heading"><small class="section-kicker">NEED TO KNOW</small><h2>أسئلة بتدور<br><em>في بالك؟</em></h2><p>إجابات سريعة تساعدك تفهم طريقة استخدام المنصة.</p></div>
                 <div class="faq-list">
-                    <details open><summary>هل رينتو للطلبة فقط؟<i></i></summary><p>لا. المنصة تدعم الطالب والمستأجر العادي في البحث عن العقارات، كما تتيح لأصحاب العقارات عرض وحداتهم وإدارة طلبات الحجز.</p></details>
+                    <details open><summary>هل RENTO للطلبة فقط؟<i></i></summary><p>لا. المنصة تدعم الطالب والمستأجر العادي في البحث عن العقارات، كما تتيح لأصحاب العقارات عرض وحداتهم وإدارة طلبات الحجز.</p></details>
                     <details><summary>هل العقار بيظهر بمجرد ما المالك يضيفه؟<i></i></summary><p>لا. المالك يرسل الإعلان للمراجعة، ولا يظهر في نتائج البحث العامة إلا بعد اعتماد الإدارة له.</p></details>
                     <details><summary>هل طلب الحجز معناه إن الإيجار اتأكد؟<i></i></summary><p>طلب الحجز هو طلب يُرسل للمالك. المالك يقدر يقبله أو يرفضه، وتقدر تتابع حالة الطلب من حسابك.</p></details>
                     <details><summary>هل أقدر أتابع العقارات اللي عجبتني؟<i></i></summary><p>أيوه. تقدر تضيف العقارات للمفضلة وترجع لها لاحقًا من حسابك.</p></details>
@@ -194,17 +194,17 @@
         </section>
 
         <section class="final-cta">
-            <div class="container"><div class="cta-box"><span class="cta-orb" aria-hidden="true"></span><div><small class="section-kicker light-kicker">YOUR NEXT STEP STARTS HERE</small><h2>خلي بداية سكنك<br>أبسط وأوضح.</h2><p>اختار المسار المناسب ليك، وخد أول خطوة في رحلتك مع رينتو.</p></div><div class="cta-actions"><a class="button button-light" href="#steps">أنا بدور على سكن <b>←</b></a><a class="button button-outline" href="#owners">أنا عندي عقار <b>←</b></a></div></div></div>
+            <div class="container"><div class="cta-box"><span class="cta-orb" aria-hidden="true"></span><div><small class="section-kicker light-kicker">YOUR NEXT STEP STARTS HERE</small><h2>خلي بداية سكنك<br>أبسط وأوضح.</h2><p>اختار المسار المناسب ليك، وخد أول خطوة في رحلتك مع RENTO.</p></div><div class="cta-actions"><a class="button button-light" href="#steps">أنا بدور على سكن <b>←</b></a><a class="button button-outline" href="#owners">أنا عندي عقار <b>←</b></a></div></div></div>
         </section>
     </main>
 
     <footer class="footer">
         <div class="container footer-main">
-            <div class="footer-about"><a class="brand" href="#home"><span class="brand-mark"><svg viewBox="0 0 48 48" fill="none"><path d="M7 21.5 24 8l17 13.5v18a2.5 2.5 0 0 1-2.5 2.5h-29A2.5 2.5 0 0 1 7 39.5v-18Z" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M18 42V27h12v15M13 21h22" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-copy"><strong>رينتو <b>Rento</b></strong><small>مساحتك للسكن الأفضل</small></span></a><p>منصة تساعدك تكتشف خيارات السكن وتتابع تفاصيل رحلتك، وتمنح أصحاب العقارات طريقة أكثر تنظيمًا لعرض وحداتهم.</p></div>
+            <div class="footer-about"><a class="brand" href="#home"><span class="brand-mark"><svg viewBox="0 0 48 48" fill="none"><path d="M7 21.5 24 8l17 13.5v18a2.5 2.5 0 0 1-2.5 2.5h-29A2.5 2.5 0 0 1 7 39.5v-18Z" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M18 42V27h12v15M13 21h22" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-copy"><strong>RENTO <b>RENTO</b></strong><small>مساحتك للسكن الأفضل</small></span></a><p>منصة تساعدك تكتشف خيارات السكن وتتابع تفاصيل رحلتك، وتمنح أصحاب العقارات طريقة أكثر تنظيمًا لعرض وحداتهم.</p></div>
             <div class="footer-links"><b>استكشف</b><a href="#features">مميزات المنصة</a><a href="#steps">كيف تعمل؟</a><a href="#owners">لأصحاب العقارات</a><a href="#faq">الأسئلة الشائعة</a></div>
-            <div class="footer-links"><b>رينتو</b><a href="#home">الرئيسية</a><a href="/admin/login">دخول الإدارة</a></div>
+            <div class="footer-links"><b>RENTO</b><a href="#home">الرئيسية</a><a href="/admin/login">دخول الإدارة</a></div>
         </div>
-        <div class="container footer-bottom"><span>© {{ now()->year }} رينتو. جميع الحقوق محفوظة.</span><a href="#home">العودة للأعلى ↑</a></div>
+        <div class="container footer-bottom"><span>© {{ now()->year }} RENTO. جميع الحقوق محفوظة.</span><a href="#home">العودة للأعلى ↑</a></div>
     </footer>
 </body>
 </html>
