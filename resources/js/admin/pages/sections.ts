@@ -4,7 +4,8 @@ import { renderFirebasePage } from './firebase';
 
 type R = Record<string, any>;
 const role: R = { student: 'طالب', tenant: 'مستأجر', owner: 'مالك', broker: 'سمسار' };
-const state: R = { pending: 'قيد الانتظار', approved: 'مفعّل', blocked: 'محظور', rejected: 'مرفوض', cancelled: 'ملغي', open: 'مفتوح', under_review: 'قيد المراجعة', resolved: 'تم الحل', dismissed: 'مستبعد', paid: 'محصّل', waived: 'معفى' };
+const state: R = { pending: 'قيد الانتظار', approved: 'معتمد', blocked: 'محظور', rejected: 'مرفوض', cancelled: 'ملغي', open: 'مفتوح', under_review: 'قيد المراجعة', resolved: 'تم الحل', dismissed: 'مستبعد', paid: 'محصّل', waived: 'معفى' };
+const accountState: R = { pending: 'قيد المراجعة', approved: 'مفعّل', blocked: 'محظور' };
 const statusTone: R = { pending: 'warn', approved: 'good', blocked: 'bad', rejected: 'bad', cancelled: 'bad', open: 'warn', under_review: 'warn', resolved: 'good', dismissed: 'neutral', paid: 'good', waived: 'neutral' };
 const genderLabels: R = { male: 'ذكر', female: 'أنثى' };
 
@@ -40,6 +41,7 @@ function money(value: unknown): string {
 }
 function badge(value: string): string { return '<span class="admin-status ' + esc(statusTone[value] ?? '') + '">' + esc(state[value] ?? value) + '</span>'; }
 function genderLabel(value: unknown): string { return esc(genderLabels[String(value ?? '')] ?? '—'); }
+function accountBadge(value: string): string { return '<span class="admin-status ' + esc(statusTone[value] ?? '') + '">' + esc(accountState[value] ?? value) + '</span>'; }
 function table(headers: string[], items: string[], empty: string): string {
     return items.length ? '<div class="admin-table-wrap"><table class="admin-table"><thead><tr>' + headers.map(h => '<th>' + esc(h) + '</th>').join('')
         + '</tr></thead><tbody>' + items.join('') + '</tbody></table></div>' : '<div class="admin-empty">' + esc(empty) + '</div>';
@@ -431,7 +433,7 @@ function rowFor(key: string, x: R): string {
         return '<tr><td><strong>' + esc(x.full_name) + '</strong><small>#' + esc(x.id) + ' · ' + esc(x.email) + '</small></td>'
             + '<td>' + esc(role[x.role] ?? x.role) + '</td><td>' + genderLabel(x.gender) + '</td>'
             + '<td dir="ltr">' + esc(x.phone) + '</td><td>' + esc(x.governorate) + '</td>'
-            + '<td>' + esc(date(x.created_at)) + '</td><td>' + badge(x.status) + '</td>'
+            + '<td>' + esc(date(x.created_at)) + '</td><td>' + accountBadge(x.status) + '</td>'
             + '<td>' + (x.last_login_at ? esc(date(x.last_login_at)) : '<span class="admin-muted">لم يسجل دخول</span>') + '</td>'
             + '<td class="admin-actions"><button type="button" class="admin-button" data-user-view="' + x.id + '">تفاصيل</button>' + activationButton + blockButton + '</td></tr>';
     }
@@ -470,7 +472,7 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
                 + detail('تاريخ التسجيل', date(x.created_at))
                 + '</div>';
             const account = '<h3 class="admin-subheading">حالة الحساب والنشاط</h3><div class="admin-detail-grid">'
-                + detail('حالة الحساب', state[x.status] ?? x.status)
+                + detail('حالة الحساب', accountState[x.status] ?? x.status)
                 + detail('آخر دخول', x.last_login_at ? date(x.last_login_at) : 'لم يسجل دخول')
                 + detail('تاريخ تغيير الحالة', date(p.data?.status_changed_at))
                 + detail('رقم المشرف الذي غيّر الحالة', p.data?.status_changed_by_admin_id ? '#' + p.data.status_changed_by_admin_id : '—')
