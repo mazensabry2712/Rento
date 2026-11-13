@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Http\Resources\Api\V1;
+namespace App\\Http\\Resources\\Api\\V1;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\\Http\\Request;
+use Illuminate\\Http\\Resources\\Json\\JsonResource;
 
 class AmenityResource extends JsonResource
 {
@@ -18,6 +18,7 @@ class AmenityResource extends JsonResource
             'name_en' => $this->name_en,
             'icon' => $this->icon,
             'is_active' => $this->is_active,
+            'properties_count' => $this->whenCounted('properties'),
         ];
     }
 }
