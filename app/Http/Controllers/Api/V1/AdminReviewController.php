@@ -41,6 +41,13 @@ class AdminReviewController extends Controller
             ->when(isset($validated['to']), fn (Builder $builder) => $builder->whereDate('created_at', '<=', $validated['to']))
             ->when($searchTerm !== '', function (Builder $builder) use ($searchTerm): void {
                 $builder->where(function (Builder $search) use ($searchTerm): void {
+                    if (ctype_digit($searchTerm)) {
+                        $search->where('id', (int) $searchTerm)
+                            ->orWhere('booking_id', (int) $searchTerm);
+
+                        return;
+                    }
+
                     $search->where('comment', 'like', '%'.$searchTerm.'%')
                         ->orWhereHas('reviewer', fn (Builder $reviewer) => $reviewer
                             ->where('full_name', 'like', '%'.$searchTerm.'%')
@@ -48,11 +55,6 @@ class AdminReviewController extends Controller
                         ->orWhereHas('property', fn (Builder $property) => $property
                             ->where('title', 'like', '%'.$searchTerm.'%')
                             ->orWhere('code', 'like', '%'.$searchTerm.'%'));
-
-                    if (ctype_digit($searchTerm)) {
-                        $search->orWhere('id', (int) $searchTerm)
-                            ->orWhere('booking_id', (int) $searchTerm);
-                    }
                 });
             });
 
