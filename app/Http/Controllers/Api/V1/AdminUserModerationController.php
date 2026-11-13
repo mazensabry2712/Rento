@@ -21,6 +21,10 @@ class AdminUserModerationController extends Controller
             'role' => ['sometimes', Rule::in(UserRole::publicRegistrationValues())],
             'search' => ['sometimes', 'string', 'max:255'],
             'login_state' => ['sometimes', Rule::in(['entered', 'never_entered'])],
+            'gender' => ['sometimes', 'nullable', Rule::in(['male', 'female'])],
+            'governorate' => ['sometimes', 'nullable', 'string', Rule::in(array_column(config('rento.lookups.governorates', []), 'value'))],
+            'from' => ['sometimes', 'nullable', 'date'],
+            'to' => ['sometimes', 'nullable', 'date', 'after_or_equal:from'],
         ]);
 
         $users = User::query()
@@ -40,6 +44,10 @@ class AdminUserModerationController extends Controller
                     $builder->where('full_name', 'like', $search)
                         ->orWhere('email', 'like', $search)
                         ->orWhere('phone', 'like', $search);
+
+                    if (ctype_digit($validated['search'])) {
+                        $builder->orWhere('id', (int) $validated['search']);
+                    }
                 }),
             )
             ->when(
@@ -50,12 +58,41 @@ class AdminUserModerationController extends Controller
                 ($validated['login_state'] ?? null) === 'never_entered',
                 fn ($query) => $query->whereNull('last_login_at'),
             )
+            ->when(
+                isset($validated['gender']),
+                fn ($query) => $query->where('gender', $validated['gender']),
+            )
+            ->when(
+                isset($validated['governorate']),
+                fn ($query) => $query->where('governorate', $validated['governorate']),
+            )
+            ->when(
+                filled($validated['from'] ?? null),
+                fn ($query) => $query->whereDate('created_at', '>=', $validated['from']),
+            )
+            ->when(
+                filled($validated['to'] ?? null),
+                fn ($query) => $query->whereDate('created_at', '<=', $validated['to']),
+            )
             ->latest()
             ->paginate(25)
             ->withQueryString();
 
+        $counts = User::query()
+            ->where('role', '!=', UserRole::Admin->value)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $summary = [
+            'total' => (int) $counts->sum(),
+            'pending' => (int) ($counts['pending'] ?? 0),
+            'approved' => (int) ($counts['approved'] ?? 0),
+            'blocked' => (int) ($counts['blocked'] ?? 0),
+        ];
+
         return UserResource::collection($users)
-            ->additional(['success' => true])
+            ->additional(['success' => true, 'summary' => $summary])
             ->response();
     }
 
