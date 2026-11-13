@@ -282,10 +282,10 @@ it('filters by number of occupants', function () {
 });
 
 it('filters by remaining spots after approved bookings, not by the original total capacity', function () {
-    $one = Property::factory()->student('boys', 1)->create(['title' => 'Total one']);
-    $two = Property::factory()->student('boys', 2)->create(['title' => 'Total two']);
-    $three = Property::factory()->student('boys', 3)->create(['title' => 'Total three']);
-    $five = Property::factory()->student('boys', 5)->create(['title' => 'Total five']);
+    $one = Property::factory()->student('boys', 1)->create(['title' => 'Total one', 'monthly_price' => 1000]);
+    $two = Property::factory()->student('boys', 2)->create(['title' => 'Total two', 'monthly_price' => 2000]);
+    $three = Property::factory()->student('boys', 3)->create(['title' => 'Total three', 'monthly_price' => 3000]);
+    $five = Property::factory()->student('boys', 5)->create(['title' => 'Total five', 'monthly_price' => 5000]);
     $full = Property::factory()->student('boys', 4)->create(['title' => 'Already full']);
     Property::factory()->student('boys', 8)->rented()->create(['title' => 'Manually rented']);
 
