@@ -475,7 +475,7 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
                 + detail('حالة الحساب', accountState[x.status] ?? x.status)
                 + detail('آخر دخول', x.last_login_at ? date(x.last_login_at) : 'لم يسجل دخول')
                 + detail('تاريخ تغيير الحالة', date(p.data?.status_changed_at))
-                + detail('رقم المشرف الذي غيّر الحالة', p.data?.status_changed_by_admin_id ? '#' + p.data.status_changed_by_admin_id : '—')
+                + detail('المشرف الذي غيّر الحالة', p.data?.status_changed_by_admin ? p.data.status_changed_by_admin.full_name + ' (#' + p.data.status_changed_by_admin.id + ')' : '—')
                 + detail('سبب الحظر', p.data?.blocked_reason)
                 + '</div>';
             const student = x.role === 'student'
