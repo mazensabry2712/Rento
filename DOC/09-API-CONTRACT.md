@@ -88,8 +88,8 @@ Create/Update common: title، monthly_price، rooms_count، bathrooms_count، pr
 قاعدة الكود: كل سجل إعلان ينشئه Owner أو Broker عبر هذا المسار يأخذ كودًا فريدًا واحدًا، سواء كان `property_type=student` أو `property_type=tenant`. الطالب والمستأجر هما جمهور/مقدما طلب الحجز وفق الصلاحيات الحالية، ولا يتغير توزيع الصلاحيات بهذا التعديل. صور الإعلان ومرافقه تتبع نفس سجل العقار ولا تأخذ أكوادًا مستقلة. عمود الكود مطلوب وفريد في قاعدة البيانات، ويظل محجوزًا بعد الحذف ولا يعاد استخدامه.
 
 ملاحظة: أي استجابة تعرض عقارًا داخل الحجوزات أو البلاغات أو التقييمات تعيد أيضًا `property.code`؛ ويظهر في قوائم المالك والإدارة والبحث.
-Student only: capacity، housing_type (boys/girls).
-لا يرسل Flutter user_id أو status أو is_approved أو approval_status؛ الحالة يحددها Backend والإدارة فقط.
+Student only: capacity (السعة الإجمالية)، housing_type (boys/girls). يضيف PropertyResource قيمة `available_spots` المحسوبة من الحجوزات المقبولة.
+لا يمكن تقليل `capacity` إلى رقم أقل من عدد الحجوزات المقبولة، ولا تغيير `property_type` أثناء وجود حجوزات مقبولة. لا يرسل Flutter user_id أو status أو is_approved أو approval_status؛ الحالة يحددها Backend والإدارة فقط.
 
 ## Admin — User Account Management
 كل المسارات التالية تتطلب Admin Bearer Token:
