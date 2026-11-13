@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api\\V1;
+namespace App\Http\Controllers\Api\V1;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Http\\Requests\\Api\\V1\\RejectPropertyRequest;
-use App\\Http\\Resources\\Api\\V1\\PropertyResource;
-use App\\Models\\Property;
-use App\\Services\\NotificationDispatcher;
-use Illuminate\\Database\\Eloquent\\Builder;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Validation\\Rule;
-use Symfony\\Component\\HttpFoundation\\Response;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\RejectPropertyRequest;
+use App\Http\Resources\Api\V1\PropertyResource;
+use App\Models\Property;
+use App\Services\NotificationDispatcher;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Response;
 
 class AdminPropertyModerationController extends Controller
 {
