@@ -98,3 +98,37 @@ it('rejects non-administrator credentials on the administrator login', function 
 
     $this->assertGuest('web');
 });
+
+
+it('renders the administrator sign-in shell with CSRF protection and noindex metadata', function () {
+    $this->get('/admin/login')
+        ->assertOk()
+        ->assertSee('name="csrf-token"', false)
+        ->assertSee('name="robots" content="noindex, nofollow"', false)
+        ->assertSee('RENTO | لوحة الإدارة');
+});
+
+it('redirects an authenticated approved administrator from login to the dashboard', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'status' => 'approved',
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/login')
+        ->assertRedirect('/admin');
+});
+
+it('clears a non-admin web session before rendering the administrator sign-in page', function () {
+    $tenant = User::factory()->create([
+        'role' => UserRole::Tenant,
+        'status' => 'approved',
+    ]);
+
+    $this->actingAs($tenant)
+        ->get('/admin/login')
+        ->assertOk()
+        ->assertSee('admin-app', false);
+
+    $this->assertGuest('web');
+});
