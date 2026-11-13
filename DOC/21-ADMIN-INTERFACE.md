@@ -63,7 +63,7 @@ Vite and TypeScript are build-time tools. The Hostinger production server serves
 ## Review moderation workflow
 
 - The default inbox opens on pending reviews; administrators can switch to approved, rejected, or all.
-- Search covers numeric review/booking/property/user IDs, reviewer name and email, property title/code, and review comment.
+- Search covers numeric review and booking IDs, reviewer name and email, property title/code, and review comment. Property ID remains an explicit filter to avoid ambiguous numeric matches.
 - Property ID, one-to-five rating, and inclusive submission date filters can be combined.
 - Summary metrics show the matching review total, pending/approved/rejected counts, and mean rating. The selected status filter affects the list, while the summary retains all statuses matching the other filters.
 - Each row exposes the property, reviewer identity, rating, comment preview, moderation state, moderator, decision timestamp, and rejection reason. The details view shows the full content and linked booking.
