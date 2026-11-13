@@ -42,6 +42,31 @@ function money(value: unknown): string {
 function badge(value: string): string { return '<span class="admin-status ' + esc(statusTone[value] ?? '') + '">' + esc(state[value] ?? value) + '</span>'; }
 function genderLabel(value: unknown): string { return esc(genderLabels[String(value ?? '')] ?? '—'); }
 function accountBadge(value: string): string { return '<span class="admin-status ' + esc(statusTone[value] ?? '') + '">' + esc(accountState[value] ?? value) + '</span>'; }
+function propertyStatusLabel(property: R): string {
+    if (property.status === 'pending' && !property.submitted_at) return 'مسودة غير مرسلة';
+    if (property.status === 'pending') return 'قيد المراجعة';
+    if (property.status === 'approved') return 'معتمد';
+    if (property.status === 'cancelled') return 'مرفوض';
+    return state[String(property.status ?? '')] ?? '—';
+}
+function propertyBadge(property: R): string {
+    const draft = property.status === 'pending' && !property.submitted_at;
+    const tone = draft ? 'neutral' : statusTone[String(property.status ?? '')] ?? '';
+    return '<span class="admin-status ' + esc(tone) + '">' + esc(propertyStatusLabel(property)) + '</span>';
+}
+function propertyTypeLabel(value: unknown): string {
+    return value === 'student' ? 'سكن طلاب' : value === 'tenant' ? 'شقة عادية' : '—';
+}
+function housingTypeLabel(value: unknown): string {
+    return value === 'boys' ? 'شباب' : value === 'girls' ? 'بنات' : '—';
+}
+function availabilityLabel(value: unknown): string {
+    return value === 'available' ? 'متاح' : value === 'rented' ? 'مؤجر' : '—';
+}
+function photoCategoryLabel(value: unknown): string {
+    const labels: R = { main: 'صورة رئيسية', bedroom: 'غرفة نوم', bathroom: 'حمام', kitchen: 'مطبخ', elevator: 'مصعد', other: 'صورة إضافية' };
+    return labels[String(value ?? '')] ?? 'صورة إضافية';
+}
 function table(headers: string[], items: string[], empty: string): string {
     return items.length ? '<div class="admin-table-wrap"><table class="admin-table"><thead><tr>' + headers.map(h => '<th>' + esc(h) + '</th>').join('')
         + '</tr></thead><tbody>' + items.join('') + '</tbody></table></div>' : '<div class="admin-empty">' + esc(empty) + '</div>';
@@ -210,11 +235,11 @@ function reviewsPage(root: HTMLElement): void {
 }
 
 function genericPage(root: HTMLElement, key: string, title: string, description: string): void {
-    const filters: R = { page: 1, status: ['users', 'properties', 'student-documents'].includes(key) ? 'pending' : '', search: '', role: '', login_state: '', gender: '', governorate: '', property_type: '', housing_type: '', availability_status: '', from: '', to: '', action: '', property_id: '' };
+    const filters: R = { page: 1, status: ['users', 'properties', 'student-documents'].includes(key) ? 'pending' : '', search: '', role: '', login_state: '', gender: '', governorate: '', city: '', property_type: '', housing_type: '', availability_status: '', min_price: '', max_price: '', from: '', to: '', action: '', property_id: '' };
     const filterMarkup = key === 'users'
         ? '<input class="admin-input" type="search" name="search" aria-label="البحث عن مستخدم" placeholder="الاسم أو البريد أو الهاتف أو رقم المستخدم"><select class="admin-select" name="status" aria-label="حالة الحساب"><option value="pending">بانتظار المراجعة</option><option value="approved">مفعّل</option><option value="blocked">محظور</option><option value="all">كل الحالات</option></select><select class="admin-select" name="role" aria-label="دور المستخدم"><option value="">كل الأدوار</option><option value="student">طالب</option><option value="tenant">مستأجر</option><option value="owner">مالك</option><option value="broker">سمسار</option></select><select class="admin-select" name="gender" aria-label="النوع الاجتماعي"><option value="">كل الأنواع</option><option value="male">ذكر</option><option value="female">أنثى</option></select><select class="admin-select" name="governorate" aria-label="المحافظة"><option value="">كل المحافظات</option></select><select class="admin-select" name="login_state" aria-label="حالة الدخول"><option value="">كل حالات الدخول</option><option value="entered">سبق له الدخول</option><option value="never_entered">لم يسجل دخول</option></select><input class="admin-input" type="date" name="from" aria-label="تاريخ التسجيل من"><input class="admin-input" type="date" name="to" aria-label="تاريخ التسجيل إلى">'
         : key === 'properties'
-        ? '<input class="admin-input" name="search" placeholder="العنوان أو الكود أو المنطقة أو المالك"><select class="admin-select" name="status"><option value="pending">قيد المراجعة</option><option value="approved">معتمدة</option><option value="cancelled">مرفوضة</option><option value="all">الكل</option></select><select class="admin-select" name="property_type"><option value="">كل الأنواع</option><option value="student">سكن طلاب</option><option value="tenant">شقق عادية</option></select><select class="admin-select" name="housing_type"><option value="">شباب / بنات</option><option value="boys">شباب</option><option value="girls">بنات</option></select><select class="admin-select" name="availability_status"><option value="">كل حالات التوافر</option><option value="available">متاح</option><option value="rented">مؤجر</option></select>'
+        ? '<input class="admin-input" type="search" name="search" placeholder="العنوان أو الكود أو رقم العقار أو المالك"><select class="admin-select" name="status"><option value="pending">بانتظار المراجعة</option><option value="draft">مسودات غير مرسلة</option><option value="approved">معتمدة</option><option value="cancelled">مرفوضة</option><option value="all">كل الحالات</option></select><select class="admin-select" name="property_type"><option value="">كل أنواع العقارات</option><option value="student">سكن طلاب</option><option value="tenant">شقق عادية</option></select><select class="admin-select" name="housing_type"><option value="">شباب / بنات</option><option value="boys">شباب</option><option value="girls">بنات</option></select><select class="admin-select" name="availability_status"><option value="">كل حالات التوافر</option><option value="available">متاح</option><option value="rented">مؤجر</option></select><select class="admin-select" name="governorate"><option value="">كل المحافظات</option></select><select class="admin-select" name="city" disabled><option value="">اختر المحافظة أولاً</option></select><input class="admin-input" type="number" name="min_price" min="0" step="0.01" placeholder="أقل إيجار شهري"><input class="admin-input" type="number" name="max_price" min="0" step="0.01" placeholder="أعلى إيجار شهري"><input class="admin-input" type="date" name="from" aria-label="تاريخ الإضافة من"><input class="admin-input" type="date" name="to" aria-label="تاريخ الإضافة إلى">'
         : key === 'student-documents'
         ? '<input class="admin-input" name="search" placeholder="اسم الطالب أو البريد"><select class="admin-select" name="status"><option value="pending">قيد المراجعة</option><option value="approved">معتمد</option><option value="rejected">مرفوض</option><option value="all">الكل</option></select>'
         : key === 'bookings'
@@ -232,11 +257,15 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
             + '<label style="grid-column:1/-1">التفاصيل<textarea class="admin-textarea" name="description" maxlength="2000"></textarea></label>'
             + '<button class="admin-button admin-button-primary">تسجيل الإشارة</button></form></section>'
         : '';
-    const filterClass = key === 'users' ? 'admin-toolbar admin-user-filters' : 'admin-toolbar';
-    const summaryMarkup = key === 'users' ? '<div id="user-summary" class="admin-metric-grid admin-user-summary"><div class="admin-loading">جارٍ تحميل الملخص...</div></div>' : '';
-    const userFilterActions = key === 'users' ? '<button type="reset" class="admin-button">مسح الفلاتر</button>' : '';
+    const filterClass = key === 'users' ? 'admin-toolbar admin-user-filters' : key === 'properties' ? 'admin-toolbar admin-property-filters' : 'admin-toolbar';
+    const summaryMarkup = key === 'users'
+        ? '<div id="user-summary" class="admin-metric-grid admin-user-summary"><div class="admin-loading">جارٍ تحميل الملخص...</div></div>'
+        : key === 'properties'
+            ? '<div id="property-summary" class="admin-metric-grid admin-property-summary"><div class="admin-loading">جارٍ تحميل ملخص العقارات...</div></div>'
+            : '';
+    const filterActions = ['users', 'properties'].includes(key) ? '<button type="reset" class="admin-button">مسح الفلاتر</button>' : '';
     shell(root, title, description, manualFlagMarkup + summaryMarkup
-        + '<section class="admin-card"><form id="filters" class="' + filterClass + '">' + filterMarkup + '<button type="submit" class="admin-button admin-button-primary">تصفية</button>' + userFilterActions + '</form><div id="records" class="admin-loading">جارٍ التحميل...</div></section>');
+        + '<section class="admin-card"><form id="filters" class="' + filterClass + '">' + filterMarkup + '<button type="submit" class="admin-button admin-button-primary">تصفية</button>' + filterActions + '</form><div id="records" class="admin-loading">جارٍ التحميل...</div></section>');
     const form = root.querySelector<HTMLFormElement>('#filters'); const box = root.querySelector<HTMLElement>('#records');
     if (!form || !box) return;
     if (key === 'users') {
@@ -248,6 +277,47 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
                 governorateSelect.innerHTML = '<option value="">كل المحافظات</option>' + options;
                 governorateSelect.value = selected;
             }).catch(() => undefined);
+        }
+    }
+    if (key === 'properties') {
+        const governorateSelect = form.querySelector<HTMLSelectElement>('[name="governorate"]');
+        const citySelect = form.querySelector<HTMLSelectElement>('[name="city"]');
+        const loadCities = async (governorate: string, selectedCity = ''): Promise<void> => {
+            if (!citySelect) return;
+            if (!governorate) {
+                citySelect.innerHTML = '<option value="">اختر المحافظة أولاً</option>';
+                citySelect.disabled = true;
+                return;
+            }
+
+            citySelect.disabled = true;
+            citySelect.innerHTML = '<option value="">جارٍ تحميل المدن...</option>';
+
+            try {
+                const payload = await api('/lookups/cities' + query({ governorate }));
+                citySelect.innerHTML = '<option value="">كل المدن والمراكز</option>'
+                    + rows(payload).map(item => '<option value="' + esc(item.value) + '">' + esc(item.label) + '</option>').join('');
+                citySelect.value = selectedCity;
+                citySelect.disabled = false;
+            } catch (error) {
+                citySelect.innerHTML = '<option value="">تعذر تحميل المدن</option>';
+                toast(root, error instanceof Error ? error.message : 'تعذر تحميل المدن.', true);
+            }
+        };
+
+        if (governorateSelect) {
+            void api('/lookups/governorates').then(payload => {
+                governorateSelect.innerHTML = '<option value="">كل المحافظات</option>'
+                    + rows(payload).map(item => '<option value="' + esc(item.value) + '">' + esc(item.label) + '</option>').join('');
+                governorateSelect.value = filters.governorate;
+                if (governorateSelect.value) void loadCities(governorateSelect.value, filters.city);
+            }).catch(error => toast(root, error instanceof Error ? error.message : 'تعذر تحميل المحافظات.', true));
+
+            governorateSelect.addEventListener('change', () => {
+                filters.governorate = governorateSelect.value;
+                filters.city = '';
+                void loadCities(governorateSelect.value);
+            });
         }
     }
     const endpoint: Record<string, string> = { users: '/admin/users', properties: '/admin/properties', bookings: '/admin/bookings', 'student-documents': '/admin/student-documents', reports: '/admin/reports', amenities: '/admin/amenities', activity: '/admin/activity' };
@@ -263,11 +333,22 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
                         + metric('حسابات مفعّلة', String(summary.approved ?? 0))
                         + metric('حسابات محظورة', String(summary.blocked ?? 0));
                 }
+            } else if (key === 'properties') {
+                const summary = p.summary ?? {};
+                const summaryBox = root.querySelector<HTMLElement>('#property-summary');
+                if (summaryBox) {
+                    summaryBox.innerHTML = metric('إجمالي العقارات', String(summary.total ?? 0))
+                        + metric('مسودات غير مرسلة', String(summary.drafts ?? 0))
+                        + metric('بانتظار المراجعة', String(summary.pending ?? 0))
+                        + metric('عقارات معتمدة', String(summary.approved ?? 0))
+                        + metric('عقارات مرفوضة', String(summary.cancelled ?? 0))
+                        + metric('متاحة للإيجار', String(summary.available ?? 0));
+                }
             }
             const resultRows = rows(p).map(item => rowFor(key, item));
             const headers: Record<string, string[]> = {
                 users: ['المستخدم', 'الدور', 'النوع الاجتماعي', 'الهاتف', 'المحافظة', 'تاريخ التسجيل', 'الحالة', 'آخر دخول', 'إجراء'],
-                properties: ['العقار', 'المالك', 'النوع', 'الإيجار الشهري', 'الحالة', 'التاريخ', 'إجراء'],
+                properties: ['العقار', 'المالك', 'الموقع', 'التصنيف', 'السعة', 'الإيجار الشهري', 'الحالة', 'التوافر', 'المشاهدات', 'تاريخ الإضافة', 'إجراء'],
                 bookings: ['الطلب', 'مقدم الطلب', 'العقار', 'المالك', 'الحالة', 'إجراء'],
                 'student-documents': ['الطالب', 'الكلية', 'المحافظة', 'المستند', 'الحالة', 'إجراء'],
                 reports: ['البلاغ', 'العقار', 'المبلّغ', 'السبب', 'الحالة', 'إجراء'],
@@ -282,6 +363,32 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
         form.addEventListener('reset', () => {
             window.setTimeout(() => {
                 Object.assign(filters, { page: 1, status: 'pending', search: '', role: '', login_state: '', gender: '', governorate: '', from: '', to: '' });
+                void load();
+            }, 0);
+        });
+    }
+    if (key === 'properties') {
+        form.addEventListener('reset', () => {
+            window.setTimeout(() => {
+                Object.assign(filters, {
+                    page: 1,
+                    status: 'pending',
+                    search: '',
+                    governorate: '',
+                    city: '',
+                    property_type: '',
+                    housing_type: '',
+                    availability_status: '',
+                    min_price: '',
+                    max_price: '',
+                    from: '',
+                    to: '',
+                });
+                const citySelect = form.querySelector<HTMLSelectElement>('[name="city"]');
+                if (citySelect) {
+                    citySelect.innerHTML = '<option value="">اختر المحافظة أولاً</option>';
+                    citySelect.disabled = true;
+                }
                 void load();
             }, 0);
         });
@@ -437,7 +544,25 @@ function rowFor(key: string, x: R): string {
             + '<td>' + (x.last_login_at ? esc(date(x.last_login_at)) : '<span class="admin-muted">لم يسجل دخول</span>') + '</td>'
             + '<td class="admin-actions"><button type="button" class="admin-button" data-user-view="' + x.id + '">تفاصيل</button>' + activationButton + blockButton + '</td></tr>';
     }
-    if (key === 'properties') return '<tr><td><strong>' + esc(x.title) + '</strong><small>الكود: ' + esc(x.code) + '</small><small>' + esc(x.district) + '</small></td><td>' + esc(x.owner?.full_name) + '</td><td>' + (x.property_type === 'student' ? 'سكن طلاب' : 'شقة عادية') + '</td><td>' + esc(money(x.monthly_price)) + '</td><td>' + badge(x.status) + '</td><td>' + esc(date(x.created_at)) + '</td><td><button class="admin-button" data-property-view="' + x.id + '">تفاصيل</button></td></tr>';
+    if (key === 'properties') {
+        const location = [x.city, x.governorate, x.district].filter(Boolean).map(value => esc(value)).join(' · ') || '—';
+        const category = propertyTypeLabel(x.property_type)
+            + (x.property_type === 'student' && x.housing_type ? '<small>' + esc(housingTypeLabel(x.housing_type)) + '</small>' : '');
+        const capacity = x.property_type === 'student' && x.capacity !== null
+            ? esc(x.capacity) + ' أماكن' + '<small>المتاح: ' + esc(x.available_spots ?? '—') + '</small>'
+            : '—';
+        const availability = x.status === 'approved'
+            ? '<span class="admin-status ' + (x.availability_status === 'rented' ? 'bad' : 'good') + '">' + esc(availabilityLabel(x.availability_status)) + '</span>'
+            : '<span class="admin-muted">—</span>';
+
+        return '<tr><td><strong>' + esc(x.title) + '</strong><small>' + esc(x.code) + ' · #' + esc(x.id) + '</small></td>'
+            + '<td>' + esc(x.owner?.full_name) + '<small dir="ltr">' + esc(x.owner?.phone) + '</small></td>'
+            + '<td>' + location + '</td><td>' + category + '</td><td>' + capacity + '</td>'
+            + '<td>' + esc(money(x.monthly_price)) + '</td><td>' + propertyBadge(x) + '</td>'
+            + '<td>' + availability + '</td><td>' + esc(new Intl.NumberFormat('ar-EG').format(Number(x.views_count ?? 0))) + '</td>'
+            + '<td>' + esc(date(x.created_at)) + '</td>'
+            + '<td><button type="button" class="admin-button" data-property-view="' + esc(x.id) + '">تفاصيل</button></td></tr>';
+    }
     if (key === 'bookings') return '<tr><td>#' + x.id + '<small>' + esc(date(x.created_at)) + '</small></td><td>' + esc(x.requester?.name) + '<small>' + esc(role[x.requester?.role] ?? x.requester?.role) + ' · ' + esc(x.requester?.governorate) + '</small></td><td>' + esc(x.property?.title) + '<small>الكود: ' + esc(x.property?.code) + '</small></td><td>' + esc(x.owner?.name) + '<small dir="ltr">' + esc(x.owner?.phone) + '</small></td><td>' + badge(x.status) + '</td><td><button class="admin-button" data-booking-view="' + x.id + '">تفاصيل</button></td></tr>';
     if (key === 'student-documents') return '<tr><td>' + esc(x.student?.full_name) + '<small>' + esc(x.student?.email) + '</small></td><td>' + esc(x.student?.college) + '</td><td>' + esc(x.student?.governorate) + '</td><td>' + esc(x.original_name) + '</td><td>' + badge(x.review_status) + '</td><td><button class="admin-button" data-doc-open="' + x.id + '" data-url="' + esc(x.file_url) + '">عرض</button>' + (x.review_status === 'pending' ? '<button class="admin-button admin-button-primary" data-doc-approve="' + x.id + '">اعتماد</button><button class="admin-button admin-button-danger" data-doc-reject="' + x.id + '">رفض</button>' : '') + '</td></tr>';
     if (key === 'reports') return '<tr><td>#' + x.id + '</td><td>' + esc(x.property?.title) + '<small>الكود: ' + esc(x.property?.code) + '</small></td><td>' + esc(x.reporter?.full_name ?? x.created_by_admin?.full_name ?? 'إشارة إدارية') + '</td><td>' + esc(x.reason) + '</td><td>' + badge(x.status) + '</td><td><button class="admin-button" data-report="' + x.id + '" data-note="' + esc(x.admin_note) + '">قرار</button></td></tr>';
@@ -545,39 +670,46 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
             const response = await api('/admin/properties/' + viewProperty.dataset.propertyView);
             const x = response.data?.property ?? {};
             const pending = x.status === 'pending' && Boolean(x.submitted_at);
-            const coordinatesAvailable = x.latitude !== null && x.longitude !== null
+            const coordinatesAvailable = x.latitude !== null && x.latitude !== undefined
+                && x.longitude !== null && x.longitude !== undefined
                 && Number.isFinite(Number(x.latitude)) && Number.isFinite(Number(x.longitude));
-            const map = coordinatesAvailable
-                ? '<a class="admin-button" href="https://www.google.com/maps?q=' + encodeURIComponent(String(x.latitude) + ',' + String(x.longitude)) + '" target="_blank" rel="noopener">عرض الموقع على الخريطة</a>'
-                : '—';
+            const mapMarkup = coordinatesAvailable
+                ? '<div class="admin-property-location"><span>موقع العقار على الخريطة</span><a class="admin-button" href="https://www.google.com/maps?q='
+                    + encodeURIComponent(String(x.latitude) + ',' + String(x.longitude))
+                    + '" target="_blank" rel="noopener noreferrer">فتح خرائط Google</a></div>'
+                : '<p class="admin-muted">لم يحدد المالك موقعًا جغرافيًا صالحًا لهذا العقار.</p>';
             const amenities = Array.isArray(x.amenities) && x.amenities.length
                 ? '<div class="admin-chip-list">' + x.amenities.map((item: R) => '<span class="admin-chip">' + esc(item.name_ar ?? item.name_en) + '</span>').join('') + '</div>'
                 : '<p class="admin-muted">لم تتم إضافة مرافق لهذا العقار.</p>';
             const photos: R[] = Array.isArray(x.photos) ? x.photos : [];
             const gallery = photos.length
                 ? '<div class="admin-photo-grid">' + photos.map((photo: R) => '<figure class="admin-photo">'
-                    + '<div class="admin-photo-frame"><img alt="' + esc(photo.category ?? 'صورة العقار') + '" data-admin-photo="' + esc(photo.url) + '" loading="lazy"></div>'
-                    + '<figcaption>' + (photo.is_cover ? 'صورة الغلاف' : esc(photo.category ?? 'صورة إضافية')) + '</figcaption></figure>').join('') + '</div>'
+                    + '<div class="admin-photo-frame"><img alt="' + esc(photoCategoryLabel(photo.category)) + '" data-admin-photo="' + esc(photo.url) + '" loading="lazy"></div>'
+                    + '<figcaption>' + (photo.is_cover ? 'صورة الغلاف' : esc(photoCategoryLabel(photo.category))) + '</figcaption></figure>').join('') + '</div>'
                 : '<div class="admin-empty">لم يرفع المالك صورًا لهذا العقار.</div>';
             const details = '<div class="admin-detail-grid">'
                 + detail('عنوان العقار', x.title)
                 + detail('كود الإعلان', x.code)
-                + detail('المنطقة', x.district)
+                + detail('رقم العقار', '#' + x.id)
+                + detail('نوع السكن', propertyTypeLabel(x.property_type))
+                + detail('الفئة', x.property_type === 'student' ? housingTypeLabel(x.housing_type) : 'شقة عادية')
                 + detail('الإيجار الشهري', money(x.monthly_price))
-                + detail('نوع السكن', x.property_type === 'student' ? 'سكن طلاب' : 'شقة عادية')
-                + detail('سكن شباب / بنات', x.housing_type)
+                + detail('المحافظة', x.governorate)
+                + detail('المدينة / المركز', x.city)
+                + detail('المنطقة / الحي', x.district)
+                + detail('وصف العنوان', x.address_description)
                 + detail('عدد الغرف', x.rooms_count)
                 + detail('عدد الحمامات', x.bathrooms_count)
-                + detail('السعة', x.capacity)
+                + detail('السعة الإجمالية', x.property_type === 'student' ? x.capacity : '—')
+                + detail('الأماكن المتاحة', x.property_type === 'student' ? x.available_spots : '—')
                 + detail('عدد المشاهدات', x.views_count)
                 + detail('المالك', x.owner?.full_name)
                 + detail('هاتف المالك', x.owner?.phone)
-                + detail('الحالة', state[x.status] ?? x.status)
-                + detail('التوافر', x.availability_status === 'rented' ? 'مؤجر' : x.availability_status === 'available' ? 'متاح' : '—')
+                + detail('حالة الإعلان', propertyStatusLabel(x))
+                + detail('حالة التوافر', availabilityLabel(x.availability_status))
                 + detail('تاريخ الإضافة', date(x.created_at))
                 + detail('تاريخ الإرسال للمراجعة', date(x.submitted_at))
                 + detail('تاريخ المراجعة', date(x.reviewed_at))
-                + detail('الموقع', map)
                 + detail('ملاحظات المالك', x.notes)
                 + detail('سبب الرفض', x.cancellation_reason)
                 + '</div>';
@@ -588,10 +720,11 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
                     + '</select></label>'
                 : '';
             const actions = pending
-                ? '<div class="admin-dialog-actions"><button id="approve-property" class="admin-button admin-button-primary">اعتماد ونشر العقار</button>'
-                    + '<button id="reject-property" class="admin-button admin-button-danger">رفض مع ذكر السبب</button></div>'
+                ? '<div class="admin-dialog-actions"><button type="button" id="approve-property" class="admin-button admin-button-primary">اعتماد ونشر العقار</button>'
+                    + '<button type="button" id="reject-property" class="admin-button admin-button-danger">رفض مع ذكر السبب</button></div>'
                 : availability;
             d.querySelector('.admin-dialog-body')!.innerHTML = details
+                + mapMarkup
                 + '<h3 class="admin-subheading">المرافق</h3>' + amenities
                 + '<h3 class="admin-subheading">صور العقار (' + photos.length + ')</h3>' + gallery
                 + actions;
@@ -616,6 +749,7 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
 
             d.querySelector<HTMLButtonElement>('#approve-property')?.addEventListener('click', async buttonEvent => {
                 const button = buttonEvent.currentTarget as HTMLButtonElement;
+                if (!window.confirm('تأكيد اعتماد هذا العقار ونشره للمستخدمين؟')) return;
                 button.disabled = true;
                 try {
                     await api('/admin/properties/' + x.id + '/approve', 'POST', {});
@@ -628,27 +762,51 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
                 }
             });
 
-            d.querySelector<HTMLButtonElement>('#reject-property')?.addEventListener('click', async () => {
-                const reason = window.prompt('اكتب سبب رفض العقار ليظهر للمالك:');
-                if (!reason?.trim()) return;
-                try {
-                    await api('/admin/properties/' + x.id + '/cancel', 'POST', { reason: reason.trim() });
-                    toast(root, 'تم رفض العقار وتسجيل السبب.');
-                    d.close();
-                    await reload();
-                } catch (error) {
-                    toast(root, error instanceof Error ? error.message : 'تعذر رفض العقار.', true);
-                }
+            d.querySelector<HTMLButtonElement>('#reject-property')?.addEventListener('click', () => {
+                const actions = d.querySelector<HTMLElement>('.admin-dialog-actions');
+                if (!actions) return;
+
+                const form = document.createElement('form');
+                form.className = 'admin-form admin-property-reject-form';
+                form.innerHTML = '<label>سبب رفض العقار<textarea class="admin-textarea" name="reason" minlength="3" maxlength="2000" required placeholder="اكتب سببًا واضحًا ليظهر للمالك"></textarea></label>'
+                    + '<div class="admin-dialog-actions"><button type="submit" class="admin-button admin-button-danger">تأكيد الرفض</button>'
+                    + '<button type="button" class="admin-button" data-cancel-reject>رجوع</button></div>';
+                actions.replaceWith(form);
+
+                form.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+                form.querySelector<HTMLButtonElement>('[data-cancel-reject]')?.addEventListener('click', () => form.replaceWith(actions));
+                form.addEventListener('submit', async event => {
+                    event.preventDefault();
+                    const reason = String(new FormData(form).get('reason') ?? '').trim();
+                    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+                    if (reason.length < 3) {
+                        toast(root, 'سبب الرفض يجب ألا يقل عن 3 أحرف.', true);
+                        return;
+                    }
+                    if (submit) submit.disabled = true;
+                    try {
+                        await api('/admin/properties/' + x.id + '/cancel', 'POST', { reason });
+                        toast(root, 'تم رفض العقار وإبلاغ المالك بالسبب.');
+                        d.close();
+                        await reload();
+                    } catch (error) {
+                        if (submit) submit.disabled = false;
+                        toast(root, error instanceof Error ? error.message : 'تعذر رفض العقار.', true);
+                    }
+                });
             });
 
             d.querySelector<HTMLSelectElement>('#property-availability')?.addEventListener('change', async event => {
                 const select = event.currentTarget as HTMLSelectElement;
+                const previousValue = x.availability_status;
                 select.disabled = true;
                 try {
                     await api('/admin/properties/' + x.id + '/availability', 'PATCH', { availability_status: select.value });
+                    x.availability_status = select.value;
                     toast(root, 'تم تحديث حالة توافر العقار.');
                     await reload();
                 } catch (error) {
+                    select.value = previousValue;
                     toast(root, error instanceof Error ? error.message : 'تعذر تحديث التوافر.', true);
                 } finally {
                     select.disabled = false;
@@ -658,7 +816,6 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
             d.querySelector('.admin-dialog-body')!.textContent = error instanceof Error ? error.message : 'تعذر تحميل العقار.';
         }
     }
-
     if (viewBooking) {
         const d = modal('تفاصيل الحجز', '<div class="admin-loading">جارٍ تحميل بيانات الحجز...</div>');
         try {
