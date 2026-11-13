@@ -6,6 +6,7 @@ use App\Models\FirebaseIntegration;
 use App\Models\User;
 use App\Models\UserFcmToken;
 use App\Services\FcmDeviceTokenManager;
+use App\Services\FcmSender;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
@@ -189,6 +190,42 @@ it('uses RENTO branding for default device test notifications', function (): voi
     Http::assertSent(fn (Request $request): bool =>
         str_contains($request->url(), '/messages:send')
         && $request['message']['notification']['title'] === 'اختبار إشعارات RENTO'
+    );
+});
+
+it('normalizes legacy brand text in queued FCM payloads before delivery', function (): void {
+    adminFirebaseIntegration();
+
+    $recipient = User::factory()->create([
+        'role' => 'tenant',
+        'status' => 'approved',
+    ]);
+    app(FcmDeviceTokenManager::class)->register(
+        $recipient,
+        'rento-legacy-fcm-payload-test-device-token',
+        'Android device',
+    );
+
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'firebase-test-access-token'], 200),
+        'https://fcm.googleapis.com/v1/projects/*/messages:send' => Http::response(['name' => 'projects/smsark-firebase-test/messages/test'], 200),
+    ]);
+
+    app(FcmSender::class)->sendToUser($recipient, [
+        'title' => 'تنبيه من سمسارك',
+        'body' => 'SMS Ark و SEMSARK',
+        'data' => [
+            'type' => 'admin_broadcast',
+            'brand' => 'سمسارك',
+        ],
+    ]);
+
+    Http::assertSent(fn (Request $request): bool =>
+        str_contains($request->url(), '/messages:send')
+        && $request['message']['notification']['title'] === 'تنبيه من RENTO'
+        && $request['message']['notification']['body'] === 'RENTO و RENTO'
+        && $request['message']['data']['brand'] === 'RENTO'
     );
 });
 

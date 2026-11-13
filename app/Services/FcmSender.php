@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\FirebaseIntegration;
 use App\Models\User;
 use App\Models\UserFcmToken;
+use App\Support\RentoBrand;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -158,6 +159,13 @@ class FcmSender
      */
     private function sendRequest(string $projectId, string $token, array $payload, array $credentials): Response
     {
+        $payload['title'] = RentoBrand::text($payload['title']);
+        $payload['body'] = RentoBrand::text($payload['body']);
+        $payload['data'] = array_map(
+            static fn (string $value): string => RentoBrand::text($value),
+            $payload['data'],
+        );
+
         return Http::withToken($this->accessToken($projectId, $credentials))
             ->acceptJson()
             ->connectTimeout(3)
