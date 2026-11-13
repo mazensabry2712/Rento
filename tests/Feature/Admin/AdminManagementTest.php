@@ -120,6 +120,39 @@ it('allows administrators to create promotional campaigns and target a user role
     ]);
 });
 
+it('allows administrators to edit promotional campaigns after creation', function (): void {
+    $campaign = CommissionCampaign::query()->create([
+        'name' => 'خصم سابق',
+        'discount_percentage' => 25,
+        'audience' => 'tenant',
+        'is_active' => true,
+        'created_by_admin_id' => $this->admin->id,
+    ]);
+
+    $this->withToken($this->adminToken)
+        ->patchJson('/api/v1/admin/commissions/campaigns/'.$campaign->id, [
+            'name' => 'عرض الطلاب الجديد',
+            'discount_percentage' => 65,
+            'audience' => 'student',
+            'is_active' => false,
+            'starts_at' => now()->addDay()->toISOString(),
+            'ends_at' => now()->addDays(10)->toISOString(),
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.campaign.name', 'عرض الطلاب الجديد')
+        ->assertJsonPath('data.campaign.discount_percentage', '65.00')
+        ->assertJsonPath('data.campaign.audience', 'student')
+        ->assertJsonPath('data.campaign.is_active', false);
+
+    $this->assertDatabaseHas('commission_campaigns', [
+        'id' => $campaign->id,
+        'name' => 'عرض الطلاب الجديد',
+        'discount_percentage' => 65,
+        'audience' => 'student',
+        'is_active' => false,
+    ]);
+});
+
 it('provides an admin-only booking inbox and details endpoint', function (): void {
     $this->withToken($this->adminToken)
         ->getJson('/api/v1/admin/bookings')
