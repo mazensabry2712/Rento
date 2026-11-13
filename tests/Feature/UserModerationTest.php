@@ -165,6 +165,7 @@ it('returns full non-sensitive account details for the user detail view', functi
         'status' => 'approved',
         'last_login_at' => now()->subHour(),
         'status_changed_at' => now()->subDays(2),
+        'status_changed_by_admin_id' => $admin->id,
         'blocked_reason' => null,
     ]);
     $student->studentProfile()->create([
@@ -183,7 +184,8 @@ it('returns full non-sensitive account details for the user detail view', functi
         ->assertJsonPath('data.user.student_profile.verification_status', 'approved')
         ->assertJsonPath('data.user.last_login_at', $student->last_login_at->toISOString())
         ->assertJsonPath('data.blocked_reason', null)
-        ->assertJsonPath('data.status_changed_by_admin_id', null)
+        ->assertJsonPath('data.status_changed_by_admin_id', $admin->id)
+        ->assertJsonPath('data.status_changed_by_admin.full_name', $admin->full_name)
         ->assertJsonMissingPath('data.user.national_id')
         ->assertJsonMissingPath('data.user.password');
 });
@@ -219,5 +221,20 @@ it('reactivates blocked accounts and clears their previous block reason', functi
     expect($blocked->fresh()->status)->toBe('approved')
         ->and($blocked->fresh()->blocked_reason)->toBeNull()
         ->and($blocked->fresh()->status_changed_by_admin_id)->toBe($admin->id);
+});
+
+it('matches legacy Arabic governorate values when filtering users by canonical governorate', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $legacyUser = User::factory()->create([
+        'governorate' => 'أسيوط',
+        'status' => 'approved',
+    ]);
+    $token = $admin->createToken('admin-device');
+
+    $this->withToken($token->plainTextToken)
+        ->getJson('/api/v1/admin/users?status=all&governorate=Asyut')
+        ->assertOk()
+        ->assertJsonFragment(['id' => $legacyUser->id])
+        ->assertJsonPath('meta.total', 1);
 });
 
