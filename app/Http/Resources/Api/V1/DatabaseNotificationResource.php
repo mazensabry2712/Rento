@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Support\RentoBrand;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,7 +16,7 @@ class DatabaseNotificationResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $data = is_array($this->data) ? $this->data : [];
+        $data = RentoBrand::values(is_array($this->data) ? $this->data : []);
 
         return [
             'id' => $this->id,

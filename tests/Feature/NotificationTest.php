@@ -78,6 +78,34 @@ it('lists only the current users notifications with unread count and read filter
     $this->assertDatabaseCount('notifications', 3);
 });
 
+it('normalizes legacy brand text in notifications returned to all user dashboards', function (): void {
+    $user = User::factory()->create();
+
+    \\Illuminate\\Support\\Facades\\DB::table('notifications')->insert([
+        'id' => (string) \\Illuminate\\Support\\Str::uuid(),
+        'type' => 'booking_received',
+        'notifiable_type' => $user->getMorphClass(),
+        'notifiable_id' => $user->id,
+        'data' => json_encode([
+            'title' => 'تنبيه من سمسارك',
+            'body' => 'SMS Ark و SEMSARK',
+            'type' => 'booking_received',
+            'metadata' => ['brand' => 'سمسارك'],
+        ], JSON_THROW_ON_ERROR),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->withToken(notificationTestToken($user))
+        ->getJson('/api/v1/notifications')
+        ->assertOk()
+        ->assertJsonPath('data.0.title', 'تنبيه من RENTO')
+        ->assertJsonPath('data.0.body', 'RENTO و RENTO')
+        ->assertJsonPath('data.0.data.title', 'تنبيه من RENTO')
+        ->assertJsonPath('data.0.data.body', 'RENTO و RENTO')
+        ->assertJsonPath('data.0.data.metadata.brand', 'RENTO');
+});
+
 it('marks one notification as read only when it belongs to the current user', function () {
     $user = User::factory()->create();
     $otherUser = User::factory()->create();

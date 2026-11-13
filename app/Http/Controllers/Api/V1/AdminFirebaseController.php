@@ -9,6 +9,7 @@ use App\Models\FirebaseIntegration;
 use App\Models\User;
 use App\Models\UserFcmToken;
 use App\Services\FcmSender;
+use App\Support\RentoBrand;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -221,8 +222,8 @@ class AdminFirebaseController extends Controller
 
         try {
             $result = $sender->sendToDevice($device, [
-                'title' => $validated['title'] ?? 'اختبار إشعارات سمسارك',
-                'body' => $validated['body'] ?? 'تم إعداد إشعارات التطبيق بنجاح.',
+                'title' => RentoBrand::text($validated['title'] ?? 'اختبار إشعارات RENTO'),
+                'body' => RentoBrand::text($validated['body'] ?? 'تم إعداد إشعارات التطبيق بنجاح.'),
                 'data' => ['type' => 'admin_fcm_test'],
             ]);
 
@@ -252,8 +253,8 @@ class AdminFirebaseController extends Controller
             'success' => true,
             'data' => $broadcasts->getCollection()->map(fn (FirebaseBroadcast $broadcast): array => [
                 'id' => $broadcast->id,
-                'title' => $broadcast->title,
-                'body' => $broadcast->body,
+                'title' => RentoBrand::text($broadcast->title),
+                'body' => RentoBrand::text($broadcast->body),
                 'audience' => $broadcast->audience,
                 'recipient_count' => $broadcast->recipient_count,
                 'processed_count' => $broadcast->processed_count,
@@ -304,8 +305,8 @@ class AdminFirebaseController extends Controller
         $broadcast = FirebaseBroadcast::query()->create([
             'created_by_admin_id' => $request->user()->id,
             'audience' => $validated['audience'],
-            'title' => $validated['title'],
-            'body' => $validated['body'],
+            'title' => RentoBrand::text($validated['title']),
+            'body' => RentoBrand::text($validated['body']),
             'recipient_count' => $recipients,
             'status' => 'queued',
         ]);

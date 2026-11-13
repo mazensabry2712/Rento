@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\RentoBrand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
@@ -9,15 +10,26 @@ class RentoNotification extends Notification
 {
     use Queueable;
 
+    public readonly string $title;
+
+    public readonly string $body;
+
+    /** @var array<string, mixed> */
+    public readonly array $data;
+
     /**
-     * @param  array<string, scalar|null>  $data
+     * @param  array<string, mixed>  $data
      */
     public function __construct(
         public readonly string $eventType,
-        public readonly string $title,
-        public readonly string $body,
-        public readonly array $data = [],
-    ) {}
+        string $title,
+        string $body,
+        array $data = [],
+    ) {
+        $this->title = RentoBrand::text($title);
+        $this->body = RentoBrand::text($body);
+        $this->data = RentoBrand::values($data);
+    }
 
     /**
      * Persist in-app notifications immediately. Push delivery is queued separately.

@@ -126,6 +126,7 @@ it('tests FCM permission using validate-only and does not deliver a message', fu
         str_contains($request->url(), '/messages:send')
         && $request['validate_only'] === true
         && $request['message']['topic'] === 'smsark-connection-check'
+        && $request['message']['notification']['title'] === 'RENTO connection check'
     );
 
     $this->assertDatabaseHas('firebase_integrations', [
@@ -161,6 +162,36 @@ it('lists registered devices without exposing their FCM tokens and allows remova
     $this->assertDatabaseMissing('user_fcm_tokens', ['id' => $device->id]);
 });
 
+it('uses RENTO branding for default device test notifications', function (): void {
+    adminFirebaseIntegration();
+
+    $recipient = User::factory()->create([
+        'role' => 'tenant',
+        'status' => 'approved',
+    ]);
+    app(FcmDeviceTokenManager::class)->register(
+        $recipient,
+        'rento-default-notification-test-device-token',
+        'RENTO test device',
+    );
+    $device = UserFcmToken::query()->firstOrFail();
+
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'firebase-test-access-token'], 200),
+        'https://fcm.googleapis.com/v1/projects/*/messages:send' => Http::response(['name' => 'projects/smsark-firebase-test/messages/test'], 200),
+    ]);
+
+    $this->withToken($this->adminToken)
+        ->postJson('/api/v1/admin/firebase/devices/'.$device->id.'/test')
+        ->assertOk();
+
+    Http::assertSent(fn (Request $request): bool =>
+        str_contains($request->url(), '/messages:send')
+        && $request['message']['notification']['title'] === 'اختبار إشعارات RENTO'
+    );
+});
+
 it('queues a broadcast for approved users in the selected audience', function (): void {
     adminFirebaseIntegration();
     User::factory()->count(2)->create(['role' => 'student', 'status' => 'approved']);
@@ -172,8 +203,8 @@ it('queues a broadcast for approved users in the selected audience', function ()
     $this->withToken($this->adminToken)
         ->postJson('/api/v1/admin/firebase/broadcasts', [
             'audience' => 'student',
-            'title' => 'تنبيه للطلاب',
-            'body' => 'رسالة اختبار لإدارة المنصة.',
+            'title' => 'تنبيه من سمسارك',
+            'body' => 'رسالة SMS Ark لإدارة المنصة.',
         ])
         ->assertStatus(202)
         ->assertJsonPath('data.recipient_count', 2)
@@ -182,8 +213,16 @@ it('queues a broadcast for approved users in the selected audience', function ()
     $broadcast = FirebaseBroadcast::query()->firstOrFail();
 
     expect($broadcast->audience)->toBe('student')
+        ->and($broadcast->title)->toBe('تنبيه من RENTO')
+        ->and($broadcast->body)->toBe('رسالة RENTO لإدارة المنصة.')
         ->and($broadcast->recipient_count)->toBe(2)
         ->and($broadcast->status)->toBe('queued');
+
+    $this->withToken($this->adminToken)
+        ->getJson('/api/v1/admin/firebase/broadcasts')
+        ->assertOk()
+        ->assertJsonPath('data.0.title', 'تنبيه من RENTO')
+        ->assertJsonPath('data.0.body', 'رسالة RENTO لإدارة المنصة.');
 
     Queue::assertPushed(SendFirebaseBroadcast::class, fn (SendFirebaseBroadcast $job): bool =>
         $job->broadcastId === $broadcast->id

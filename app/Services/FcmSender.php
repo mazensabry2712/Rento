@@ -52,7 +52,7 @@ class FcmSender
                 'message' => [
                     'topic' => 'smsark-connection-check',
                     'notification' => [
-                        'title' => 'SMS Ark connection check',
+                        'title' => 'RENTO connection check',
                         'body' => 'Validation only. No notification will be delivered.',
                     ],
                 ],
