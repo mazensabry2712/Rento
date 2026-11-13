@@ -62,23 +62,23 @@ export function renderAdminLayout(root: HTMLElement, title: string, content: str
 
     root.innerHTML = '<div class="admin-shell">'
         + '<aside class="sidebar" id="admin-sidebar" aria-label="القائمة الجانبية">'
-        + '<div class="sidebar-brand"><div class="brand-mark brand-mark-light" aria-hidden="true">س</div>'
-        + '<div class="sidebar-brand-copy"><strong>سمسارك</strong><span>لوحة الإدارة</span></div>'
+        + '<div class="sidebar-brand"><div class="brand-mark brand-mark-light" aria-hidden="true">R</div>'
+        + '<div class="sidebar-brand-copy"><strong>RENTO</strong><span>لوحة الإدارة</span></div>'
         + '<button class="mobile-close" type="button" data-action="close-menu" aria-label="إغلاق القائمة">×</button></div>'
         + '<div class="sidebar-section-label">إدارة المنصة</div><nav class="sidebar-nav" aria-label="التنقل الرئيسي">' + links + '</nav>'
         + '<div class="sidebar-bottom"><div class="sidebar-user"><div class="user-avatar" data-admin-avatar>م</div>'
-        + '<div class="sidebar-user-copy"><strong data-admin-name>مشرف سمسارك</strong><span>مدير النظام</span></div></div>'
+        + '<div class="sidebar-user-copy"><strong data-admin-name>مشرف RENTO</strong><span>مدير النظام</span></div></div>'
         + '<button class="logout-button" type="button" data-action="logout"><span aria-hidden="true">↪</span>'
         + '<span data-logout-label>تسجيل الخروج</span></button></div></aside>'
         + '<button class="sidebar-scrim" type="button" data-action="close-menu" aria-label="إغلاق القائمة" hidden></button>'
         + '<main class="main-panel"><header class="topbar"><div class="topbar-leading">'
         + '<button class="mobile-menu-button" type="button" data-action="open-menu" aria-label="فتح القائمة" aria-controls="admin-sidebar" aria-expanded="false">☰</button>'
-        + '<div><p class="topbar-overline">SEMSARK / ADMIN</p><h1>' + escapeHtml(title) + '</h1></div></div>'
+        + '<div><p class="topbar-overline">RENTO / ADMIN</p><h1>' + escapeHtml(title) + '</h1></div></div>'
         + '<div class="topbar-actions"><span class="topbar-date"><span class="topbar-date-label">اليوم</span>'
         + '<strong>' + escapeHtml(currentDateLabel()) + '</strong></span>'
         + '<div class="topbar-avatar" data-admin-top-avatar aria-label="حساب المشرف">م</div></div></header>'
         + '<section class="page-content">' + content + '</section>'
-        + '<footer class="admin-footer"><span>سمسارك</span><span>لوحة إدارة المنصة</span></footer></main></div>';
+        + '<footer class="admin-footer"><span>RENTO</span><span>لوحة إدارة المنصة</span></footer></main></div>';
 
     root.addEventListener('click', (event) => {
         const target = event.target;
