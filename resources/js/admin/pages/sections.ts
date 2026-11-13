@@ -4,7 +4,9 @@ import { renderFirebasePage } from './firebase';
 
 type R = Record<string, any>;
 const role: R = { student: 'طالب', tenant: 'مستأجر', owner: 'مالك', broker: 'سمسار' };
-const state: R = { pending: 'قيد الانتظار', approved: 'معتمد', blocked: 'محظور', rejected: 'مرفوض', cancelled: 'ملغي', open: 'مفتوح', under_review: 'قيد المراجعة', resolved: 'تم الحل', dismissed: 'مستبعد', paid: 'محصّل', waived: 'معفى' };
+const state: R = { pending: 'قيد الانتظار', approved: 'مفعّل', blocked: 'محظور', rejected: 'مرفوض', cancelled: 'ملغي', open: 'مفتوح', under_review: 'قيد المراجعة', resolved: 'تم الحل', dismissed: 'مستبعد', paid: 'محصّل', waived: 'معفى' };
+const statusTone: R = { pending: 'warn', approved: 'good', blocked: 'bad', rejected: 'bad', cancelled: 'bad', open: 'warn', under_review: 'warn', resolved: 'good', dismissed: 'neutral', paid: 'good', waived: 'neutral' };
+const genderLabels: R = { male: 'ذكر', female: 'أنثى' };
 
 function api<T = R>(path: string, method = 'GET', data?: R): Promise<T> {
     const options: RequestInit = { method };
@@ -36,15 +38,20 @@ function dateTimeLocal(value: unknown): string {
 function money(value: unknown): string {
     const n = Number(value); return Number.isFinite(n) ? new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP' }).format(n) : '—';
 }
-function badge(value: string): string { return '<span class="admin-status">' + esc(state[value] ?? value) + '</span>'; }
+function badge(value: string): string { return '<span class="admin-status ' + esc(statusTone[value] ?? '') + '">' + esc(state[value] ?? value) + '</span>'; }
+function genderLabel(value: unknown): string { return esc(genderLabels[String(value ?? '')] ?? '—'); }
 function table(headers: string[], items: string[], empty: string): string {
     return items.length ? '<div class="admin-table-wrap"><table class="admin-table"><thead><tr>' + headers.map(h => '<th>' + esc(h) + '</th>').join('')
         + '</tr></thead><tbody>' + items.join('') + '</tbody></table></div>' : '<div class="admin-empty">' + esc(empty) + '</div>';
 }
 function pager(meta: R, page: number): string {
-    const last = Number(meta.last_page ?? 1); return last <= 1 ? '' : '<div class="admin-pager"><span>صفحة ' + page + ' من ' + last + ' · ' + Number(meta.total ?? 0) + '</span>'
-        + '<button class="admin-button" data-page="' + Math.max(1, page - 1) + '" ' + (page <= 1 ? 'disabled' : '') + '>السابق</button>'
-        + '<button class="admin-button" data-page="' + Math.min(last, page + 1) + '" ' + (page >= last ? 'disabled' : '') + '>التالي</button></div>';
+    const last = Number(meta.last_page ?? 1);
+    const total = Number(meta.total ?? 0);
+    const summary = 'إجمالي النتائج: ' + total;
+    if (last <= 1) return '<div class="admin-pager"><span>' + summary + '</span></div>';
+    return '<div class="admin-pager"><span>صفحة ' + page + ' من ' + last + ' · ' + summary + '</span>'
+        + '<div><button class="admin-button" data-page="' + Math.max(1, page - 1) + '" ' + (page <= 1 ? 'disabled' : '') + '>السابق</button>'
+        + '<button class="admin-button" data-page="' + Math.min(last, page + 1) + '" ' + (page >= last ? 'disabled' : '') + '>التالي</button></div></div>';
 }
 function shell(root: HTMLElement, title: string, description: string, body: string): void {
     renderAdminLayout(root, title, '<div class="admin-page-heading"><div><p class="admin-eyebrow">إدارة RENTO</p><p class="admin-description">' + esc(description) + '</p></div></div>' + body);
@@ -201,9 +208,9 @@ function reviewsPage(root: HTMLElement): void {
 }
 
 function genericPage(root: HTMLElement, key: string, title: string, description: string): void {
-    const filters: R = { page: 1, status: ['users', 'properties', 'student-documents'].includes(key) ? 'pending' : '', search: '', role: '', login_state: '', property_type: '', housing_type: '', availability_status: '', from: '', to: '', action: '', property_id: '' };
+    const filters: R = { page: 1, status: ['users', 'properties', 'student-documents'].includes(key) ? 'pending' : '', search: '', role: '', login_state: '', gender: '', governorate: '', property_type: '', housing_type: '', availability_status: '', from: '', to: '', action: '', property_id: '' };
     const filterMarkup = key === 'users'
-        ? '<input class="admin-input" name="search" placeholder="الاسم أو البريد أو الهاتف"><select class="admin-select" name="status"><option value="pending">بانتظار المراجعة</option><option value="approved">مفعّل</option><option value="blocked">محظور</option><option value="all">الكل</option></select><select class="admin-select" name="role"><option value="">كل الأدوار</option><option value="student">طالب</option><option value="tenant">مستأجر</option><option value="owner">مالك</option><option value="broker">سمسار</option></select><select class="admin-select" name="login_state"><option value="">كل حالات الدخول</option><option value="entered">سبق له الدخول</option><option value="never_entered">لم يسجل دخول</option></select>'
+        ? '<input class="admin-input" type="search" name="search" aria-label="البحث عن مستخدم" placeholder="الاسم أو البريد أو الهاتف أو رقم المستخدم"><select class="admin-select" name="status" aria-label="حالة الحساب"><option value="pending">بانتظار المراجعة</option><option value="approved">مفعّل</option><option value="blocked">محظور</option><option value="all">كل الحالات</option></select><select class="admin-select" name="role" aria-label="دور المستخدم"><option value="">كل الأدوار</option><option value="student">طالب</option><option value="tenant">مستأجر</option><option value="owner">مالك</option><option value="broker">سمسار</option></select><select class="admin-select" name="gender" aria-label="النوع الاجتماعي"><option value="">كل الأنواع</option><option value="male">ذكر</option><option value="female">أنثى</option></select><select class="admin-select" name="governorate" aria-label="المحافظة"><option value="">كل المحافظات</option></select><select class="admin-select" name="login_state" aria-label="حالة الدخول"><option value="">كل حالات الدخول</option><option value="entered">سبق له الدخول</option><option value="never_entered">لم يسجل دخول</option></select><input class="admin-input" type="date" name="from" aria-label="تاريخ التسجيل من"><input class="admin-input" type="date" name="to" aria-label="تاريخ التسجيل إلى">'
         : key === 'properties'
         ? '<input class="admin-input" name="search" placeholder="العنوان أو الكود أو المنطقة أو المالك"><select class="admin-select" name="status"><option value="pending">قيد المراجعة</option><option value="approved">معتمدة</option><option value="cancelled">مرفوضة</option><option value="all">الكل</option></select><select class="admin-select" name="property_type"><option value="">كل الأنواع</option><option value="student">سكن طلاب</option><option value="tenant">شقق عادية</option></select><select class="admin-select" name="housing_type"><option value="">شباب / بنات</option><option value="boys">شباب</option><option value="girls">بنات</option></select><select class="admin-select" name="availability_status"><option value="">كل حالات التوافر</option><option value="available">متاح</option><option value="rented">مؤجر</option></select>'
         : key === 'student-documents'
@@ -223,17 +230,41 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
             + '<label style="grid-column:1/-1">التفاصيل<textarea class="admin-textarea" name="description" maxlength="2000"></textarea></label>'
             + '<button class="admin-button admin-button-primary">تسجيل الإشارة</button></form></section>'
         : '';
-    shell(root, title, description, manualFlagMarkup
-        + '<section class="admin-card"><form id="filters" class="admin-toolbar">' + filterMarkup + '<button class="admin-button admin-button-primary">تصفية</button></form><div id="records" class="admin-loading">جارٍ التحميل...</div></section>');
+    const filterClass = key === 'users' ? 'admin-toolbar admin-user-filters' : 'admin-toolbar';
+    const summaryMarkup = key === 'users' ? '<div id="user-summary" class="admin-metric-grid admin-user-summary"><div class="admin-loading">جارٍ تحميل الملخص...</div></div>' : '';
+    const userFilterActions = key === 'users' ? '<button type="reset" class="admin-button">مسح الفلاتر</button>' : '';
+    shell(root, title, description, manualFlagMarkup + summaryMarkup
+        + '<section class="admin-card"><form id="filters" class="' + filterClass + '">' + filterMarkup + '<button type="submit" class="admin-button admin-button-primary">تصفية</button>' + userFilterActions + '</form><div id="records" class="admin-loading">جارٍ التحميل...</div></section>');
     const form = root.querySelector<HTMLFormElement>('#filters'); const box = root.querySelector<HTMLElement>('#records');
     if (!form || !box) return;
+    if (key === 'users') {
+        const governorateSelect = form.querySelector<HTMLSelectElement>('[name="governorate"]');
+        if (governorateSelect) {
+            void api('/lookups/governorates').then(payload => {
+                const selected = governorateSelect.value;
+                const options = rows(payload).map(item => '<option value="' + esc(item.value) + '">' + esc(item.label) + '</option>').join('');
+                governorateSelect.innerHTML = '<option value="">كل المحافظات</option>' + options;
+                governorateSelect.value = selected;
+            }).catch(() => undefined);
+        }
+    }
     const endpoint: Record<string, string> = { users: '/admin/users', properties: '/admin/properties', bookings: '/admin/bookings', 'student-documents': '/admin/student-documents', reports: '/admin/reports', amenities: '/admin/amenities', activity: '/admin/activity' };
     const load = async (): Promise<void> => {
         try {
             const p = await api(endpoint[key] + query(filters));
+            if (key === 'users') {
+                const summary = p.summary ?? {};
+                const summaryBox = root.querySelector<HTMLElement>('#user-summary');
+                if (summaryBox) {
+                    summaryBox.innerHTML = metric('إجمالي المستخدمين', String(summary.total ?? 0))
+                        + metric('بانتظار الاعتماد', String(summary.pending ?? 0))
+                        + metric('حسابات مفعّلة', String(summary.approved ?? 0))
+                        + metric('حسابات محظورة', String(summary.blocked ?? 0));
+                }
+            }
             const resultRows = rows(p).map(item => rowFor(key, item));
             const headers: Record<string, string[]> = {
-                users: ['المستخدم', 'النوع', 'الهاتف', 'المحافظة', 'الحالة', 'آخر دخول', 'إجراء'],
+                users: ['المستخدم', 'الدور', 'النوع الاجتماعي', 'الهاتف', 'المحافظة', 'تاريخ التسجيل', 'الحالة', 'آخر دخول', 'إجراء'],
                 properties: ['العقار', 'المالك', 'النوع', 'الإيجار الشهري', 'الحالة', 'التاريخ', 'إجراء'],
                 bookings: ['الطلب', 'مقدم الطلب', 'العقار', 'المالك', 'الحالة', 'إجراء'],
                 'student-documents': ['الطالب', 'الكلية', 'المحافظة', 'المستند', 'الحالة', 'إجراء'],
@@ -245,6 +276,14 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
         } catch (error) { box.innerHTML = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل البيانات.') + '</p>'; }
     };
     form.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(form); d.forEach((v, k) => { filters[k] = String(v); }); filters.page = 1; void load(); });
+    if (key === 'users') {
+        form.addEventListener('reset', () => {
+            window.setTimeout(() => {
+                Object.assign(filters, { page: 1, status: 'pending', search: '', role: '', login_state: '', gender: '', governorate: '', from: '', to: '' });
+                void load();
+            }, 0);
+        });
+    }
     const manualFlagForm = root.querySelector<HTMLFormElement>('#manual-report-form');
     manualFlagForm?.addEventListener('submit', async event => {
         event.preventDefault();
@@ -381,7 +420,21 @@ function amenitiesPage(root: HTMLElement): void {
 }
 
 function rowFor(key: string, x: R): string {
-    if (key === 'users') return '<tr><td>' + esc(x.full_name) + '<small>' + esc(x.email) + '</small></td><td>' + esc(role[x.role] ?? x.role) + '</td><td dir="ltr">' + esc(x.phone) + '</td><td>' + esc(x.governorate) + '</td><td>' + badge(x.status) + '</td><td>' + esc(date(x.last_login_at)) + '</td><td><button class="admin-button" data-user-view="' + x.id + '">تفاصيل</button>' + (x.status !== 'approved' ? '<button class="admin-button admin-button-primary" data-user-approve="' + x.id + '">تفعيل</button>' : '') + (x.status === 'approved' ? '<button class="admin-button admin-button-danger" data-user-block="' + x.id + '">حظر</button>' : '') + '</td></tr>';
+    if (key === 'users') {
+        const activationLabel = x.status === 'blocked' ? 'إعادة تفعيل' : 'اعتماد الحساب';
+        const activationButton = x.status !== 'approved'
+            ? '<button type="button" class="admin-button admin-button-primary" data-user-approve="' + x.id + '" data-user-status="' + esc(x.status) + '">' + activationLabel + '</button>'
+            : '';
+        const blockButton = x.status !== 'blocked'
+            ? '<button type="button" class="admin-button admin-button-danger" data-user-block="' + x.id + '">حظر</button>'
+            : '';
+        return '<tr><td><strong>' + esc(x.full_name) + '</strong><small>#' + esc(x.id) + ' · ' + esc(x.email) + '</small></td>'
+            + '<td>' + esc(role[x.role] ?? x.role) + '</td><td>' + genderLabel(x.gender) + '</td>'
+            + '<td dir="ltr">' + esc(x.phone) + '</td><td>' + esc(x.governorate) + '</td>'
+            + '<td>' + esc(date(x.created_at)) + '</td><td>' + badge(x.status) + '</td>'
+            + '<td>' + (x.last_login_at ? esc(date(x.last_login_at)) : '<span class="admin-muted">لم يسجل دخول</span>') + '</td>'
+            + '<td class="admin-actions"><button type="button" class="admin-button" data-user-view="' + x.id + '">تفاصيل</button>' + activationButton + blockButton + '</td></tr>';
+    }
     if (key === 'properties') return '<tr><td><strong>' + esc(x.title) + '</strong><small>الكود: ' + esc(x.code) + '</small><small>' + esc(x.district) + '</small></td><td>' + esc(x.owner?.full_name) + '</td><td>' + (x.property_type === 'student' ? 'سكن طلاب' : 'شقة عادية') + '</td><td>' + esc(money(x.monthly_price)) + '</td><td>' + badge(x.status) + '</td><td>' + esc(date(x.created_at)) + '</td><td><button class="admin-button" data-property-view="' + x.id + '">تفاصيل</button></td></tr>';
     if (key === 'bookings') return '<tr><td>#' + x.id + '<small>' + esc(date(x.created_at)) + '</small></td><td>' + esc(x.requester?.name) + '<small>' + esc(role[x.requester?.role] ?? x.requester?.role) + ' · ' + esc(x.requester?.governorate) + '</small></td><td>' + esc(x.property?.title) + '<small>الكود: ' + esc(x.property?.code) + '</small></td><td>' + esc(x.owner?.name) + '<small dir="ltr">' + esc(x.owner?.phone) + '</small></td><td>' + badge(x.status) + '</td><td><button class="admin-button" data-booking-view="' + x.id + '">تفاصيل</button></td></tr>';
     if (key === 'student-documents') return '<tr><td>' + esc(x.student?.full_name) + '<small>' + esc(x.student?.email) + '</small></td><td>' + esc(x.student?.college) + '</td><td>' + esc(x.student?.governorate) + '</td><td>' + esc(x.original_name) + '</td><td>' + badge(x.review_status) + '</td><td><button class="admin-button" data-doc-open="' + x.id + '" data-url="' + esc(x.file_url) + '">عرض</button>' + (x.review_status === 'pending' ? '<button class="admin-button admin-button-primary" data-doc-approve="' + x.id + '">اعتماد</button><button class="admin-button admin-button-danger" data-doc-reject="' + x.id + '">رفض</button>' : '') + '</td></tr>';
@@ -397,13 +450,93 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
     const docOpen = t.closest<HTMLElement>('[data-doc-open]'); const docApprove = t.closest<HTMLElement>('[data-doc-approve]'); const docReject = t.closest<HTMLElement>('[data-doc-reject]');
     const report = t.closest<HTMLElement>('[data-report]');
     if (viewUser) {
-        const d = modal('بيانات المستخدم', '<div class="admin-loading">جارٍ التحميل...</div>');
-        try { const p = await api('/admin/users/' + viewUser.dataset.userView); const x = p.data?.user ?? {};
-            d.querySelector('.admin-dialog-body')!.innerHTML = '<div class="admin-detail-grid">' + detail('الاسم', x.full_name) + detail('البريد', x.email) + detail('الهاتف', x.phone) + detail('النوع', role[x.role] ?? x.role) + detail('المحافظة', x.governorate) + detail('الكلية', x.student_profile?.college) + detail('سبب الحظر', p.data?.blocked_reason) + '</div>';
-        } catch (e) { d.querySelector('.admin-dialog-body')!.textContent = e instanceof Error ? e.message : 'تعذر التحميل'; }
+        const d = modal('بيانات المستخدم', '<div class="admin-loading">جارٍ تحميل بيانات المستخدم...</div>');
+        try {
+            const p = await api('/admin/users/' + viewUser.dataset.userView);
+            const x = p.data?.user ?? {};
+            const profile = x.student_profile;
+            const avatar = x.avatar_url
+                ? '<img class="admin-user-avatar-preview" src="' + esc(x.avatar_url) + '" alt="صورة ' + esc(x.full_name) + '">'
+                : '';
+            const general = '<h3 class="admin-subheading">البيانات الشخصية</h3>' + avatar
+                + '<div class="admin-detail-grid">'
+                + detail('رقم المستخدم', '#' + x.id)
+                + detail('الاسم بالكامل', x.full_name)
+                + detail('البريد الإلكتروني', x.email)
+                + detail('رقم الهاتف', x.phone)
+                + detail('الدور', role[x.role] ?? x.role)
+                + detail('النوع الاجتماعي', genderLabels[x.gender] ?? '—')
+                + detail('المحافظة', x.governorate)
+                + detail('تاريخ التسجيل', date(x.created_at))
+                + '</div>';
+            const account = '<h3 class="admin-subheading">حالة الحساب والنشاط</h3><div class="admin-detail-grid">'
+                + detail('حالة الحساب', state[x.status] ?? x.status)
+                + detail('آخر دخول', x.last_login_at ? date(x.last_login_at) : 'لم يسجل دخول')
+                + detail('تاريخ تغيير الحالة', date(p.data?.status_changed_at))
+                + detail('رقم المشرف الذي غيّر الحالة', p.data?.status_changed_by_admin_id ? '#' + p.data.status_changed_by_admin_id : '—')
+                + detail('سبب الحظر', p.data?.blocked_reason)
+                + '</div>';
+            const student = x.role === 'student'
+                ? '<h3 class="admin-subheading">التحقق الدراسي</h3><div class="admin-detail-grid">'
+                    + detail('الكلية', profile?.college)
+                    + detail('حالة التحقق', profile ? state[profile.verification_status] ?? profile.verification_status : 'لا يوجد ملف دراسي')
+                    + detail('تاريخ التحقق', date(profile?.verified_at))
+                    + '</div>'
+                : '';
+            d.querySelector('.admin-dialog-body')!.innerHTML = general + account + student;
+        } catch (e) {
+            d.querySelector('.admin-dialog-body')!.textContent = e instanceof Error ? e.message : 'تعذر تحميل بيانات المستخدم.';
+        }
     }
-    if (approveUser) { try { await api('/admin/users/' + approveUser.dataset.userApprove + '/approve', 'POST', {}); toast(root, 'تم تفعيل الحساب.'); await reload(); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر التفعيل', true); } }
-    if (blockUser) { const reason = window.prompt('سبب الحظر:'); if (!reason?.trim()) return; try { await api('/admin/users/' + blockUser.dataset.userBlock + '/block', 'POST', { reason }); toast(root, 'تم حظر الحساب.'); await reload(); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر الحظر', true); } }
+    if (approveUser) {
+        const userId = approveUser.dataset.userApprove;
+        const isReactivation = approveUser.dataset.userStatus === 'blocked';
+        const actionLabel = isReactivation ? 'إعادة تفعيل الحساب' : 'اعتماد الحساب';
+        const d = modal(actionLabel, '<p class="admin-note">' + (isReactivation ? 'سيتم السماح لهذا المستخدم بتسجيل الدخول مرة أخرى وإزالة سبب الحظر.' : 'سيتم اعتماد الحساب والسماح للمستخدم بتسجيل الدخول.') + '</p>'
+            + '<form id="user-approve-form" class="admin-form"><button type="submit" class="admin-button admin-button-primary">تأكيد ' + actionLabel + '</button></form>');
+        d.querySelector<HTMLFormElement>('#user-approve-form')?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = (event.submitter as HTMLButtonElement | null) ?? d.querySelector<HTMLButtonElement>('button[type="submit"]');
+            if (button) button.disabled = true;
+            try {
+                await api('/admin/users/' + userId + '/approve', 'POST', {});
+                d.close();
+                toast(root, isReactivation ? 'تمت إعادة تفعيل الحساب.' : 'تم اعتماد الحساب.');
+                await reload();
+            } catch (error) {
+                if (button) button.disabled = false;
+                toast(root, error instanceof Error ? error.message : 'تعذر تحديث حالة الحساب.', true);
+            }
+        });
+    }
+    if (blockUser) {
+        const userId = blockUser.dataset.userBlock;
+        const d = modal('حظر حساب المستخدم', '<form id="user-block-form" class="admin-form">'
+            + '<label>سبب الحظر<textarea class="admin-textarea" name="reason" minlength="3" maxlength="2000" required placeholder="اكتب سببًا واضحًا للحظر"></textarea></label>'
+            + '<p class="admin-note">سيتم إلغاء جلسات الدخول الحالية لهذا المستخدم فور تأكيد الحظر.</p>'
+            + '<button type="submit" class="admin-button admin-button-danger">تأكيد الحظر</button></form>');
+        d.querySelector<HTMLFormElement>('#user-block-form')?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const form = event.currentTarget as HTMLFormElement;
+            const values = new FormData(form);
+            const reason = String(values.get('reason') ?? '').trim();
+            const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+            if (reason.length < 3) {
+                toast(root, 'سبب الحظر يجب ألا يقل عن 3 أحرف.', true);
+                return;
+            }
+            if (button) button.disabled = true;
+            try {
+                await api('/admin/users/' + userId + '/block', 'POST', { reason });
+                d.close();
+                toast(root, 'تم حظر الحساب وإلغاء جلساته.');
+                await reload();
+            } catch (error) {
+                if (button) button.disabled = false;
+                toast(root, error instanceof Error ? error.message : 'تعذر حظر الحساب.', true);
+            }
+        });
+    }
     if (viewProperty) {
         const d = modal('تفاصيل العقار', '<div class="admin-loading">جارٍ تحميل تفاصيل العقار وصوره...</div>');
         try {
