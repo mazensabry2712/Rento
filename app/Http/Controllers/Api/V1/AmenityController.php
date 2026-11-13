@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api\\V1;
+namespace App\Http\Controllers\Api\V1;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Http\\Requests\\Api\\V1\\SaveAmenityRequest;
-use App\\Http\\Resources\\Api\\V1\\AmenityResource;
-use App\\Models\\Amenity;
-use Illuminate\\Database\\Eloquent\\Builder;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\Rule;
-use Symfony\\Component\\HttpFoundation\\Response;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\SaveAmenityRequest;
+use App\Http\Resources\Api\V1\AmenityResource;
+use App\Models\Amenity;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Response;
 
 class AmenityController extends Controller
 {
