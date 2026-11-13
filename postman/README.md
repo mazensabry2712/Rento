@@ -1,8 +1,8 @@
-# Rento — Postman
+# RENTO — Postman
 
 ## Import
-1. Import `Rento-API.postman_collection.json`.
-2. Import and select `Rento-Local.postman_environment.json`.
+1. Import `RENTO-API.postman_collection.json`.
+2. Import and select `RENTO-Local.postman_environment.json`.
 3. Set `admin_password` in the environment to the same value configured by `RENTO_ADMIN_PASSWORD` in your local `.env`. Do not commit real credentials.
 4. Start Laravel with `php artisan serve` and confirm the local Admin account was seeded.
 
