@@ -342,10 +342,6 @@ class Property extends Model
                 $minimumAvailableSpots > 0,
                 fn (Builder $query) => $query->whereRaw($remainingSpotsSql.' >= ?', [$minimumAvailableSpots]),
             )
-            ->when(
-                isset($filters['max_capacity']),
-                fn (Builder $query) => $query->whereRaw($remainingSpotsSql.' <= ?', [$filters['max_capacity']]),
-            )
             ->when(isset($filters['property_type']), fn (Builder $query) => $query->where('properties.property_type', $filters['property_type']))
             ->when(isset($filters['housing_type']), fn (Builder $query) => $query->where('properties.housing_type', $filters['housing_type']));
     }
