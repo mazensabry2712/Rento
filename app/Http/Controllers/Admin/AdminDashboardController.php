@@ -43,6 +43,67 @@ class AdminDashboardController extends Controller
                 'created_at' => $booking->created_at?->toISOString(),
             ]);
 
+        $roleLabels = [
+            'student' => 'طلاب',
+            'tenant' => 'مستأجرون',
+            'owner' => 'ملاك',
+        ];
+        $propertyTypeLabels = [
+            'student' => 'سكن طلاب',
+            'tenant' => 'شقق عادية',
+        ];
+        $bookingStatusLabels = [
+            'pending' => 'قيد الانتظار',
+            'approved' => 'مقبول',
+            'rejected' => 'مرفوض',
+            'cancelled' => 'ملغي',
+        ];
+
+        $userRoles = User::query()
+            ->whereIn('role', array_keys($roleLabels))
+            ->selectRaw('role, COUNT(*) as total')
+            ->groupBy('role')
+            ->get()
+            ->map(fn ($row): array => [
+                'key' => $row->role,
+                'label' => $roleLabels[$row->role],
+                'total' => (int) $row->total,
+            ]);
+
+        $propertyTypes = Property::query()
+            ->selectRaw('property_type, COUNT(*) as total')
+            ->groupBy('property_type')
+            ->get()
+            ->map(fn ($row): array => [
+                'key' => $row->property_type,
+                'label' => $propertyTypeLabels[$row->property_type] ?? $row->property_type,
+                'total' => (int) $row->total,
+            ]);
+
+        $bookingStatuses = Booking::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->get()
+            ->map(fn ($row): array => [
+                'key' => $row->status,
+                'label' => $bookingStatusLabels[$row->status] ?? $row->status,
+                'total' => (int) $row->total,
+            ]);
+
+        $bookingMonths = collect(range(5, 0))->map(function (int $monthsAgo): array {
+            $start = now()->startOfMonth()->subMonths($monthsAgo);
+            $end = $start->copy()->addMonth();
+
+            return [
+                'key' => $start->format('Y-m'),
+                'label' => $start->locale('ar')->translatedFormat('M Y'),
+                'total' => Booking::query()
+                    ->where('created_at', '>=', $start)
+                    ->where('created_at', '<', $end)
+                    ->count(),
+            ];
+        });
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -63,6 +124,12 @@ class AdminDashboardController extends Controller
                 ],
                 'recent_properties' => $recentProperties,
                 'recent_bookings' => $recentBookings,
+                'charts' => [
+                    'user_roles' => $userRoles,
+                    'property_types' => $propertyTypes,
+                    'booking_statuses' => $bookingStatuses,
+                    'booking_months' => $bookingMonths,
+                ],
                 'generated_at' => now()->toISOString(),
             ],
         ]);
