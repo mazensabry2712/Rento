@@ -1,6 +1,5 @@
 import '../css/app.css';
 import '../css/admin.css';
-import '../css/admin-theme.css';
 
 import { renderDashboardPage } from './admin/pages/dashboard';
 import { renderLoginPage } from './admin/pages/login';
