@@ -1599,11 +1599,13 @@ function commissions(root: HTMLElement): void {
             const settingsForm = host.querySelector<HTMLFormElement>('#settings');
             const calculationType = settingsForm?.elements.namedItem('calculation_type');
             const rateInput = settingsForm?.elements.namedItem('rate');
-            calculationType?.addEventListener('change', () => {
-                if (rateInput instanceof HTMLInputElement && calculationType instanceof HTMLSelectElement) {
-                    rateInput.max = calculationType.value === 'percentage' ? '100' : '1000000';
-                }
-            });
+            if (calculationType instanceof HTMLSelectElement) {
+                calculationType.addEventListener('change', () => {
+                    if (rateInput instanceof HTMLInputElement) {
+                        rateInput.max = calculationType.value === 'percentage' ? '100' : '1000000';
+                    }
+                });
+            }
 
             host.querySelector<HTMLFormElement>('#campaign')?.addEventListener('submit', async event => {
                 event.preventDefault();
