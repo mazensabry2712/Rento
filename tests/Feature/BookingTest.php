@@ -721,6 +721,9 @@ it('deducts approved bookings from remaining student housing spots and prevents 
 
     expect($property->fresh()->availability_status)->toBe('available');
 
+    // Clear the student guard so the next request authenticates with the owner's bearer token.
+    $this->app['auth']->forgetGuards();
+
     $this->withToken($ownerToken)
         ->patchJson('/api/v1/owner/bookings/'.$secondBooking->id.'/approve')
         ->assertOk()
