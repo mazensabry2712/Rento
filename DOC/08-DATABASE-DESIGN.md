@@ -97,7 +97,7 @@ id، property_id، category (main/bedroom/bathroom/kitchen/elevator/other)، dis
 | property_id | FK إلى properties.id |
 | tenant_id | FK إلى users.id؛ مقدم الطلب student أو tenant |
 | status | pending / approved / rejected / cancelled |
-| duration_months | مدة الإيجار المطلوبة؛ nullable |
+| duration_months | عمود legacy nullable محفوظ مؤقتًا للسجلات السابقة فقط؛ لا يُقبل في API ولا يُكتب أو يُعرض في الطلبات الجديدة |
 | notes | رسالة اختيارية للمالك؛ nullable |
 | timestamps | created_at / updated_at |
 

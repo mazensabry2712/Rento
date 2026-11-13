@@ -45,7 +45,6 @@ class BookingController extends Controller
                 'property_id' => $property->id,
                 'tenant_id' => $request->user()->id,
                 'status' => 'pending',
-                'duration_months' => $validated['duration_months'] ?? null,
                 'notes' => $validated['notes'] ?? null,
             ]);
         });
@@ -74,7 +73,6 @@ class BookingController extends Controller
                     'status' => $booking->status,
                     'property_id' => $booking->property_id,
                     'property_code' => $booking->property?->code,
-                    'duration_months' => $booking->duration_months,
                     'notes' => $booking->notes,
                     'created_at' => $booking->created_at,
                 ],

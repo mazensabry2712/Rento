@@ -2332,7 +2332,7 @@
             "description": "Set booking_property_id to the ID of a property that is approved and currently available.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"property_id\": {{booking_property_id}},\n  \"duration_months\": 12,\n  \"notes\": \"Postman booking request test.\"\n}",
+              "raw": "{\n  \"property_id\": {{booking_property_id}},\n  \"notes\": \"Postman booking request test.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

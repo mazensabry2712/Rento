@@ -158,7 +158,7 @@ Role visibility:
 ### Student / Tenant
 | Method | Endpoint | Request / الاستخدام |
 |---|---|---|
-| POST | /api/v1/bookings | `property_id` مطلوب؛ `duration_months` و`notes` اختياريان |
+| POST | /api/v1/bookings | `property_id` مطلوب؛ `notes` اختياري |
 | GET | /api/v1/bookings | قائمة طلبات المستخدم الحالي؛ status وpage اختياريان |
 | GET | /api/v1/bookings/{id} | تفاصيل طلب يخص المستخدم الحالي |
 | DELETE | /api/v1/bookings/{id} | إلغاء طلب Pending فقط |
@@ -166,13 +166,11 @@ Role visibility:
 Create Request:
 ```json
 {
-  "property_id": 5,
-  "duration_months": 12,
-  "notes": "Preferred move-in details"
+  "property_id": 5
 }
 ```
 
-Create Response: HTTP 201، ويعيد `id` و`status=pending` و`property_id` و`duration_months` و`notes` و`created_at`.
+Create Response: HTTP 201، ويعيد `id` و`status=pending` و`property_id` و`notes` (إن أُرسلت) و`created_at`. لا يرسل العميل مدة إيجار ولا يعيدها API.
 
 حساب `tenant` يمكنه إنشاء حجز للشقق العادية فقط (`property_type=tenant`). حساب `student` يستطيع الحجز من الفئتين، بما فيهما سكن الطلبة. كما لا تظهر للمستأجر العادي سجلات الحجز القديمة المرتبطة بسكن الطلبة في سجل الطلبات أو تفاصيلها.
 
@@ -188,7 +186,7 @@ Filter `status` يقبل `pending` و`approved` و`rejected` و`cancelled`. ال
 | PATCH | /api/v1/owner/bookings/{id}/reject | رفض طلب Pending يخص عقارًا يملكه المستخدم |
 
 Owner List Response:
-- بيانات الطلب: `id` و`status` و`created_at` و`duration_months` و`notes`.
+- بيانات الطلب: `id` و`status` و`created_at` و`notes`.
 - مقدم الطلب تحت المفتاح `tenant`: `id` و`full_name` و`phone` و`role` و`governorate`.
 - العقار تحت المفتاح `property`: `id` و`code` و`title` على الأقل.
 - `tenant.governorate` تأتي من `users.governorate` لكل من student وtenant؛ لا تنشئ نسخة منها في bookings.

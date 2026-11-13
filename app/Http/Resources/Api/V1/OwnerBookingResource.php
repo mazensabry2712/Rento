@@ -28,7 +28,6 @@ class OwnerBookingResource extends JsonResource
             'id' => $this->id,
             'status' => $this->status,
             'created_at' => $this->created_at,
-            'duration_months' => $this->duration_months,
             'notes' => $this->notes,
             'tenant' => $tenant ? [
                 'id' => $tenant->id,

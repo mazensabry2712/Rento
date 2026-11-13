@@ -12,13 +12,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $property_id
  * @property int $tenant_id
  * @property string $status
- * @property int|null $duration_months
  */
 #[Fillable([
     'property_id',
     'tenant_id',
     'status',
-    'duration_months',
     'notes',
 ])]
 class Booking extends Model

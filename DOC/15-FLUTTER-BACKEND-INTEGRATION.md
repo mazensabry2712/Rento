@@ -51,7 +51,7 @@ Password: otp_code, reset_token, current_password, new_password, new_password_co
 Profile: avatar, avatar_url, full_name, phone, governorate?, national_id.
 Property: title, monthly_price, rooms_count, bathrooms_count, property_type, district, notes, latitude, longitude.
 Student-only Property: capacity, housing_type.
-Booking: property_id, duration_months?, notes?, status, tenant, governorate.
+Booking: property_id, notes?, status, tenant, governorate.
 Notification: id, title, body, type, is_read, created_at, data, unread_count.
 Device token: fcm_token.
 
@@ -76,7 +76,7 @@ Device token: fcm_token.
 - Reset Password يحتاج OTP ثم reset_token.
 
 ## Booking Flow
-- الطالب/المستأجر يرسل POST /bookings بحقول property_id وduration_months الاختياري وnotes الاختياري.
+- الطالب/المستأجر يرسل POST /bookings بحقل property_id فقط؛ notes اختياري عند الحاجة. لا توجد مدة إيجار في نموذج الطلب أو Payload.
 - يعرض GET /bookings طلبات مقدم الطلب الحالي فقط.
 - Booking Detail يطلب GET /bookings/{id} باستخدام المعرف الحقيقي.
 - إلغاء Pending فقط من خلال DELETE /bookings/{id}.

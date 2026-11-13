@@ -105,7 +105,6 @@ Backend visibility by authenticated role: `tenant` sees regular apartments only 
 | Screen | API key | Type / Notes |
 |---|---|---|
 | اختيار العقار | property_id | integer، required في إنشاء Booking |
-| مدة الإيجار | duration_months | integer، optional |
 | رسالة للمالك | notes | string، optional |
 | حالة الطلب | status | pending / approved / rejected / cancelled |
 | مقدم الطلب في Owner Requests | tenant.id | integer؛ معرف المستخدم مقدم الطلب |

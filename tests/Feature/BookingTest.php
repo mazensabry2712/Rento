@@ -58,7 +58,7 @@ it('allows students and tenants to create bookings and derives tenant_id from au
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.booking.status', 'pending')
         ->assertJsonPath('data.booking.property_id', $property->id)
-        ->assertJsonPath('data.booking.duration_months', 12);
+        ->assertJsonMissingPath('data.booking.duration_months');
 
     $this->app['auth']->forgetGuards();
 
@@ -66,18 +66,66 @@ it('allows students and tenants to create bookings and derives tenant_id from au
         'property_id' => $property->id,
         'tenant_id' => $student->id,
         'status' => 'pending',
+        'duration_months' => null,
     ]);
 
     $this->withToken(bookingTestToken($tenant))
         ->postJson('/api/v1/bookings', ['property_id' => $property->id])
         ->assertCreated()
-        ->assertJsonPath('data.booking.duration_months', null);
+        ->assertJsonMissingPath('data.booking.duration_months');
 
     $this->assertDatabaseHas('bookings', [
         'property_id' => $property->id,
         'tenant_id' => $tenant->id,
         'status' => 'pending',
     ]);
+});
+
+it('creates a booking with only property_id and ignores legacy rental duration input', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner);
+    $student = User::factory()->student()->create();
+
+    $response = $this->withToken(bookingTestToken($student))
+        ->postJson('/api/v1/bookings', [
+            'property_id' => $property->id,
+            'duration_months' => 24,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.booking.property_id', $property->id)
+        ->assertJsonPath('data.booking.status', 'pending')
+        ->assertJsonMissingPath('data.booking.duration_months');
+
+    $bookingId = $response->json('data.booking.id');
+
+    $this->assertDatabaseHas('bookings', [
+        'id' => $bookingId,
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+        'duration_months' => null,
+    ]);
+
+    $this->withToken(bookingTestToken($student))
+        ->getJson('/api/v1/bookings')
+        ->assertOk()
+        ->assertJsonMissingPath('data.0.duration_months');
+
+    $admin = User::factory()->create([
+        'role' => 'admin',
+        'status' => 'approved',
+    ]);
+
+    $this->withToken(bookingTestToken($admin))
+        ->getJson('/api/v1/admin/bookings')
+        ->assertOk()
+        ->assertJsonMissingPath('data.0.duration_months');
+
+    $this->withToken(bookingTestToken($admin))
+        ->getJson('/api/v1/admin/bookings/'.$bookingId)
+        ->assertOk()
+        ->assertJsonMissingPath('data.booking.duration_months');
 });
 
 it('allows an owner to rent another owners property and reveals owner contact only after approval', function () {
@@ -471,6 +519,8 @@ it('lists only bookings for the current owner and includes requester role and go
         ->assertJsonPath('data.1.tenant.governorate_value', 'Asyut')
         ->assertJsonPath('data.1.tenant.phone', '+201011111111')
         ->assertJsonPath('data.1.tenant.college', 'Faculty of Computer Science')
+        ->assertJsonMissingPath('data.0.duration_months')
+        ->assertJsonMissingPath('data.1.duration_months')
         ->assertJsonPath('data.0.property.title', $property->title)
         ->assertJsonMissingPath('data.0.tenant.email')
         ->assertJsonPath('meta.total', 2);

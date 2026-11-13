@@ -103,7 +103,6 @@ class AdminBookingController extends Controller
         return [
             'id' => $booking->id,
             'status' => $booking->status,
-            'duration_months' => $booking->duration_months,
             'notes' => $booking->notes,
             'created_at' => $booking->created_at,
             'requester' => $tenant ? [

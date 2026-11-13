@@ -23,7 +23,6 @@ class BookingResource extends JsonResource
             'id' => $this->id,
             'status' => $this->status,
             'property_id' => $this->property_id,
-            'duration_months' => $this->duration_months,
             'notes' => $this->notes,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

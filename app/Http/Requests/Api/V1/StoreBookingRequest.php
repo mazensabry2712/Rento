@@ -35,7 +35,6 @@ class StoreBookingRequest extends FormRequest
                         ),
                 ),
             ],
-            'duration_months' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:65535'],
             'notes' => ['sometimes', 'nullable', 'string'],
         ];
     }
