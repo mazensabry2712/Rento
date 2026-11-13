@@ -1,7 +1,7 @@
 import '../css/app.css';
 import '../css/admin.css';
 
-import { adminRoutePath } from './admin/utils';
+import { adminRoutePath, appPath } from './admin/utils';
 import { renderDashboardPage } from './admin/pages/dashboard';
 import { renderLoginPage } from './admin/pages/login';
 import { renderSectionPage } from './admin/pages/sections';
@@ -22,5 +22,5 @@ if (currentPath === '/admin/login' || !hasApiToken) {
 } else if (currentPath.startsWith('/admin/')) {
     renderSectionPage(root, currentPath);
 } else {
-    window.location.replace('/admin');
+    window.location.replace(appPath('/admin'));
 }
