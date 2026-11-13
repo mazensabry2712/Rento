@@ -81,8 +81,8 @@ it('lists only the current users notifications with unread count and read filter
 it('normalizes legacy brand text in notifications returned to all user dashboards', function (): void {
     $user = User::factory()->create();
 
-    \\Illuminate\\Support\\Facades\\DB::table('notifications')->insert([
-        'id' => (string) \\Illuminate\\Support\\Str::uuid(),
+    \Illuminate\Support\Facades\DB::table('notifications')->insert([
+        'id' => (string) \Illuminate\Support\Str::uuid(),
         'type' => 'booking_received',
         'notifiable_type' => $user->getMorphClass(),
         'notifiable_id' => $user->id,
