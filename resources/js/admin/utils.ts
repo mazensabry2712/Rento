@@ -108,7 +108,7 @@ export async function adminApiRequest<T>(path: string, options: RequestInit = {}
         } catch {
             // The browser may already have an expired web session.
         }
-        window.location.assign('/admin/login');
+        window.location.assign(appPath('/admin/login'));
         throw new HttpError('انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى.', 401);
     }
 
