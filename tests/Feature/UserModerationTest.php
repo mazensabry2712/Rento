@@ -124,7 +124,8 @@ it('filters users by gender, governorate and registration date range', function 
         ->getJson('/api/v1/admin/users?status=all&gender=female&governorate=Asyut&from='.now()->subDays(3)->toDateString().'&to='.now()->toDateString())
         ->assertOk()
         ->assertJsonFragment(['id' => $matching->id])
-        ->assertJsonMissing(['id' => $matching->id + 1]);
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('meta.total', 1);
 });
 
 it('supports searching for a user by their exact numeric id', function () {
