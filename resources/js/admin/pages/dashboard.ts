@@ -162,7 +162,7 @@ function renderOverview(overview: Overview): string {
         + stats.pending_documents + stats.open_reports;
 
     return '<div class="welcome-row"><div class="welcome-copy"><p class="eyebrow"><span class="eyebrow-dot"></span>لوحة التحكم</p>'
-        + '<h2>مرحبًا بك في إدارة سمسارك</h2>'
+        + '<h2>مرحبًا بك في إدارة RENTO</h2>'
         + '<p class="section-description">نظرة سريعة على أداء المنصة وآخر العمليات التي تحتاج إلى متابعة.</p></div>'
         + '<button class="button button-secondary refresh-button" type="button" data-action="refresh">'
         + '<span class="refresh-icon" aria-hidden="true">↻</span><span>تحديث البيانات</span></button></div>'
