@@ -1,9 +1,9 @@
 <?php
 
-use App\\Models\\User;
-use App\\Models\\UserDocument;
-use Illuminate\\Foundation\\Testing\\LazilyRefreshDatabase;
-use Illuminate\\Support\\Facades\\Storage;
+use App\Models\User;
+use App\Models\UserDocument;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
 
@@ -40,8 +40,7 @@ it('returns global student-document status summaries and detailed student and re
     ]);
     $student->studentProfile()->create([
         'college' => 'كلية الهندسة',
-        'verification_status' => 'approved',
-        'verified_at' => now()->subDay(),
+        'verification_status' => 'pending',
     ]);
     $reviewer = User::factory()->create([
         'role' => 'admin',
@@ -51,12 +50,15 @@ it('returns global student-document status summaries and detailed student and re
     $pending = studentVerificationDocument($student, [
         'original_name' => 'current-student-card.pdf',
     ]);
+    $pending->forceFill(['created_at' => now()])->save();
     $approved = studentVerificationDocument($student, [
         'review_status' => 'approved',
         'reviewed_by_admin_id' => $reviewer->id,
         'reviewed_at' => now()->subDay(),
     ]);
-    studentVerificationDocument($student, ['review_status' => 'rejected']);
+    $approved->forceFill(['created_at' => now()->subDay()])->save();
+    $rejected = studentVerificationDocument($student, ['review_status' => 'rejected']);
+    $rejected->forceFill(['created_at' => now()->subDays(2)])->save();
     studentVerificationDocument($student, ['document_type' => 'profile_avatar']);
 
     $this->withToken(studentDocumentAdminToken())
