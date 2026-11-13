@@ -3164,3 +3164,103 @@ body,
         font-size: 18px;
     }
 }
+
+
+/* Amenity management */
+.amenity-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+}
+.amenity-metric {
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--subtle);
+}
+.amenity-metric > span {
+    color: var(--secondary);
+    font-size: 11px;
+    font-weight: 700;
+}
+.amenity-metric > strong {
+    color: var(--ink);
+    font-size: 24px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+.amenity-metric > small {
+    color: var(--tertiary);
+    font-size: 10px;
+}
+.amenity-filters {
+    display: grid;
+    grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(150px, 1fr)) auto;
+    align-items: end;
+    gap: 12px;
+    margin: 14px 0 18px;
+}
+.amenity-filters > label {
+    display: grid;
+    gap: 6px;
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 700;
+}
+.amenity-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.amenity-icon-name {
+    display: inline-flex;
+    direction: ltr;
+    max-width: 150px;
+    overflow-wrap: anywhere;
+    color: var(--secondary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+}
+.amenity-form-note {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+.amenity-metrics .admin-loading {
+    grid-column: 1 / -1;
+}
+@media (max-width: 900px) {
+    .amenity-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .amenity-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .amenity-filters > label:first-child {
+        grid-column: 1 / -1;
+    }
+    .amenity-filter-actions {
+        grid-column: 1 / -1;
+    }
+}
+@media (max-width: 520px) {
+    .amenity-metrics {
+        gap: 8px;
+    }
+    .amenity-metric {
+        padding: 12px;
+    }
+    .amenity-metric > strong {
+        font-size: 21px;
+    }
+    .amenity-filters {
+        grid-template-columns: 1fr;
+    }
+    .amenity-filters > label:first-child,
+    .amenity-filter-actions {
+        grid-column: auto;
+    }
+}
