@@ -177,7 +177,7 @@ it('serves student verification files only to admins and marks file responses pr
         ->get($url)
         ->assertOk()
         ->assertHeader('X-Content-Type-Options', 'nosniff')
-        ->assertHeader('Cache-Control', 'private, no-store, max-age=0');
+        ->assertHeader('Cache-Control', 'max-age=0, no-store, private');
 });
 
 it('does not allow an admin to review the same student document more than once', function (): void {
