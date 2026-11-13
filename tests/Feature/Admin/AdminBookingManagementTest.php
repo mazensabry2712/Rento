@@ -1,9 +1,9 @@
 <?php
 
-use App\\Models\\Booking;
-use App\\Models\\Property;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use App\Models\Booking;
+use App\Models\Property;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
