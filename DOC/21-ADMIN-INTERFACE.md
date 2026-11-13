@@ -29,7 +29,8 @@ Vite and TypeScript are build-time tools. The Hostinger production server serves
 | Amenities | Global active/inactive/used summaries; search by ID, Arabic/English name and icon; active-state and usage filters; pagination; create/edit/activate/deactivate; linked-property counts; safe deletion blocked while any property (including soft-deleted records) still references the amenity |
 | Commissions and campaigns | EGP commission policy with percentage/fixed amount, basis/frequency/payer; validated effective campaign dates; campaign search, active filters and pagination; highest-discount-only preview; ledger search/status/date filters and pagination; separate estimated/due/paid summaries; read-only ledger until verified lease completion and an approved payment method |
 | Ads and Legal Tips | Localized ads/legal tips; search by title/body/ID; type, locale, and publication-state filters; 25-row pagination; published/scheduled/expired/disabled status; summary metrics; CRUD and quick enable/disable; JPG/PNG/WEBP upload (5 MB max), HTTP(S) image URLs, target links, live preview, sort order, and validated publication windows; public read endpoint remains /api/v1/content |
-| Reviews | Pending/approved/rejected filters, reviewer/property details, rating/comment, approve, and reject with a required reason through the Reviews API |\n| Activity log | Successful admin write requests with administrator, operation, path, response status, IP address, and timestamp |
+| Reviews | Pending/approved/rejected filters, reviewer/property details, rating/comment, approve, and reject with a required reason through the Reviews API |
+| Activity log | Admin-only audit feed with search by log ID/admin identity/path/IP/status; filters by administrator, write operation, and date range; 50-row pagination; activity totals, distinct administrator count, and latest activity; displays administrator email, method, path, status, source IP, and timestamp |
 
 ## CMS publication behavior
 
@@ -38,6 +39,15 @@ Vite and TypeScript are build-time tools. The Hostinger production server serves
 - A record is publicly visible only while `is_active = true`, after `starts_at` (or immediately when null), and before `ends_at` (or indefinitely when null).
 - Partial updates validate the effective start/end range by combining submitted values with values already stored; changing one date cannot invalidate the other.
 - CMS writes are covered by the existing admin activity middleware. No new database migration or Flutter-facing API contract is introduced by the dashboard improvements.
+
+## Activity log coverage and privacy
+
+- The audit feed records successful administrative API write requests only: POST, PUT, PATCH, and DELETE responses below HTTP 400.
+- It intentionally does not record read-only GET requests, failed/validation-denied writes, login/logout activity, request bodies, uploaded file contents, passwords, authorization headers, or API tokens. It is an operational change history, not a complete authentication/security event journal.
+- Each record contains the administrator reference, operation, HTTP method, API path, response status, source IP, user-agent metadata, and timestamp. The user-agent is retained for internal troubleshooting but is not returned in the activity-list API.
+- The admin-only list supports search by log ID, status code, operation, method, API path, source IP, administrator name, and administrator email; filters by administrator, operation, and inclusive date range; and stable newest-first pagination of 50 rows.
+- Summary counts are scoped to the selected filters and show matching events, distinct administrators, and the latest matching activity. The administrator selector contains admin accounts only.
+- API access is protected by Sanctum, approved-account status, and the admin role. No database schema or Flutter API contract is changed by the activity-page improvements.
 
 ## Booking administration boundary\n\nThe dashboard exposes booking search, filters, and read-only details. It does not approve or reject owner booking requests: that remains an owner decision in the existing Booking contract. Administrative cancellation or override requires an explicit product policy and a separate audited workflow.\n\n## Commission rules and financial safety
 
