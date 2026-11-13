@@ -27,6 +27,7 @@ class AdminReviewResource extends JsonResource
             'reviewer' => $this->whenLoaded('reviewer', fn (): ?array => $this->reviewer ? [
                 'id' => $this->reviewer->id,
                 'full_name' => $this->reviewer->full_name,
+                'email' => $this->reviewer->email,
                 'role' => $this->reviewer->role?->value ?? $this->reviewer->role,
             ] : null),
             'property' => $this->whenLoaded('property', fn (): ?array => $this->property ? [
