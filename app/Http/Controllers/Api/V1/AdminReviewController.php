@@ -58,12 +58,13 @@ class AdminReviewController extends Controller
                 });
             });
 
+        $summaryTotal = (clone $query)->count();
         $summary = [
-            'total' => (clone $query)->count(),
+            'total' => $summaryTotal,
             'pending' => (clone $query)->where('status', 'pending')->count(),
             'approved' => (clone $query)->where('status', 'approved')->count(),
             'rejected' => (clone $query)->where('status', 'rejected')->count(),
-            'average_rating' => round((float) (clone $query)->avg('rating'), 1),
+            'average_rating' => $summaryTotal > 0 ? round((float) (clone $query)->avg('rating'), 1) : null,
         ];
 
         $status = $validated['status'] ?? 'pending';
