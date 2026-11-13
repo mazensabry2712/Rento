@@ -71,14 +71,14 @@ class PublicPropertyController extends Controller
             $request->integer('capacity', 0),
             $request->integer('min_capacity', 0),
         );
-        $remainingSpotsSql = '(properties.capacity - (select count(*) from bookings where bookings.property_id = properties.id and bookings.status = ?))';
+        $remainingSpotsSql = '(properties.capacity - '.Property::APPROVED_BOOKINGS_COUNT_SQL.')';
 
         if ($minimumAvailableSpots > 0) {
-            $query->whereRaw($remainingSpotsSql.' >= ?', ['approved', $minimumAvailableSpots]);
+            $query->whereRaw($remainingSpotsSql.' >= ?', [$minimumAvailableSpots]);
         }
 
         if ($request->filled('max_capacity')) {
-            $query->whereRaw($remainingSpotsSql.' <= ?', ['approved', $request->integer('max_capacity')]);
+            $query->whereRaw($remainingSpotsSql.' <= ?', [$request->integer('max_capacity')]);
         }
 
         if ($request->filled('search')) {
