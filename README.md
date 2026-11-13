@@ -1,6 +1,6 @@
-# Rento Backend
+# RENTO Backend
 
-**رينتو (Rento)** is a student-housing and apartment discovery platform. This repository contains the Laravel backend API used by the separate Flutter mobile client.
+**رينتو (RENTO)** is a student-housing and apartment discovery platform. This repository contains the Laravel backend API used by the separate Flutter mobile client.
 
 ## Stack
 - Laravel 13
@@ -39,7 +39,7 @@ New accounts start as `pending`. Only approved accounts can sign in and use prot
 5. Run `php artisan migrate --seed`.
 6. Run `php artisan serve`.
 
-The default local Postman environment uses `http://sms_ark.test/api/v1` for Laravel Herd. When running `php artisan serve` instead, change `base_url` to `http://127.0.0.1:8000/api/v1`.
+The default local Postman environment uses `http://rento.test/api/v1` for Laravel Herd. When running `php artisan serve` instead, change `base_url` to `http://127.0.0.1:8000/api/v1`.
 
 ## Tests
 Run the full suite:
@@ -52,8 +52,8 @@ CI runs migrations and tests against SQLite in-memory using PHP 8.4.
 
 ## Postman
 Import:
-- `postman/SMS-Ark-API.postman_collection.json`
-- `postman/SMS-Ark-Local.postman_environment.json`
+- `postman/RENTO-API.postman_collection.json`
+- `postman/RENTO-Local.postman_environment.json`
 
 Follow `postman/README.md` for execution order and required local values.
 
@@ -68,12 +68,12 @@ A successful backend test run does not prove delivery to a physical device; test
 ## Scope and rollout notes
 The Flutter application remains a separate deliverable. Reviews, deep-link domain association, and viewing appointments remain roadmap items pending the product decisions documented in DOC/13-DECISIONS-AND-OPEN-QUESTIONS.md.
 
-The commission module stores policy and promotional campaigns, and can preview the amount after discount. It deliberately does not create a payable commission or charge a user merely because a booking request is approved. A verified lease-completion event and an approved payment collection method are required before activating a real commission ledger. The commission rate is not preset to a market-wide percentage; an administrator must configure the rate and terms for Rento.
+The commission module stores policy and promotional campaigns, and can preview the amount after discount. It deliberately does not create a payable commission or charge a user merely because a booking request is approved. A verified lease-completion event and an approved payment collection method are required before activating a real commission ledger. The commission rate is not preset to a market-wide percentage; an administrator must configure the rate and terms for RENTO.
 
 The new admin tables are introduced by a normal Laravel migration. Back up the production database and review the migration before running php artisan migrate --force on Hostinger. Do not use migrate:fresh or migrate:refresh on production.
 
 ## Brand
-The official Arabic app name is **رينتو** and its English/technical brand is **Rento**. See [DOC/22-BRAND-IDENTITY.md](DOC/22-BRAND-IDENTITY.md) for the technical rename and safe migration steps.
+The official Arabic app name is **رينتو** and its English/technical brand is **RENTO**. See [DOC/22-BRAND-IDENTITY.md](DOC/22-BRAND-IDENTITY.md) for the technical rename and safe migration steps.
 
 ## Documentation
 Start at [DOC/README.md](DOC/README.md). The API contract is in [DOC/09-API-CONTRACT.md](DOC/09-API-CONTRACT.md), field mapping in [DOC/18-SCREEN-FIELD-MAPPING.md](DOC/18-SCREEN-FIELD-MAPPING.md), and implementation status in [DOC/14-IMPLEMENTATION-PLAN.md](DOC/14-IMPLEMENTATION-PLAN.md).
