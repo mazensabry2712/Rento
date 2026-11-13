@@ -790,3 +790,26 @@ it('prevents owners from reducing student housing capacity below approved occupa
 
     expect((int) $property->fresh()->capacity)->toBe(2);
 });
+
+
+it('allows only one pending or approved booking per requester and property', function () {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner, [
+        'property_type' => 'student',
+        'capacity' => 3,
+        'housing_type' => 'boys',
+    ]);
+    $student = User::factory()->student()->create();
+    $studentToken = bookingTestToken($student);
+
+    $this->withToken($studentToken)
+        ->postJson('/api/v1/bookings', ['property_id' => $property->id])
+        ->assertCreated();
+
+    $this->withToken($studentToken)
+        ->postJson('/api/v1/bookings', ['property_id' => $property->id])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('property_id');
+
+    $this->assertDatabaseCount('bookings', 1);
+});
