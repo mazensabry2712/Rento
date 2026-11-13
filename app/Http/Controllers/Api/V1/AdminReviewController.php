@@ -19,36 +19,58 @@ class AdminReviewController extends Controller
     {
         $validated = $request->validate([
             'status' => ['sometimes', Rule::in(['pending', 'approved', 'rejected', 'all'])],
-            'property_id' => ['sometimes', 'integer'],
+            'property_id' => ['sometimes', 'integer', 'min:1'],
+            'rating' => ['sometimes', 'integer', 'between:1,5'],
             'search' => ['sometimes', 'string', 'max:255'],
+            'from' => ['sometimes', 'date'],
+            'to' => ['sometimes', 'date', 'after_or_equal:from'],
         ]);
 
-        $reviews = Review::query()
+        $searchTerm = trim($validated['search'] ?? '');
+
+        $query = Review::query()
             ->with([
-                'reviewer:id,full_name,role',
+                'reviewer:id,full_name,email,role',
                 'property:id,code,title,slug',
                 'booking:id,status',
                 'moderator:id,full_name',
             ])
-            ->when(
-                ! isset($validated['status']),
-                fn (Builder $query) => $query->where('status', 'pending'),
-            )
-            ->when(
-                isset($validated['status']) && $validated['status'] !== 'all',
-                fn (Builder $query) => $query->where('status', $validated['status']),
-            )
-            ->when(isset($validated['property_id']), fn (Builder $query) => $query->where('property_id', $validated['property_id']))
-            ->when(isset($validated['search']), function (Builder $query) use ($validated): void {
-                $term = '%'.$validated['search'].'%';
-                $query->where(function (Builder $search) use ($term): void {
-                    $search->where('comment', 'like', $term)
-                        ->orWhereHas('reviewer', fn (Builder $reviewer) => $reviewer->where('full_name', 'like', $term))
+            ->when(isset($validated['property_id']), fn (Builder $builder) => $builder->where('property_id', $validated['property_id']))
+            ->when(isset($validated['rating']), fn (Builder $builder) => $builder->where('rating', $validated['rating']))
+            ->when(isset($validated['from']), fn (Builder $builder) => $builder->whereDate('created_at', '>=', $validated['from']))
+            ->when(isset($validated['to']), fn (Builder $builder) => $builder->whereDate('created_at', '<=', $validated['to']))
+            ->when($searchTerm !== '', function (Builder $builder) use ($searchTerm): void {
+                $builder->where(function (Builder $search) use ($searchTerm): void {
+                    if (ctype_digit($searchTerm)) {
+                        $search->where('id', (int) $searchTerm)
+                            ->orWhere('booking_id', (int) $searchTerm);
+
+                        return;
+                    }
+
+                    $search->where('comment', 'like', '%'.$searchTerm.'%')
+                        ->orWhereHas('reviewer', fn (Builder $reviewer) => $reviewer
+                            ->where('full_name', 'like', '%'.$searchTerm.'%')
+                            ->orWhere('email', 'like', '%'.$searchTerm.'%'))
                         ->orWhereHas('property', fn (Builder $property) => $property
-                            ->where('title', 'like', $term)
-                            ->orWhere('code', 'like', $term));
+                            ->where('title', 'like', '%'.$searchTerm.'%')
+                            ->orWhere('code', 'like', '%'.$searchTerm.'%'));
                 });
-            })
+            });
+
+        $summaryTotal = (clone $query)->count();
+        $summary = [
+            'total' => $summaryTotal,
+            'pending' => (clone $query)->where('status', 'pending')->count(),
+            'approved' => (clone $query)->where('status', 'approved')->count(),
+            'rejected' => (clone $query)->where('status', 'rejected')->count(),
+            'average_rating' => $summaryTotal > 0 ? round((float) (clone $query)->avg('rating'), 1) : null,
+        ];
+
+        $status = $validated['status'] ?? 'pending';
+
+        $reviews = (clone $query)
+            ->when($status !== 'all', fn (Builder $builder) => $builder->where('status', $status))
             ->orderByRaw("case when status = 'pending' then 0 else 1 end")
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -56,7 +78,10 @@ class AdminReviewController extends Controller
             ->withQueryString();
 
         return AdminReviewResource::collection($reviews)
-            ->additional(['success' => true])
+            ->additional([
+                'success' => true,
+                'summary' => $summary,
+            ])
             ->response();
     }
 
@@ -126,7 +151,7 @@ class AdminReviewController extends Controller
     {
         return Review::query()
             ->with([
-                'reviewer:id,full_name,role',
+                'reviewer:id,full_name,email,role',
                 'property:id,code,title,slug',
                 'booking:id,status',
                 'moderator:id,full_name',

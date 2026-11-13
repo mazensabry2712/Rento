@@ -71,4 +71,4 @@
 ## Remaining Engagement Work
 
 - Apartment Views deduplication is implemented with user_id + property_id and a configurable time window (1440 minutes by default).
-- Apartment Reviews are not yet implemented. Student eligibility, confirmed-rental requirement, and moderation rules remain open.
+- Apartment Reviews are implemented: one review per student/tenant per property after an owner-approved booking, pending moderation, and public visibility only after admin approval. The approved-booking condition records owner acceptance; it does not verify completion of the rental term. A verified lease-completion requirement remains a future policy decision.

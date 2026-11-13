@@ -29,7 +29,7 @@ Vite and TypeScript are build-time tools. The Hostinger production server serves
 | Amenities | Global active/inactive/used summaries; search by ID, Arabic/English name and icon; active-state and usage filters; pagination; create/edit/activate/deactivate; linked-property counts; safe deletion blocked while any property (including soft-deleted records) still references the amenity |
 | Commissions and campaigns | EGP commission policy with percentage/fixed amount, basis/frequency/payer; validated effective campaign dates; campaign search, active filters and pagination; highest-discount-only preview; ledger search/status/date filters and pagination; separate estimated/due/paid summaries; read-only ledger until verified lease completion and an approved payment method |
 | Ads and Legal Tips | Localized ads/legal tips; search by title/body/ID; type, locale, and publication-state filters; 25-row pagination; published/scheduled/expired/disabled status; summary metrics; CRUD and quick enable/disable; JPG/PNG/WEBP upload (5 MB max), HTTP(S) image URLs, target links, live preview, sort order, and validated publication windows; public read endpoint remains /api/v1/content |
-| Reviews | Pending/approved/rejected filters, reviewer/property details, rating/comment, approve, and reject with a required reason through the Reviews API |
+| Reviews | Pending/approved/rejected moderation; search by review/booking ID, reviewer name/email, property and comment; filters by property, rating and date range; status summaries; 25-row pagination; full review, booking and reviewer details; moderator/date/rejection-reason audit; approve and reject with a required reason |
 | Activity log | Admin-only audit feed with search by log ID/admin identity/path/IP/status; filters by administrator, write operation, and date range; 50-row pagination; activity totals, distinct administrator count, and latest activity; displays administrator email, method, path, status, source IP, and timestamp |
 
 ## CMS publication behavior
@@ -59,6 +59,16 @@ Vite and TypeScript are build-time tools. The Hostinger production server serves
 - No commission ledger entry or payment is generated automatically until RENTO defines and records a verified lease-completion event and integrates an approved payment collection process.
 - Existing commission entries are designed to retain a settings snapshot so later policy changes do not rewrite old calculations.
 - Do not assume there is one mandatory commission rate for all Egyptian rental transactions. RENTO must publish its own clear terms after legal review.
+
+## Review moderation workflow
+
+- The default inbox opens on pending reviews; administrators can switch to approved, rejected, or all.
+- Search covers numeric review and booking IDs, reviewer name and email, property title/code, and review comment. Property ID remains an explicit filter to avoid ambiguous numeric matches.
+- Property ID, one-to-five rating, and inclusive submission date filters can be combined.
+- Summary metrics show the matching review total, pending/approved/rejected counts, and mean rating. The selected status filter affects the list, while the summary retains all statuses matching the other filters.
+- Each row exposes the property, reviewer identity, rating, comment preview, moderation state, moderator, decision timestamp, and rejection reason. The details view shows the full content and linked booking.
+- Approve/reject remains available only to pending records. Rejection requires a reason; the backend rejects repeated decisions with HTTP 409.
+- The admin-only resource may include the reviewer's email; the public review resource remains limited to approved-review display data.
 
 ## Reviews policy
 
