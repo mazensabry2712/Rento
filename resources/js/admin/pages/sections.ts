@@ -643,76 +643,162 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
 }
 
 function amenitiesPage(root: HTMLElement): void {
-    shell(root, 'إدارة المرافق', 'إضافة وتعديل وتفعيل المرافق التي تظهر عند إنشاء العقارات.',
+    shell(root, 'إدارة المرافق', 'إدارة المرافق المتاحة في نماذج العقارات، ومراجعة العقارات المرتبطة بكل مرفق قبل الحذف.',
         '<section class="admin-card"><h2>إضافة مرفق جديد</h2><form id="amenity-create" class="admin-form-grid">'
-        + '<label>الاسم بالعربية<input class="admin-input" name="name_ar" required maxlength="150"></label>'
-        + '<label>الاسم بالإنجليزية<input class="admin-input" name="name_en" maxlength="150"></label>'
+        + '<label>الاسم بالعربية<input class="admin-input" name="name_ar" required maxlength="150" placeholder="مثال: إنترنت"></label>'
+        + '<label>الاسم بالإنجليزية<input class="admin-input" name="name_en" maxlength="150" placeholder="Internet"></label>'
         + '<label>اسم الأيقونة<input class="admin-input" name="icon" maxlength="100" placeholder="wifi"></label>'
         + '<label class="admin-check"><input type="checkbox" name="is_active" checked> مرفق نشط</label>'
-        + '<button class="admin-button admin-button-primary">إضافة المرفق</button></form></section>'
-        + '<section class="admin-card"><div id="amenity-list" class="admin-loading">جارٍ تحميل المرافق...</div></section>');
+        + '<button type="submit" class="admin-button admin-button-primary">إضافة المرفق</button>'
+        + '<p class="admin-note amenity-form-note">المرفق النشط يظهر عند إضافة أو تعديل العقارات. إيقافه لا يحذف ارتباطه بالعقارات الموجودة.</p></form></section>'
+        + '<section class="amenity-metrics" id="amenity-stats" aria-live="polite"><div class="admin-loading">جارٍ تحميل الإحصائيات...</div></section>'
+        + '<section class="admin-card"><h2>قائمة المرافق</h2><form id="amenity-filters" class="amenity-filters">'
+        + '<label>بحث<input class="admin-input" name="search" placeholder="الاسم العربي أو الإنجليزي أو الأيقونة أو رقم المرفق"></label>'
+        + '<label>الحالة<select class="admin-select" name="status"><option value="all">كل الحالات</option><option value="active">نشط</option><option value="inactive">متوقف</option></select></label>'
+        + '<label>الاستخدام<select class="admin-select" name="usage"><option value="all">كل المرافق</option><option value="used">مرتبط بعقارات</option><option value="unused">غير مستخدم</option></select></label>'
+        + '<div class="amenity-filter-actions"><button type="submit" class="admin-button admin-button-primary">تطبيق</button>'
+        + '<button type="button" class="admin-button" id="amenity-reset">إعادة ضبط</button></div></form>'
+        + '<div id="amenity-list" class="admin-loading">جارٍ تحميل المرافق...</div></section>');
 
-    const form = root.querySelector<HTMLFormElement>('#amenity-create');
+    const createForm = root.querySelector<HTMLFormElement>('#amenity-create');
+    const filterForm = root.querySelector<HTMLFormElement>('#amenity-filters');
+    const stats = root.querySelector<HTMLElement>('#amenity-stats');
     const box = root.querySelector<HTMLElement>('#amenity-list');
-    if (!form || !box) return;
+    const reset = root.querySelector<HTMLButtonElement>('#amenity-reset');
+    if (!createForm || !filterForm || !stats || !box) return;
+
+    const filters: R = { page: 1, search: '', status: 'all', usage: 'all' };
+    const filterValue = (name: string): string => {
+        const input = filterForm.elements.namedItem(name);
+        return input instanceof HTMLInputElement || input instanceof HTMLSelectElement ? input.value : '';
+    };
+    const setFilterValues = (): void => {
+        const search = filterForm.elements.namedItem('search');
+        const status = filterForm.elements.namedItem('status');
+        const usage = filterForm.elements.namedItem('usage');
+        if (search instanceof HTMLInputElement) search.value = filters.search;
+        if (status instanceof HTMLSelectElement) status.value = filters.status;
+        if (usage instanceof HTMLSelectElement) usage.value = filters.usage;
+    };
+    const renderSummary = (summary: R): void => {
+        const cards = [
+            { label: 'إجمالي المرافق', value: summary.total ?? 0, note: 'كل المرافق المسجلة' },
+            { label: 'مرافق نشطة', value: summary.active ?? 0, note: 'تظهر في نماذج العقارات' },
+            { label: 'مرافق متوقفة', value: summary.inactive ?? 0, note: 'مخفية عن الإضافات الجديدة' },
+            { label: 'مستخدمة في عقارات', value: summary.used ?? 0, note: 'لها ارتباطات محفوظة' },
+        ];
+        stats.innerHTML = cards.map(card => '<article class="amenity-metric"><span>' + esc(card.label) + '</span>'
+            + '<strong>' + esc(new Intl.NumberFormat('ar-EG').format(Number(card.value))) + '</strong>'
+            + '<small>' + esc(card.note) + '</small></article>').join('');
+    };
 
     const load = async (): Promise<void> => {
+        box.innerHTML = '<div class="admin-loading">جارٍ تحميل المرافق...</div>';
         try {
-            const response = await api('/admin/amenities');
+            const response = await api('/admin/amenities' + query(filters));
+            renderSummary(response.summary ?? {});
             const items = rows(response);
-            const resultRows = items.map(item => '<tr><td><strong>' + esc(item.name_ar) + '</strong></td>'
-                + '<td>' + esc(item.name_en) + '</td><td>' + esc(item.icon) + '</td>'
-                + '<td>' + (item.is_active ? 'نشط' : 'متوقف') + '</td><td class="admin-actions">'
-                + '<button class="admin-button" data-amenity-edit="' + item.id + '" data-ar="' + esc(item.name_ar) + '" data-en="' + esc(item.name_en) + '" data-icon="' + esc(item.icon) + '" data-active="' + String(Boolean(item.is_active)) + '">تعديل</button>'
-                + '<button class="admin-button admin-button-danger" data-amenity-delete="' + item.id + '">حذف</button></td></tr>');
-            box.innerHTML = table(['الاسم العربي', 'الاسم الإنجليزي', 'الأيقونة', 'الحالة', 'الإجراءات'], resultRows, 'لا توجد مرافق مسجلة.');
+            const resultRows = items.map(item => {
+                const usageCount = Number(item.properties_count ?? 0);
+                const usageText = new Intl.NumberFormat('ar-EG').format(usageCount);
+                const active = Boolean(item.is_active);
+                return '<tr><td><strong>' + esc(item.name_ar) + '</strong><small>#' + esc(item.id) + '</small></td>'
+                    + '<td>' + esc(item.name_en) + '</td>'
+                    + '<td><span class="amenity-icon-name">' + (item.icon ? esc(item.icon) : '—') + '</span></td>'
+                    + '<td><strong>' + usageText + '</strong><small>' + (usageCount === 1 ? 'عقار مرتبط' : 'عقارات مرتبطة') + '</small></td>'
+                    + '<td><span class="admin-status ' + (active ? 'good' : 'neutral') + '">' + (active ? 'نشط' : 'متوقف') + '</span></td>'
+                    + '<td class="admin-actions">'
+                    + '<button type="button" class="admin-button" data-amenity-edit="' + esc(item.id) + '"'
+                    + ' data-ar="' + esc(item.name_ar) + '" data-en="' + esc(item.name_en) + '"'
+                    + ' data-icon="' + esc(item.icon) + '" data-active="' + String(active) + '">تعديل</button>'
+                    + '<button type="button" class="admin-button" data-amenity-toggle="' + esc(item.id) + '"'
+                    + ' data-ar="' + esc(item.name_ar) + '" data-en="' + esc(item.name_en) + '"'
+                    + ' data-icon="' + esc(item.icon) + '" data-active="' + String(active) + '">'
+                    + (active ? 'إيقاف' : 'تفعيل') + '</button>'
+                    + '<button type="button" class="admin-button admin-button-danger" data-amenity-delete="' + esc(item.id) + '"'
+                    + (usageCount > 0 ? ' disabled title="لا يمكن حذف مرفق مرتبط بعقار؛ عطّله بدلًا من ذلك."' : '') + '>حذف</button>'
+                    + '</td></tr>';
+            });
+            box.innerHTML = table(['المرفق', 'الاسم بالإنجليزية', 'الأيقونة', 'الاستخدام', 'الحالة', 'الإجراءات'], resultRows, 'لا توجد مرافق مطابقة للفلاتر.')
+                + pager(pagination(response), Number(pagination(response).current_page ?? filters.page));
         } catch (error) {
+            stats.innerHTML = '';
             box.innerHTML = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل المرافق.') + '</p>';
         }
     };
 
-    form.addEventListener('submit', async event => {
+    createForm.addEventListener('submit', async event => {
         event.preventDefault();
-        const values = new FormData(form);
+        const values = new FormData(createForm);
+        const submit = createForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (submit) submit.disabled = true;
         try {
             await api('/admin/amenities', 'POST', {
-                name_ar: String(values.get('name_ar') ?? ''),
-                name_en: String(values.get('name_en') ?? ''),
-                icon: String(values.get('icon') ?? ''),
+                name_ar: String(values.get('name_ar') ?? '').trim(),
+                name_en: String(values.get('name_en') ?? '').trim() || null,
+                icon: String(values.get('icon') ?? '').trim() || null,
                 is_active: values.get('is_active') === 'on',
             });
-            form.reset();
-            const active = form.querySelector<HTMLInputElement>('[name="is_active"]');
+            createForm.reset();
+            const active = createForm.querySelector<HTMLInputElement>('[name="is_active"]');
             if (active) active.checked = true;
+            filters.page = 1;
             toast(root, 'تمت إضافة المرفق.');
             await load();
         } catch (error) {
             toast(root, error instanceof Error ? error.message : 'تعذرت إضافة المرفق.', true);
+        } finally {
+            if (submit) submit.disabled = false;
         }
+    });
+
+    filterForm.addEventListener('submit', event => {
+        event.preventDefault();
+        filters.search = filterValue('search').trim();
+        filters.status = filterValue('status') || 'all';
+        filters.usage = filterValue('usage') || 'all';
+        filters.page = 1;
+        void load();
+    });
+
+    reset?.addEventListener('click', () => {
+        Object.assign(filters, { page: 1, search: '', status: 'all', usage: 'all' });
+        filterForm.reset();
+        setFilterValues();
+        void load();
     });
 
     root.addEventListener('click', async event => {
         const target = event.target;
         if (!(target instanceof HTMLElement)) return;
+
+        const pageButton = target.closest<HTMLElement>('[data-page]');
+        if (pageButton && box.contains(pageButton)) {
+            filters.page = Number(pageButton.dataset.page);
+            await load();
+            return;
+        }
+
         const edit = target.closest<HTMLElement>('[data-amenity-edit]');
-        const remove = target.closest<HTMLElement>('[data-amenity-delete]');
-
         if (edit) {
+            const amenityId = Number(edit.dataset.amenityEdit);
             const dialog = modal('تعديل المرفق', '<form id="amenity-edit-form" class="admin-form">'
-                + '<label>الاسم بالعربية<input class="admin-input" name="name_ar" required value="' + esc(edit.dataset.ar) + '"></label>'
-                + '<label>الاسم بالإنجليزية<input class="admin-input" name="name_en" value="' + esc(edit.dataset.en) + '"></label>'
-                + '<label>اسم الأيقونة<input class="admin-input" name="icon" value="' + esc(edit.dataset.icon) + '"></label>'
+                + '<label>الاسم بالعربية<input class="admin-input" name="name_ar" required maxlength="150" value="' + esc(edit.dataset.ar) + '"></label>'
+                + '<label>الاسم بالإنجليزية<input class="admin-input" name="name_en" maxlength="150" value="' + esc(edit.dataset.en) + '"></label>'
+                + '<label>اسم الأيقونة<input class="admin-input" name="icon" maxlength="100" value="' + esc(edit.dataset.icon) + '"></label>'
                 + '<label class="admin-check"><input type="checkbox" name="is_active" ' + (edit.dataset.active === 'true' ? 'checked' : '') + '> مرفق نشط</label>'
-                + '<button class="admin-button admin-button-primary">حفظ التغييرات</button></form>');
-
+                + '<button type="submit" class="admin-button admin-button-primary">حفظ التغييرات</button></form>');
             dialog.querySelector<HTMLFormElement>('#amenity-edit-form')?.addEventListener('submit', async formEvent => {
                 formEvent.preventDefault();
-                const values = new FormData(formEvent.currentTarget as HTMLFormElement);
+                const form = formEvent.currentTarget as HTMLFormElement;
+                const values = new FormData(form);
+                const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+                if (submit) submit.disabled = true;
                 try {
-                    await api('/admin/amenities/' + edit.dataset.amenityEdit, 'PATCH', {
-                        name_ar: String(values.get('name_ar') ?? ''),
-                        name_en: String(values.get('name_en') ?? ''),
-                        icon: String(values.get('icon') ?? ''),
+                    await api('/admin/amenities/' + amenityId, 'PATCH', {
+                        name_ar: String(values.get('name_ar') ?? '').trim(),
+                        name_en: String(values.get('name_en') ?? '').trim() || null,
+                        icon: String(values.get('icon') ?? '').trim() || null,
                         is_active: values.get('is_active') === 'on',
                     });
                     dialog.close();
@@ -720,24 +806,51 @@ function amenitiesPage(root: HTMLElement): void {
                     await load();
                 } catch (error) {
                     toast(root, error instanceof Error ? error.message : 'تعذر تحديث المرفق.', true);
+                    if (submit) submit.disabled = false;
                 }
             });
+            return;
         }
 
-        if (remove && window.confirm('هل تريد حذف هذا المرفق؟')) {
+        const toggle = target.closest<HTMLElement>('[data-amenity-toggle]');
+        if (toggle) {
+            const isActive = toggle.dataset.active === 'true';
+            const confirmed = !isActive || window.confirm('سيتم إيقاف المرفق عن الإضافات الجديدة مع الاحتفاظ بارتباطاته بالعقارات. متابعة؟');
+            if (!confirmed) return;
+            toggle.disabled = true;
+            try {
+                await api('/admin/amenities/' + toggle.dataset.amenityToggle, 'PATCH', {
+                    name_ar: toggle.dataset.ar ?? '',
+                    name_en: toggle.dataset.en || null,
+                    icon: toggle.dataset.icon || null,
+                    is_active: !isActive,
+                });
+                toast(root, isActive ? 'تم إيقاف المرفق مع الاحتفاظ ببياناته.' : 'تم تفعيل المرفق.');
+                await load();
+            } catch (error) {
+                toast(root, error instanceof Error ? error.message : 'تعذر تغيير حالة المرفق.', true);
+                toggle.disabled = false;
+            }
+            return;
+        }
+
+        const remove = target.closest<HTMLButtonElement>('[data-amenity-delete]');
+        if (remove && !remove.disabled && window.confirm('حذف هذا المرفق نهائيًا؟ لا يمكن التراجع عن الحذف.')) {
+            remove.disabled = true;
             try {
                 await api('/admin/amenities/' + remove.dataset.amenityDelete, 'DELETE');
                 toast(root, 'تم حذف المرفق.');
                 await load();
             } catch (error) {
                 toast(root, error instanceof Error ? error.message : 'تعذر حذف المرفق.', true);
+                remove.disabled = false;
             }
         }
     });
 
+    setFilterValues();
     void load();
 }
-
 function rowFor(key: string, x: R): string {
     if (key === 'users') {
         const activationLabel = x.status === 'blocked' ? 'إعادة تفعيل' : 'اعتماد الحساب';
