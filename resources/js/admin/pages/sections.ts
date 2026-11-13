@@ -186,91 +186,209 @@ export function renderSectionPage(root: HTMLElement, path: string): void {
 
 
 function reviewsPage(root: HTMLElement): void {
-    const filters: R = { status: 'pending', search: '', page: 1 };
+    const filters: R = { status: 'pending', search: '', property_id: '', rating: '', from: '', to: '', page: 1 };
     shell(root, 'إدارة التقييمات', 'مراجعة تقييمات الطلاب والمستأجرين قبل ظهورها للعامة.',
-        '<section class="admin-card"><form id="review-filters" class="admin-toolbar">'
-        + '<input class="admin-input" name="search" placeholder="اسم المراجع أو العقار أو نص التقييم">'
-        + '<select class="admin-select" name="status"><option value="pending">بانتظار المراجعة</option><option value="approved">معتمدة</option><option value="rejected">مرفوضة</option><option value="all">الكل</option></select>'
-        + '<button class="admin-button admin-button-primary">تصفية</button></form><div id="review-records" class="admin-loading">جارٍ تحميل التقييمات...</div></section>');
+        '<div id="review-summary" class="admin-metric-grid"><div class="admin-loading">جارٍ تحميل ملخص التقييمات...</div></div>'
+        + '<section class="admin-card"><form id="review-filters" class="admin-toolbar">'
+        + '<input class="admin-input" type="search" name="search" placeholder="رقم التقييم أو الحجز أو اسم المراجع أو بريده أو العقار أو نص التقييم">'
+        + '<select class="admin-select" name="status"><option value="pending">بانتظار المراجعة</option><option value="approved">معتمدة</option><option value="rejected">مرفوضة</option><option value="all">كل الحالات</option></select>'
+        + '<input class="admin-input" type="number" name="property_id" min="1" placeholder="رقم العقار">'
+        + '<select class="admin-select" name="rating"><option value="">كل التقييمات</option><option value="5">5 نجوم</option><option value="4">4 نجوم</option><option value="3">3 نجوم</option><option value="2">نجمتان</option><option value="1">نجمة واحدة</option></select>'
+        + '<input class="admin-input" type="date" name="from" aria-label="تاريخ التقييم من">'
+        + '<input class="admin-input" type="date" name="to" aria-label="تاريخ التقييم إلى">'
+        + '<button class="admin-button admin-button-primary" type="submit">تصفية</button>'
+        + '<button class="admin-button" type="reset">مسح الفلاتر</button></form>'
+        + '<div id="review-records" class="admin-loading">جارٍ تحميل التقييمات...</div></section>');
 
     const form = root.querySelector<HTMLFormElement>('#review-filters');
     const box = root.querySelector<HTMLElement>('#review-records');
+    const summaryBox = root.querySelector<HTMLElement>('#review-summary');
+    const fromInput = form?.querySelector<HTMLInputElement>('[name="from"]');
+    const toInput = form?.querySelector<HTMLInputElement>('[name="to"]');
     if (!form || !box) return;
 
+    let requestSequence = 0;
+
+    const renderDetails = (item: R): string => {
+        const reviewer = item.reviewer ?? {};
+        const property = item.property ?? {};
+        const booking = item.booking ?? {};
+        const moderator = item.moderator ?? {};
+        const reviewerRole = role[String(reviewer.role ?? '')] ?? reviewer.role ?? '—';
+
+        return '<section class="admin-dialog-section"><h3 class="admin-subheading">بيانات التقييم</h3>'
+            + detailGrid([
+                detail('رقم التقييم', '#' + item.id),
+                detail('الدرجة', String(item.rating ?? '—') + ' / 5'),
+                detail('الحالة', state[String(item.status ?? '')] ?? item.status ?? '—'),
+                detail('تاريخ الإرسال', date(item.created_at)),
+                detail('نص التقييم', item.comment || 'لم يكتب المستخدم تعليقًا'),
+            ]) + '</section>'
+            + '<section class="admin-dialog-section"><h3 class="admin-subheading">صاحب التقييم</h3>'
+            + detailGrid([
+                detail('الاسم', reviewer.full_name ?? 'مستخدم محذوف'),
+                detail('البريد الإلكتروني', reviewer.email ?? '—'),
+                detail('الدور', reviewerRole),
+                detail('رقم المستخدم', reviewer.id ?? '—'),
+            ]) + '</section>'
+            + '<section class="admin-dialog-section"><h3 class="admin-subheading">العقار والحجز</h3>'
+            + detailGrid([
+                detail('العقار', property.title ?? 'عقار محذوف'),
+                detail('كود العقار', property.code ?? '—'),
+                detail('رقم العقار', property.id ?? '—'),
+                detail('رقم الحجز', booking.id ?? '—'),
+                detail('حالة الحجز', bookingStatusLabel(booking.status)),
+            ]) + '</section>'
+            + '<section class="admin-dialog-section"><h3 class="admin-subheading">قرار الإدارة</h3>'
+            + detailGrid([
+                detail('المشرف المراجع', moderator.full_name ?? 'لم تتم المراجعة بعد'),
+                detail('تاريخ القرار', date(item.reviewed_at)),
+                detail('سبب الرفض', item.rejection_reason ?? '—'),
+            ]) + '</section>';
+    };
+
     const load = async (): Promise<void> => {
+        const sequence = ++requestSequence;
+        box.innerHTML = '<div class="admin-loading">جارٍ تحميل التقييمات...</div>';
+
         try {
             const payload = await api('/admin/reviews' + query(filters));
-            const items = rows(payload);
-            const resultRows = items.map(item => {
-                const reviewerName = item.reviewer?.full_name ?? 'مستخدم محذوف';
-                const reviewerRole = role[item.reviewer?.role] ?? item.reviewer?.role ?? '—';
-                const propertyTitle = item.property?.title ?? 'عقار محذوف';
-                const actions = item.status === 'pending'
-                    ? '<button class="admin-button admin-button-primary" data-review-approve="' + item.id + '">اعتماد</button>'
-                        + '<button class="admin-button admin-button-danger" data-review-reject="' + item.id + '">رفض</button>'
-                    : '—';
-                return '<tr><td><strong>' + esc(propertyTitle) + '</strong><small>الكود: ' + esc(item.property?.code) + '</small></td>'
-                    + '<td>' + esc(reviewerName) + '<small>' + esc(reviewerRole) + '</small></td>'
+            if (sequence !== requestSequence) return;
+
+            const summary = payload.summary ?? {};
+            if (summaryBox) {
+                summaryBox.innerHTML = metric('إجمالي التقييمات', String(summary.total ?? 0))
+                    + metric('بانتظار المراجعة', String(summary.pending ?? 0))
+                    + metric('معتمدة', String(summary.approved ?? 0))
+                    + metric('مرفوضة', String(summary.rejected ?? 0))
+                    + metric('متوسط الدرجات', summary.average_rating === null || summary.average_rating === undefined
+                        ? '—' : Number(summary.average_rating).toFixed(1) + ' / 5');
+            }
+
+            const resultRows = rows(payload).map(item => {
+                const reviewer = item.reviewer ?? {};
+                const property = item.property ?? {};
+                const moderator = item.moderator ?? {};
+                const reviewerRole = role[String(reviewer.role ?? '')] ?? reviewer.role ?? '—';
+                const comment = String(item.comment ?? '').trim();
+                const decision = item.reviewed_at
+                    ? '<strong>' + esc(moderator.full_name ?? 'مشرف محذوف') + '</strong><small>' + esc(date(item.reviewed_at)) + '</small>'
+                        + (item.rejection_reason ? '<small class="admin-error">سبب الرفض: ' + esc(String(item.rejection_reason).slice(0, 120)) + '</small>' : '')
+                    : '<span class="admin-note">لم يُتخذ قرار</span>';
+                const actions = '<button type="button" class="admin-button" data-review-view="' + esc(item.id) + '">التفاصيل</button>'
+                    + (item.status === 'pending'
+                        ? ' <button type="button" class="admin-button admin-button-primary" data-review-approve="' + esc(item.id) + '">اعتماد</button>'
+                            + ' <button type="button" class="admin-button admin-button-danger" data-review-reject="' + esc(item.id) + '">رفض</button>'
+                        : '');
+
+                return '<tr><td><strong>' + esc(property.title ?? 'عقار محذوف') + '</strong><small>الكود: ' + esc(property.code ?? '—') + ' · #' + esc(property.id ?? '—') + '</small></td>'
+                    + '<td><strong>' + esc(reviewer.full_name ?? 'مستخدم محذوف') + '</strong><small>' + esc(reviewerRole) + '</small><small dir="ltr">' + esc(reviewer.email ?? '—') + '</small></td>'
                     + '<td><strong>' + esc(item.rating) + ' / 5</strong></td>'
-                    + '<td>' + esc(item.comment || 'بدون تعليق') + '</td>'
+                    + '<td>' + esc(comment ? comment.slice(0, 140) + (comment.length > 140 ? '…' : '') : 'بدون تعليق') + '</td>'
                     + '<td>' + badge(String(item.status)) + '</td>'
-                    + '<td>' + date(item.created_at) + '</td>'
+                    + '<td>' + decision + '</td>'
+                    + '<td>' + esc(date(item.created_at)) + '</td>'
                     + '<td class="admin-actions">' + actions + '</td></tr>';
             });
-            box.innerHTML = table(['العقار', 'صاحب التقييم', 'الدرجة', 'التعليق', 'الحالة', 'التاريخ', 'الإجراء'], resultRows, 'لا توجد تقييمات مطابقة.')
+
+            box.innerHTML = table(['العقار', 'صاحب التقييم', 'الدرجة', 'التعليق', 'الحالة', 'قرار الإدارة', 'تاريخ الإرسال', 'الإجراءات'], resultRows, 'لا توجد تقييمات مطابقة.')
                 + pager(pagination(payload), filters.page);
         } catch (error) {
+            if (sequence !== requestSequence) return;
             box.innerHTML = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل التقييمات.') + '</p>';
         }
     };
 
+    fromInput?.addEventListener('change', () => {
+        if (toInput) toInput.min = fromInput.value;
+    });
+
     form.addEventListener('submit', event => {
         event.preventDefault();
         const values = new FormData(form);
-        filters.search = String(values.get('search') ?? '');
+        filters.search = String(values.get('search') ?? '').trim();
         filters.status = String(values.get('status') ?? 'pending');
+        filters.property_id = String(values.get('property_id') ?? '');
+        filters.rating = String(values.get('rating') ?? '');
+        filters.from = String(values.get('from') ?? '');
+        filters.to = String(values.get('to') ?? '');
         filters.page = 1;
         void load();
+    });
+
+    form.addEventListener('reset', () => {
+        window.setTimeout(() => {
+            Object.assign(filters, { status: 'pending', search: '', property_id: '', rating: '', from: '', to: '', page: 1 });
+            if (toInput) toInput.min = '';
+            void load();
+        }, 0);
     });
 
     root.addEventListener('click', async event => {
         const target = event.target;
         if (!(target instanceof HTMLElement)) return;
+
         const page = target.closest<HTMLElement>('[data-page]');
         if (page && box.contains(page)) {
-            filters.page = Number(page.dataset.page);
-            await load();
+            const nextPage = Number(page.dataset.page);
+            if (Number.isInteger(nextPage) && nextPage > 0) {
+                filters.page = nextPage;
+                await load();
+            }
             return;
         }
 
-        const approve = target.closest<HTMLElement>('[data-review-approve]');
-        if (approve) {
+        const view = target.closest<HTMLElement>('[data-review-view]');
+        if (view && box.contains(view)) {
+            const dialog = modal('تفاصيل التقييم', '<div class="admin-loading">جارٍ تحميل بيانات التقييم...</div>');
+            try {
+                const payload = await api('/admin/reviews/' + view.dataset.reviewView);
+                const item = payload.data?.review;
+                if (!item) throw new Error('لم يتم العثور على بيانات التقييم.');
+                const body = dialog.querySelector<HTMLElement>('.admin-dialog-body');
+                if (body) body.innerHTML = renderDetails(item);
+            } catch (error) {
+                dialog.querySelector<HTMLElement>('.admin-dialog-body')!.textContent =
+                    error instanceof Error ? error.message : 'تعذر تحميل تفاصيل التقييم.';
+            }
+            return;
+        }
+
+        const approve = target.closest<HTMLButtonElement>('[data-review-approve]');
+        if (approve && box.contains(approve)) {
+            approve.disabled = true;
             try {
                 await api('/admin/reviews/' + approve.dataset.reviewApprove + '/approve', 'POST', {});
                 toast(root, 'تم اعتماد التقييم ونشره.');
                 await load();
             } catch (error) {
+                approve.disabled = false;
                 toast(root, error instanceof Error ? error.message : 'تعذر اعتماد التقييم.', true);
             }
             return;
         }
 
         const reject = target.closest<HTMLElement>('[data-review-reject]');
-        if (reject) {
+        if (reject && box.contains(reject)) {
             const dialog = modal('رفض التقييم', '<form id="review-reject-form" class="admin-form">'
                 + '<label>سبب الرفض<textarea class="admin-textarea" name="reason" minlength="3" maxlength="1000" required></textarea></label>'
-                + '<button class="admin-button admin-button-danger">تأكيد الرفض</button></form>');
+                + '<button class="admin-button admin-button-danger" type="submit">تأكيد الرفض</button></form>');
             dialog.querySelector<HTMLFormElement>('#review-reject-form')?.addEventListener('submit', async formEvent => {
                 formEvent.preventDefault();
-                const values = new FormData(formEvent.currentTarget as HTMLFormElement);
+                const rejectForm = formEvent.currentTarget as HTMLFormElement;
+                const values = new FormData(rejectForm);
+                const submit = rejectForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+                if (submit) submit.disabled = true;
+
                 try {
                     await api('/admin/reviews/' + reject.dataset.reviewReject + '/reject', 'POST', {
-                        reason: String(values.get('reason') ?? ''),
+                        reason: String(values.get('reason') ?? '').trim(),
                     });
                     dialog.close();
                     toast(root, 'تم رفض التقييم وتسجيل السبب.');
                     await load();
                 } catch (error) {
+                    if (submit) submit.disabled = false;
                     toast(root, error instanceof Error ? error.message : 'تعذر رفض التقييم.', true);
                 }
             });
@@ -279,7 +397,6 @@ function reviewsPage(root: HTMLElement): void {
 
     void load();
 }
-
 function genericPage(root: HTMLElement, key: string, title: string, description: string): void {
     const filters: R = { page: 1, status: ['users', 'properties', 'student-documents'].includes(key) ? 'pending' : '', search: '', role: '', login_state: '', gender: '', governorate: '', city: '', property_type: '', housing_type: '', availability_status: '', min_price: '', max_price: '', from: '', to: '', action: '', admin_user_id: '', property_id: '' };
     const filterMarkup = key === 'users'
