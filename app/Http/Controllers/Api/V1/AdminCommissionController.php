@@ -319,7 +319,8 @@ class AdminCommissionController extends Controller
                 'net_commission' => $net,
                 'payer' => $settings->payer,
                 'frequency' => $settings->frequency,
-                'note' => 'حساب توضيحي فقط؛ لا ينشئ مطالبة أو عملية دفع. يطبق أعلى خصم متاح فقط ولا يتم جمع خصومات العروض.',
+                'note' => 'حساب توضيحي فقط؛ لا ينشئ مطالبة أو عملية دفع.',
+                'campaign_note' => 'يطبق أعلى خصم متاح فقط ولا يتم جمع خصومات العروض.',
             ],
         ]);
     }
