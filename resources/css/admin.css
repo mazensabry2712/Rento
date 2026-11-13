@@ -2617,3 +2617,64 @@ body {
     }
 }
 
+/* Full-viewport admin shell: no boot-state gutters around the application */
+html,
+body,
+#admin-app {
+    width: 100%;
+    min-height: 100%;
+}
+
+#admin-app.admin-ready {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 0;
+    text-align: initial;
+}
+
+.admin-shell {
+    width: 100%;
+    max-width: none;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    align-items: stretch;
+}
+
+.sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 100dvh;
+    flex: 0 0 258px;
+}
+
+.main-panel {
+    width: calc(100% - 258px);
+    min-width: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    flex: 1 1 0%;
+}
+
+.page-content {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+}
+
+@media (max-width: 800px) {
+    .main-panel {
+        width: 100%;
+    }
+
+    .sidebar {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+    }
+}
+
