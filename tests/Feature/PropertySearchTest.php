@@ -270,13 +270,14 @@ it('rejects an Arabic city that does not belong to the selected governorate', fu
 });
 
 it('filters by number of occupants', function () {
-    Property::factory()->student('boys', 2)->create(['title' => 'Two']);
-    Property::factory()->student('boys', 4)->create(['title' => 'Four']);
-    Property::factory()->student('boys', 6)->create(['title' => 'Six']);
+    Property::factory()->student('boys', 2)->create(['title' => 'Two', 'monthly_price' => 1000]);
+    Property::factory()->student('boys', 4)->create(['title' => 'Four', 'monthly_price' => 2000]);
+    Property::factory()->student('boys', 6)->create(['title' => 'Six', 'monthly_price' => 3000]);
 
-    expect(searchTitles($this->getJson('/api/v1/properties?capacity=4')))->toBe(['Four']);
-    expect(searchTitles($this->getJson('/api/v1/properties?min_capacity=4&sort=price_asc')))->toHaveCount(2)
-        ->not->toContain('Two');
+    expect(searchTitles($this->getJson('/api/v1/properties?capacity=4&sort=price_asc')))
+        ->toBe(['Four', 'Six']);
+    expect(searchTitles($this->getJson('/api/v1/properties?min_capacity=4&sort=price_asc')))
+        ->toBe(['Four', 'Six']);
     expect(searchTitles($this->getJson('/api/v1/properties?min_capacity=3&max_capacity=5')))->toBe(['Four']);
 });
 
@@ -305,6 +306,28 @@ it('treats min_capacity as a minimum total capacity and separately excludes rent
 
     expect(searchTitles($minimumFive))
         ->toBe(['Capacity five']);
+});
+
+it('treats the legacy capacity parameter as a minimum total capacity and still excludes rented properties', function () {
+    Property::factory()->student('boys', 1)->create(['title' => 'Capacity one']);
+    Property::factory()->student('boys', 2)->create(['title' => 'Capacity two']);
+    Property::factory()->student('boys', 3)->create(['title' => 'Capacity three']);
+    Property::factory()->student('boys', 5)->create(['title' => 'Capacity five']);
+    Property::factory()->student('boys', 8)->rented()->create(['title' => 'Rented capacity eight']);
+
+    $minimumOne = $this->getJson('/api/v1/properties?capacity=1&per_page=50')->assertOk();
+
+    expect(searchTitles($minimumOne))
+        ->toHaveCount(4)
+        ->toContain('Capacity one', 'Capacity two', 'Capacity three', 'Capacity five')
+        ->not->toContain('Rented capacity eight');
+
+    $minimumThree = $this->getJson('/api/v1/properties?capacity=3&per_page=50')->assertOk();
+
+    expect(searchTitles($minimumThree))
+        ->toHaveCount(2)
+        ->toContain('Capacity three', 'Capacity five')
+        ->not->toContain('Capacity one', 'Capacity two', 'Rented capacity eight');
 });
 
 it('filters by minimum room count', function () {
