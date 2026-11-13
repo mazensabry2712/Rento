@@ -123,6 +123,9 @@ Student only: capacity، housing_type (boys/girls).
 
 Query fields implemented: `q` (يشمل البحث بعنوان الإعلان أو كوده أو منطقته أو ملاحظاته), `district`, `governorate`, `city`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, and `per_page` (max 50).
 
+- `min_capacity` يقارن الحد الأدنى بالسعة الإجمالية المسجلة في `properties.capacity` باستخدام `>=`؛ فالقيمة 1 تعرض كل العقارات المتاحة بسعة 1 أو أكثر.
+- حالة الإتاحة مستقلة عن السعة: البحث العادي يستبعد العقارات المؤجرة عبر `availability_status = 'available'`. لا تستخدم عدد الأماكن/الأسرة المتبقية بدل السعة الإجمالية.
+
 - `governorate`: يقبل القيمة الإنجليزية `value` من `GET /api/v1/lookups/governorates` أو الاسم العربي `label` الظاهر للمستخدم.
 - `city`: يقبل القيمة الإنجليزية `value` من `GET /api/v1/lookups/cities?governorate={governorate}` أو الاسم العربي `label`. يجب إرسال المحافظة عند إرسال المدينة، ويتحقق Backend أن المدينة تابعة للمحافظة المختارة.
 - يمكن إرسال المحافظة وحدها لعرض كل العقارات داخلها، أو المحافظة والمدينة معًا لتضييق النتائج. الفلتران اختياريان ويمكن دمجهما مع بقية فلاتر البحث.
