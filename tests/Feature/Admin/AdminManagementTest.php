@@ -7,6 +7,8 @@ use App\Models\CommissionSetting;
 use App\Models\CmsContent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -214,6 +216,28 @@ it('allows administrators to publish legal tips through the CMS API', function (
     $this->getJson('/api/v1/content?type=legal_tip&locale=ar')
         ->assertOk()
         ->assertJsonPath('data.0.title', 'راجع العقد قبل التوقيع');
+});
+
+it('allows administrators to upload safe CMS images to public storage', function (): void {
+    Storage::fake('public');
+
+    $response = $this->withToken($this->adminToken)
+        ->post('/api/v1/admin/content/upload-image', [
+            'image' => UploadedFile::fake()->image('rento-banner.jpg', 1200, 600),
+        ], [
+            'Accept' => 'application/json',
+        ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('success', true)
+        ->assertJsonStructure(['data' => ['image_url']]);
+
+    $imageUrl = $response->json('data.image_url');
+    expect($imageUrl)->toContain('/storage/cms/');
+
+    $files = Storage::disk('public')->allFiles('cms');
+    expect($files)->toHaveCount(1);
+    Storage::disk('public')->assertExists($files[0]);
 });
 
 it('allows administrators to create amenities', function (): void {
