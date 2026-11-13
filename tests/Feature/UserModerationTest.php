@@ -203,3 +203,21 @@ it('allows administrators to block a pending account with a reason', function ()
     expect($pending->fresh()->blocked_reason)->toBe('Registration details require manual review.');
 });
 
+it('reactivates blocked accounts and clears their previous block reason', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $blocked = User::factory()->create([
+        'status' => 'blocked',
+        'blocked_reason' => 'Previous registration issue.',
+    ]);
+    $token = $admin->createToken('admin-device');
+
+    $this->withToken($token->plainTextToken)
+        ->postJson('/api/v1/admin/users/'.$blocked->id.'/approve')
+        ->assertOk()
+        ->assertJsonPath('data.user.status', 'approved');
+
+    expect($blocked->fresh()->status)->toBe('approved')
+        ->and($blocked->fresh()->blocked_reason)->toBeNull()
+        ->and($blocked->fresh()->status_changed_by_admin_id)->toBe($admin->id);
+});
+
