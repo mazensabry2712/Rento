@@ -301,7 +301,7 @@ it('filters by remaining spots after approved bookings, not by the original tota
         Booking::query()->create(['property_id' => $full->id, 'tenant_id' => $occupant(), 'status' => 'approved']);
     }
 
-    $noMinimum = $this->getJson('/api/v1/properties?capacity=0&per_page=50')->assertOk();
+    $noMinimum = $this->getJson('/api/v1/properties?capacity=0&sort=price_asc&per_page=50')->assertOk();
 
     expect(searchTitles($noMinimum))
         ->toHaveCount(4)
