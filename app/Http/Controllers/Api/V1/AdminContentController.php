@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CmsContent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class AdminContentController extends Controller
@@ -35,6 +36,23 @@ class AdminContentController extends Controller
                 'total' => $items->total(),
             ],
         ]);
+    }
+
+    public function uploadImage(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $path = $validated['image']->storePublicly('cms', 'public');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم رفع الصورة.',
+            'data' => [
+                'image_url' => Storage::disk('public')->url($path),
+            ],
+        ], 201);
     }
 
     public function store(Request $request): JsonResponse
