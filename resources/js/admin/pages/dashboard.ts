@@ -66,6 +66,41 @@ const statCards: Array<{
         tone: 'tone-success',
         note: (stats) => formatNumber(stats.rented_properties) + ' عقار مؤجر',
     },
+    {
+        key: 'approved_users',
+        label: 'الحسابات المفعّلة',
+        icon: 'user-check',
+        tone: 'tone-success',
+        note: (stats) => formatNumber(stats.blocked_users) + ' حساب محظور',
+    },
+    {
+        key: 'blocked_users',
+        label: 'الحسابات المحظورة',
+        icon: 'shield',
+        tone: 'tone-danger',
+        note: () => 'حسابات تم إيقافها إداريًا',
+    },
+    {
+        key: 'approved_bookings',
+        label: 'الحجوزات المقبولة',
+        icon: 'calendar-check',
+        tone: 'tone-success',
+        note: (stats) => formatNumber(stats.pending_bookings) + ' طلب بانتظار المتابعة',
+    },
+    {
+        key: 'pending_documents',
+        label: 'مستندات الطلاب',
+        icon: 'file',
+        tone: 'tone-warning',
+        note: () => 'مستندات تنتظر مراجعة الإدارة',
+    },
+    {
+        key: 'open_reports',
+        label: 'البلاغات المفتوحة',
+        icon: 'flag',
+        tone: 'tone-danger',
+        note: () => 'بلاغات مفتوحة أو قيد المراجعة',
+    },
 ];
 
 function renderStatIcon(name: string): string {
@@ -74,6 +109,11 @@ function renderStatIcon(name: string): string {
         home: 'm3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
         calendar: 'M7 2v4m10-4v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
         check: 'm5 12 4 4L19 6',
+        'user-check': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM16 11l2 2 4-4',
+        shield: 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z',
+        'calendar-check': 'M7 2v4m10-4v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 14l2 2 4-4',
+        file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8',
+        flag: 'M5 21V5m0 0c5-4 9 4 14 0v11c-5 4-9-4-14 0',
     };
 
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"'
@@ -159,7 +199,7 @@ function renderOverview(overview: Overview): string {
     )).join('');
 
     const pendingActions = stats.pending_users + stats.pending_properties
-        + stats.pending_documents + stats.open_reports;
+        + stats.pending_bookings + stats.pending_documents + stats.open_reports;
 
     return '<div class="welcome-row"><div class="welcome-copy"><p class="eyebrow"><span class="eyebrow-dot"></span>لوحة التحكم</p>'
         + '<h2>مرحبًا بك في إدارة RENTO</h2>'
@@ -189,6 +229,7 @@ function renderOverview(overview: Overview): string {
         + '<div class="attention-grid">'
         + attentionCard('/admin/users', '◷', formatNumber(stats.pending_users) + ' حساب', 'في انتظار اعتماد الإدارة', 'pending-icon')
         + attentionCard('/admin/properties', '⌂', formatNumber(stats.pending_properties) + ' عقار', 'في انتظار مراجعة العقارات', 'pending-icon')
+        + attentionCard('/admin/bookings', '◷', formatNumber(stats.pending_bookings) + ' طلب حجز', 'طلبات في انتظار متابعة الإدارة', 'pending-icon')
         + attentionCard('/admin/student-documents', '▤', formatNumber(stats.pending_documents) + ' مستند', 'في انتظار مراجعة إثبات الطالب', 'pending-icon')
         + attentionCard('/admin/reports', '⚑', formatNumber(stats.open_reports) + ' بلاغ', 'مفتوح أو قيد المراجعة', 'danger-icon')
         + '</div></section><p class="last-updated"><span class="last-updated-dot"></span>آخر تحديث للبيانات: '
