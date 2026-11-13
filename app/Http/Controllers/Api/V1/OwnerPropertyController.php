@@ -119,6 +119,10 @@ class OwnerPropertyController extends Controller
                 ]);
             }
 
+            if ($property->capacity !== null && (int) $property->capacity === $approvedBookingsCount) {
+                $property->forceFill(['availability_status' => 'rented']);
+            }
+
             if ($property->submitted_at !== null) {
                 $property->forceFill([
                     'status' => 'pending',
@@ -272,7 +276,21 @@ class OwnerPropertyController extends Controller
             ], Response::HTTP_CONFLICT);
         }
 
-        $property->update($request->validated());
+        $validated = $request->validated();
+
+        if ($validated['availability_status'] === 'available' && $property->capacity !== null) {
+            $approvedBookingsCount = $property->bookings()
+                ->where('status', 'approved')
+                ->count();
+
+            if ($approvedBookingsCount >= (int) $property->capacity) {
+                throw ValidationException::withMessages([
+                    'availability_status' => ['No available places remain in this property.'],
+                ]);
+            }
+        }
+
+        $property->update($validated);
 
         return response()->json([
             'success' => true,
