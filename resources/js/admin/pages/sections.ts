@@ -59,6 +59,10 @@ function bookingBadge(value: string): string {
 }
 function genderLabel(value: unknown): string { return esc(genderLabels[String(value ?? '')] ?? '—'); }
 function accountBadge(value: string): string { return '<span class="admin-status ' + esc(statusTone[value] ?? '') + '">' + esc(accountState[value] ?? value) + '</span>'; }
+function verificationBadge(value: string): string {
+    const labels: R = { pending: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض' };
+    return '<span class="admin-status ' + esc(statusTone[value] ?? '') + '">' + esc(labels[value] ?? value ?? '—') + '</span>';
+}
 function propertyStatusLabel(property: R): string {
     if (property.status === 'pending' && !property.submitted_at) return 'مسودة غير مرسلة';
     if (property.status === 'pending') return 'قيد المراجعة';
@@ -738,6 +742,7 @@ function rowFor(key: string, x: R): string {
             + ' data-student-status="' + esc(accountState[student.status] ?? student.status) + '"'
             + ' data-college="' + esc(student.college) + '" data-governorate="' + esc(student.governorate) + '"'
             + ' data-verification-status="' + esc(state[student.verification_status] ?? student.verification_status) + '"'
+            + ' data-student-verified-at="' + esc(date(student.verified_at)) + '"'
             + ' data-file-name="' + esc(x.original_name) + '" data-mime-type="' + esc(x.mime_type) + '"'
             + ' data-file-size="' + esc(bytesLabel(x.size_bytes)) + '" data-uploaded-at="' + esc(date(x.created_at)) + '"'
             + ' data-reviewed-at="' + esc(date(x.reviewed_at)) + '" data-reviewer="' + esc(reviewerName) + '"'
@@ -752,7 +757,7 @@ function rowFor(key: string, x: R): string {
             ? '<small class="admin-document-rejection">السبب: ' + esc(x.rejection_reason) + '</small>'
             : x.reviewed_at ? '<small>آخر مراجعة: ' + esc(date(x.reviewed_at)) + '</small>' : '';
         return '<tr><td><strong>#' + esc(x.id) + '</strong><small>رفع: ' + esc(date(x.created_at)) + '</small></td>'
-            + '<td><strong>' + esc(student.full_name) + '</strong><small>رقم المستخدم: #' + esc(student.id) + '</small><small>' + esc(student.email) + '</small><small dir="ltr">' + esc(student.phone) + '</small></td>'
+            + '<td><strong>' + esc(student.full_name) + '</strong><small>رقم المستخدم: #' + esc(student.id) + '</small><small>' + esc(student.email) + '</small><small dir="ltr">' + esc(student.phone) + '</small><small>حالة التحقق: ' + esc(({ pending: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض' } as R)[student.verification_status] ?? '—') + '</small></td>'
             + '<td><strong>' + esc(student.college) + '</strong><small>' + esc(student.governorate) + '</small></td>'
             + '<td><strong>' + esc(x.original_name) + '</strong><small>' + esc(documentTypeLabel(x.mime_type)) + ' · ' + esc(bytesLabel(x.size_bytes)) + '</small></td>'
             + '<td>' + badge(x.review_status) + reviewNote + '</td><td>' + actions + '</td></tr>';
@@ -1069,7 +1074,8 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
             : '';
         const reviewInfo = '<h3 class="admin-subheading">بيانات المراجعة</h3><div class="admin-detail-grid">'
             + info('حالة التحقق الحالية', docDetails.dataset.verificationStatus)
-            + info('تاريخ المراجعة', docDetails.dataset.reviewedAt)
+            + info('تاريخ اعتماد ملف الطالب', docDetails.dataset.studentVerifiedAt)
+            + info('تاريخ مراجعة المستند', docDetails.dataset.reviewedAt)
             + info('المشرف المراجع', docDetails.dataset.reviewer)
             + '</div>';
         const d = modal('تفاصيل مستند إثبات القيد', '<div class="admin-detail-grid">'
