@@ -37,6 +37,7 @@ it('returns global booking status totals and complete admin booking summaries', 
         'tenant_id' => $student->id,
         'status' => 'approved',
         'notes' => 'Contact after 5 PM.',
+        'created_at' => now()->addMinute(),
     ]);
     Booking::query()->create([
         'property_id' => $property->id,
