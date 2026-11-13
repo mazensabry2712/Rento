@@ -813,3 +813,39 @@ it('allows only one pending or approved booking per requester and property', fun
 
     $this->assertDatabaseCount('bookings', 1);
 });
+
+
+it('keeps a full property rented and refuses to mark it available until a place is freed', function () {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner, [
+        'property_type' => 'student',
+        'capacity' => 1,
+        'housing_type' => 'girls',
+        'availability_status' => 'available',
+        'submitted_at' => null,
+    ]);
+    $student = User::factory()->student()->create();
+
+    Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'approved',
+    ]);
+
+    $ownerToken = bookingTestToken($owner);
+
+    $this->withToken($ownerToken)
+        ->patchJson('/api/v1/owner/properties/'.$property->id, ['capacity' => 1])
+        ->assertOk()
+        ->assertJsonPath('data.property.available_spots', 0)
+        ->assertJsonPath('data.property.availability_status', 'rented');
+
+    $this->withToken($ownerToken)
+        ->patchJson('/api/v1/owner/properties/'.$property->id.'/availability', [
+            'availability_status' => 'available',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('availability_status');
+
+    expect($property->fresh()->availability_status)->toBe('rented');
+});
