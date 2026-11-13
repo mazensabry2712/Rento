@@ -1,4 +1,4 @@
-import { csrfToken, escapeHtml, getInitials, requestJson, adminApiRequest, type ApiEnvelope } from './utils';
+import { adminRoutePath, appPath, csrfToken, escapeHtml, getInitials, requestJson, adminApiRequest, type ApiEnvelope } from './utils';
 
 interface AdminUser {
     id: number;
@@ -53,10 +53,10 @@ export function renderAdminLayout(root: HTMLElement, title: string, content: str
     root.classList.remove('admin-boot');
     root.classList.add('admin-ready');
 
-    const currentPath = window.location.pathname.replace(/\/+$/, '') || '/admin';
+    const currentPath = adminRoutePath();
     const links = navigation.map((item) => {
         const active = item.path === '/admin' ? currentPath === '/admin' : currentPath.startsWith(item.path);
-        return '<a href="' + item.path + '" class="nav-link' + (active ? ' nav-link-active' : '') + '"'
+        return '<a href="' + appPath(item.path) + '" class="nav-link' + (active ? ' nav-link-active' : '') + '"'
             + (active ? ' aria-current="page"' : '') + '>'
             + '<span class="nav-icon">' + renderIcon(item.icon) + '</span>'
             + '<span>' + escapeHtml(item.label) + '</span>'
@@ -139,7 +139,7 @@ async function logout(button?: HTMLButtonElement): Promise<void> {
             method: 'POST',
             headers: { 'X-CSRF-TOKEN': csrfToken() },
         });
-        window.location.assign('/admin/login');
+        window.location.assign(appPath('/admin/login'));
     } catch (error) {
         window.alert(error instanceof Error ? error.message : 'تعذر تسجيل الخروج.');
         if (button) button.disabled = false;
