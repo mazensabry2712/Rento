@@ -41,6 +41,17 @@ class BookingController extends Controller
                 ]);
             }
 
+            $hasActiveBooking = $property->bookings()
+                ->where('tenant_id', $request->user()->id)
+                ->whereIn('status', ['pending', 'approved'])
+                ->exists();
+
+            if ($hasActiveBooking) {
+                throw ValidationException::withMessages([
+                    'property_id' => ['You already have an active booking request for this property.'],
+                ]);
+            }
+
             if ($property->capacity !== null) {
                 $approvedBookingsCount = $property->bookings()
                     ->where('status', 'approved')
