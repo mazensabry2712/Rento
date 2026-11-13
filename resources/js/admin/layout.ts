@@ -50,6 +50,9 @@ function currentDateLabel(): string {
 }
 
 export function renderAdminLayout(root: HTMLElement, title: string, content: string): void {
+    root.classList.remove('admin-boot');
+    root.classList.add('admin-ready');
+
     const currentPath = window.location.pathname.replace(/\/+$/, '') || '/admin';
     const links = navigation.map((item) => {
         const active = item.path === '/admin' ? currentPath === '/admin' : currentPath.startsWith(item.path);
