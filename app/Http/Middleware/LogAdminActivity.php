@@ -24,7 +24,7 @@ class LogAdminActivity
             AdminActivityLog::query()->create([
                 'admin_user_id' => $request->user()->id,
                 'action' => strtolower($request->method()),
-                'path' => '/'.ltrim($request->path(), '/'),
+                'path' => mb_substr('/'.ltrim($request->path(), '/'), 0, 255),
                 'method' => strtoupper($request->method()),
                 'status_code' => $response->getStatusCode(),
                 'ip_address' => $request->ip(),
