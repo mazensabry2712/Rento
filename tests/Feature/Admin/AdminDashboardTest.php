@@ -74,7 +74,15 @@ it('authenticates administrators through a web session', function () {
         'email' => $admin->email,
         'password' => 'StrongAdminPass123',
         'remember' => true,
-    ])->assertOk()->assertJsonPath('success', true);
+    ])->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.token_type', 'Bearer')
+        ->assertJsonStructure(['data' => ['token']]);
+
+    $this->assertDatabaseHas('personal_access_tokens', [
+        'tokenable_id' => $admin->id,
+        'name' => 'rento-admin-dashboard',
+    ]);
 
     $this->getJson('/admin/session/me')
         ->assertOk()
@@ -131,4 +139,31 @@ it('clears a non-admin web session before rendering the administrator sign-in pa
         ->assertSee('admin-app', false);
 
     $this->assertGuest('web');
+});
+
+
+it('refreshes an admin dashboard token from an existing approved web session', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'status' => 'approved',
+    ]);
+
+    $this->actingAs($admin, 'web')
+        ->postJson('/admin/session/token')
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.token_type', 'Bearer')
+        ->assertJsonStructure(['data' => ['token']]);
+
+    $this->assertDatabaseHas('personal_access_tokens', [
+        'tokenable_id' => $admin->id,
+        'name' => 'rento-admin-dashboard',
+    ]);
+});
+
+it('does not allow guests to refresh an admin dashboard token', function () {
+    $this->postJson('/admin/session/token')
+        ->assertUnauthorized();
+
+    $this->assertDatabaseCount('personal_access_tokens', 0);
 });
