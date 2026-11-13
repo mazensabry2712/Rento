@@ -1,5 +1,5 @@
 import { renderAdminLayout } from '../layout';
-import { escapeHtml, HttpError, requestJson, type ApiEnvelope } from '../utils';
+import { appPath, escapeHtml, HttpError, requestJson, type ApiEnvelope } from '../utils';
 
 type StatKey = 'users' | 'pending_users' | 'approved_users' | 'blocked_users' | 'properties'
     | 'pending_properties' | 'approved_properties' | 'rented_properties' | 'bookings'
@@ -173,7 +173,7 @@ async function loadOverview(root: HTMLElement, button?: HTMLButtonElement): Prom
         content.innerHTML = renderOverview(response.data);
     } catch (error) {
         if (error instanceof HttpError && error.status === 401) {
-            window.location.assign('/admin/login');
+            window.location.assign(appPath('/admin/login'));
             return;
         }
 
@@ -229,7 +229,7 @@ function renderOverview(overview: Overview): string {
         + '<section class="dashboard-grid"><article class="panel">'
         + '<div class="panel-heading"><div><h3>العقارات المضافة حديثًا</h3>'
         + '<p>أحدث العقارات المسجلة في المنصة</p></div>'
-        + '<a href="/admin/properties" class="text-link">عرض العقارات</a></div>'
+        + '<a href="' + appPath('/admin/properties') + '" class="text-link">عرض العقارات</a></div>'
         + (propertyRows
             ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>العقار</th><th>المالك</th>'
                 + '<th>السعر الشهري</th><th>الحالة</th><th>تاريخ الإضافة</th></tr></thead><tbody>' + propertyRows
@@ -237,7 +237,7 @@ function renderOverview(overview: Overview): string {
             : '<div class="empty-state">لا توجد عقارات مسجلة حتى الآن.</div>')
         + '</article><article class="panel"><div class="panel-heading"><div><h3>آخر طلبات الحجز</h3>'
         + '<p>أحدث طلبات الطلاب والمستأجرين</p></div>'
-        + '<a href="/admin/bookings" class="text-link">عرض الحجوزات</a></div>'
+        + '<a href="' + appPath('/admin/bookings') + '" class="text-link">عرض الحجوزات</a></div>'
         + (bookingRows
             ? '<div class="booking-list">' + bookingRows + '</div>'
             : '<div class="empty-state">لا توجد طلبات حجز حتى الآن.</div>')
@@ -246,11 +246,11 @@ function renderOverview(overview: Overview): string {
         + '<h3>تحتاج إلى متابعتك</h3><p>العناصر التي تنتظر إجراءً من فريق الإدارة.</p></div>'
         + '<span class="attention-total">' + formatNumber(pendingActions) + ' عناصر</span></div>'
         + '<div class="attention-grid">'
-        + attentionCard('/admin/users', '◷', formatNumber(stats.pending_users) + ' حساب', 'في انتظار اعتماد الإدارة', 'pending-icon')
-        + attentionCard('/admin/properties', '⌂', formatNumber(stats.pending_properties) + ' عقار', 'في انتظار مراجعة العقارات', 'pending-icon')
-        + attentionCard('/admin/bookings', '◷', formatNumber(stats.pending_bookings) + ' طلب حجز', 'طلبات في انتظار متابعة الإدارة', 'pending-icon')
-        + attentionCard('/admin/student-documents', '▤', formatNumber(stats.pending_documents) + ' مستند', 'في انتظار مراجعة إثبات الطالب', 'pending-icon')
-        + attentionCard('/admin/reports', '⚑', formatNumber(stats.open_reports) + ' بلاغ', 'مفتوح أو قيد المراجعة', 'danger-icon')
+        + attentionCard(appPath('/admin/users'), '◷', formatNumber(stats.pending_users) + ' حساب', 'في انتظار اعتماد الإدارة', 'pending-icon')
+        + attentionCard(appPath('/admin/properties'), '⌂', formatNumber(stats.pending_properties) + ' عقار', 'في انتظار مراجعة العقارات', 'pending-icon')
+        + attentionCard(appPath('/admin/bookings'), '◷', formatNumber(stats.pending_bookings) + ' طلب حجز', 'طلبات في انتظار متابعة الإدارة', 'pending-icon')
+        + attentionCard(appPath('/admin/student-documents'), '▤', formatNumber(stats.pending_documents) + ' مستند', 'في انتظار مراجعة إثبات الطالب', 'pending-icon')
+        + attentionCard(appPath('/admin/reports'), '⚑', formatNumber(stats.open_reports) + ' بلاغ', 'مفتوح أو قيد المراجعة', 'danger-icon')
         + '</div></section><p class="last-updated"><span class="last-updated-dot"></span>آخر تحديث للبيانات: '
         + escapeHtml(formatDate(overview.generated_at)) + '</p>';
 }
