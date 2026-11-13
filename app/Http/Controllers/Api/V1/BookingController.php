@@ -41,6 +41,18 @@ class BookingController extends Controller
                 ]);
             }
 
+            if ($property->capacity !== null) {
+                $approvedBookingsCount = $property->bookings()
+                    ->where('status', 'approved')
+                    ->count();
+
+                if ($approvedBookingsCount >= (int) $property->capacity) {
+                    throw ValidationException::withMessages([
+                        'property_id' => ['No available places remain in this property.'],
+                    ]);
+                }
+            }
+
             return Booking::query()->create([
                 'property_id' => $property->id,
                 'tenant_id' => $request->user()->id,
