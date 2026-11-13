@@ -171,6 +171,8 @@ it('serves student verification files only to admins and marks file responses pr
         ->get($url)
         ->assertForbidden();
 
+    $this->app['auth']->forgetGuards();
+
     $this->withToken(studentDocumentAdminToken())
         ->get($url)
         ->assertOk()
