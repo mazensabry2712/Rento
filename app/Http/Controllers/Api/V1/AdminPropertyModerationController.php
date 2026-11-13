@@ -1,17 +1,17 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1;
+namespace App\\Http\\Controllers\\Api\\V1;
 
-use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\V1\RejectPropertyRequest;
-use App\Http\Resources\Api\V1\PropertyResource;
-use App\Models\Property;
-use App\Services\NotificationDispatcher;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Symfony\Component\HttpFoundation\Response;
+use App\\Http\\Controllers\\Controller;
+use App\\Http\\Requests\\Api\\V1\\RejectPropertyRequest;
+use App\\Http\\Resources\\Api\\V1\\PropertyResource;
+use App\\Models\\Property;
+use App\\Services\\NotificationDispatcher;
+use Illuminate\\Database\\Eloquent\\Builder;
+use Illuminate\\Http\\JsonResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Validation\\Rule;
+use Symfony\\Component\\HttpFoundation\\Response;
 
 class AdminPropertyModerationController extends Controller
 {
@@ -25,42 +25,117 @@ class AdminPropertyModerationController extends Controller
 
     public function all(Request $request): JsonResponse
     {
+        $governorates = array_column(config('rento.lookups.governorates', []), 'value');
+        $cities = array_column(
+            config('egypt_cities.'.$request->input('governorate'), []),
+            'value',
+        );
+
         $validated = $request->validate([
-            'status' => ['sometimes', Rule::in(['pending', 'approved', 'cancelled', 'all'])],
+            'status' => ['sometimes', Rule::in(['draft', 'pending', 'approved', 'cancelled', 'all'])],
             'search' => ['sometimes', 'string', 'max:255'],
             'property_type' => ['sometimes', Rule::in(['student', 'tenant'])],
             'housing_type' => ['sometimes', Rule::in(['boys', 'girls'])],
             'availability_status' => ['sometimes', Rule::in(['available', 'rented'])],
+            'governorate' => ['sometimes', 'string', Rule::in($governorates)],
+            'city' => ['sometimes', 'string', Rule::in($cities)],
+            'min_price' => ['sometimes', 'numeric', 'min:0'],
+            'max_price' => [
+                'sometimes',
+                'numeric',
+                'min:0',
+                Rule::when($request->filled('min_price'), ['gte:min_price']),
+            ],
+            'from' => ['sometimes', 'date'],
+            'to' => [
+                'sometimes',
+                'date',
+                Rule::when($request->filled('from'), ['after_or_equal:from']),
+            ],
         ]);
 
+        $status = $validated['status'] ?? 'all';
+        $searchTerm = trim((string) ($validated['search'] ?? ''));
+
         $query = Property::query()
-            ->when(($validated['status'] ?? 'all') !== 'all', fn (Builder $builder) => $builder->where('status', $validated['status']))
+            ->when($status !== 'all', function (Builder $builder) use ($status): void {
+                if ($status === 'draft') {
+                    $builder->where('status', 'pending')
+                        ->whereNull('submitted_at');
+
+                    return;
+                }
+
+                if ($status === 'pending') {
+                    $builder->where('status', 'pending')
+                        ->whereNotNull('submitted_at')
+                        ->whereNull('reviewed_at');
+
+                    return;
+                }
+
+                $builder->where('status', $status);
+            })
             ->when(isset($validated['property_type']), fn (Builder $builder) => $builder->where('property_type', $validated['property_type']))
             ->when(isset($validated['housing_type']), fn (Builder $builder) => $builder->where('housing_type', $validated['housing_type']))
             ->when(isset($validated['availability_status']), fn (Builder $builder) => $builder->where('availability_status', $validated['availability_status']))
-            ->when(isset($validated['search']), function (Builder $builder) use ($validated): void {
-                $term = '%'.$validated['search'].'%';
-                $builder->where(function (Builder $search) use ($term): void {
+            ->when(isset($validated['governorate']), fn (Builder $builder) => $builder->where('governorate', $validated['governorate']))
+            ->when(isset($validated['city']), fn (Builder $builder) => $builder->where('city', $validated['city']))
+            ->when(isset($validated['min_price']), fn (Builder $builder) => $builder->where('monthly_price', '>=', $validated['min_price']))
+            ->when(isset($validated['max_price']), fn (Builder $builder) => $builder->where('monthly_price', '<=', $validated['max_price']))
+            ->when(isset($validated['from']), fn (Builder $builder) => $builder->whereDate('created_at', '>=', $validated['from']))
+            ->when(isset($validated['to']), fn (Builder $builder) => $builder->whereDate('created_at', '<=', $validated['to']))
+            ->when($searchTerm !== '', function (Builder $builder) use ($searchTerm): void {
+                $term = '%'.$searchTerm.'%';
+
+                $builder->where(function (Builder $search) use ($term, $searchTerm): void {
                     $search->where('title', 'like', $term)
                         ->orWhere('district', 'like', $term)
-                        ->orWhere('code', $validated['search'])
-                        ->orWhereHas('owner', fn (Builder $owner) => $owner->where('full_name', 'like', $term)->orWhere('phone', 'like', $term));
+                        ->orWhere('code', $searchTerm)
+                        ->when(
+                            ctype_digit($searchTerm),
+                            fn (Builder $query) => $query->orWhere('properties.id', (int) $searchTerm),
+                        )
+                        ->orWhereHas('owner', fn (Builder $owner) => $owner
+                            ->where('full_name', 'like', $term)
+                            ->orWhere('phone', 'like', $term)
+                            ->orWhere('email', 'like', $term));
                 });
             });
 
-        return $this->listing($query);
+        $summaryRecord = Property::query()->selectRaw(<<<'SQL'
+            COUNT(*) AS total,
+            SUM(CASE WHEN status = 'pending' AND submitted_at IS NULL THEN 1 ELSE 0 END) AS drafts,
+            SUM(CASE WHEN status = 'pending' AND submitted_at IS NOT NULL AND reviewed_at IS NULL THEN 1 ELSE 0 END) AS pending,
+            SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS approved,
+            SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled,
+            SUM(CASE WHEN status = 'approved' AND availability_status = 'available' THEN 1 ELSE 0 END) AS available,
+            SUM(CASE WHEN status = 'approved' AND availability_status = 'rented' THEN 1 ELSE 0 END) AS rented
+            SQL)->first();
+
+        $summary = collect(['total', 'drafts', 'pending', 'approved', 'cancelled', 'available', 'rented'])
+            ->mapWithKeys(fn (string $key): array => [$key => (int) ($summaryRecord?->{$key} ?? 0)])
+            ->all();
+
+        return $this->listing($query, $summary);
     }
 
-    private function listing(Builder $query): JsonResponse
+    /**
+     * @param  Builder<Property>  $query
+     * @param  array<string, int>  $summary
+     */
+    private function listing(Builder $query, array $summary = []): JsonResponse
     {
         $properties = $query
             ->with(['owner', 'photos', 'amenities'])
+            ->withApprovedBookingsCount()
             ->latest()
+            ->latest('id')
             ->paginate(20)
             ->withQueryString();
 
         return PropertyResource::collection($properties)
-            ->additional(['success' => true])
+            ->additional(['success' => true, 'summary' => $summary])
             ->response();
     }
 
@@ -68,6 +143,7 @@ class AdminPropertyModerationController extends Controller
     {
         $property = Property::query()
             ->with(['owner', 'photos', 'amenities'])
+            ->withApprovedBookingsCount()
             ->findOrFail($property);
 
         return response()->json([
