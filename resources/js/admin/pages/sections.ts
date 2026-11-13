@@ -808,12 +808,28 @@ function contentManager(root: HTMLElement): void {
     root.addEventListener('click', async e => { const t = e.target; if (!(t instanceof HTMLElement)) return; const pg = t.closest<HTMLElement>('[data-page]'); if (pg && box.contains(pg)) { f.page = Number(pg.dataset.page); await load(); return; } const edit = t.closest<HTMLElement>('[data-edit]'); const del = t.closest<HTMLElement>('[data-delete]'); if (edit) { const p = await api('/admin/content' + query(f)); const item = rows(p).find(x => x.id === Number(edit.dataset.edit)); if (item) contentModal(root, f.type, item, load); } if (del && window.confirm('حذف المحتوى؟')) { try { await api('/admin/content/' + del.dataset.delete, 'DELETE'); toast(root, 'تم الحذف.'); await load(); } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر الحذف', true); } } });
     void load();
 }
+async function uploadCmsImage(file: File): Promise<string> {
+    const form = new FormData();
+    form.append('image', file);
+    const response = await adminApiRequest<R>('/api/v1/admin/content/upload-image', {
+        method: 'POST',
+        body: form,
+    });
+    const imageUrl = response.data?.image_url;
+    if (typeof imageUrl !== 'string' || !imageUrl) {
+        throw new Error('لم يرجع الخادم رابط الصورة بعد الرفع.');
+    }
+    return imageUrl;
+}
+
 function contentModal(root: HTMLElement, type: string, item: R | null, reload: () => Promise<void>): void {
     const d = modal(item ? 'تعديل المحتوى' : 'إضافة محتوى',
         '<form id="content-form" class="admin-form">'
         + '<label>العنوان<input class="admin-input" name="title" maxlength="180" required value="' + esc(item?.title) + '"></label>'
         + '<label>الوصف<textarea class="admin-textarea" name="body" maxlength="20000">' + esc(item?.body) + '</textarea></label>'
-        + '<label>رابط الصورة<input class="admin-input" name="image_url" type="url" value="' + esc(item?.image_url) + '"></label>'
+        + '<label>رابط الصورة<input class="admin-input" name="image_url" type="url" value="' + esc(item?.image_url) + '" placeholder="https://..."></label>'
+        + '<label>أو ارفع صورة من جهازك<input class="admin-input" name="image_file" type="file" accept="image/jpeg,image/png,image/webp"></label>'
+        + '<p class="admin-note">الأنواع المسموحة JPG وPNG وWEBP، بحد أقصى 5 ميجابايت.</p>'
         + '<label>الرابط المستهدف<input class="admin-input" name="target_url" type="url" value="' + esc(item?.target_url) + '"></label>'
         + '<label>اللغة<select name="locale" class="admin-select"><option value="ar" ' + (item?.locale === 'ar' || !item ? 'selected' : '') + '>العربية</option><option value="en" ' + (item?.locale === 'en' ? 'selected' : '') + '>English</option></select></label>'
         + '<label>الترتيب<input class="admin-input" name="sort_order" type="number" min="0" value="' + esc(item?.sort_order ?? 0) + '"></label>'
@@ -827,21 +843,34 @@ function contentModal(root: HTMLElement, type: string, item: R | null, reload: (
     const titleInput = d.querySelector<HTMLInputElement>('[name="title"]');
     const bodyInput = d.querySelector<HTMLTextAreaElement>('[name="body"]');
     const imageInput = d.querySelector<HTMLInputElement>('[name="image_url"]');
+    const imageFileInput = d.querySelector<HTMLInputElement>('[name="image_file"]');
     const targetInput = d.querySelector<HTMLInputElement>('[name="target_url"]');
+    let previewObjectUrl: string | null = null;
+    d.addEventListener('close', () => {
+        if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    }, { once: true });
 
     const updatePreview = (): void => {
         if (!preview) return;
         const title = titleInput?.value.trim() || 'عنوان المحتوى';
         const body = bodyInput?.value.trim() || 'سيظهر نص المحتوى هنا.';
         const target = targetInput?.value.trim() || '';
+        if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
         let image = '';
-        const imageValue = imageInput?.value.trim() || '';
-        if (imageValue) {
-            try {
-                const parsed = new URL(imageValue);
-                if (parsed.protocol === 'https:' || parsed.protocol === 'http:') image = parsed.href;
-            } catch {
-                image = '';
+        const selectedFile = imageFileInput?.files?.[0];
+        if (selectedFile) {
+            previewObjectUrl = URL.createObjectURL(selectedFile);
+            image = previewObjectUrl;
+        } else {
+            const imageValue = imageInput?.value.trim() || '';
+            if (imageValue) {
+                try {
+                    const parsed = new URL(imageValue);
+                    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') image = parsed.href;
+                } catch {
+                    image = '';
+                }
             }
         }
         preview.innerHTML = (image
@@ -863,34 +892,49 @@ function contentModal(root: HTMLElement, type: string, item: R | null, reload: (
     [titleInput, bodyInput, imageInput, targetInput].forEach(input => {
         input?.addEventListener('input', updatePreview);
     });
+    imageFileInput?.addEventListener('change', updatePreview);
     updatePreview();
 
     d.querySelector<HTMLFormElement>('#content-form')?.addEventListener('submit', async event => {
         event.preventDefault();
-        const values = new FormData(event.currentTarget as HTMLFormElement);
+        const form = event.currentTarget as HTMLFormElement;
+        const values = new FormData(form);
         const startsAt = String(values.get('starts_at') ?? '');
         const endsAt = String(values.get('ends_at') ?? '');
-        const data = {
-            content_type: type,
-            title: values.get('title'),
-            body: values.get('body'),
-            image_url: values.get('image_url') || null,
-            target_url: values.get('target_url') || null,
-            locale: values.get('locale'),
-            sort_order: Number(values.get('sort_order') ?? 0),
-            is_active: values.get('is_active') === 'on',
-            starts_at: startsAt ? new Date(startsAt).toISOString() : null,
-            ends_at: endsAt ? new Date(endsAt).toISOString() : null,
-        };
+        const saveButton = form.querySelector<HTMLButtonElement>('button[type="submit"],button:not([type])');
+        if (saveButton) saveButton.disabled = true;
 
         try {
+            let imageUrl = String(values.get('image_url') ?? '').trim();
+            const imageFile = imageFileInput?.files?.[0];
+            if (imageFile) {
+                if (imageFile.size > 5 * 1024 * 1024) {
+                    throw new Error('حجم الصورة يجب ألا يتجاوز 5 ميجابايت.');
+                }
+                imageUrl = await uploadCmsImage(imageFile);
+            }
+
+            const data = {
+                content_type: type,
+                title: values.get('title'),
+                body: values.get('body'),
+                image_url: imageUrl || null,
+                target_url: values.get('target_url') || null,
+                locale: values.get('locale'),
+                sort_order: Number(values.get('sort_order') ?? 0),
+                is_active: values.get('is_active') === 'on',
+                starts_at: startsAt ? new Date(startsAt).toISOString() : null,
+                ends_at: endsAt ? new Date(endsAt).toISOString() : null,
+            };
+
             if (item) await api('/admin/content/' + item.id, 'PATCH', data);
             else await api('/admin/content', 'POST', data);
             d.close();
-            toast(root, 'تم حفظ المحتوى وجدولته.');
+            toast(root, imageFile ? 'تم رفع الصورة وحفظ المحتوى وجدولته.' : 'تم حفظ المحتوى وجدولته.');
             await reload();
         } catch (error) {
             toast(root, error instanceof Error ? error.message : 'تعذر حفظ المحتوى.', true);
+            if (saveButton) saveButton.disabled = false;
         }
     });
 }
