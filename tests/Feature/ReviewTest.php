@@ -300,3 +300,140 @@ it('does not allow owners to submit reviews or administrators to moderate anothe
         ->postJson('/api/v1/admin/reviews/'.$review->id.'/approve')
         ->assertConflict();
 });
+
+
+it('supports review search, property, rating, and date filters with moderation summaries', function (): void {
+    $admin = User::factory()->create(['role' => 'admin', 'status' => 'approved']);
+    $owner = User::factory()->owner()->create();
+    $property = reviewTestProperty($owner);
+    $otherProperty = reviewTestProperty($owner, ['title' => 'Another review property', 'code' => 'OTHER-REVIEW']);
+    $today = now();
+
+    $pendingReviewer = User::factory()->student()->create();
+    $approvedReviewer = User::factory()->student()->create();
+    $rejectedReviewer = User::factory()->student()->create();
+    $otherReviewer = User::factory()->student()->create();
+
+    $pendingBooking = reviewTestBooking($property, $pendingReviewer);
+    $approvedBooking = reviewTestBooking($property, $approvedReviewer);
+    $rejectedBooking = reviewTestBooking($property, $rejectedReviewer);
+    $otherBooking = reviewTestBooking($otherProperty, $otherReviewer);
+
+    $pending = Review::query()->create([
+        'booking_id' => $pendingBooking->id,
+        'property_id' => $property->id,
+        'user_id' => $pendingReviewer->id,
+        'rating' => 5,
+        'comment' => 'Wonderful location and clean rooms.',
+        'status' => 'pending',
+    ]);
+
+    $approved = Review::query()->create([
+        'booking_id' => $approvedBooking->id,
+        'property_id' => $property->id,
+        'user_id' => $approvedReviewer->id,
+        'rating' => 5,
+        'comment' => 'Excellent service.',
+        'status' => 'approved',
+        'reviewed_by_admin_id' => $admin->id,
+        'reviewed_at' => $today->copy()->subMinutes(30),
+    ]);
+
+    Review::query()->create([
+        'booking_id' => $rejectedBooking->id,
+        'property_id' => $property->id,
+        'user_id' => $rejectedReviewer->id,
+        'rating' => 1,
+        'comment' => 'Rejected sample review.',
+        'status' => 'rejected',
+        'reviewed_by_admin_id' => $admin->id,
+        'reviewed_at' => $today->copy()->subDay(),
+        'rejection_reason' => 'يحتوي على إساءة.',
+    ]);
+
+    Review::query()->create([
+        'booking_id' => $otherBooking->id,
+        'property_id' => $otherProperty->id,
+        'user_id' => $otherReviewer->id,
+        'rating' => 5,
+        'comment' => 'Another property review.',
+        'status' => 'pending',
+    ]);
+
+    $pending->forceFill(['created_at' => $today->copy()->subHour()])->save();
+    $approved->forceFill(['created_at' => $today->copy()->subMinutes(45)])->save();
+
+    $token = reviewTestToken($admin);
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/reviews?status=all&property_id='.$property->id.'&rating=5&from='.$today->toDateString().'&to='.$today->toDateString())
+        ->assertOk()
+        ->assertJsonPath('meta.total', 2)
+        ->assertJsonPath('summary.total', 2)
+        ->assertJsonPath('summary.pending', 1)
+        ->assertJsonPath('summary.approved', 1)
+        ->assertJsonPath('summary.rejected', 0)
+        ->assertJsonPath('summary.average_rating', 5);
+
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/reviews?status=all&search='.$pending->id)
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0.id', $pending->id);
+
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/reviews?status=all&search='.urlencode($pendingReviewer->email))
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0.reviewer.email', $pendingReviewer->email);
+});
+
+it('returns administrative review details including moderation audit data', function (): void {
+    $admin = User::factory()->create(['role' => 'admin', 'status' => 'approved']);
+    $owner = User::factory()->owner()->create();
+    $student = User::factory()->student()->create();
+    $property = reviewTestProperty($owner);
+    $booking = reviewTestBooking($property, $student);
+    $review = Review::query()->create([
+        'booking_id' => $booking->id,
+        'property_id' => $property->id,
+        'user_id' => $student->id,
+        'rating' => 2,
+        'comment' => 'Review needs moderation.',
+        'status' => 'rejected',
+        'reviewed_by_admin_id' => $admin->id,
+        'reviewed_at' => now(),
+        'rejection_reason' => 'يتضمن محتوى غير مناسب.',
+    ]);
+
+    $this->withToken(reviewTestToken($admin))
+        ->getJson('/api/v1/admin/reviews/'.$review->id)
+        ->assertOk()
+        ->assertJsonPath('data.review.reviewer.email', $student->email)
+        ->assertJsonPath('data.review.property.id', $property->id)
+        ->assertJsonPath('data.review.booking.id', $booking->id)
+        ->assertJsonPath('data.review.moderator.full_name', $admin->full_name)
+        ->assertJsonPath('data.review.rejection_reason', 'يتضمن محتوى غير مناسب.');
+});
+
+it('does not allow non-admin accounts to read the moderation inbox or review details', function (): void {
+    $owner = User::factory()->owner()->create();
+    $student = User::factory()->student()->create();
+    $property = reviewTestProperty($owner);
+    $booking = reviewTestBooking($property, $student);
+    $review = Review::query()->create([
+        'booking_id' => $booking->id,
+        'property_id' => $property->id,
+        'user_id' => $student->id,
+        'rating' => 4,
+        'status' => 'pending',
+    ]);
+
+    $token = reviewTestToken($student);
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/reviews')
+        ->assertForbidden();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/reviews/'.$review->id)
+        ->assertForbidden();
+});
