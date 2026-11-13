@@ -4,9 +4,9 @@ import { renderFirebasePage } from './firebase';
 
 type R = Record<string, any>;
 const role: R = { student: 'طالب', tenant: 'مستأجر', owner: 'مالك', broker: 'سمسار' };
-const state: R = { pending: 'قيد الانتظار', approved: 'معتمد', blocked: 'محظور', rejected: 'مرفوض', cancelled: 'ملغي', open: 'مفتوح', under_review: 'قيد المراجعة', resolved: 'تم الحل', dismissed: 'مستبعد', paid: 'محصّل', waived: 'معفى' };
+const state: R = { pending: 'قيد الانتظار', approved: 'معتمد', blocked: 'محظور', rejected: 'مرفوض', cancelled: 'ملغي', open: 'مفتوح', under_review: 'قيد المراجعة', resolved: 'تم الحل', dismissed: 'مستبعد', estimated: 'تقديري', due: 'مستحق', paid: 'محصّل', waived: 'معفى' };
 const accountState: R = { pending: 'قيد المراجعة', approved: 'مفعّل', blocked: 'محظور' };
-const statusTone: R = { pending: 'warn', approved: 'good', blocked: 'bad', rejected: 'bad', cancelled: 'bad', open: 'warn', under_review: 'warn', resolved: 'good', dismissed: 'neutral', paid: 'good', waived: 'neutral' };
+const statusTone: R = { pending: 'warn', approved: 'good', blocked: 'bad', rejected: 'bad', cancelled: 'bad', open: 'warn', under_review: 'warn', resolved: 'good', dismissed: 'neutral', estimated: 'neutral', due: 'warn', paid: 'good', waived: 'neutral' };
 const genderLabels: R = { male: 'ذكر', female: 'أنثى' };
 
 function api<T = R>(path: string, method = 'GET', data?: R): Promise<T> {
