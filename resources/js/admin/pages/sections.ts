@@ -135,6 +135,12 @@ async function protectedFile(url: string): Promise<void> {
             headers: { Authorization: 'Bearer ' + token },
         });
 
+        if (response.status === 401) {
+            sessionStorage.removeItem('rento_admin_token');
+            window.location.assign('/admin/login');
+            throw new Error('انتهت صلاحية جلسة الإدارة. سجّل الدخول مرة أخرى.');
+        }
+
         if (!response.ok) throw new Error('تعذر فتح المستند. تحقق من صلاحية الجلسة ووجود الملف.');
 
         const objectUrl = URL.createObjectURL(await response.blob());
