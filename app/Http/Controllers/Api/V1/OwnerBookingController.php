@@ -86,10 +86,10 @@ class OwnerBookingController extends Controller
             app(NotificationDispatcher::class)->send(
                 $booking->tenant,
                 $approved ? 'booking_approved' : 'booking_rejected',
-                $approved ? 'Booking request approved' : 'Booking request rejected',
+                $approved ? 'تم قبول طلب الحجز' : 'تم رفض طلب الحجز',
                 $approved
-                    ? 'Your booking request for '.$booking->property->title.' was approved.'
-                    : 'Your booking request for '.$booking->property->title.' was rejected.',
+                    ? 'تمت الموافقة على طلب حجزك للعقار «'.$booking->property->title.'».'
+                    : 'تم رفض طلب حجزك للعقار «'.$booking->property->title.'».',
                 [
                     'booking_id' => (string) $booking->id,
                     'property_id' => (string) $booking->property_id,

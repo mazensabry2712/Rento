@@ -129,7 +129,8 @@ it('tests FCM permission using validate-only and does not deliver a message', fu
         str_contains($request->url(), '/messages:send')
         && $request['validate_only'] === true
         && $request['message']['topic'] === 'smsark-connection-check'
-        && $request['message']['notification']['title'] === 'RENTO connection check'
+        && $request['message']['notification']['title'] === 'اختبار اتصال RENTO'
+        && $request['message']['notification']['body'] === 'رسالة تحقق داخلية؛ لن يتم إرسال إشعار فعلي.'
     );
 
     $this->assertDatabaseHas('firebase_integrations', [
@@ -316,8 +317,8 @@ it('delivers owner-audience broadcasts to both owners and brokers', function ():
     $broadcast = FirebaseBroadcast::query()->create([
         'created_by_admin_id' => $this->admin->id,
         'audience' => 'owner',
-        'title' => 'Owner audience',
-        'body' => 'This should include brokers.',
+        'title' => 'إشعار للملاك والسماسرة',
+        'body' => 'هذا الإشعار مخصص للملاك والسماسرة.',
         'recipient_count' => 2,
         'status' => 'queued',
     ]);

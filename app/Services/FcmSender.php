@@ -53,8 +53,8 @@ class FcmSender
                 'message' => [
                     'topic' => 'smsark-connection-check',
                     'notification' => [
-                        'title' => 'RENTO connection check',
-                        'body' => 'Validation only. No notification will be delivered.',
+                        'title' => 'اختبار اتصال RENTO',
+                        'body' => 'رسالة تحقق داخلية؛ لن يتم إرسال إشعار فعلي.',
                     ],
                 ],
             ]);

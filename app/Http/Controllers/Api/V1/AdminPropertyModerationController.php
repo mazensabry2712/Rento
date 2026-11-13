@@ -101,8 +101,8 @@ class AdminPropertyModerationController extends Controller
             app(NotificationDispatcher::class)->send(
                 $property->owner,
                 'property_approved',
-                'Property approved',
-                'Your property '.$property->title.' was approved and is now available.',
+                'تمت الموافقة على عقارك',
+                'تمت الموافقة على عقارك «'.$property->title.'» وأصبح متاحًا للمستخدمين.',
                 ['property_id' => (string) $property->id],
             );
         }
@@ -138,8 +138,8 @@ class AdminPropertyModerationController extends Controller
             app(NotificationDispatcher::class)->send(
                 $property->owner,
                 'property_rejected',
-                'Property review update',
-                'Your property '.$property->title.' was rejected. Reason: '.$property->cancellation_reason,
+                'تحديث بخصوص مراجعة عقارك',
+                'لم تتم الموافقة على عقارك «'.$property->title.'». السبب: '.$property->cancellation_reason,
                 ['property_id' => (string) $property->id],
             );
         }

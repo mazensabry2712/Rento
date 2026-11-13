@@ -55,8 +55,8 @@ class BookingController extends Controller
             app(NotificationDispatcher::class)->send(
                 $booking->property->owner,
                 'booking_received',
-                'New booking request',
-                'A new booking request was submitted for '.$booking->property->title.'.',
+                'طلب حجز جديد',
+                'تم إرسال طلب حجز جديد للعقار «'.$booking->property->title.'».',
                 [
                     'booking_id' => (string) $booking->id,
                     'property_id' => (string) $booking->property_id,
@@ -154,8 +154,8 @@ class BookingController extends Controller
             app(NotificationDispatcher::class)->send(
                 $booking->property->owner,
                 'booking_cancelled',
-                'Booking request cancelled',
-                'A booking request for '.$booking->property->title.' was cancelled.',
+                'إلغاء طلب الحجز',
+                'تم إلغاء طلب الحجز الخاص بالعقار «'.$booking->property->title.'».',
                 [
                     'booking_id' => (string) $booking->id,
                     'property_id' => (string) $booking->property_id,

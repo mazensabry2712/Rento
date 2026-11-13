@@ -12,7 +12,7 @@ function notificationTestProperty(User $owner, array $overrides = []): Property
 {
     return Property::query()->create(array_merge([
         'user_id' => $owner->id,
-        'title' => 'Notification test apartment',
+        'title' => 'شقة اختبار الإشعارات',
         'monthly_price' => 3000,
         'rooms_count' => 2,
         'bathrooms_count' => 1,
@@ -43,15 +43,15 @@ it('lists only the current users notifications with unread count and read filter
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
 
-    $unread = new RentoNotification('booking_received', 'New booking', 'A new booking arrived.', [
+    $unread = new RentoNotification('booking_received', 'طلب حجز جديد', 'تم استلام طلب حجز جديد.', [
         'booking_id' => '10',
         'property_id' => '20',
     ]);
-    $read = new RentoNotification('booking_approved', 'Booking approved', 'Your booking was approved.');
+    $read = new RentoNotification('booking_approved', 'تم قبول طلب الحجز', 'تمت الموافقة على طلب حجزك.');
     $user->notify($unread);
     $user->notify($read);
     $user->notifications()->where('data->type', 'booking_approved')->firstOrFail()->markAsRead();
-    $otherUser->notify(new RentoNotification('property_approved', 'Property approved', 'Your property was approved.'));
+    $otherUser->notify(new RentoNotification('property_approved', 'تمت الموافقة على العقار', 'تمت الموافقة على عقارك.'));
 
     $token = notificationTestToken($user);
 
@@ -110,8 +110,8 @@ it('marks one notification as read only when it belongs to the current user', fu
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
 
-    $user->notify(new RentoNotification('booking_received', 'New booking', 'A new booking arrived.'));
-    $otherUser->notify(new RentoNotification('booking_received', 'New booking', 'Another new booking arrived.'));
+    $user->notify(new RentoNotification('booking_received', 'طلب حجز جديد', 'تم استلام طلب حجز جديد.'));
+    $otherUser->notify(new RentoNotification('booking_received', 'طلب حجز جديد', 'تم استلام طلب حجز آخر.'));
 
     $ownNotification = $user->notifications()->firstOrFail();
     $otherNotification = $otherUser->notifications()->firstOrFail();
@@ -135,9 +135,9 @@ it('marks all and only the current users unread notifications as read', function
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
 
-    $user->notify(new RentoNotification('booking_received', 'First', 'First notification.'));
-    $user->notify(new RentoNotification('booking_cancelled', 'Second', 'Second notification.'));
-    $otherUser->notify(new RentoNotification('property_approved', 'Other', 'Other notification.'));
+    $user->notify(new RentoNotification('booking_received', 'الإشعار الأول', 'هذه رسالة تجريبية.'));
+    $user->notify(new RentoNotification('booking_cancelled', 'الإشعار الثاني', 'هذه رسالة تجريبية أخرى.'));
+    $otherUser->notify(new RentoNotification('property_approved', 'إشعار آخر', 'هذه رسالة لمستخدم آخر.'));
 
     $otherNotification = $otherUser->notifications()->firstOrFail();
 
@@ -165,7 +165,9 @@ it('creates notifications for booking received, approved, rejected and cancelled
         ->assertCreated();
     $bookingId = $response->json('data.booking.id');
 
-    expect($owner->notifications()->where('data->type', 'booking_received')->exists())->toBeTrue();
+    $receivedNotification = $owner->notifications()->where('data->type', 'booking_received')->firstOrFail();
+    expect($receivedNotification->data['title'])->toBe('طلب حجز جديد')
+        ->and($receivedNotification->data['body'])->toBe('تم إرسال طلب حجز جديد للعقار «شقة اختبار الإشعارات».');
 
     $this->app['auth']->forgetGuards();
 
@@ -173,7 +175,9 @@ it('creates notifications for booking received, approved, rejected and cancelled
         ->patchJson('/api/v1/owner/bookings/'.$bookingId.'/approve')
         ->assertOk();
 
-    expect($student->notifications()->where('data->type', 'booking_approved')->exists())->toBeTrue();
+    $approvedNotification = $student->notifications()->where('data->type', 'booking_approved')->firstOrFail();
+    expect($approvedNotification->data['title'])->toBe('تم قبول طلب الحجز')
+        ->and($approvedNotification->data['body'])->toBe('تمت الموافقة على طلب حجزك للعقار «شقة اختبار الإشعارات».');
 
     $rejectedBooking = Booking::query()->create([
         'property_id' => $property->id,
@@ -187,7 +191,9 @@ it('creates notifications for booking received, approved, rejected and cancelled
         ->patchJson('/api/v1/owner/bookings/'.$rejectedBooking->id.'/reject')
         ->assertOk();
 
-    expect($tenant->notifications()->where('data->type', 'booking_rejected')->exists())->toBeTrue();
+    $rejectedNotification = $tenant->notifications()->where('data->type', 'booking_rejected')->firstOrFail();
+    expect($rejectedNotification->data['title'])->toBe('تم رفض طلب الحجز')
+        ->and($rejectedNotification->data['body'])->toBe('تم رفض طلب حجزك للعقار «شقة اختبار الإشعارات».');
 
     $cancelledBooking = Booking::query()->create([
         'property_id' => $property->id,
@@ -201,7 +207,9 @@ it('creates notifications for booking received, approved, rejected and cancelled
         ->deleteJson('/api/v1/bookings/'.$cancelledBooking->id)
         ->assertOk();
 
-    expect($owner->notifications()->where('data->type', 'booking_cancelled')->exists())->toBeTrue();
+    $cancelledNotification = $owner->notifications()->where('data->type', 'booking_cancelled')->firstOrFail();
+    expect($cancelledNotification->data['title'])->toBe('إلغاء طلب الحجز')
+        ->and($cancelledNotification->data['body'])->toBe('تم إلغاء طلب الحجز الخاص بالعقار «شقة اختبار الإشعارات».');
 });
 
 it('creates notifications for property approval and rejection events', function () {
@@ -220,10 +228,12 @@ it('creates notifications for property approval and rejection events', function 
         ->postJson('/api/v1/admin/properties/'.$approvedProperty->id.'/approve')
         ->assertOk();
 
-    expect($owner->notifications()->where('data->type', 'property_approved')->exists())->toBeTrue();
+    $approvedNotification = $owner->notifications()->where('data->type', 'property_approved')->firstOrFail();
+    expect($approvedNotification->data['title'])->toBe('تمت الموافقة على عقارك')
+        ->and($approvedNotification->data['body'])->toBe('تمت الموافقة على عقارك «شقة اختبار الإشعارات» وأصبح متاحًا للمستخدمين.');
 
     $rejectedProperty = notificationTestProperty($owner, [
-        'title' => 'Property awaiting rejection',
+        'title' => 'عقار بانتظار المراجعة',
         'status' => 'pending',
         'is_approved' => false,
         'submitted_at' => now(),
@@ -234,9 +244,11 @@ it('creates notifications for property approval and rejection events', function 
 
     $this->withToken($adminToken)
         ->postJson('/api/v1/admin/properties/'.$rejectedProperty->id.'/reject', [
-            'reason' => 'The property information needs correction.',
+            'reason' => 'البيانات تحتاج إلى تصحيح.',
         ])
         ->assertOk();
 
-    expect($owner->notifications()->where('data->type', 'property_rejected')->exists())->toBeTrue();
+    $rejectedNotification = $owner->notifications()->where('data->type', 'property_rejected')->firstOrFail();
+    expect($rejectedNotification->data['title'])->toBe('تحديث بخصوص مراجعة عقارك')
+        ->and($rejectedNotification->data['body'])->toBe('لم تتم الموافقة على عقارك «عقار بانتظار المراجعة». السبب: البيانات تحتاج إلى تصحيح.');
 });
