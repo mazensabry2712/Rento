@@ -155,6 +155,7 @@ it('refreshes an admin dashboard token from an existing approved web session', f
     $this->actingAs($admin, 'web')
         ->postJson('/admin/session/token')
         ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.token_type', 'Bearer')
         ->assertJsonStructure(['data' => ['token']]);
