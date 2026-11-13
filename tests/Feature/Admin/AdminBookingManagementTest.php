@@ -51,12 +51,12 @@ it('returns global booking status totals and complete admin booking summaries', 
     ]);
     Booking::query()->create([
         'property_id' => $property->id,
-        'tenant_id' => User::factory()->tenant()->create()->id,
+        'tenant_id' => User::factory()->create(['role' => 'tenant'])->id,
         'status' => 'rejected',
     ]);
     Booking::query()->create([
         'property_id' => $property->id,
-        'tenant_id' => User::factory()->tenant()->create()->id,
+        'tenant_id' => User::factory()->create(['role' => 'tenant'])->id,
         'status' => 'cancelled',
     ]);
 
@@ -71,7 +71,7 @@ it('returns global booking status totals and complete admin booking summaries', 
         ->assertJsonPath('data.0.requester.phone', '+201012345678')
         ->assertJsonPath('data.0.requester.governorate', 'البحيرة')
         ->assertJsonPath('data.0.property.governorate', 'البحيرة')
-        ->assertJsonPath('data.0.property.city', 'دمنهور')
+        ->assertJsonPath('data.0.property.city', 'قسم دمنهور')
         ->assertJsonPath('data.0.property.capacity', 4)
         ->assertJsonPath('data.0.property.approved_bookings_count', 2)
         ->assertJsonPath('data.0.property.available_spots', 2)
@@ -82,7 +82,7 @@ it('filters bookings by requester role, property location, status and request da
     $owner = User::factory()->owner()->create();
     $broker = User::factory()->broker()->create();
     $student = User::factory()->student()->create();
-    $tenant = User::factory()->tenant()->create();
+    $tenant = User::factory()->create(['role' => 'tenant']);
 
     $asyutProperty = Property::factory()->create([
         'user_id' => $owner->id,
