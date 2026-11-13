@@ -5,7 +5,7 @@ return [
         'dedup_minutes' => env('RENTO_VIEW_DEDUP_MINUTES', 1440),
     ],
     'admin' => [
-        'name' => env('RENTO_ADMIN_NAME', 'Rento Admin'),
+        'name' => env('RENTO_ADMIN_NAME', 'RENTO Admin'),
         'email' => env('RENTO_ADMIN_EMAIL'),
         'password' => env('RENTO_ADMIN_PASSWORD'),
     ],
