@@ -60,7 +60,7 @@ it('returns an admin-only activity feed with administrator options and summary',
         ->assertJsonPath('data.0.admin.name', $this->otherAdmin->full_name)
         ->assertJsonPath('data.0.admin.email', $this->otherAdmin->email)
         ->assertJsonPath('data.1.action', 'patch')
-        ->assertJsonPath('admins.0.name', fn ($value) => is_string($value))
+        ->assertJsonStructure(['admins' => [['id', 'name']]])
         ->assertJsonMissingPath('data.0.user_agent');
 });
 
