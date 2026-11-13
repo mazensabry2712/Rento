@@ -281,7 +281,7 @@ function reviewsPage(root: HTMLElement): void {
 }
 
 function genericPage(root: HTMLElement, key: string, title: string, description: string): void {
-    const filters: R = { page: 1, status: ['users', 'properties', 'student-documents'].includes(key) ? 'pending' : '', search: '', role: '', login_state: '', gender: '', governorate: '', city: '', property_type: '', housing_type: '', availability_status: '', min_price: '', max_price: '', from: '', to: '', action: '', property_id: '' };
+    const filters: R = { page: 1, status: ['users', 'properties', 'student-documents'].includes(key) ? 'pending' : '', search: '', role: '', login_state: '', gender: '', governorate: '', city: '', property_type: '', housing_type: '', availability_status: '', min_price: '', max_price: '', from: '', to: '', action: '', admin_user_id: '', property_id: '' };
     const filterMarkup = key === 'users'
         ? '<input class="admin-input" type="search" name="search" aria-label="البحث عن مستخدم" placeholder="الاسم أو البريد أو الهاتف أو رقم المستخدم"><select class="admin-select" name="status" aria-label="حالة الحساب"><option value="pending">بانتظار المراجعة</option><option value="approved">مفعّل</option><option value="blocked">محظور</option><option value="all">كل الحالات</option></select><select class="admin-select" name="role" aria-label="دور المستخدم"><option value="">كل الأدوار</option><option value="student">طالب</option><option value="tenant">مستأجر</option><option value="owner">مالك</option><option value="broker">سمسار</option></select><select class="admin-select" name="gender" aria-label="النوع الاجتماعي"><option value="">كل الأنواع</option><option value="male">ذكر</option><option value="female">أنثى</option></select><select class="admin-select" name="governorate" aria-label="المحافظة"><option value="">كل المحافظات</option></select><select class="admin-select" name="login_state" aria-label="حالة الدخول"><option value="">كل حالات الدخول</option><option value="entered">سبق له الدخول</option><option value="never_entered">لم يسجل دخول</option></select><input class="admin-input" type="date" name="from" aria-label="تاريخ التسجيل من"><input class="admin-input" type="date" name="to" aria-label="تاريخ التسجيل إلى">'
         : key === 'properties'
@@ -293,7 +293,11 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
         : key === 'reports'
         ? '<input class="admin-input" type="search" name="search" placeholder="رقم البلاغ أو العقار أو الكود أو اسم المبلّغ أو هاتفه أو سبب البلاغ"><select class="admin-select" name="status"><option value="all">كل الحالات</option><option value="open">مفتوح</option><option value="under_review">قيد المراجعة</option><option value="resolved">تم الحل</option><option value="dismissed">مستبعد</option></select><input class="admin-input" name="property_id" type="number" min="1" placeholder="رقم العقار"><select class="admin-select" name="governorate" aria-label="محافظة العقار"><option value="">كل المحافظات</option></select><input class="admin-input" type="date" name="from" aria-label="تاريخ البلاغ من"><input class="admin-input" type="date" name="to" aria-label="تاريخ البلاغ إلى">'
         : key === 'activity'
-        ? '<select class="admin-select" name="action"><option value="">كل العمليات</option><option value="post">POST</option><option value="patch">PATCH</option><option value="put">PUT</option><option value="delete">DELETE</option></select><input class="admin-input" name="from" type="date"><input class="admin-input" name="to" type="date">'
+        ? '<input class="admin-input" type="search" name="search" placeholder="رقم العملية أو اسم المشرف أو البريد أو المسار أو IP">'
+            + '<select class="admin-select" name="admin_user_id"><option value="">كل المشرفين</option></select>'
+            + '<select class="admin-select" name="action"><option value="">كل العمليات</option><option value="post">إنشاء / إرسال (POST)</option><option value="patch">تعديل جزئي (PATCH)</option><option value="put">تحديث (PUT)</option><option value="delete">حذف (DELETE)</option></select>'
+            + '<input class="admin-input" name="from" type="date" aria-label="من تاريخ">'
+            + '<input class="admin-input" name="to" type="date" aria-label="إلى تاريخ">'
         : '';
     const manualFlagMarkup = key === 'reports'
         ? '<section class="admin-card"><h2>تسجيل بلاغ / إشارة إدارية</h2><p class="admin-note">استخدمها لتسجيل ملاحظة داخلية على إعلان عند ورود بلاغ خارج التطبيق.</p>'
@@ -314,8 +318,10 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
                     ? '<div id="student-document-summary" class="admin-metric-grid admin-student-document-summary"><div class="admin-loading">جارٍ تحميل ملخص مستندات الطلاب...</div></div>'
                     : key === 'reports'
                         ? '<div id="report-summary" class="admin-metric-grid admin-report-summary"><div class="admin-loading">جارٍ تحميل ملخص البلاغات...</div></div>'
-                        : '';
-    const filterActions = ['users', 'properties', 'bookings', 'student-documents', 'reports'].includes(key) ? '<button type="reset" class="admin-button">مسح الفلاتر</button>' : '';
+                        : key === 'activity'
+                            ? '<div id="activity-summary" class="admin-metric-grid admin-activity-summary"><div class="admin-loading">جارٍ تحميل سجل النشاط...</div></div>'
+                            : '';
+    const filterActions = ['users', 'properties', 'bookings', 'student-documents', 'reports', 'activity'].includes(key) ? '<button type="reset" class="admin-button">مسح الفلاتر</button>' : '';
     shell(root, title, description, manualFlagMarkup + summaryMarkup
         + '<section class="admin-card"><form id="filters" class="' + filterClass + '">' + filterMarkup + '<button type="submit" class="admin-button admin-button-primary">تصفية</button>' + filterActions + '</form><div id="records" class="admin-loading">جارٍ التحميل...</div></section>');
     const form = root.querySelector<HTMLFormElement>('#filters'); const box = root.querySelector<HTMLElement>('#records');
@@ -437,7 +443,23 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
     const load = async (): Promise<void> => {
         try {
             const p = await api(endpoint[key] + query(filters));
-            if (key === 'users') {
+            if (key === 'activity') {
+                const adminSelect = form.querySelector<HTMLSelectElement>('[name="admin_user_id"]');
+                if (adminSelect) {
+                    const selectedAdmin = String(filters.admin_user_id ?? '');
+                    adminSelect.innerHTML = '<option value="">كل المشرفين</option>'
+                        + (Array.isArray(p.admins) ? p.admins : []).map((admin: R) => '<option value="' + esc(admin.id) + '">' + esc(admin.name) + '</option>').join('');
+                    adminSelect.value = selectedAdmin;
+                }
+
+                const summary = p.summary ?? {};
+                const summaryBox = root.querySelector<HTMLElement>('#activity-summary');
+                if (summaryBox) {
+                    summaryBox.innerHTML = metric('إجمالي العمليات', String(summary.total ?? 0))
+                        + metric('عدد المشرفين', String(summary.admins ?? 0))
+                        + metric('آخر نشاط', summary.latest_at ? date(summary.latest_at) : 'لا يوجد');
+                }
+            } else if (key === 'users') {
                 const summary = p.summary ?? {};
                 const summaryBox = root.querySelector<HTMLElement>('#user-summary');
                 if (summaryBox) {
@@ -495,7 +517,7 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
                 'student-documents': ['رقم المستند وتاريخ الرفع', 'بيانات الطالب', 'الكلية والمحافظة', 'الملف', 'حالة المراجعة', 'إجراء'],
                 reports: ['رقم البلاغ وتاريخه', 'العقار وموقعه', 'المبلّغ / منشئ الإشارة', 'سبب البلاغ', 'الحالة', 'إجراء'],
                 amenities: ['العربية', 'English', 'الأيقونة', 'الحالة'],
-                activity: ['المشرف', 'العملية', 'المسار', 'النتيجة', 'IP', 'التاريخ'],
+                activity: ['رقم العملية', 'المشرف', 'العملية', 'المسار', 'النتيجة', 'IP', 'التاريخ'],
             };
             box.innerHTML = table(headers[key], resultRows, 'لا توجد نتائج مطابقة.') + pager(pagination(p), filters.page);
         } catch (error) { box.innerHTML = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل البيانات.') + '</p>'; }
@@ -563,6 +585,21 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
         });
     }
 
+    if (key === 'activity') {
+        form.addEventListener('reset', () => {
+            window.setTimeout(() => {
+                Object.assign(filters, {
+                    page: 1,
+                    search: '',
+                    admin_user_id: '',
+                    action: '',
+                    from: '',
+                    to: '',
+                });
+                void load();
+            }, 0);
+        });
+    }
     if (key === 'properties') {
         form.addEventListener('reset', () => {
             window.setTimeout(() => {
@@ -951,7 +988,18 @@ function rowFor(key: string, x: R): string {
             + '<td><button type="button" class="admin-button admin-button-primary" data-report-view="' + esc(x.id) + '">مراجعة التفاصيل</button></td></tr>';
     }
     if (key === 'amenities') return '<tr><td>' + esc(x.name_ar) + '</td><td>' + esc(x.name_en) + '</td><td>' + esc(x.icon) + '</td><td>' + (x.is_active ? 'نشط' : 'متوقف') + '</td></tr>';
-    if (key === 'activity') return '<tr><td>' + esc(x.admin?.name) + '</td><td>' + esc(x.method) + '</td><td dir="ltr">' + esc(x.path) + '</td><td>' + esc(x.status_code) + '</td><td dir="ltr">' + esc(x.ip_address) + '</td><td>' + esc(date(x.created_at)) + '</td></tr>';
+    if (key === 'activity') {
+        const actions: R = { post: 'إنشاء / إرسال', patch: 'تعديل جزئي', put: 'تحديث', delete: 'حذف' };
+        const status = Number(x.status_code);
+        const statusTone = status >= 200 && status < 300 ? 'good' : status >= 300 && status < 400 ? 'warn' : 'neutral';
+        return '<tr><td>#' + esc(x.id) + '</td>'
+            + '<td><strong>' + esc(x.admin?.name ?? 'مشرف محذوف') + '</strong><small>' + esc(x.admin?.email ?? '—') + '</small></td>'
+            + '<td><strong>' + esc(actions[String(x.action)] ?? x.action) + '</strong><small>' + esc(x.method) + '</small></td>'
+            + '<td dir="ltr">' + esc(x.path) + '</td>'
+            + '<td><span class="admin-status ' + statusTone + '">' + esc(status) + '</span></td>'
+            + '<td dir="ltr">' + esc(x.ip_address) + '</td>'
+            + '<td>' + esc(date(x.created_at)) + '</td></tr>';
+    }
     return '';
 }
 
