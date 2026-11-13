@@ -1,4 +1,4 @@
-import { csrfToken, requestJson, type ApiEnvelope } from '../utils';
+import { appPath, csrfToken, requestJson, type ApiEnvelope } from '../utils';
 
 interface LoginPayload {
     token: string;
@@ -63,7 +63,7 @@ export function renderLoginPage(root: HTMLElement): void {
                 throw error;
             }
 
-            window.location.assign('/admin');
+            window.location.assign(appPath('/admin'));
         } catch (error) {
             errorElement.textContent = error instanceof Error ? error.message : 'تعذر تسجيل الدخول.';
             errorElement.hidden = false;
