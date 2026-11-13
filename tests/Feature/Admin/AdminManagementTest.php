@@ -28,6 +28,13 @@ it('keeps all new administration endpoints protected from guests', function (): 
     $this->getJson('/api/v1/admin/activity')->assertUnauthorized();
 });
 
+it('returns JSON 401 for unauthenticated API requests without an Accept JSON header', function (): void {
+    $this->call('GET', '/api/v1/admin/content', server: [
+        'HTTP_ACCEPT' => 'text/html',
+    ])->assertUnauthorized()
+        ->assertExactJson(['message' => 'Unauthenticated.']);
+});
+
 it('seeds Rento launch offer with a full commission discount for everyone', function (): void {
     $response = $this->withToken($this->adminToken)->getJson('/api/v1/admin/commissions');
 
