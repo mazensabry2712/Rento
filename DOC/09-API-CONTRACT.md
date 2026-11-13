@@ -123,7 +123,8 @@ Student only: capacity، housing_type (boys/girls).
 
 Query fields implemented: `q` (يشمل البحث بعنوان الإعلان أو كوده أو منطقته أو ملاحظاته), `district`, `governorate`, `city`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, and `per_page` (max 50).
 
-- `min_capacity` يقارن الحد الأدنى بالسعة الإجمالية المسجلة في `properties.capacity` باستخدام `>=`؛ فالقيمة 1 تعرض كل العقارات المتاحة بسعة 1 أو أكثر.
+- `capacity` (لدعم إصدارات Flutter الحالية/القديمة) و`min_capacity` كلاهما يعني الحد الأدنى للسعة الإجمالية المسجلة في `properties.capacity` باستخدام `>=`؛ فالقيمة 1 تعرض كل العقارات بسعة 1 أو أكثر، والقيمة 3 تعرض سعة 3 أو أكثر. يفضل استخدام `min_capacity` في العملاء الجدد. عند إرسال الاسمين معًا يطبق Backend الحد الأعلى بين القيمتين كحد أدنى.
+- `max_capacity` يقارن بالسعة الإجمالية باستخدام `<=`، ويجب ألا يقل عن أي حد أدنى مرسل.
 - حالة الإتاحة مستقلة عن السعة: البحث العادي يستبعد العقارات المؤجرة عبر `availability_status = 'available'`. لا تستخدم عدد الأماكن/الأسرة المتبقية بدل السعة الإجمالية.
 
 - `governorate`: يقبل القيمة الإنجليزية `value` من `GET /api/v1/lookups/governorates` أو الاسم العربي `label` الظاهر للمستخدم.
