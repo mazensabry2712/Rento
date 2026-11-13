@@ -60,6 +60,10 @@ it('returns global report status totals and complete admin-only review details',
         'full_name' => 'Report Review Admin',
     ]);
     $property = adminReportManagementProperty($owner);
+    adminReportManagementRecord($property, ['status' => 'open']);
+    adminReportManagementRecord($property, ['status' => 'resolved']);
+    adminReportManagementRecord($property, ['status' => 'dismissed', 'reporter_id' => null, 'created_by_admin_id' => $admin->id]);
+
     $report = adminReportManagementRecord($property, [
         'reporter_id' => $reporter->id,
         'reason' => 'Incorrect apartment information',
@@ -71,10 +75,6 @@ it('returns global report status totals and complete admin-only review details',
         'resolved_by_admin_id' => $admin->id,
         'resolved_at' => now()->subHour(),
     ])->saveQuietly();
-
-    adminReportManagementRecord($property, ['status' => 'open']);
-    adminReportManagementRecord($property, ['status' => 'resolved']);
-    adminReportManagementRecord($property, ['status' => 'dismissed', 'reporter_id' => null, 'created_by_admin_id' => $admin->id]);
 
     $this->withToken(adminReportManagementToken($admin))
         ->getJson('/api/v1/admin/reports?status=all')
