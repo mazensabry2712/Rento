@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use App\Models\User;
 
 class AdminAuthController extends Controller
 {
@@ -54,7 +55,46 @@ class AdminAuthController extends Controller
 
         $request->session()->regenerate();
 
-        return response()->json(['success' => true, 'message' => 'تم تسجيل الدخول بنجاح.']);
+        $user = $request->user('web');
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        $token = $this->createDashboardToken(
+            $user,
+            (bool) ($validated['remember'] ?? false) ? 30 : 7,
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم تسجيل الدخول بنجاح.',
+            'data' => [
+                'token' => $token,
+                'token_type' => 'Bearer',
+            ],
+        ]);
+    }
+
+    public function refreshToken(Request $request): JsonResponse
+    {
+        $user = $request->user('web');
+
+        abort_unless($user instanceof User, 401);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'token' => $this->createDashboardToken($user, 7),
+                'token_type' => 'Bearer',
+            ],
+        ]);
+    }
+
+    private function createDashboardToken(User $user, int $lifetimeDays): string
+    {
+        return $user->createToken(
+            'rento-admin-dashboard',
+            ['*'],
+            now()->addDays($lifetimeDays),
+        )->plainTextToken;
     }
 
     public function show(Request $request): JsonResponse
