@@ -22,6 +22,8 @@ class PublicPropertyController extends Controller
             ->visibleTo($viewer instanceof User ? $viewer : null)
             ->approved()
             ->when(! $request->boolean('include_rented'), fn ($query) => $query->available())
+            ->withApprovedBookingsCount()
+            ->hasAvailableSpots()
             ->when($viewer instanceof User, fn ($query) => $query->withExists([
                 'bookings as viewer_has_approved_booking' => fn ($bookings) => $bookings
                     ->where('tenant_id', $viewer->id)
@@ -99,6 +101,7 @@ class PublicPropertyController extends Controller
                     ->where('tenant_id', $viewer->id)
                     ->where('status', 'approved'),
             ]))
+            ->withApprovedBookingsCount()
             ->with(['owner', 'photos', 'amenities'])
             ->withApprovedReviewSummary()
             ->where('is_approved', true)
