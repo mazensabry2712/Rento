@@ -707,13 +707,15 @@ it('deducts approved bookings from remaining student housing spots and prevents 
     expect($property->fresh()->availability_status)->toBe('available')
         ->and($property->bookings()->where('status', 'approved')->count())->toBe(1);
 
-    $this->getJson('/api/v1/properties?capacity=1')
+    $this->withoutHeader('Authorization')
+        ->getJson('/api/v1/properties?capacity=1')
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.capacity', 2)
         ->assertJsonPath('data.0.available_spots', 1);
 
-    $this->getJson('/api/v1/properties?capacity=2')
+    $this->withoutHeader('Authorization')
+        ->getJson('/api/v1/properties?capacity=2')
         ->assertOk()
         ->assertJsonCount(0, 'data');
 
