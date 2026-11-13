@@ -704,13 +704,17 @@ it('deducts approved bookings from remaining student housing spots and prevents 
         ->assertOk()
         ->assertJsonPath('data.booking.status', 'approved');
 
-    $this->getJson('/api/v1/properties?capacity=1')
+    $studentToken = bookingTestToken($firstStudent);
+
+    $this->withToken($studentToken)
+        ->getJson('/api/v1/properties?capacity=1')
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.capacity', 2)
         ->assertJsonPath('data.0.available_spots', 1);
 
-    $this->getJson('/api/v1/properties?capacity=2')
+    $this->withToken($studentToken)
+        ->getJson('/api/v1/properties?capacity=2')
         ->assertOk()
         ->assertJsonCount(0, 'data');
 
