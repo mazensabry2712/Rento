@@ -172,6 +172,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::prefix('reports')->name('reports.')->controller(PropertyReportController::class)->group(function (): void {
                 Route::get('/', 'adminIndex')->name('index');
                 Route::post('/', 'adminStore')->name('store');
+                Route::get('/{report}', 'show')->whereNumber('report')->name('show');
                 Route::patch('/{report}/status', 'updateStatus')->whereNumber('report')->name('status.update');
             });
 

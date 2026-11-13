@@ -291,7 +291,7 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
         : key === 'bookings'
         ? '<input class="admin-input" type="search" name="search" placeholder="رقم الطلب أو الاسم أو الهاتف أو كود العقار أو المالك"><select class="admin-select" name="status"><option value="all">كل الحالات</option><option value="pending">قيد الانتظار</option><option value="approved">مقبول</option><option value="rejected">مرفوض</option><option value="cancelled">ملغي</option></select><select class="admin-select" name="role"><option value="">كل أنواع مقدمي الطلب</option><option value="student">طالب</option><option value="tenant">مستأجر</option><option value="owner">مالك أو سمسار</option><option value="broker">سمسار فقط</option></select><select class="admin-select" name="governorate" aria-label="محافظة العقار"><option value="">كل المحافظات</option></select><select class="admin-select" name="city" aria-label="مدينة العقار" disabled><option value="">اختر المحافظة أولاً</option></select><input class="admin-input" type="date" name="from" aria-label="تاريخ الطلب من"><input class="admin-input" type="date" name="to" aria-label="تاريخ الطلب إلى">'
         : key === 'reports'
-        ? '<select class="admin-select" name="status"><option value="">كل الحالات</option><option value="open">مفتوح</option><option value="under_review">قيد المراجعة</option><option value="resolved">تم الحل</option><option value="dismissed">مستبعد</option></select><input class="admin-input" name="property_id" type="number" placeholder="رقم العقار">'
+        ? '<input class="admin-input" type="search" name="search" placeholder="رقم البلاغ أو العقار أو الكود أو اسم المبلّغ أو هاتفه أو سبب البلاغ"><select class="admin-select" name="status"><option value="all">كل الحالات</option><option value="open">مفتوح</option><option value="under_review">قيد المراجعة</option><option value="resolved">تم الحل</option><option value="dismissed">مستبعد</option></select><input class="admin-input" name="property_id" type="number" min="1" placeholder="رقم العقار"><select class="admin-select" name="governorate" aria-label="محافظة العقار"><option value="">كل المحافظات</option></select><input class="admin-input" type="date" name="from" aria-label="تاريخ البلاغ من"><input class="admin-input" type="date" name="to" aria-label="تاريخ البلاغ إلى">'
         : key === 'activity'
         ? '<select class="admin-select" name="action"><option value="">كل العمليات</option><option value="post">POST</option><option value="patch">PATCH</option><option value="put">PUT</option><option value="delete">DELETE</option></select><input class="admin-input" name="from" type="date"><input class="admin-input" name="to" type="date">'
         : '';
@@ -303,7 +303,7 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
             + '<label style="grid-column:1/-1">التفاصيل<textarea class="admin-textarea" name="description" maxlength="2000"></textarea></label>'
             + '<button class="admin-button admin-button-primary">تسجيل الإشارة</button></form></section>'
         : '';
-    const filterClass = key === 'users' ? 'admin-toolbar admin-user-filters' : key === 'properties' ? 'admin-toolbar admin-property-filters' : key === 'bookings' ? 'admin-toolbar admin-booking-filters' : key === 'student-documents' ? 'admin-toolbar admin-student-document-filters' : 'admin-toolbar';
+    const filterClass = key === 'users' ? 'admin-toolbar admin-user-filters' : key === 'properties' ? 'admin-toolbar admin-property-filters' : key === 'bookings' ? 'admin-toolbar admin-booking-filters' : key === 'student-documents' ? 'admin-toolbar admin-student-document-filters' : key === 'reports' ? 'admin-toolbar admin-report-filters' : 'admin-toolbar';
     const summaryMarkup = key === 'users'
         ? '<div id="user-summary" class="admin-metric-grid admin-user-summary"><div class="admin-loading">جارٍ تحميل الملخص...</div></div>'
         : key === 'properties'
@@ -312,8 +312,10 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
                 ? '<div id="booking-summary" class="admin-metric-grid admin-booking-summary"><div class="admin-loading">جارٍ تحميل ملخص الحجوزات...</div></div>'
                 : key === 'student-documents'
                     ? '<div id="student-document-summary" class="admin-metric-grid admin-student-document-summary"><div class="admin-loading">جارٍ تحميل ملخص مستندات الطلاب...</div></div>'
-                    : '';
-    const filterActions = ['users', 'properties', 'bookings', 'student-documents'].includes(key) ? '<button type="reset" class="admin-button">مسح الفلاتر</button>' : '';
+                    : key === 'reports'
+                        ? '<div id="report-summary" class="admin-metric-grid admin-report-summary"><div class="admin-loading">جارٍ تحميل ملخص البلاغات...</div></div>'
+                        : '';
+    const filterActions = ['users', 'properties', 'bookings', 'student-documents', 'reports'].includes(key) ? '<button type="reset" class="admin-button">مسح الفلاتر</button>' : '';
     shell(root, title, description, manualFlagMarkup + summaryMarkup
         + '<section class="admin-card"><form id="filters" class="' + filterClass + '">' + filterMarkup + '<button type="submit" class="admin-button admin-button-primary">تصفية</button>' + filterActions + '</form><div id="records" class="admin-loading">جارٍ التحميل...</div></section>');
     const form = root.querySelector<HTMLFormElement>('#filters'); const box = root.querySelector<HTMLElement>('#records');
@@ -368,6 +370,16 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
                 filters.city = '';
                 void loadCities(governorateSelect.value);
             });
+        }
+    }
+    if (key === 'reports') {
+        const governorateSelect = form.querySelector<HTMLSelectElement>('[name="governorate"]');
+        if (governorateSelect) {
+            void api('/lookups/governorates').then(payload => {
+                governorateSelect.innerHTML = '<option value="">كل المحافظات</option>'
+                    + rows(payload).map(item => '<option value="' + esc(item.value) + '">' + esc(item.label) + '</option>').join('');
+                governorateSelect.value = filters.governorate;
+            }).catch(error => toast(root, error instanceof Error ? error.message : 'تعذر تحميل المحافظات.', true));
         }
     }
     if (key === 'student-documents') {
@@ -464,6 +476,16 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
                         + metric('مستندات معتمدة', String(summary.approved ?? 0))
                         + metric('مستندات مرفوضة', String(summary.rejected ?? 0));
                 }
+            } else if (key === 'reports') {
+                const summary = p.summary ?? {};
+                const summaryBox = root.querySelector<HTMLElement>('#report-summary');
+                if (summaryBox) {
+                    summaryBox.innerHTML = metric('إجمالي البلاغات', String(summary.total ?? 0))
+                        + metric('مفتوحة', String(summary.open ?? 0))
+                        + metric('قيد المراجعة', String(summary.under_review ?? 0))
+                        + metric('تم حلها', String(summary.resolved ?? 0))
+                        + metric('مستبعدة', String(summary.dismissed ?? 0));
+                }
             }
             const resultRows = rows(p).map(item => rowFor(key, item));
             const headers: Record<string, string[]> = {
@@ -471,7 +493,7 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
                 properties: ['العقار', 'المالك', 'الموقع', 'التصنيف', 'السعة', 'الإيجار الشهري', 'الحالة', 'التوافر', 'المشاهدات', 'تاريخ الإضافة', 'إجراء'],
                 bookings: ['رقم الطلب وتاريخه', 'مقدم الطلب', 'العقار والموقع', 'الإيجار الشهري', 'المالك', 'حالة الطلب', 'التفاصيل'],
                 'student-documents': ['رقم المستند وتاريخ الرفع', 'بيانات الطالب', 'الكلية والمحافظة', 'الملف', 'حالة المراجعة', 'إجراء'],
-                reports: ['البلاغ', 'العقار', 'المبلّغ', 'السبب', 'الحالة', 'إجراء'],
+                reports: ['رقم البلاغ وتاريخه', 'العقار وموقعه', 'المبلّغ / منشئ الإشارة', 'سبب البلاغ', 'الحالة', 'إجراء'],
                 amenities: ['العربية', 'English', 'الأيقونة', 'الحالة'],
                 activity: ['المشرف', 'العملية', 'المسار', 'النتيجة', 'IP', 'التاريخ'],
             };
@@ -483,6 +505,22 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
         form.addEventListener('reset', () => {
             window.setTimeout(() => {
                 Object.assign(filters, { page: 1, status: 'pending', search: '', role: '', login_state: '', gender: '', governorate: '', from: '', to: '' });
+                void load();
+            }, 0);
+        });
+    }
+    if (key === 'reports') {
+        form.addEventListener('reset', () => {
+            window.setTimeout(() => {
+                Object.assign(filters, {
+                    page: 1,
+                    status: 'all',
+                    search: '',
+                    property_id: '',
+                    governorate: '',
+                    from: '',
+                    to: '',
+                });
                 void load();
             }, 0);
         });
@@ -567,13 +605,27 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
                 description: description || null,
             });
             manualFlagForm.reset();
-            filters.status = '';
-            filters.property_id = String(propertyId);
-            filters.page = 1;
+            Object.assign(filters, {
+                page: 1,
+                status: 'all',
+                search: '',
+                property_id: String(propertyId),
+                governorate: '',
+                from: '',
+                to: '',
+            });
             const statusInput = form.querySelector<HTMLSelectElement>('[name="status"]');
             const propertyInput = form.querySelector<HTMLInputElement>('[name="property_id"]');
-            if (statusInput) statusInput.value = '';
+            const searchInput = form.querySelector<HTMLInputElement>('[name="search"]');
+            const governorateInput = form.querySelector<HTMLSelectElement>('[name="governorate"]');
+            const fromInput = form.querySelector<HTMLInputElement>('[name="from"]');
+            const toInput = form.querySelector<HTMLInputElement>('[name="to"]');
+            if (statusInput) statusInput.value = 'all';
             if (propertyInput) propertyInput.value = String(propertyId);
+            if (searchInput) searchInput.value = '';
+            if (governorateInput) governorateInput.value = '';
+            if (fromInput) fromInput.value = '';
+            if (toInput) toInput.value = '';
             toast(root, 'تم تسجيل الإشارة الإدارية.');
             await load();
         } catch (error) {
@@ -768,7 +820,23 @@ function rowFor(key: string, x: R): string {
             + '<td><strong>' + esc(x.original_name) + '</strong><small>' + esc(documentTypeLabel(x.mime_type)) + ' · ' + esc(bytesLabel(x.size_bytes)) + '</small></td>'
             + '<td>' + verificationBadge(String(x.review_status ?? '')) + reviewNote + '</td><td>' + actions + '</td></tr>';
     }
-    if (key === 'reports') return '<tr><td>#' + x.id + '</td><td>' + esc(x.property?.title) + '<small>الكود: ' + esc(x.property?.code) + '</small></td><td>' + esc(x.reporter?.full_name ?? x.created_by_admin?.full_name ?? 'إشارة إدارية') + '</td><td>' + esc(x.reason) + '</td><td>' + badge(x.status) + '</td><td><button class="admin-button" data-report="' + x.id + '" data-note="' + esc(x.admin_note) + '">قرار</button></td></tr>';
+    if (key === 'reports') {
+        const property = x.property ?? {};
+        const reporter = x.reporter ?? {};
+        const manual = !reporter.id;
+        const location = [property.city, property.governorate, property.district].filter(Boolean).map(value => esc(value)).join(' · ');
+        const snippet = String(x.description ?? '').trim();
+        const summary = snippet.length > 110 ? snippet.slice(0, 110) + '…' : snippet;
+        const source = manual
+            ? '<strong>' + esc(x.created_by_admin?.full_name ?? 'إشارة إدارية') + '</strong><small>بلاغ / إشارة داخلية</small>'
+            : '<strong>' + esc(reporter.full_name) + '</strong><small>' + esc(role[reporter.role] ?? reporter.role) + ' · #' + esc(reporter.id) + '</small><small dir="ltr">' + esc(reporter.phone) + '</small>';
+        return '<tr><td><strong>#' + esc(x.id) + '</strong><small>' + esc(date(x.created_at)) + '</small></td>'
+            + '<td><strong>' + esc(property.title) + '</strong><small>' + esc(property.code) + ' · #' + esc(property.id) + '</small><small>' + (location || '—') + '</small></td>'
+            + '<td>' + source + '</td>'
+            + '<td><strong>' + esc(x.reason) + '</strong>' + (summary ? '<small>' + esc(summary) + '</small>' : '') + '</td>'
+            + '<td>' + badge(String(x.status ?? '')) + '</td>'
+            + '<td><button type="button" class="admin-button admin-button-primary" data-report-view="' + esc(x.id) + '">مراجعة التفاصيل</button></td></tr>';
+    }
     if (key === 'amenities') return '<tr><td>' + esc(x.name_ar) + '</td><td>' + esc(x.name_en) + '</td><td>' + esc(x.icon) + '</td><td>' + (x.is_active ? 'نشط' : 'متوقف') + '</td></tr>';
     if (key === 'activity') return '<tr><td>' + esc(x.admin?.name) + '</td><td>' + esc(x.method) + '</td><td dir="ltr">' + esc(x.path) + '</td><td>' + esc(x.status_code) + '</td><td dir="ltr">' + esc(x.ip_address) + '</td><td>' + esc(date(x.created_at)) + '</td></tr>';
     return '';
@@ -778,7 +846,7 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
     const viewUser = t.closest<HTMLElement>('[data-user-view]'); const approveUser = t.closest<HTMLElement>('[data-user-approve]'); const blockUser = t.closest<HTMLElement>('[data-user-block]');
     const viewProperty = t.closest<HTMLElement>('[data-property-view]'); const viewBooking = t.closest<HTMLElement>('[data-booking-view]');
     const docDetails = t.closest<HTMLElement>('[data-doc-details]'); const docOpen = t.closest<HTMLElement>('[data-doc-open]'); const docApprove = t.closest<HTMLElement>('[data-doc-approve]'); const docReject = t.closest<HTMLElement>('[data-doc-reject]');
-    const report = t.closest<HTMLElement>('[data-report]');
+    const reportView = t.closest<HTMLElement>('[data-report-view]');
     if (viewUser) {
         const d = modal('بيانات المستخدم', '<div class="admin-loading">جارٍ تحميل بيانات المستخدم...</div>');
         try {
@@ -1168,9 +1236,86 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
             }
         });
     }
-    if (report) {
-        const d = modal('قرار البلاغ', '<form id="report-form" class="admin-form"><label>الحالة<select class="admin-select" name="status"><option value="under_review">قيد المراجعة</option><option value="resolved">تم الحل</option><option value="dismissed">استبعاد</option><option value="open">إعادة فتح</option></select></label><label>ملاحظة<textarea class="admin-textarea" name="admin_note">' + esc(report.dataset.note) + '</textarea></label><button class="admin-button admin-button-primary">حفظ</button></form>');
-        d.querySelector<HTMLFormElement>('#report-form')?.addEventListener('submit', async e => { e.preventDefault(); const v = new FormData(e.currentTarget as HTMLFormElement); try { await api('/admin/reports/' + report.dataset.report + '/status', 'PATCH', { status: v.get('status'), admin_note: v.get('admin_note') }); d.close(); toast(root, 'تم تحديث البلاغ.'); await reload(); } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر التحديث', true); } });
+    if (reportView) {
+        const reportId = String(reportView.dataset.reportView ?? '');
+        const d = modal('مراجعة بلاغ عقار', '<div class="admin-loading">جارٍ تحميل بيانات البلاغ...</div>');
+        try {
+            const response = await api('/admin/reports/' + reportId);
+            const x = response.data?.report ?? {};
+            const property = x.property ?? {};
+            const owner = property.owner ?? {};
+            const reporter = x.reporter ?? {};
+            const manual = !reporter.id;
+            const propertyDetails = '<h3 class="admin-subheading">العقار محل البلاغ</h3><div class="admin-detail-grid">'
+                + detail('رقم العقار', property.id ? '#' + property.id : '—')
+                + detail('كود الإعلان', property.code)
+                + detail('العنوان', property.title)
+                + detail('حالة الإعلان', state[property.status] ?? property.status)
+                + detail('المحافظة', property.governorate)
+                + detail('المدينة / المركز', property.city)
+                + detail('المنطقة / الحي', property.district)
+                + detail('الإيجار الشهري', property.monthly_price ? money(property.monthly_price) : '—')
+                + detail('المالك', owner.full_name)
+                + detail('هاتف المالك', owner.phone)
+                + '</div>';
+            const reporterDetails = manual
+                ? '<h3 class="admin-subheading">مصدر الإشارة الإدارية</h3><div class="admin-detail-grid">'
+                    + detail('أنشأها المشرف', x.created_by_admin?.full_name)
+                    + detail('رقم المشرف', x.created_by_admin?.id ? '#' + x.created_by_admin.id : '—')
+                    + '</div>'
+                : '<h3 class="admin-subheading">بيانات المبلّغ (للمشرفين فقط)</h3><div class="admin-detail-grid">'
+                    + detail('رقم الحساب', reporter.id ? '#' + reporter.id : '—')
+                    + detail('الاسم', reporter.full_name)
+                    + detail('نوع الحساب', role[reporter.role] ?? reporter.role)
+                    + detail('الهاتف', reporter.phone)
+                    + detail('البريد الإلكتروني', reporter.email)
+                    + detail('المحافظة', reporter.governorate)
+                    + '</div>';
+            const reportDetails = '<h3 class="admin-subheading">بيانات البلاغ</h3><div class="admin-detail-grid">'
+                + detail('رقم البلاغ', '#' + x.id)
+                + detail('سبب البلاغ', x.reason)
+                + detail('تاريخ البلاغ', date(x.created_at))
+                + detail('آخر تحديث', date(x.updated_at))
+                + detail('الحالة الحالية', state[x.status] ?? x.status)
+                + '</div>'
+                + (x.description ? '<h3 class="admin-subheading">تفاصيل المبلّغ</h3><p class="admin-note">' + esc(x.description) + '</p>' : '<p class="admin-muted">لا توجد تفاصيل إضافية مرفقة.</p>');
+            const audit = '<h3 class="admin-subheading">سجل القرار السابق</h3><div class="admin-detail-grid">'
+                + detail('المشرف الذي أغلق البلاغ', x.resolved_by_admin?.full_name)
+                + detail('تاريخ الإغلاق / الاستبعاد', date(x.resolved_at))
+                + detail('الملاحظة الإدارية السابقة', x.admin_note)
+                + '</div>';
+            const reviewForm = '<h3 class="admin-subheading">تحديث قرار البلاغ</h3><form id="report-form" class="admin-form">'
+                + '<label>الحالة<select class="admin-select" name="status">'
+                + '<option value="open"' + (x.status === 'open' ? ' selected' : '') + '>مفتوح</option>'
+                + '<option value="under_review"' + (x.status === 'under_review' ? ' selected' : '') + '>قيد المراجعة</option>'
+                + '<option value="resolved"' + (x.status === 'resolved' ? ' selected' : '') + '>تم الحل</option>'
+                + '<option value="dismissed"' + (x.status === 'dismissed' ? ' selected' : '') + '>استبعاد البلاغ</option>'
+                + '</select></label>'
+                + '<label>ملاحظة الإدارة<textarea class="admin-textarea" name="admin_note" maxlength="4000" placeholder="ما الإجراء الذي تم اتخاذه؟">' + esc(x.admin_note) + '</textarea></label>'
+                + '<button type="submit" class="admin-button admin-button-primary">حفظ القرار</button></form>';
+            d.querySelector('.admin-dialog-body')!.innerHTML = reportDetails + propertyDetails + reporterDetails + audit + reviewForm;
+            d.querySelector<HTMLFormElement>('#report-form')?.addEventListener('submit', async event => {
+                event.preventDefault();
+                const form = event.currentTarget as HTMLFormElement;
+                const values = new FormData(form);
+                const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+                if (button) button.disabled = true;
+                try {
+                    await api('/admin/reports/' + reportId + '/status', 'PATCH', {
+                        status: String(values.get('status') ?? ''),
+                        admin_note: String(values.get('admin_note') ?? '').trim() || null,
+                    });
+                    d.close();
+                    toast(root, 'تم حفظ قرار البلاغ وتحديث سجل المعالجة.');
+                    await reload();
+                } catch (error) {
+                    if (button) button.disabled = false;
+                    toast(root, error instanceof Error ? error.message : 'تعذر تحديث البلاغ.', true);
+                }
+            });
+        } catch (error) {
+            d.querySelector('.admin-dialog-body')!.textContent = error instanceof Error ? error.message : 'تعذر تحميل تفاصيل البلاغ.';
+        }
     }
 }
 function commissions(root: HTMLElement): void {

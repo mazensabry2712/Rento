@@ -51,13 +51,21 @@
 الحاسبة تعرض قيمة العمولة والخصم فقط. لا تنشأ مطالبة مالية ولا تحصيل بسبب قبول Booking؛ يلزم إثبات إتمام الإيجار واعتماد وسيلة التحصيل أولًا. مراجعات Reviews لا تزال غير مفعّلة لعدم اعتماد سياسة الأهلية والمراجعة.
 
 كل Admin API routes محمية في Backend. سجل النشاط يحتفظ بعمليات الكتابة الإدارية الناجحة دون حفظ كلمات المرور أو التوكنات أو محتويات الطلبات.
-## Property Reports API — Implemented 2026-11-06
+## إدارة البلاغات — محدّثة
 
-Admin API currently supports:
-- Paginated report inbox with optional status/property filters.
-- Manual flags with no fabricated reporter; the authenticated admin is recorded as creator.
-- Status changes to open / under_review / resolved / dismissed, with optional admin note.
-- Resolution audit data (resolved_by_admin_id, resolved_at).
-- Reporter identity is only returned from admin routes. No owner-facing report API exposes reporter details.
+- ملخص إجمالي البلاغات حسب الحالة: مفتوح، قيد المراجعة، تم الحل، ومستبعد.
+- فلاتر حسب الحالة ورقم العقار والمحافظة وفترة تاريخ البلاغ.
+- بحث برقم البلاغ أو العقار أو كود الإعلان أو العنوان أو المبلّغ أو هاتفه وبريده أو المالك أو سبب البلاغ وتفاصيله والملاحظة الإدارية.
+- شاشة التفاصيل تعرض وصف البلاغ، العقار وموقعه وإيجاره، المالك، وبيانات المبلّغ اللازمة لمراجعة البلاغ.
+- البلاغ اليدوي يظهر باسم المشرف منشئ الإشارة، دون إنشاء أو اختلاق هوية مبلّغ.
+- قرار المشرف يحدّث الحالة والملاحظة الإدارية، ويسجل resolved_by_admin_id وresolved_at عند الحل أو الاستبعاد؛ وإعادة فتح البلاغ أو إعادته للمراجعة تمسح بيانات الإغلاق.
+- هوية المبلّغ ووسائل التواصل معه تظهر في Admin API فقط. لا يوجد endpoint للمالك يكشف المبلّغ.
+- لا يوجد منع للبلاغات المكررة حتى تعتمد سياسة واضحة لذلك.
+
+Admin API:
+- GET /api/v1/admin/reports — قائمة مرقمة وفلاتر وإحصائيات عامة.
+- GET /api/v1/admin/reports/{id} — تفاصيل البلاغ وسياق مراجعته.
+- POST /api/v1/admin/reports — إنشاء إشارة إدارية مرتبطة بعقار.
+- PATCH /api/v1/admin/reports/{id}/status — تحديث الحالة والملاحظة الإدارية.
 
 The visual Admin Panel is now implemented in the Laravel application. See DOC/21-ADMIN-INTERFACE.md for the current modules and safe production rollout.
