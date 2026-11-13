@@ -55,13 +55,31 @@ class SearchPropertiesRequest extends FormRequest
             'max_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999', ...$this->atLeast('min_price')],
             'capacity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
             'min_capacity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
-            'max_capacity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100', ...$this->atLeast('min_capacity')],
+            'max_capacity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100', ...$this->capacityAtLeastRules()],
             'property_type' => ['sometimes', 'nullable', Rule::in(['student', 'tenant'])],
             'housing_type' => ['sometimes', 'nullable', Rule::in(['boys', 'girls'])],
             'include_rented' => ['sometimes', 'boolean'],
             'sort' => ['sometimes', 'nullable', Rule::in(array_keys(Property::SEARCH_SORTS))],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
         ];
+    }
+
+    /**
+     * Require max_capacity to be no smaller than either supplied lower-bound alias.
+     *
+     * @return list<string>
+     */
+    private function capacityAtLeastRules(): array
+    {
+        $rules = [];
+
+        foreach (['min_capacity', 'capacity'] as $field) {
+            if ($this->filled($field)) {
+                $rules[] = 'gte:'.$field;
+            }
+        }
+
+        return $rules;
     }
 
     /**
