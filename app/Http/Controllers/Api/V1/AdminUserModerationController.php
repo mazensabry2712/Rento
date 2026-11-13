@@ -72,7 +72,7 @@ class AdminUserModerationController extends Controller
                 fn ($query) => $query->whereIn('governorate', array_values(array_unique(array_filter([
                     $validated['governorate'],
                     $governorateLabel,
-                ]))),
+                ])))),
             )
             ->when(
                 filled($validated['from'] ?? null),
