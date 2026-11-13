@@ -87,12 +87,35 @@ class OwnerPropertyController extends Controller
         unset($validated['amenities']);
 
         DB::transaction(function () use ($property, $validated, $amenityIds, $amenitiesWereSent): void {
+            $property->newQuery()
+                ->whereKey($property->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $property->refresh();
+            $originalPropertyType = $property->property_type;
+
             $property->fill($validated);
 
             if ($property->property_type === 'tenant') {
                 $property->forceFill([
                     'capacity' => null,
                     'housing_type' => null,
+                ]);
+            }
+
+            $approvedBookingsCount = $property->bookings()
+                ->where('status', 'approved')
+                ->count();
+
+            if ($approvedBookingsCount > 0 && $property->property_type !== $originalPropertyType) {
+                throw ValidationException::withMessages([
+                    'property_type' => ['Property type cannot change while approved bookings exist.'],
+                ]);
+            }
+
+            if ($property->capacity !== null && (int) $property->capacity < $approvedBookingsCount) {
+                throw ValidationException::withMessages([
+                    'capacity' => ['Total capacity cannot be lower than the number of approved bookings.'],
                 ]);
             }
 
