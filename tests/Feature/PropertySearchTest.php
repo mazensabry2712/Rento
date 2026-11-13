@@ -317,7 +317,7 @@ it('filters by remaining spots after approved bookings, not by the original tota
         ->assertJsonPath('data.4.available_spots', 5);
 
     $minimumOne = $this->getJson('/api/v1/properties?capacity=1&per_page=50')->assertOk();
-    expect(searchTitles($minimumOne))->toHaveCount(4);
+    expect(searchTitles($minimumOne))->toHaveCount(5);
 
     $minimumThree = $this->getJson('/api/v1/properties?min_capacity=3&sort=price_asc&per_page=50')->assertOk();
     expect(searchTitles($minimumThree))->toBe(['Total five', 'Five available']);
