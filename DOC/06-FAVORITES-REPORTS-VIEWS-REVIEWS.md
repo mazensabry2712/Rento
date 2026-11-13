@@ -60,11 +60,12 @@
 - Requester roles: student, tenant, and owner. The backend derives reporter_id from the authenticated user.
 - reason is free text (3–120 characters); description is optional (up to 2,000 characters). A fixed reason catalogue was not defined in the source requirements, so the API does not invent one.
 - User reports start as open. The requester response does not expose the reporter identity.
-- Admin inbox supports status and property filters, manual administrative flags, and status updates.
+- Admin inbox supports global status summaries, filters by status/property/governorate/date, and search across report/property/reporter/owner details and report text.
+- Admin details endpoint returns the property, owner, reporter contact, report description, admin note and resolution audit context.
 - Status values: open / under_review / resolved / dismissed.
 - A manual admin flag has reporter_id = null and a backend-populated created_by_admin_id.
 - Resolution/dismissal records resolved_by_admin_id and resolved_at. Moving a report back to open/under_review clears those resolution fields.
-- Reporter identity is returned only by admin routes; no owner-facing report endpoint exists.
+- Reporter identity and contact details are returned only by admin routes; no owner-facing report endpoint exists.
 - Duplicate-report prevention remains intentionally unimplemented because its policy is not approved yet.
 
 ## Remaining Engagement Work
