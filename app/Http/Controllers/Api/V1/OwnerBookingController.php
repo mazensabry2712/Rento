@@ -82,6 +82,15 @@ class OwnerBookingController extends Controller
                     throw new ConflictHttpException('This property is no longer available.');
                 }
 
+                $alreadyApprovedForRequester = $property->bookings()
+                    ->where('tenant_id', $booking->tenant_id)
+                    ->where('status', 'approved')
+                    ->exists();
+
+                if ($alreadyApprovedForRequester) {
+                    throw new ConflictHttpException('This requester already occupies a place in this property.');
+                }
+
                 if ($property->capacity !== null) {
                     $approvedBookingsCount = $property->bookings()
                         ->where('status', 'approved')
