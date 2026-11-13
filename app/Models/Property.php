@@ -276,6 +276,11 @@ class Property extends Model
     #[Scope]
     protected function applySearchFilters(Builder $query, array $filters): void
     {
+        $minimumCapacity = max(
+            (int) ($filters['capacity'] ?? 0),
+            (int) ($filters['min_capacity'] ?? 0),
+        );
+
         $query
             ->when(filled($filters['q'] ?? null), function (Builder $query) use ($filters): void {
                 $term = '%'.self::escapeLikeWildcards(trim((string) $filters['q'])).'%';
@@ -297,8 +302,7 @@ class Property extends Model
             ->when(isset($filters['min_price']), fn (Builder $query) => $query->where('properties.monthly_price', '>=', $filters['min_price']))
             ->when(isset($filters['max_price']), fn (Builder $query) => $query->where('properties.monthly_price', '<=', $filters['max_price']))
             ->when(isset($filters['min_rooms']), fn (Builder $query) => $query->where('properties.rooms_count', '>=', $filters['min_rooms']))
-            ->when(isset($filters['capacity']), fn (Builder $query) => $query->where('properties.capacity', $filters['capacity']))
-            ->when(isset($filters['min_capacity']), fn (Builder $query) => $query->where('properties.capacity', '>=', $filters['min_capacity']))
+            ->when($minimumCapacity > 0, fn (Builder $query) => $query->where('properties.capacity', '>=', $minimumCapacity))
             ->when(isset($filters['max_capacity']), fn (Builder $query) => $query->where('properties.capacity', '<=', $filters['max_capacity']))
             ->when(isset($filters['property_type']), fn (Builder $query) => $query->where('properties.property_type', $filters['property_type']))
             ->when(isset($filters['housing_type']), fn (Builder $query) => $query->where('properties.housing_type', $filters['housing_type']));
