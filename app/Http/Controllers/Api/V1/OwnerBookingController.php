@@ -75,6 +75,9 @@ class OwnerBookingController extends Controller
                 throw new ConflictHttpException('Only pending booking requests can be approved or rejected.');
             }
 
+            $property = null;
+            $approvedBookingsCount = 0;
+
             if ($status === 'approved') {
                 $property = $booking->property()->lockForUpdate()->firstOrFail();
 
@@ -104,7 +107,7 @@ class OwnerBookingController extends Controller
 
             $booking->forceFill(['status' => $status])->save();
 
-            if ($status === 'approved' && $property->capacity !== null) {
+            if ($property !== null && $property->capacity !== null) {
                 $approvedBookingsCount++;
 
                 if ($approvedBookingsCount >= (int) $property->capacity) {
