@@ -28,8 +28,16 @@ Vite and TypeScript are build-time tools. The Hostinger production server serves
 | Reports | Status/property filters, manual administrative flags, and resolution updates with an admin note |
 | Amenities | Global active/inactive/used summaries; search by ID, Arabic/English name and icon; active-state and usage filters; pagination; create/edit/activate/deactivate; linked-property counts; safe deletion blocked while any property (including soft-deleted records) still references the amenity |
 | Commissions and campaigns | EGP commission policy with percentage/fixed amount, basis/frequency/payer; validated effective campaign dates; campaign search, active filters and pagination; highest-discount-only preview; ledger search/status/date filters and pagination; separate estimated/due/paid summaries; read-only ledger until verified lease completion and an approved payment method |
-| Ads and Legal Tips | Admin CRUD for localized content, direct JPG/PNG/WEBP image upload (5 MB max), URL-based images, live preview, target URLs, publication status, sort order, and scheduled dates; public read endpoint at /api/v1/content |
+| Ads and Legal Tips | Localized ads/legal tips; search by title/body/ID; type, locale, and publication-state filters; 25-row pagination; published/scheduled/expired/disabled status; summary metrics; CRUD and quick enable/disable; JPG/PNG/WEBP upload (5 MB max), HTTP(S) image URLs, target links, live preview, sort order, and validated publication windows; public read endpoint remains /api/v1/content |
 | Reviews | Pending/approved/rejected filters, reviewer/property details, rating/comment, approve, and reject with a required reason through the Reviews API |\n| Activity log | Successful admin write requests with administrator, operation, path, response status, IP address, and timestamp |
+
+## CMS publication behavior
+
+- The admin list supports `type`, `locale`, `search`, and `status` filters. Search checks the title, body, and numeric content ID.
+- Status filters distinguish enabled records from items currently published, scheduled for the future, or expired. The summary is scoped to the chosen type and locale, not the current search term or status filter.
+- A record is publicly visible only while `is_active = true`, after `starts_at` (or immediately when null), and before `ends_at` (or indefinitely when null).
+- Partial updates validate the effective start/end range by combining submitted values with values already stored; changing one date cannot invalidate the other.
+- CMS writes are covered by the existing admin activity middleware. No new database migration or Flutter-facing API contract is introduced by the dashboard improvements.
 
 ## Booking administration boundary\n\nThe dashboard exposes booking search, filters, and read-only details. It does not approve or reject owner booking requests: that remains an owner decision in the existing Booking contract. Administrative cancellation or override requires an explicit product policy and a separate audited workflow.\n\n## Commission rules and financial safety
 
