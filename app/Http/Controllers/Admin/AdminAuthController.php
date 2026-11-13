@@ -13,16 +13,19 @@ use Illuminate\View\View;
 
 class AdminAuthController extends Controller
 {
-    public function create(): RedirectResponse|View
+    public function create(Request $request): RedirectResponse|View
     {
-        $user = Auth::guard('web')->user();
+        $guard = Auth::guard('web');
+        $user = $guard->user();
 
         if ($user !== null && $user->role === UserRole::Admin && $user->status === 'approved') {
             return redirect()->route('admin.dashboard');
         }
 
         if ($user !== null) {
-            Auth::guard('web')->logout();
+            $guard->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
         }
 
         return view('admin.app');
