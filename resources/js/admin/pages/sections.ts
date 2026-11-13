@@ -39,6 +39,16 @@ function dateTimeLocal(value: unknown): string {
 function money(value: unknown): string {
     const n = Number(value); return Number.isFinite(n) ? new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP' }).format(n) : '—';
 }
+function bytesLabel(value: unknown): string {
+    const bytes = Number(value);
+    if (!Number.isFinite(bytes) || bytes < 0) return '—';
+    if (bytes < 1024) return bytes + ' بايت';
+    if (bytes < 1024 * 1024) return new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 1 }).format(bytes / 1024) + ' كيلوبايت';
+    return new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 1 }).format(bytes / (1024 * 1024)) + ' ميجابايت';
+}
+function documentTypeLabel(mimeType: unknown): string {
+    return mimeType === 'application/pdf' ? 'PDF' : String(mimeType ?? '').startsWith('image/') ? 'صورة' : 'ملف';
+}
 function badge(value: string): string { return '<span class="admin-status ' + esc(statusTone[value] ?? '') + '">' + esc(state[value] ?? value) + '</span>'; }
 function bookingStatusLabel(value: unknown): string {
     const labels: R = { pending: 'قيد الانتظار', approved: 'مقبول', rejected: 'مرفوض', cancelled: 'ملغي' };
@@ -49,6 +59,10 @@ function bookingBadge(value: string): string {
 }
 function genderLabel(value: unknown): string { return esc(genderLabels[String(value ?? '')] ?? '—'); }
 function accountBadge(value: string): string { return '<span class="admin-status ' + esc(statusTone[value] ?? '') + '">' + esc(accountState[value] ?? value) + '</span>'; }
+function verificationBadge(value: string): string {
+    const labels: R = { pending: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض' };
+    return '<span class="admin-status ' + esc(statusTone[value] ?? '') + '">' + esc(labels[value] ?? value ?? '—') + '</span>';
+}
 function propertyStatusLabel(property: R): string {
     if (property.status === 'pending' && !property.submitted_at) return 'مسودة غير مرسلة';
     if (property.status === 'pending') return 'قيد المراجعة';
@@ -105,12 +119,37 @@ function modal(title: string, body: string): HTMLDialogElement {
 }
 async function protectedFile(url: string): Promise<void> {
     const token = sessionStorage.getItem('rento_admin_token');
-    const response = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
-    if (!response.ok) throw new Error('تعذر فتح المستند.');
-    const objectUrl = URL.createObjectURL(await response.blob());
-    const tab = window.open(objectUrl, '_blank', 'noopener');
-    if (!tab) window.location.assign(objectUrl);
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+    const tab = window.open('', '_blank');
+
+    if (!tab) {
+        throw new Error('المتصفح منع فتح المستند. اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى.');
+    }
+
+    tab.opener = null;
+    tab.document.title = 'جارٍ تحميل المستند...';
+
+    try {
+        const response = await fetch(url, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { Authorization: 'Bearer ' + token },
+        });
+
+        if (response.status === 401) {
+            sessionStorage.removeItem('rento_admin_token');
+            window.location.assign('/admin/login');
+            throw new Error('انتهت صلاحية جلسة الإدارة. سجّل الدخول مرة أخرى.');
+        }
+
+        if (!response.ok) throw new Error('تعذر فتح المستند. تحقق من صلاحية الجلسة ووجود الملف.');
+
+        const objectUrl = URL.createObjectURL(await response.blob());
+        tab.location.replace(objectUrl);
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
+    } catch (error) {
+        tab.close();
+        throw error;
+    }
 }
 
 async function loadProtectedImage(url: string): Promise<string> {
@@ -248,7 +287,7 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
         : key === 'properties'
         ? '<input class="admin-input" type="search" name="search" placeholder="العنوان أو الكود أو رقم العقار أو المالك"><select class="admin-select" name="status"><option value="pending">بانتظار المراجعة</option><option value="draft">مسودات غير مرسلة</option><option value="approved">معتمدة</option><option value="cancelled">مرفوضة</option><option value="all">كل الحالات</option></select><select class="admin-select" name="property_type"><option value="">كل أنواع العقارات</option><option value="student">سكن طلاب</option><option value="tenant">شقق عادية</option></select><select class="admin-select" name="housing_type"><option value="">شباب / بنات</option><option value="boys">شباب</option><option value="girls">بنات</option></select><select class="admin-select" name="availability_status"><option value="">كل حالات التوافر</option><option value="available">متاح</option><option value="rented">مؤجر</option></select><select class="admin-select" name="governorate"><option value="">كل المحافظات</option></select><select class="admin-select" name="city" disabled><option value="">اختر المحافظة أولاً</option></select><input class="admin-input" type="number" name="min_price" min="0" step="0.01" placeholder="أقل إيجار شهري"><input class="admin-input" type="number" name="max_price" min="0" step="0.01" placeholder="أعلى إيجار شهري"><input class="admin-input" type="date" name="from" aria-label="تاريخ الإضافة من"><input class="admin-input" type="date" name="to" aria-label="تاريخ الإضافة إلى">'
         : key === 'student-documents'
-        ? '<input class="admin-input" name="search" placeholder="اسم الطالب أو البريد"><select class="admin-select" name="status"><option value="pending">قيد المراجعة</option><option value="approved">معتمد</option><option value="rejected">مرفوض</option><option value="all">الكل</option></select>'
+        ? '<input class="admin-input" type="search" name="search" placeholder="اسم الطالب أو رقم المستخدم أو رقم المستند أو الهاتف أو الكلية أو اسم الملف"><select class="admin-select" name="status"><option value="pending">قيد المراجعة</option><option value="approved">معتمد</option><option value="rejected">مرفوض</option><option value="all">كل الحالات</option></select><select class="admin-select" name="governorate" aria-label="محافظة الطالب"><option value="">كل المحافظات</option></select><input class="admin-input" type="date" name="from" aria-label="تاريخ الرفع من"><input class="admin-input" type="date" name="to" aria-label="تاريخ الرفع إلى">'
         : key === 'bookings'
         ? '<input class="admin-input" type="search" name="search" placeholder="رقم الطلب أو الاسم أو الهاتف أو كود العقار أو المالك"><select class="admin-select" name="status"><option value="all">كل الحالات</option><option value="pending">قيد الانتظار</option><option value="approved">مقبول</option><option value="rejected">مرفوض</option><option value="cancelled">ملغي</option></select><select class="admin-select" name="role"><option value="">كل أنواع مقدمي الطلب</option><option value="student">طالب</option><option value="tenant">مستأجر</option><option value="owner">مالك أو سمسار</option><option value="broker">سمسار فقط</option></select><select class="admin-select" name="governorate" aria-label="محافظة العقار"><option value="">كل المحافظات</option></select><select class="admin-select" name="city" aria-label="مدينة العقار" disabled><option value="">اختر المحافظة أولاً</option></select><input class="admin-input" type="date" name="from" aria-label="تاريخ الطلب من"><input class="admin-input" type="date" name="to" aria-label="تاريخ الطلب إلى">'
         : key === 'reports'
@@ -264,15 +303,17 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
             + '<label style="grid-column:1/-1">التفاصيل<textarea class="admin-textarea" name="description" maxlength="2000"></textarea></label>'
             + '<button class="admin-button admin-button-primary">تسجيل الإشارة</button></form></section>'
         : '';
-    const filterClass = key === 'users' ? 'admin-toolbar admin-user-filters' : key === 'properties' ? 'admin-toolbar admin-property-filters' : key === 'bookings' ? 'admin-toolbar admin-booking-filters' : 'admin-toolbar';
+    const filterClass = key === 'users' ? 'admin-toolbar admin-user-filters' : key === 'properties' ? 'admin-toolbar admin-property-filters' : key === 'bookings' ? 'admin-toolbar admin-booking-filters' : key === 'student-documents' ? 'admin-toolbar admin-student-document-filters' : 'admin-toolbar';
     const summaryMarkup = key === 'users'
         ? '<div id="user-summary" class="admin-metric-grid admin-user-summary"><div class="admin-loading">جارٍ تحميل الملخص...</div></div>'
         : key === 'properties'
             ? '<div id="property-summary" class="admin-metric-grid admin-property-summary"><div class="admin-loading">جارٍ تحميل ملخص العقارات...</div></div>'
             : key === 'bookings'
                 ? '<div id="booking-summary" class="admin-metric-grid admin-booking-summary"><div class="admin-loading">جارٍ تحميل ملخص الحجوزات...</div></div>'
-                : '';
-    const filterActions = ['users', 'properties', 'bookings'].includes(key) ? '<button type="reset" class="admin-button">مسح الفلاتر</button>' : '';
+                : key === 'student-documents'
+                    ? '<div id="student-document-summary" class="admin-metric-grid admin-student-document-summary"><div class="admin-loading">جارٍ تحميل ملخص مستندات الطلاب...</div></div>'
+                    : '';
+    const filterActions = ['users', 'properties', 'bookings', 'student-documents'].includes(key) ? '<button type="reset" class="admin-button">مسح الفلاتر</button>' : '';
     shell(root, title, description, manualFlagMarkup + summaryMarkup
         + '<section class="admin-card"><form id="filters" class="' + filterClass + '">' + filterMarkup + '<button type="submit" class="admin-button admin-button-primary">تصفية</button>' + filterActions + '</form><div id="records" class="admin-loading">جارٍ التحميل...</div></section>');
     const form = root.querySelector<HTMLFormElement>('#filters'); const box = root.querySelector<HTMLElement>('#records');
@@ -327,6 +368,16 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
                 filters.city = '';
                 void loadCities(governorateSelect.value);
             });
+        }
+    }
+    if (key === 'student-documents') {
+        const governorateSelect = form.querySelector<HTMLSelectElement>('[name="governorate"]');
+        if (governorateSelect) {
+            void api('/lookups/governorates').then(payload => {
+                governorateSelect.innerHTML = '<option value="">كل المحافظات</option>'
+                    + rows(payload).map(item => '<option value="' + esc(item.value) + '">' + esc(item.label) + '</option>').join('');
+                governorateSelect.value = filters.governorate;
+            }).catch(error => toast(root, error instanceof Error ? error.message : 'تعذر تحميل المحافظات.', true));
         }
     }
     if (key === 'bookings') {
@@ -404,13 +455,22 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
                         + metric('مرفوضة', String(summary.rejected ?? 0))
                         + metric('ملغاة', String(summary.cancelled ?? 0));
                 }
+            } else if (key === 'student-documents') {
+                const summary = p.summary ?? {};
+                const summaryBox = root.querySelector<HTMLElement>('#student-document-summary');
+                if (summaryBox) {
+                    summaryBox.innerHTML = metric('إجمالي المستندات', String(summary.total ?? 0))
+                        + metric('بانتظار المراجعة', String(summary.pending ?? 0))
+                        + metric('مستندات معتمدة', String(summary.approved ?? 0))
+                        + metric('مستندات مرفوضة', String(summary.rejected ?? 0));
+                }
             }
             const resultRows = rows(p).map(item => rowFor(key, item));
             const headers: Record<string, string[]> = {
                 users: ['المستخدم', 'الدور', 'النوع الاجتماعي', 'الهاتف', 'المحافظة', 'تاريخ التسجيل', 'الحالة', 'آخر دخول', 'إجراء'],
                 properties: ['العقار', 'المالك', 'الموقع', 'التصنيف', 'السعة', 'الإيجار الشهري', 'الحالة', 'التوافر', 'المشاهدات', 'تاريخ الإضافة', 'إجراء'],
                 bookings: ['رقم الطلب وتاريخه', 'مقدم الطلب', 'العقار والموقع', 'الإيجار الشهري', 'المالك', 'حالة الطلب', 'التفاصيل'],
-                'student-documents': ['الطالب', 'الكلية', 'المحافظة', 'المستند', 'الحالة', 'إجراء'],
+                'student-documents': ['رقم المستند وتاريخ الرفع', 'بيانات الطالب', 'الكلية والمحافظة', 'الملف', 'حالة المراجعة', 'إجراء'],
                 reports: ['البلاغ', 'العقار', 'المبلّغ', 'السبب', 'الحالة', 'إجراء'],
                 amenities: ['العربية', 'English', 'الأيقونة', 'الحالة'],
                 activity: ['المشرف', 'العملية', 'المسار', 'النتيجة', 'IP', 'التاريخ'],
@@ -423,6 +483,21 @@ function genericPage(root: HTMLElement, key: string, title: string, description:
         form.addEventListener('reset', () => {
             window.setTimeout(() => {
                 Object.assign(filters, { page: 1, status: 'pending', search: '', role: '', login_state: '', gender: '', governorate: '', from: '', to: '' });
+                void load();
+            }, 0);
+        });
+    }
+    if (key === 'student-documents') {
+        form.addEventListener('reset', () => {
+            window.setTimeout(() => {
+                Object.assign(filters, {
+                    page: 1,
+                    status: 'pending',
+                    search: '',
+                    governorate: '',
+                    from: '',
+                    to: '',
+                });
                 void load();
             }, 0);
         });
@@ -662,7 +737,37 @@ function rowFor(key: string, x: R): string {
             + '<td>' + bookingBadge(String(x.status ?? '')) + '</td>'
             + '<td><button type="button" class="admin-button" data-booking-view="' + esc(x.id) + '">تفاصيل</button></td></tr>';
     }
-    if (key === 'student-documents') return '<tr><td>' + esc(x.student?.full_name) + '<small>' + esc(x.student?.email) + '</small></td><td>' + esc(x.student?.college) + '</td><td>' + esc(x.student?.governorate) + '</td><td>' + esc(x.original_name) + '</td><td>' + badge(x.review_status) + '</td><td><button class="admin-button" data-doc-open="' + x.id + '" data-url="' + esc(x.file_url) + '">عرض</button>' + (x.review_status === 'pending' ? '<button class="admin-button admin-button-primary" data-doc-approve="' + x.id + '">اعتماد</button><button class="admin-button admin-button-danger" data-doc-reject="' + x.id + '">رفض</button>' : '') + '</td></tr>';
+    if (key === 'student-documents') {
+        const student = x.student ?? {};
+        const reviewerName = x.reviewed_by_admin?.full_name ?? '';
+        const actions = '<div class="admin-actions">'
+            + '<button type="button" class="admin-button" data-doc-details="' + esc(x.id) + '"'
+            + ' data-student-name="' + esc(student.full_name) + '" data-student-id="' + esc(student.id) + '"'
+            + ' data-student-email="' + esc(student.email) + '" data-student-phone="' + esc(student.phone) + '"'
+            + ' data-student-gender="' + esc(genderLabels[student.gender] ?? '—') + '"'
+            + ' data-student-status="' + esc(accountState[student.status] ?? student.status) + '"'
+            + ' data-college="' + esc(student.college) + '" data-governorate="' + esc(student.governorate) + '"'
+            + ' data-verification-status="' + esc(state[student.verification_status] ?? student.verification_status) + '"'
+            + ' data-student-verified-at="' + esc(date(student.verified_at)) + '"'
+            + ' data-file-name="' + esc(x.original_name) + '" data-mime-type="' + esc(x.mime_type) + '"'
+            + ' data-file-size="' + esc(bytesLabel(x.size_bytes)) + '" data-uploaded-at="' + esc(date(x.created_at)) + '"'
+            + ' data-reviewed-at="' + esc(date(x.reviewed_at)) + '" data-reviewer="' + esc(reviewerName) + '"'
+            + ' data-rejection-reason="' + esc(x.rejection_reason) + '" data-url="' + esc(x.file_url) + '">تفاصيل</button>'
+            + '<button type="button" class="admin-button" data-doc-open="' + esc(x.id) + '" data-url="' + esc(x.file_url) + '" data-file-name="' + esc(x.original_name) + '">فتح الملف</button>'
+            + (x.review_status === 'pending'
+                ? '<button type="button" class="admin-button admin-button-primary" data-doc-approve="' + esc(x.id) + '" data-student-name="' + esc(student.full_name) + '">اعتماد</button>'
+                    + '<button type="button" class="admin-button admin-button-danger" data-doc-reject="' + esc(x.id) + '" data-student-name="' + esc(student.full_name) + '">رفض</button>'
+                : '')
+            + '</div>';
+        const reviewNote = x.review_status === 'rejected' && x.rejection_reason
+            ? '<small class="admin-document-rejection">السبب: ' + esc(x.rejection_reason) + '</small>'
+            : x.reviewed_at ? '<small>آخر مراجعة: ' + esc(date(x.reviewed_at)) + '</small>' : '';
+        return '<tr><td><strong>#' + esc(x.id) + '</strong><small>رفع: ' + esc(date(x.created_at)) + '</small></td>'
+            + '<td><strong>' + esc(student.full_name) + '</strong><small>رقم المستخدم: #' + esc(student.id) + '</small><small>' + esc(student.email) + '</small><small dir="ltr">' + esc(student.phone) + '</small><small>حالة التحقق: ' + esc(({ pending: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض' } as R)[student.verification_status] ?? '—') + '</small></td>'
+            + '<td><strong>' + esc(student.college) + '</strong><small>' + esc(student.governorate) + '</small></td>'
+            + '<td><strong>' + esc(x.original_name) + '</strong><small>' + esc(documentTypeLabel(x.mime_type)) + ' · ' + esc(bytesLabel(x.size_bytes)) + '</small></td>'
+            + '<td>' + verificationBadge(String(x.review_status ?? '')) + reviewNote + '</td><td>' + actions + '</td></tr>';
+    }
     if (key === 'reports') return '<tr><td>#' + x.id + '</td><td>' + esc(x.property?.title) + '<small>الكود: ' + esc(x.property?.code) + '</small></td><td>' + esc(x.reporter?.full_name ?? x.created_by_admin?.full_name ?? 'إشارة إدارية') + '</td><td>' + esc(x.reason) + '</td><td>' + badge(x.status) + '</td><td><button class="admin-button" data-report="' + x.id + '" data-note="' + esc(x.admin_note) + '">قرار</button></td></tr>';
     if (key === 'amenities') return '<tr><td>' + esc(x.name_ar) + '</td><td>' + esc(x.name_en) + '</td><td>' + esc(x.icon) + '</td><td>' + (x.is_active ? 'نشط' : 'متوقف') + '</td></tr>';
     if (key === 'activity') return '<tr><td>' + esc(x.admin?.name) + '</td><td>' + esc(x.method) + '</td><td dir="ltr">' + esc(x.path) + '</td><td>' + esc(x.status_code) + '</td><td dir="ltr">' + esc(x.ip_address) + '</td><td>' + esc(date(x.created_at)) + '</td></tr>';
@@ -672,7 +777,7 @@ function rowFor(key: string, x: R): string {
 async function action(root: HTMLElement, key: string, t: HTMLElement, reload: () => Promise<void>): Promise<void> {
     const viewUser = t.closest<HTMLElement>('[data-user-view]'); const approveUser = t.closest<HTMLElement>('[data-user-approve]'); const blockUser = t.closest<HTMLElement>('[data-user-block]');
     const viewProperty = t.closest<HTMLElement>('[data-property-view]'); const viewBooking = t.closest<HTMLElement>('[data-booking-view]');
-    const docOpen = t.closest<HTMLElement>('[data-doc-open]'); const docApprove = t.closest<HTMLElement>('[data-doc-approve]'); const docReject = t.closest<HTMLElement>('[data-doc-reject]');
+    const docDetails = t.closest<HTMLElement>('[data-doc-details]'); const docOpen = t.closest<HTMLElement>('[data-doc-open]'); const docApprove = t.closest<HTMLElement>('[data-doc-approve]'); const docReject = t.closest<HTMLElement>('[data-doc-reject]');
     const report = t.closest<HTMLElement>('[data-report]');
     if (viewUser) {
         const d = modal('بيانات المستخدم', '<div class="admin-loading">جارٍ تحميل بيانات المستخدم...</div>');
@@ -968,9 +1073,101 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
             d.querySelector('.admin-dialog-body')!.textContent = error instanceof Error ? error.message : 'تعذر تحميل بيانات الحجز.';
         }
     }
-    if (docOpen) { try { await protectedFile(String(docOpen.dataset.url)); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر فتح الملف', true); } }
-    if (docApprove) { try { await api('/admin/student-documents/' + docApprove.dataset.docApprove + '/approve', 'POST', {}); toast(root, 'تم اعتماد المستند.'); await reload(); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر الاعتماد', true); } }
-    if (docReject) { const reason = window.prompt('سبب رفض المستند:'); if (!reason?.trim()) return; try { await api('/admin/student-documents/' + docReject.dataset.docReject + '/reject', 'POST', { reason }); toast(root, 'تم رفض المستند.'); await reload(); } catch (e) { toast(root, e instanceof Error ? e.message : 'تعذر الرفض', true); } }
+    if (docDetails) {
+        const info = (label: string, value: string | undefined): string => detail(label, value || '—');
+        const rejectionReason = docDetails.dataset.rejectionReason
+            ? '<h3 class="admin-subheading">سبب الرفض المسجل</h3><p class="admin-document-rejection admin-note">' + esc(docDetails.dataset.rejectionReason) + '</p>'
+            : '';
+        const reviewInfo = '<h3 class="admin-subheading">بيانات المراجعة</h3><div class="admin-detail-grid">'
+            + info('حالة التحقق الحالية', docDetails.dataset.verificationStatus)
+            + info('تاريخ اعتماد ملف الطالب', docDetails.dataset.studentVerifiedAt)
+            + info('تاريخ مراجعة المستند', docDetails.dataset.reviewedAt)
+            + info('المشرف المراجع', docDetails.dataset.reviewer)
+            + '</div>';
+        const d = modal('تفاصيل مستند إثبات القيد', '<div class="admin-detail-grid">'
+            + info('رقم المستند', '#' + docDetails.dataset.docDetails)
+            + info('رقم المستخدم', docDetails.dataset.studentId ? '#' + docDetails.dataset.studentId : undefined)
+            + info('اسم الطالب', docDetails.dataset.studentName)
+            + info('البريد الإلكتروني', docDetails.dataset.studentEmail)
+            + info('رقم الهاتف', docDetails.dataset.studentPhone)
+            + info('النوع الاجتماعي', docDetails.dataset.studentGender)
+            + info('حالة الحساب', docDetails.dataset.studentStatus)
+            + info('الكلية', docDetails.dataset.college)
+            + info('المحافظة', docDetails.dataset.governorate)
+            + info('اسم الملف', docDetails.dataset.fileName)
+            + info('نوع الملف', documentTypeLabel(docDetails.dataset.mimeType))
+            + info('حجم الملف', docDetails.dataset.fileSize)
+            + info('تاريخ الرفع', docDetails.dataset.uploadedAt)
+            + '</div>' + reviewInfo + rejectionReason
+            + '<div class="admin-dialog-actions"><button type="button" class="admin-button admin-button-primary" data-detail-doc-open>فتح المستند</button></div>');
+        d.querySelector<HTMLButtonElement>('[data-detail-doc-open]')?.addEventListener('click', async buttonEvent => {
+            const button = buttonEvent.currentTarget as HTMLButtonElement;
+            button.disabled = true;
+            try {
+                await protectedFile(String(docDetails.dataset.url ?? ''));
+            } catch (error) {
+                toast(root, error instanceof Error ? error.message : 'تعذر فتح المستند.', true);
+            } finally {
+                button.disabled = false;
+            }
+        });
+    }
+    if (docOpen) {
+        try {
+            await protectedFile(String(docOpen.dataset.url ?? ''));
+        } catch (error) {
+            toast(root, error instanceof Error ? error.message : 'تعذر فتح المستند.', true);
+        }
+    }
+    if (docApprove) {
+        const documentId = String(docApprove.dataset.docApprove ?? '');
+        const studentName = String(docApprove.dataset.studentName ?? 'الطالب');
+        const d = modal('اعتماد مستند إثبات القيد', '<p class="admin-note">تأكيد صحة مستند <strong>' + esc(studentName) + '</strong>؟ سيصبح التحقق الدراسي معتمدًا.</p>'
+            + '<form id="student-document-approve-form" class="admin-form"><button type="submit" class="admin-button admin-button-primary">تأكيد الاعتماد</button></form>');
+        d.querySelector<HTMLFormElement>('#student-document-approve-form')?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = d.querySelector<HTMLButtonElement>('button[type="submit"]');
+            if (button) button.disabled = true;
+            try {
+                await api('/admin/student-documents/' + documentId + '/approve', 'POST', {});
+                d.close();
+                toast(root, 'تم اعتماد مستند الطالب وتحديث حالة التحقق.');
+                await reload();
+            } catch (error) {
+                if (button) button.disabled = false;
+                toast(root, error instanceof Error ? error.message : 'تعذر اعتماد المستند.', true);
+            }
+        });
+    }
+    if (docReject) {
+        const documentId = String(docReject.dataset.docReject ?? '');
+        const studentName = String(docReject.dataset.studentName ?? 'الطالب');
+        const d = modal('رفض مستند إثبات القيد', '<form id="student-document-reject-form" class="admin-form">'
+            + '<p class="admin-note">اكتب سببًا واضحًا للطالب <strong>' + esc(studentName) + '</strong> حتى يعرف ما المطلوب تعديله عند إعادة الرفع.</p>'
+            + '<label>سبب الرفض<textarea class="admin-textarea" name="reason" minlength="3" maxlength="2000" required placeholder="مثال: الصورة غير واضحة أو بيانات الكلية غير ظاهرة"></textarea></label>'
+            + '<div class="admin-dialog-actions"><button type="submit" class="admin-button admin-button-danger">تأكيد الرفض</button></div></form>');
+        const form = d.querySelector<HTMLFormElement>('#student-document-reject-form');
+        form?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+        form?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const reason = String(new FormData(form).get('reason') ?? '').trim();
+            const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+            if (reason.length < 3) {
+                toast(root, 'سبب الرفض يجب ألا يقل عن 3 أحرف.', true);
+                return;
+            }
+            if (button) button.disabled = true;
+            try {
+                await api('/admin/student-documents/' + documentId + '/reject', 'POST', { reason });
+                d.close();
+                toast(root, 'تم رفض المستند وحفظ السبب في ملف الطالب.');
+                await reload();
+            } catch (error) {
+                if (button) button.disabled = false;
+                toast(root, error instanceof Error ? error.message : 'تعذر رفض المستند.', true);
+            }
+        });
+    }
     if (report) {
         const d = modal('قرار البلاغ', '<form id="report-form" class="admin-form"><label>الحالة<select class="admin-select" name="status"><option value="under_review">قيد المراجعة</option><option value="resolved">تم الحل</option><option value="dismissed">استبعاد</option><option value="open">إعادة فتح</option></select></label><label>ملاحظة<textarea class="admin-textarea" name="admin_note">' + esc(report.dataset.note) + '</textarea></label><button class="admin-button admin-button-primary">حفظ</button></form>');
         d.querySelector<HTMLFormElement>('#report-form')?.addEventListener('submit', async e => { e.preventDefault(); const v = new FormData(e.currentTarget as HTMLFormElement); try { await api('/admin/reports/' + report.dataset.report + '/status', 'PATCH', { status: v.get('status'), admin_note: v.get('admin_note') }); d.close(); toast(root, 'تم تحديث البلاغ.'); await reload(); } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر التحديث', true); } });
