@@ -75,7 +75,33 @@ class OwnerBookingController extends Controller
                 throw new ConflictHttpException('Only pending booking requests can be approved or rejected.');
             }
 
+            if ($status === 'approved') {
+                $property = $booking->property()->lockForUpdate()->firstOrFail();
+
+                if ($property->availability_status !== 'available') {
+                    throw new ConflictHttpException('This property is no longer available.');
+                }
+
+                if ($property->capacity !== null) {
+                    $approvedBookingsCount = $property->bookings()
+                        ->where('status', 'approved')
+                        ->count();
+
+                    if ($approvedBookingsCount >= (int) $property->capacity) {
+                        throw new ConflictHttpException('No available places remain in this property.');
+                    }
+                }
+            }
+
             $booking->forceFill(['status' => $status])->save();
+
+            if ($status === 'approved' && $property->capacity !== null) {
+                $approvedBookingsCount++;
+
+                if ($approvedBookingsCount >= (int) $property->capacity) {
+                    $property->forceFill(['availability_status' => 'rented'])->save();
+                }
+            }
 
             return $booking->load(['tenant.studentProfile', 'property']);
         });
