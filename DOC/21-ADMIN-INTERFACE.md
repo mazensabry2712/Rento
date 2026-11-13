@@ -26,7 +26,7 @@ Vite and TypeScript are build-time tools. The Hostinger production server serves
 | Bookings | Admin-only list and details with requester, governorate, owner phone, property, duration, status, and date filters |
 | Student verification | Search and review-state filters, secured file access, approval, and rejection with reason |
 | Reports | Status/property filters, manual administrative flags, and resolution updates with an admin note |
-| Amenities | Create, edit, activate/deactivate, and delete |
+| Amenities | Global active/inactive/used summaries; search by ID, Arabic/English name and icon; active-state and usage filters; pagination; create/edit/activate/deactivate; linked-property counts; safe deletion blocked while any property (including soft-deleted records) still references the amenity |
 | Commissions and campaigns | EGP policy settings; create/edit/activate/deactivate campaigns; percentage or fixed amount; basis/frequency/payer; ledger status filters and pagination; preview calculator |
 | Ads and Legal Tips | Admin CRUD for localized content, direct JPG/PNG/WEBP image upload (5 MB max), URL-based images, live preview, target URLs, publication status, sort order, and scheduled dates; public read endpoint at /api/v1/content |
 | Reviews | Pending/approved/rejected filters, reviewer/property details, rating/comment, approve, and reject with a required reason through the Reviews API |\n| Activity log | Successful admin write requests with administrator, operation, path, response status, IP address, and timestamp |
