@@ -123,9 +123,10 @@ Student only: capacity، housing_type (boys/girls).
 
 Query fields implemented: `q` (يشمل البحث بعنوان الإعلان أو كوده أو منطقته أو ملاحظاته), `district`, `governorate`, `city`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, and `per_page` (max 50).
 
-- `capacity` (لدعم إصدارات Flutter الحالية/القديمة) و`min_capacity` كلاهما يعني الحد الأدنى للسعة الإجمالية المسجلة في `properties.capacity` باستخدام `>=`؛ فالقيمة 1 تعرض كل العقارات بسعة 1 أو أكثر، والقيمة 3 تعرض سعة 3 أو أكثر. يفضل استخدام `min_capacity` في العملاء الجدد. عند إرسال الاسمين معًا يطبق Backend الحد الأعلى بين القيمتين كحد أدنى.
-- `max_capacity` يقارن بالسعة الإجمالية باستخدام `<=`، ويجب ألا يقل عن أي حد أدنى مرسل.
-- حالة الإتاحة مستقلة عن السعة: البحث العادي يستبعد العقارات المؤجرة عبر `availability_status = 'available'`. لا تستخدم عدد الأماكن/الأسرة المتبقية بدل السعة الإجمالية.
+- `capacity` (مفتاح التوافق مع Flutter الحالي) و`min_capacity` كلاهما يحددان **الحد الأدنى للأماكن المتبقية** في السكن الطلابي، وليس السعة الأصلية. `capacity=0` يعني عدم وضع حد أدنى، و`capacity=1` يعرض أي سكن به مكان واحد أو أكثر، و`capacity=3` يعرض ما تبقى به 3 أماكن أو أكثر. عند إرسال الاسمين معًا يطبق Backend القيمة الأكبر.
+- `max_capacity` يحدد الحد الأعلى للأماكن المتبقية، ويجب ألا يقل عن أي حد أدنى مرسل.
+- السعة الأصلية المخزنة في `properties.capacity` لا تتغير. قيمة `available_spots` في نتائج البحث والتفاصيل تساوي `capacity - عدد الحجوزات المعتمدة`. كل حجز `approved` يشغل مكانًا واحدًا؛ `pending` و`rejected` و`cancelled` لا تستهلك أماكن.
+- البحث العادي لا يعرض السكن الذي امتلأ (`available_spots=0`) أو الذي ضبطه المالك كمؤجر (`availability_status = 'rented'`). عند اعتماد آخر مكان تُحوّل حالة العقار تلقائيًا إلى `rented`. كما يمنع Backend قبول حجوزات تتجاوز السعة المتاحة.
 
 - `governorate`: يقبل القيمة الإنجليزية `value` من `GET /api/v1/lookups/governorates` أو الاسم العربي `label` الظاهر للمستخدم.
 - `city`: يقبل القيمة الإنجليزية `value` من `GET /api/v1/lookups/cities?governorate={governorate}` أو الاسم العربي `label`. يجب إرسال المحافظة عند إرسال المدينة، ويتحقق Backend أن المدينة تابعة للمحافظة المختارة.
