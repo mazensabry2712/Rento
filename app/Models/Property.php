@@ -250,6 +250,41 @@ class Property extends Model
     }
 
     /**
+     * Add the number of approved booking requests to each property result.
+     *
+     * One approved booking occupies one place. Pending, rejected and cancelled
+     * requests do not consume capacity.
+     *
+     * @param  Builder<Property>  $query
+     */
+    #[Scope]
+    protected function withApprovedBookingsCount(Builder $query): void
+    {
+        $query->withCount([
+            'bookings as approved_bookings_count' => fn (Builder $bookings) => $bookings
+                ->where('status', 'approved'),
+        ]);
+    }
+
+    /**
+     * Hide student properties that have no remaining places.
+     * Regular tenant apartments have no numeric capacity and remain unaffected.
+     *
+     * @param  Builder<Property>  $query
+     */
+    #[Scope]
+    protected function hasAvailableSpots(Builder $query): void
+    {
+        $query->where(function (Builder $query): void {
+            $query->whereNull('properties.capacity')
+                ->orWhereRaw(
+                    "(properties.capacity - (select count(*) from bookings where bookings.property_id = properties.id and bookings.status = ?)) > 0",
+                    ['approved'],
+                );
+        });
+    }
+
+    /**
      * Restrict property discovery to listings available to the authenticated role.
      * Students can browse both categories; regular tenants can browse apartments only.
      *
@@ -276,10 +311,11 @@ class Property extends Model
     #[Scope]
     protected function applySearchFilters(Builder $query, array $filters): void
     {
-        $minimumCapacity = max(
+        $minimumAvailableSpots = max(
             (int) ($filters['capacity'] ?? 0),
             (int) ($filters['min_capacity'] ?? 0),
         );
+        $remainingSpotsSql = '(properties.capacity - (select count(*) from bookings where bookings.property_id = properties.id and bookings.status = ?))';
 
         $query
             ->when(filled($filters['q'] ?? null), function (Builder $query) use ($filters): void {
@@ -302,8 +338,14 @@ class Property extends Model
             ->when(isset($filters['min_price']), fn (Builder $query) => $query->where('properties.monthly_price', '>=', $filters['min_price']))
             ->when(isset($filters['max_price']), fn (Builder $query) => $query->where('properties.monthly_price', '<=', $filters['max_price']))
             ->when(isset($filters['min_rooms']), fn (Builder $query) => $query->where('properties.rooms_count', '>=', $filters['min_rooms']))
-            ->when($minimumCapacity > 0, fn (Builder $query) => $query->where('properties.capacity', '>=', $minimumCapacity))
-            ->when(isset($filters['max_capacity']), fn (Builder $query) => $query->where('properties.capacity', '<=', $filters['max_capacity']))
+            ->when(
+                $minimumAvailableSpots > 0,
+                fn (Builder $query) => $query->whereRaw($remainingSpotsSql.' >= ?', ['approved', $minimumAvailableSpots]),
+            )
+            ->when(
+                isset($filters['max_capacity']),
+                fn (Builder $query) => $query->whereRaw($remainingSpotsSql.' <= ?', ['approved', $filters['max_capacity']]),
+            )
             ->when(isset($filters['property_type']), fn (Builder $query) => $query->where('properties.property_type', $filters['property_type']))
             ->when(isset($filters['housing_type']), fn (Builder $query) => $query->where('properties.housing_type', $filters['housing_type']));
     }
