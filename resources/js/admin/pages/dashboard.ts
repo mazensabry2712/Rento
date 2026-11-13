@@ -24,10 +24,28 @@ interface BookingRow {
     created_at: string | null;
 }
 
+interface AnalyticsRow {
+    key: string;
+    label: string;
+    total: number;
+}
+
+interface MonthlyBookingRow {
+    key: string;
+    label: string;
+    total: number;
+}
+
 interface Overview {
     stats: Record<StatKey, number>;
     recent_properties: PropertyRow[];
     recent_bookings: BookingRow[];
+    charts: {
+        user_roles: AnalyticsRow[];
+        property_types: AnalyticsRow[];
+        booking_statuses: AnalyticsRow[];
+        booking_months: MonthlyBookingRow[];
+    };
     generated_at: string;
 }
 
@@ -207,6 +225,7 @@ function renderOverview(overview: Overview): string {
         + '<button class="button button-secondary refresh-button" type="button" data-action="refresh">'
         + '<span class="refresh-icon" aria-hidden="true">↻</span><span>تحديث البيانات</span></button></div>'
         + '<section class="stats-grid" aria-label="إحصائيات المنصة">' + cards + '</section>'
+        + renderAnalytics(overview.charts)
         + '<section class="dashboard-grid"><article class="panel">'
         + '<div class="panel-heading"><div><h3>العقارات المضافة حديثًا</h3>'
         + '<p>أحدث العقارات المسجلة في المنصة</p></div>'
@@ -234,6 +253,42 @@ function renderOverview(overview: Overview): string {
         + attentionCard('/admin/reports', '⚑', formatNumber(stats.open_reports) + ' بلاغ', 'مفتوح أو قيد المراجعة', 'danger-icon')
         + '</div></section><p class="last-updated"><span class="last-updated-dot"></span>آخر تحديث للبيانات: '
         + escapeHtml(formatDate(overview.generated_at)) + '</p>';
+}
+
+function renderAnalytics(charts: Overview['charts']): string {
+    const roleLabels = charts?.user_roles ?? [];
+    const propertyTypes = charts?.property_types ?? [];
+    const bookingStatuses = charts?.booking_statuses ?? [];
+    const bookingMonths = charts?.booking_months ?? [];
+
+    return '<section class="analytics-section"><div class="section-heading"><div>'
+        + '<p class="eyebrow">تحليلات المنصة</p><h3>توزيع النشاط</h3>'
+        + '<p class="section-description">ملخص المستخدمين والعقارات والحجوزات، مع اتجاه الطلبات خلال آخر 6 أشهر.</p>'
+        + '</div></div><div class="analytics-grid">'
+        + renderBarPanel('توزيع المستخدمين', roleLabels)
+        + renderBarPanel('أنواع العقارات', propertyTypes)
+        + renderBarPanel('حالات الحجوزات', bookingStatuses)
+        + renderBarPanel('الحجوزات خلال 6 أشهر', bookingMonths)
+        + '</div></section>';
+}
+
+function renderBarPanel(title: string, items: Array<{ key: string; label: string; total: number }>): string {
+    if (!items.length) {
+        return '<article class="analytics-panel"><h4>' + escapeHtml(title) + '</h4><p class="empty-state">لا توجد بيانات كافية بعد.</p></article>';
+    }
+
+    const maximum = Math.max(1, ...items.map(item => Number(item.total) || 0));
+    const rows = items.map(item => {
+        const total = Math.max(0, Number(item.total) || 0);
+        const width = Math.round((total / maximum) * 100);
+        return '<div class="analytics-row"><div class="analytics-row-heading"><span>'
+            + escapeHtml(item.label) + '</span><strong>' + formatNumber(total) + '</strong></div>'
+            + '<div class="analytics-track" role="img" aria-label="' + escapeHtml(item.label) + ': ' + formatNumber(total) + '">'
+            + '<span class="analytics-fill" style="width:' + width + '%"></span></div></div>';
+    }).join('');
+
+    return '<article class="analytics-panel"><h4>' + escapeHtml(title) + '</h4>'
+        + '<div class="analytics-rows">' + rows + '</div></article>';
 }
 
 function attentionCard(path: string, symbol: string, title: string, description: string, tone: string): string {
