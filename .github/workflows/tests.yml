@@ -28,6 +28,11 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
+      - name: Verify PHP formatting
+        run: |
+          vendor/bin/pint --dirty --format agent
+          git diff --exit-code -- app/Http/Controllers/Api/V1/AdminUserModerationController.php app/Models/User.php
+
       - name: Prepare application environment
         run: |
           cp .env.example .env
