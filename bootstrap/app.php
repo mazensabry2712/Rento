@@ -19,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands()
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->redirectGuestsTo(
+            fn (Request $request) => $request->is('api/*') ? null : route('admin.login'),
+        );
+
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'account.approved' => EnsureApprovedUser::class,
