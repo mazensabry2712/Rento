@@ -27,6 +27,10 @@ class AdminUserModerationController extends Controller
             'to' => ['sometimes', 'nullable', 'date', 'after_or_equal:from'],
         ]);
 
+        $governorateLabel = isset($validated['governorate'])
+            ? collect(config('rento.lookups.governorates', []))->firstWhere('value', $validated['governorate'])['label'] ?? null
+            : null;
+
         $users = User::query()
             ->where('role', '!=', UserRole::Admin->value)
             ->when(
@@ -38,15 +42,16 @@ class AdminUserModerationController extends Controller
                 fn ($query) => $query->where('role', $validated['role']),
             )
             ->when(
-                isset($validated['search']),
+                filled($validated['search'] ?? null),
                 fn ($query) => $query->where(function ($builder) use ($validated): void {
-                    $search = '%'.$validated['search'].'%';
+                    $searchTerm = trim($validated['search']);
+                    $search = '%'.$searchTerm.'%';
                     $builder->where('full_name', 'like', $search)
                         ->orWhere('email', 'like', $search)
                         ->orWhere('phone', 'like', $search);
 
-                    if (ctype_digit($validated['search'])) {
-                        $builder->orWhere('id', (int) $validated['search']);
+                    if (ctype_digit($searchTerm)) {
+                        $builder->orWhere('id', (int) $searchTerm);
                     }
                 }),
             )
@@ -64,7 +69,10 @@ class AdminUserModerationController extends Controller
             )
             ->when(
                 isset($validated['governorate']),
-                fn ($query) => $query->where('governorate', $validated['governorate']),
+                fn ($query) => $query->whereIn('governorate', array_values(array_unique(array_filter([
+                    $validated['governorate'],
+                    $governorateLabel,
+                ]))),
             )
             ->when(
                 filled($validated['from'] ?? null),
@@ -100,7 +108,7 @@ class AdminUserModerationController extends Controller
     {
         $user = User::query()
             ->where('role', '!=', UserRole::Admin->value)
-            ->with('studentProfile')
+            ->with(['studentProfile', 'statusChangedByAdmin:id,full_name'])
             ->findOrFail($user);
 
         return response()->json([
@@ -110,6 +118,10 @@ class AdminUserModerationController extends Controller
                 'blocked_reason' => $user->blocked_reason,
                 'status_changed_at' => $user->status_changed_at,
                 'status_changed_by_admin_id' => $user->status_changed_by_admin_id,
+                'status_changed_by_admin' => $user->statusChangedByAdmin === null ? null : [
+                    'id' => $user->statusChangedByAdmin->id,
+                    'full_name' => $user->statusChangedByAdmin->full_name,
+                ],
             ],
         ]);
     }
