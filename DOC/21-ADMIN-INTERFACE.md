@@ -6,6 +6,8 @@ The internal administration dashboard is served by the Laravel application at /a
 
 Vite and TypeScript are build-time tools. The Hostinger production server serves PHP and the compiled static assets from public/build; it does not need a Node.js process.
 
+The admin frontend resolves the hosting path prefix from the current `/admin` URL, so its internal routes and API requests work both at the domain root and when served through a `/public` URL prefix.
+
 ## Authentication and API access
 
 - POST /admin/session authenticates only an approved administrator through Laravel's web guard.
