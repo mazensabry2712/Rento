@@ -1,6 +1,7 @@
 import '../css/app.css';
 import '../css/admin.css';
 
+import { adminRoutePath } from './admin/utils';
 import { renderDashboardPage } from './admin/pages/dashboard';
 import { renderLoginPage } from './admin/pages/login';
 import { renderSectionPage } from './admin/pages/sections';
@@ -11,7 +12,7 @@ if (!root) {
     throw new Error('The admin application root element was not found.');
 }
 
-const currentPath = window.location.pathname.replace(/\/+$/, '') || '/admin';
+const currentPath = adminRoutePath();
 const hasApiToken = Boolean(sessionStorage.getItem('rento_admin_token'));
 
 if (currentPath === '/admin/login' || !hasApiToken) {
