@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Support\EgyptLocationLabels;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -37,8 +38,8 @@ class AdminBookingController extends Controller
         $bookings = Booking::query()
             ->with([
                 'tenant:id,full_name,email,phone,role,governorate',
-                'property' => function (Builder $property): void {
-                    $property
+                'property' => function (BelongsTo $property): void {
+                    $property->getQuery()
                         ->select([
                             'id',
                             'user_id',
@@ -149,8 +150,8 @@ class AdminBookingController extends Controller
         $record = Booking::query()
             ->with([
                 'tenant:id,full_name,email,phone,role,governorate',
-                'property' => function (Builder $property): void {
-                    $property
+                'property' => function (BelongsTo $property): void {
+                    $property->getQuery()
                         ->select([
                             'id',
                             'user_id',
