@@ -49,6 +49,9 @@ class PublicPropertyController extends Controller
             ->visibleTo($viewer instanceof User ? $viewer : null)
             ->with(['owner', 'photos', 'amenities'])
             ->withApprovedReviewSummary()
+            ->withApprovedBookingsCount()
+            ->hasAvailableSpots()
+            ->when(! $request->boolean('include_rented'), fn ($query) => $query->available())
             ->where('is_approved', true)
             ->where('status', 'approved');
 
@@ -64,8 +67,18 @@ class PublicPropertyController extends Controller
             $query->where('monthly_price', '<=', $request->integer('max_price'));
         }
 
-        if ($request->filled('capacity')) {
-            $query->where('capacity', '>=', $request->integer('capacity'));
+        $minimumAvailableSpots = max(
+            $request->integer('capacity', 0),
+            $request->integer('min_capacity', 0),
+        );
+        $remainingSpotsSql = '(properties.capacity - (select count(*) from bookings where bookings.property_id = properties.id and bookings.status = ?))';
+
+        if ($minimumAvailableSpots > 0) {
+            $query->whereRaw($remainingSpotsSql.' >= ?', ['approved', $minimumAvailableSpots]);
+        }
+
+        if ($request->filled('max_capacity')) {
+            $query->whereRaw($remainingSpotsSql.' <= ?', ['approved', $request->integer('max_capacity')]);
         }
 
         if ($request->filled('search')) {
