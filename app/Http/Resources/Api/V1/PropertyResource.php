@@ -38,6 +38,11 @@ class PropertyResource extends JsonResource
             'longitude' => $locationVisible && $this->longitude !== null ? (float) $this->longitude : null,
             'location_visible' => $locationVisible,
             'capacity' => $this->capacity,
+            'available_spots' => $this->when(
+                $this->capacity !== null
+                    && array_key_exists('approved_bookings_count', $this->resource->getAttributes()),
+                fn (): int => max(0, (int) $this->capacity - (int) $this->approved_bookings_count),
+            ),
             'housing_type' => $this->housing_type,
             'status' => $this->status,
             'is_approved' => $this->is_approved,
