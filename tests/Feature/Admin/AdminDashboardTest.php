@@ -26,6 +26,27 @@ it('allows an approved administrator to open the dashboard', function () {
         ->assertSee('admin-app', false);
 });
 
+it('provides dashboard analytics datasets for users properties and bookings', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'status' => 'approved',
+    ]);
+
+    $this->actingAs($admin)
+        ->getJson('/admin/data/overview')
+        ->assertOk()
+        ->assertJsonStructure([
+            'data' => [
+                'charts' => [
+                    'user_roles' => [['key', 'label', 'total']],
+                    'property_types' => [['key', 'label', 'total']],
+                    'booking_statuses' => [['key', 'label', 'total']],
+                    'booking_months' => [['key', 'label', 'total']],
+                ],
+            ],
+        ]);
+});
+
 it('does not allow a regular account to use the administrator dashboard', function () {
     $user = User::factory()->create([
         'role' => UserRole::Tenant,
