@@ -75,6 +75,7 @@ it('authenticates administrators through a web session', function () {
         'password' => 'StrongAdminPass123',
         'remember' => true,
     ])->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.token_type', 'Bearer')
         ->assertJsonStructure(['data' => ['token']]);
@@ -83,6 +84,9 @@ it('authenticates administrators through a web session', function () {
         'tokenable_id' => $admin->id,
         'name' => 'rento-admin-dashboard',
     ]);
+
+    $dashboardToken = $admin->tokens()->where('name', 'rento-admin-dashboard')->latest('id')->firstOrFail();
+    expect($dashboardToken->expires_at->toDateString())->toBe(now()->addDays(30)->toDateString());
 
     $this->getJson('/admin/session/me')
         ->assertOk()
