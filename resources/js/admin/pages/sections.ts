@@ -805,7 +805,7 @@ function contentManager(root: HTMLElement): void {
     form.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(form); f.search = String(d.get('search') ?? ''); f.status = String(d.get('status') ?? 'all'); f.page = 1; void load(); });
     root.querySelectorAll<HTMLElement>('[data-kind]').forEach(b => b.addEventListener('click', () => { f.type = b.dataset.kind ?? 'ad'; void load(); }));
     root.querySelector('#add')?.addEventListener('click', () => contentModal(root, f.type, null, load));
-    root.addEventListener('click', async e => { const t = e.target; if (!(t instanceof HTMLElement)) return; const pg = t.closest<HTMLElement>('[data-page]'); if (pg && box.contains(pg)) { f.page = Number(pg.dataset.page); await load(); return; } const edit = t.closest<HTMLElement>('[data-edit]'); const del = t.closest<HTMLElement>('[data-delete]'); if (edit) { const p = await api('/admin/content' + query({ type: f.type, status: 'all' })); const item = rows(p).find(x => x.id === Number(edit.dataset.edit)); if (item) contentModal(root, f.type, item, load); } if (del && window.confirm('حذف المحتوى؟')) { try { await api('/admin/content/' + del.dataset.delete, 'DELETE'); toast(root, 'تم الحذف.'); await load(); } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر الحذف', true); } } });
+    root.addEventListener('click', async e => { const t = e.target; if (!(t instanceof HTMLElement)) return; const pg = t.closest<HTMLElement>('[data-page]'); if (pg && box.contains(pg)) { f.page = Number(pg.dataset.page); await load(); return; } const edit = t.closest<HTMLElement>('[data-edit]'); const del = t.closest<HTMLElement>('[data-delete]'); if (edit) { const p = await api('/admin/content' + query(f)); const item = rows(p).find(x => x.id === Number(edit.dataset.edit)); if (item) contentModal(root, f.type, item, load); } if (del && window.confirm('حذف المحتوى؟')) { try { await api('/admin/content/' + del.dataset.delete, 'DELETE'); toast(root, 'تم الحذف.'); await load(); } catch (err) { toast(root, err instanceof Error ? err.message : 'تعذر الحذف', true); } } });
     void load();
 }
 function contentModal(root: HTMLElement, type: string, item: R | null, reload: () => Promise<void>): void {
@@ -820,7 +820,50 @@ function contentModal(root: HTMLElement, type: string, item: R | null, reload: (
         + '<label>بداية النشر<input class="admin-input" name="starts_at" type="datetime-local" value="' + dateTimeLocal(item?.starts_at) + '"></label>'
         + '<label>نهاية النشر<input class="admin-input" name="ends_at" type="datetime-local" value="' + dateTimeLocal(item?.ends_at) + '"></label>'
         + '<label class="admin-check"><input type="checkbox" name="is_active" ' + (item?.is_active ? 'checked' : '') + '> تفعيل / نشر المحتوى</label>'
-        + '<button class="admin-button admin-button-primary">حفظ المحتوى</button></form>');
+        + '<button class="admin-button admin-button-primary">حفظ المحتوى</button></form>'
+        + '<section class="admin-content-preview"><h3>معاينة قبل النشر</h3><div id="content-preview-card" class="content-preview-card"></div></section>');
+
+    const preview = d.querySelector<HTMLElement>('#content-preview-card');
+    const titleInput = d.querySelector<HTMLInputElement>('[name="title"]');
+    const bodyInput = d.querySelector<HTMLTextAreaElement>('[name="body"]');
+    const imageInput = d.querySelector<HTMLInputElement>('[name="image_url"]');
+    const targetInput = d.querySelector<HTMLInputElement>('[name="target_url"]');
+
+    const updatePreview = (): void => {
+        if (!preview) return;
+        const title = titleInput?.value.trim() || 'عنوان المحتوى';
+        const body = bodyInput?.value.trim() || 'سيظهر نص المحتوى هنا.';
+        const target = targetInput?.value.trim() || '';
+        let image = '';
+        const imageValue = imageInput?.value.trim() || '';
+        if (imageValue) {
+            try {
+                const parsed = new URL(imageValue);
+                if (parsed.protocol === 'https:' || parsed.protocol === 'http:') image = parsed.href;
+            } catch {
+                image = '';
+            }
+        }
+        preview.innerHTML = (image
+            ? '<img class="content-preview-image" src="' + esc(image) + '" alt="معاينة صورة المحتوى">'
+            : '<div class="content-preview-image content-preview-image-empty">لا توجد صورة</div>')
+            + '<div class="content-preview-copy"><strong>' + esc(title) + '</strong>'
+            + '<p>' + esc(body) + '</p>'
+            + (target ? '<small dir="ltr">' + esc(target) + '</small>' : '')
+            + '<span>' + (type === 'ad' ? 'إعلان RENTO' : 'نصيحة قانونية') + '</span></div>';
+        const imageElement = preview.querySelector<HTMLImageElement>('img');
+        imageElement?.addEventListener('error', () => {
+            imageElement.replaceWith(Object.assign(document.createElement('div'), {
+                className: 'content-preview-image content-preview-image-empty',
+                textContent: 'تعذر تحميل الصورة',
+            }));
+        }, { once: true });
+    };
+
+    [titleInput, bodyInput, imageInput, targetInput].forEach(input => {
+        input?.addEventListener('input', updatePreview);
+    });
+    updatePreview();
 
     d.querySelector<HTMLFormElement>('#content-form')?.addEventListener('submit', async event => {
         event.preventDefault();
