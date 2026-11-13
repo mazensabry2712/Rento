@@ -1,7 +1,7 @@
 # 3. Authentication, Roles, Profiles & Password Security
 
 ## الأدوار
-الأدوار العامة: student وtenant وowner. admin دور داخلي ولا يقبل في Register.
+الأدوار العامة: student وtenant وowner وbroker. دور broker يستخدم نفس صلاحيات owner في إدارة العقارات ورفع الصور وتغيير التوفر وإدارة طلبات الإيجار واستخدام المفضلة والبلاغات؛ يظل نوع الحساب broker لتمييزه في الإدارة. admin دور داخلي ولا يقبل في Register.
 
 ## Sign Up — الحقول المشتركة
 | Field | القاعدة |
@@ -16,12 +16,12 @@
 
 **Student:** يضيف governorate وcollege من Dropdown، وverification_document صورة أو PDF.
 **Tenant:** يضيف governorate من Dropdown فقط.
-**Owner:** لا يرسل governorate أو college أو verification_document.
+**Owner / Broker:** لا يرسل governorate أو college أو verification_document؛ وحقول التسجيل والصلاحيات الخاصة بإدارة العقار متطابقة بين الدورين.
 
 يمكن أن تكون خيارات Dropdown من Lookup APIs. تحافظ الشاشة على أسماء governorate وcollege؛ تحويل القيم إلى IDs يحتاج تحديث العقد وتنسيق Flutter.
 
 ## دورة حالة الحساب Account Status
-كل مستخدم جديد من الأدوار student وtenant وowner يبدأ بحالة users.status = pending. لا يصدر Register أي Bearer Token قبل موافقة الإدارة.
+كل مستخدم جديد من الأدوار student وtenant وowner وbroker يبدأ بحالة users.status = pending. لا يصدر Register أي Bearer Token قبل موافقة الإدارة.
 
 القيم المسموحة:
 - pending: الحساب ينتظر مراجعة الإدارة ولا يسمح له بتسجيل الدخول.
@@ -94,14 +94,15 @@ Request: current_password، new_password، new_password_confirmation.
 - تحقق الطالب مستقل عن مراجعة العقار.
 
 ## صلاحيات مختصرة
-| العملية | Student | Tenant | Owner | Admin |
-|---|---:|---:|---:|---:|
-| التسجيل بدوره | ✓ | ✓ | ✓ | — |
-| تصفح العقارات | ✓ | ✓ | ✓ | ✓ |
-| تعديل حقول ملفه المسموحة | ✓ | ✓ | ✓ | حسب الصلاحية |
-| Change Password | ✓ | ✓ | ✓ | حسب الصلاحية |
-| رفع مستند طالب | ✓ | — | — | مراجعة |
-| إضافة عقار | — | — | ✓ | حسب الصلاحية |
-| اعتماد عقار | — | — | — | ✓ |
+| العملية | Student | Tenant | Owner | Broker | Admin |
+|---|---:|---:|---:|---:|---:|
+| التسجيل بدوره | ✓ | ✓ | ✓ | ✓ | — |
+| تصفح العقارات | ✓ | ✓ | ✓ | ✓ | ✓ |
+| تعديل حقول ملفه المسموحة | ✓ | ✓ | ✓ | ✓ | حسب الصلاحية |
+| Change Password | ✓ | ✓ | ✓ | ✓ | حسب الصلاحية |
+| رفع مستند طالب | ✓ | — | — | — | مراجعة |
+| إضافة/إدارة عقار وصوره وتوفره | — | — | ✓ | ✓ | حسب الصلاحية |
+| إرسال/استقبال طلبات الإيجار بصفته مالكًا | — | — | ✓ | ✓ | حسب الصلاحية |
+| اعتماد عقار | — | — | — | — | ✓ |
 
 كل قواعد التحقق والصلاحيات تنفذ على Backend، ولا يعتمد على Flutter validation وحده.

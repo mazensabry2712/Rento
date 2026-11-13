@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Enums\UserRole;
 use App\Models\CommissionCampaign;
 use App\Models\CommissionEntry;
 use App\Models\CommissionSetting;
@@ -153,7 +154,7 @@ class AdminCommissionController extends Controller
         $validated = $request->validate([
             'monthly_rent' => ['required', 'numeric', 'min:0', 'max:100000000'],
             'duration_months' => ['required', 'integer', 'min:1', 'max:120'],
-            'role' => ['nullable', Rule::in(['student', 'tenant', 'owner'])],
+            'role' => ['nullable', Rule::in(['student', 'tenant', ...UserRole::propertyManagerValues()])],
         ]);
 
         $settings = $this->settings();
@@ -169,11 +170,15 @@ class AdminCommissionController extends Controller
                 ? (float) $settings->rate * $units
                 : $base * ((float) $settings->rate / 100) * $units);
 
+        $campaignAudiences = ($validated['role'] ?? null) === 'broker'
+            ? ['all', 'owner']
+            : ['all', $validated['role'] ?? 'all'];
+
         $campaign = CommissionCampaign::query()
             ->where('is_active', true)
             ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
             ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>=', now()))
-            ->where(fn ($query) => $query->where('audience', 'all')->orWhere('audience', $validated['role'] ?? 'all'))
+            ->whereIn('audience', $campaignAudiences)
             ->orderByDesc('discount_percentage')
             ->first();
 

@@ -14,6 +14,22 @@ enum UserRole: string
 
     case Admin = 'admin';
 
+    public function canManageProperties(): bool
+    {
+        return $this === self::Owner || $this === self::Broker;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function propertyManagerValues(): array
+    {
+        return [
+            self::Owner->value,
+            self::Broker->value,
+        ];
+    }
+
     /**
      * @return list<string>
      */
@@ -22,8 +38,7 @@ enum UserRole: string
         return [
             self::Student->value,
             self::Tenant->value,
-            self::Owner->value,
-            self::Broker->value,
+            ...self::propertyManagerValues(),
         ];
     }
 }

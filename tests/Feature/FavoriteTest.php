@@ -68,6 +68,33 @@ it('allows owners to add, list and remove favorites', function () {
     ]);
 });
 
+it('allows brokers to add, list and remove favorites like owners', function (): void {
+    $broker = User::factory()->broker()->create();
+    $property = favoritableProperty();
+    $token = favoriteToken($broker);
+
+    $this->withToken($token)
+        ->postJson('/api/v1/favorites', ['property_id' => $property->id])
+        ->assertCreated()
+        ->assertJsonPath('data.is_favorited', true);
+
+    $this->withToken($token)
+        ->getJson('/api/v1/favorites')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $property->id);
+
+    $this->withToken($token)
+        ->deleteJson('/api/v1/favorites/'.$property->id)
+        ->assertOk()
+        ->assertJsonPath('data.is_favorited', false);
+
+    $this->assertDatabaseMissing('favorites', [
+        'user_id' => $broker->id,
+        'property_id' => $property->id,
+    ]);
+});
+
 it('does not allow pending accounts to use favorites', function () {
     $user = User::factory()->student()->create(['status' => 'pending']);
 

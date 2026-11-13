@@ -69,6 +69,60 @@ it('allows an owner to create a property draft with its amenities', function () 
     ]);
 });
 
+it('gives brokers the same property creation, editing, photo upload and availability permissions as owners', function (): void {
+    Storage::fake('all_photos');
+
+    $broker = User::factory()->broker()->create();
+    $token = $broker->createToken('broker-device')->plainTextToken;
+
+    $response = $this->withToken($token)
+        ->postJson('/api/v1/owner/properties', propertyPayload())
+        ->assertCreated()
+        ->assertJsonPath('data.property.status', 'pending');
+
+    $propertyId = $response->json('data.property.id');
+
+    $this->withToken($token)
+        ->patchJson('/api/v1/owner/properties/'.$propertyId, [
+            'notes' => 'Updated by the broker.',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.notes', 'Updated by the broker.');
+
+    $this->withToken($token)
+        ->post('/api/v1/owner/properties/'.$propertyId.'/photos', [
+            'category' => 'main',
+            'photos' => array_map(
+                fn (int $index) => UploadedFile::fake()->image("broker-photo-{$index}.jpg"),
+                range(1, 6),
+            ),
+        ], ['Accept' => 'application/json'])
+        ->assertCreated();
+
+    $property = Property::query()->findOrFail($propertyId);
+    $photo = $property->photos()->firstOrFail();
+
+    $this->withToken($token)
+        ->get('/api/v1/owner/properties/'.$propertyId.'/photos/'.$photo->id)
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private');
+
+    $property->forceFill([
+        'status' => 'approved',
+        'is_approved' => true,
+    ])->save();
+
+    $this->withToken($token)
+        ->patchJson('/api/v1/owner/properties/'.$propertyId.'/availability', [
+            'availability_status' => 'rented',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.availability_status', 'rented');
+
+    expect($property->fresh()->user_id)->toBe($broker->id)
+        ->and($property->fresh()->photos()->count())->toBe(6);
+});
+
 it('assigns one permanent code per listing and never creates child codes from capacity', function () {
     $owner = User::factory()->owner()->create();
 

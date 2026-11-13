@@ -122,7 +122,17 @@ it('allows tenants and owners to report approved properties as well as students'
         ])
         ->assertCreated();
 
-    $this->assertDatabaseCount('property_reports', 2);
+    $this->app['auth']->forgetGuards();
+
+    $broker = User::factory()->broker()->create();
+
+    $this->withToken(propertyReportTestToken($broker))
+        ->postJson('/api/v1/properties/'.$property->id.'/reports', [
+            'reason' => 'Please verify the apartment details.',
+        ])
+        ->assertCreated();
+
+    $this->assertDatabaseCount('property_reports', 3);
 });
 
 it('validates report reason and description without accepting an arbitrary status', function () {

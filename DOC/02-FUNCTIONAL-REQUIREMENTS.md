@@ -3,7 +3,7 @@
 هذا المستند يوثق شاشات Flutter التي أرسلها صاحب المنتج. راجع DOC/18 لتطابق أسماء الحقول.
 
 ## 1. Welcome / Role Selection
-الاختيارات: student (أنا طالب)، tenant (أنا مستأجر)، owner (أنا مالك عقار). لا يحتاج الاختيار Endpoint مستقلًا؛ Flutter يرسل role المختار في Register. Backend يرفض أي دور آخر.
+الاختيارات: student (أنا طالب)، tenant (أنا مستأجر)، owner (أنا مالك عقار)، broker (أنا سمسار). لا يحتاج الاختيار Endpoint مستقلًا؛ Flutter يرسل role المختار في Register. Backend يرفض أي دور آخر.
 
 ## 2. Login
 الحقول: email، password، remember_me (Boolean). عناصر الواجهة: إظهار/إخفاء password، رابط Forgot Password، ورابط Sign Up.
@@ -14,7 +14,7 @@ Endpoint: POST /api/v1/auth/login.
 
 **Tenant:** full_name، gender، email، phone، national_id، password، password_confirmation، governorate (Dropdown).
 
-**Owner:** full_name، gender، email، phone، national_id، password، password_confirmation. لا يطلب governorate أو college أو verification_document من Owner.
+**Owner / Broker:** الحقول المشتركة نفسها: full_name، gender، email، phone، national_id، password، password_confirmation. السمسار يأخذ نفس صلاحيات المالك في العقارات والحجوزات والصور والتوفر. لا يطلب governorate أو college أو verification_document من أي منهما.
 Endpoint: POST /api/v1/auth/register.
 
 ## 4. Password Management
@@ -29,7 +29,7 @@ Change Password مستقلة عن Forgot/Reset Password.
 avatar صورة شخصية قابلة للرفع والاستبدال؛ full_name الاسم بالكامل؛ phone رقم الهاتف؛ national_id يظهر 14 رقمًا للقراءة فقط مع Lock Icon. يدعم Backend أيضًا governorate اختيارية إذا أرسلتها Flutter لتحديث محافظة المستخدم. زر Save Changes يرسل الحقول القابلة للتعديل فقط.
 GET/PATCH /api/v1/profile. يستخدم PATCH multipart/form-data عند رفع avatar. لا يقبل Backend national_id في PATCH.
 
-## 6. Add Property — Owner Only
+## 6. Add Property — Owner & Broker
 تنبيه أعلى الشاشة: «لن يظهر للطلاب/المستأجرين قبل الموافقة».
 
 **الحقول المشتركة:** title عنوان الإعلان؛ monthly_price السعر الشهري بالجنيه؛ rooms_count عدد الغرف؛ bathrooms_count عدد الحمامات؛ property_type student أو tenant؛ district الحي؛ notes ملاحظات اختيارية؛ location_map عنصر UI يحدد الموقع ويُرسل إلى API كـ latitude وlongitude.
@@ -39,7 +39,7 @@ GET/PATCH /api/v1/profile. يستخدم PATCH multipart/form-data عند رفع 
 زر Next ينقل للخطوة التالية ولا يعني اعتماد الإعلان. Availability لا تظهر في شاشة الإضافة الأولى. عند الإرسال النهائي يدخل الإعلان Pending ولا يظهر قبل موافقة الإدارة.
 
 ## 7. Database Scope
-- users: حسابات الأدوار الثلاثة وبيانات المحافظة والكلية ومستند التحقق والصورة الشخصية.
+- users: حسابات student وtenant وowner وbroker وبيانات المحافظة والكلية ومستند التحقق والصورة الشخصية.
 - properties: عقارات مرتبطة بالمالك عبر user_id وبيانات السعر والغرف والحمامات والنوع والموقع والحقول الشرطية والحالة.
 - password_resets: سجلات OTP واستعادة كلمة المرور، مع إمكانية دعم email_verification عند اعتماد رحلته.
 - جداول مساندة للصور والمرافق كما في DOC/08.

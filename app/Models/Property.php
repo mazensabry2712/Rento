@@ -262,7 +262,7 @@ class Property extends Model
             $query->where('properties.property_type', 'tenant');
         }
 
-        if (in_array($viewer?->role, [UserRole::Owner, UserRole::Broker], true)) {
+        if ($viewer?->role?->canManageProperties()) {
             $query->where('properties.user_id', '!=', $viewer->id);
         }
     }

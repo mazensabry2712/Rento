@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorePropertyReportRequest extends FormRequest
@@ -9,9 +10,9 @@ class StorePropertyReportRequest extends FormRequest
     public function authorize(): bool
     {
         $role = $this->user()?->role;
-        $role = $role instanceof \App\Enums\UserRole ? $role->value : $role;
 
-        return in_array($role, ['student', 'tenant', 'owner'], true);
+        return in_array($role, [UserRole::Student, UserRole::Tenant], true)
+            || ($role?->canManageProperties() ?? false);
     }
 
     /**

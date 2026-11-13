@@ -8,7 +8,7 @@ Validation: success=false، message، errors. API HTTP 422 responses use this en
 HTTP: 200، 201، 401، 403، 404، 409، 422، 429.
 
 ## Welcome / Role Selection
-لا يحتاج Endpoint. Flutter يرسل role بقيمة student أو tenant أو owner في Register.
+لا يحتاج Endpoint. Flutter يرسل role بقيمة student أو tenant أو owner أو broker في Register.
 
 ## Authentication
 | Method | Endpoint | Auth | الاستخدام |
@@ -138,7 +138,7 @@ Role visibility:
 - The same visibility rule applies to property details and public property-photo URLs. A tenant receives 404 for a student-housing detail/photo URL.
 
 ## Favorites
-تتطلب Bearer Token وحسابًا معتمدًا، وتسمح للأدوار `student` و`tenant` و`owner`.
+تتطلب Bearer Token وحسابًا معتمدًا، وتسمح للأدوار `student` و`tenant` و`owner` و`broker`.
 
 | Method | Endpoint | الاستخدام |
 |---|---|---|
@@ -153,7 +153,7 @@ Role visibility:
 - حساب `tenant` لا يستطيع إضافة سكن الطلبة للمفضلة، كما تُخفى أي سجلات مفضلة قديمة تخص سكن الطلبة من قائمته. الطالب والمالك يحتفظان بسلوك المفضلة الحالي.
 
 ## Booking Requests — Implemented
-**كل مسارات مقدم الطلب** تتطلب Bearer وحسابًا معتمدًا ودور `student` أو `tenant`. **مسارات إدارة طلبات الإعلان** تتطلب Bearer وحسابًا معتمدًا ودور `owner` أو `broker`.
+**مسارات مقدم الطلب** تتطلب Bearer وحسابًا معتمدًا ودور `student` أو `tenant` أو `owner` أو `broker`. المالك والسمسار يستطيعان أيضًا إرسال طلب استئجار لعقار مستخدم آخر بنفس الصلاحيات. **مسارات إدارة طلبات الإعلان** تتطلب دور `owner` أو `broker`.
 
 ### Student / Tenant
 | Method | Endpoint | Request / الاستخدام |
@@ -172,7 +172,7 @@ Create Request:
 
 Create Response: HTTP 201، ويعيد `id` و`status=pending` و`property_id` و`notes` (إن أُرسلت) و`created_at`. لا يرسل العميل مدة إيجار ولا يعيدها API.
 
-حساب `tenant` يمكنه إنشاء حجز للشقق العادية فقط (`property_type=tenant`). حساب `student` يستطيع الحجز من الفئتين، بما فيهما سكن الطلبة. كما لا تظهر للمستأجر العادي سجلات الحجز القديمة المرتبطة بسكن الطلبة في سجل الطلبات أو تفاصيلها.
+حساب `tenant` يمكنه إنشاء حجز للشقق العادية فقط (`property_type=tenant`). حساب `student` يستطيع الحجز من الفئتين، بما فيهما سكن الطلبة. حسابا `owner` و`broker` يمكنهما إرسال طلب حجز لعقار يملكه مستخدم آخر مثل بعضهما. كما لا تظهر للمستأجر العادي سجلات الحجز القديمة المرتبطة بسكن الطلبة في سجل الطلبات أو تفاصيلها.
 
 List Response: `success`، `data[]`، `meta`. كل عنصر يتضمن بيانات الطلب وملخص العقار (`id` و`code` و`title` و`district` و`governorate` و`city` و`monthly_price` و`cover_photo` إن وجدت). يظهر `address_description` و`latitude` و`longitude` فقط عندما يكون الطلب `approved`، وإلا ترجع قيمها `null` و`location_visible=false`. Detail Response يتبع قاعدة الإظهار نفسها ويضيف بيانات تواصل المالك (`full_name` و`phone`) بعد الموافقة.
 
@@ -273,7 +273,7 @@ All endpoints require an approved Sanctum account except where role middleware f
 
 | Method | Endpoint | Authorization | Purpose |
 |---|---|---|---|
-| POST | /api/v1/properties/{property}/reports | student, tenant, owner | Submit a report about an approved, non-archived property |
+| POST | /api/v1/properties/{property}/reports | student, tenant, owner, broker | Submit a report about an approved, non-archived property |
 | GET | /api/v1/admin/reports | admin | List reports; optional status, property_id, page |
 | POST | /api/v1/admin/reports | admin | Create a manual property flag; requires property_id, reason; description optional |
 | PATCH | /api/v1/admin/reports/{id}/status | admin | Update status; optional admin_note |

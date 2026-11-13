@@ -20,7 +20,7 @@
 - إظهار capacity وhousing_type عند property_type=student.
 - جلب FCM Token من Firebase SDK وإرساله مع Login وLogout.
 - تخزين Sanctum Bearer Token في Flutter Secure Storage.
-- عرض My Bookings للطالب والمستأجر وOwner Requests للمالك باستخدام APIs بدل Mock Data.
+- عرض My Bookings للطالب والمستأجر، وOwner Requests للمالك والسمسار باستخدام APIs بدل Mock Data.
 - تمرير Booking ID الحقيقي إلى Booking Detail بدل البيانات الثابتة.
 - عرض المحافظة القادمة في tenant.governorate لكل من student وtenant في شاشة المالك.
 - عرض owner.phone في تفاصيل العقار وتفعيل Call/WhatsApp بناءً عليه.
@@ -33,7 +33,7 @@
 - حفظ/حذف FCM Token الخاص بالجهاز الحالي وربطه بالمستخدم.
 - OTP وReset وChange Password.
 - حفظ Profile والصورة والمحافظة الاختيارية القادمة من Flutter، وحماية national_id.
-- ملكية العقار والصلاحيات.
+- ملكية العقار والصلاحيات، مع معاملة owner وbroker كمديري عقار متكافئين على كل مسارات الإدارة والرفع.
 - التحقق من حقول الطالب الشرطية.
 - حفظ الموقع والصور والمرافق.
 - مراجعة الإعلان وتحديد ظهوره العام.
@@ -49,7 +49,7 @@ Login: email, password, remember_me, device_name?, fcm_token?.
 Logout: fcm_token?.
 Password: otp_code, reset_token, current_password, new_password, new_password_confirmation.
 Profile: avatar, avatar_url, full_name, phone, governorate?, national_id.
-Property: title, monthly_price, rooms_count, bathrooms_count, property_type, district, notes, latitude, longitude.
+Property: title, monthly_price, rooms_count, bathrooms_count, property_type, district, notes, latitude, longitude. دورا owner وbroker يستخدمان نفس API والحقول لإدارة العقار والصور والتوفر.
 Student-only Property: capacity, housing_type.
 Booking: property_id, notes?, status, tenant, governorate.
 Notification: id, title, body, type, is_read, created_at, data, unread_count.

@@ -616,21 +616,43 @@ it('prevents a second owner decision after a booking has left pending', function
     expect($booking->fresh()->status)->toBe('approved');
 });
 
-it('allows owners to use requester booking routes but keeps brokers and students in their intended roles', function () {
+it('allows owners and brokers to use the same requester booking routes while keeping student roles separate', function () {
     $owner = User::factory()->owner()->create();
     $broker = User::factory()->broker()->create();
     $student = User::factory()->student()->create();
+    $listingOwner = User::factory()->owner()->create();
+    $property = bookingTestProperty($listingOwner);
 
     $this->withToken(bookingTestToken($owner))
         ->getJson('/api/v1/bookings')
         ->assertOk()
         ->assertJsonCount(0, 'data');
 
+    $brokerToken = bookingTestToken($broker);
+
     $this->app['auth']->forgetGuards();
 
-    $this->withToken(bookingTestToken($broker))
+    $this->withToken($brokerToken)
+        ->postJson('/api/v1/bookings', ['property_id' => $property->id])
+        ->assertCreated()
+        ->assertJsonPath('data.booking.status', 'pending');
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($brokerToken)
         ->getJson('/api/v1/bookings')
-        ->assertForbidden();
+        ->assertOk()
+        ->assertJsonCount(1, 'data');
+
+    $admin = User::factory()->create(['role' => 'admin', 'status' => 'approved']);
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken(bookingTestToken($admin))
+        ->getJson('/api/v1/admin/bookings?role=owner')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.requester.role', 'broker');
 
     $this->app['auth']->forgetGuards();
 

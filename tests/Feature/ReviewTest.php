@@ -285,7 +285,15 @@ it('does not allow owners to submit reviews or administrators to moderate anothe
         ->postJson('/api/v1/bookings/'.$booking->id.'/review', ['rating' => 5])
         ->assertForbidden();
 
-    // Reset the cached owner identity before authenticating the admin token.
+    $broker = User::factory()->broker()->create();
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken(reviewTestToken($broker))
+        ->postJson('/api/v1/bookings/'.$booking->id.'/review', ['rating' => 5])
+        ->assertForbidden();
+
+    // Reset the cached user identity before authenticating the admin token.
     $this->app['auth']->forgetGuards();
 
     $this->withToken(reviewTestToken($admin))

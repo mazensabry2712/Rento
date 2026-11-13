@@ -1,12 +1,14 @@
 <?php
 
 use App\Jobs\SendFirebaseBroadcast;
+use App\Jobs\SendFcmNotification;
 use App\Models\FirebaseBroadcast;
 use App\Models\FirebaseIntegration;
 use App\Models\User;
 use App\Models\UserFcmToken;
 use App\Services\FcmDeviceTokenManager;
 use App\Services\FcmSender;
+use App\Services\NotificationDispatcher;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
@@ -163,6 +165,28 @@ it('lists registered devices without exposing their FCM tokens and allows remova
     $this->assertDatabaseMissing('user_fcm_tokens', ['id' => $device->id]);
 });
 
+it('lists broker devices with the owner audience and supports broker-only filtering', function (): void {
+    $owner = User::factory()->owner()->create(['status' => 'approved']);
+    $broker = User::factory()->broker()->create(['status' => 'approved']);
+    $student = User::factory()->student()->create(['status' => 'approved']);
+
+    $tokenManager = app(FcmDeviceTokenManager::class);
+    $tokenManager->register($owner, 'owner-device-token-for-role-filter-test', 'Owner phone');
+    $tokenManager->register($broker, 'broker-device-token-for-role-filter-test', 'Broker phone');
+    $tokenManager->register($student, 'student-device-token-for-role-filter-test', 'Student phone');
+
+    $this->withToken($this->adminToken)
+        ->getJson('/api/v1/admin/firebase/devices?role=owner')
+        ->assertOk()
+        ->assertJsonCount(2, 'data');
+
+    $this->withToken($this->adminToken)
+        ->getJson('/api/v1/admin/firebase/devices?role=broker')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.user.role', 'broker');
+});
+
 it('uses RENTO branding for default device test notifications', function (): void {
     adminFirebaseIntegration();
 
@@ -264,4 +288,56 @@ it('queues a broadcast for approved users in the selected audience', function ()
     Queue::assertPushed(SendFirebaseBroadcast::class, fn (SendFirebaseBroadcast $job): bool =>
         $job->broadcastId === $broadcast->id
     );
+});
+
+
+it('includes brokers in owner-targeted FCM broadcast recipient counts', function (): void {
+    adminFirebaseIntegration();
+    User::factory()->create(['role' => 'owner', 'status' => 'approved']);
+    User::factory()->broker()->create(['status' => 'approved']);
+
+    Queue::fake([SendFirebaseBroadcast::class]);
+
+    $this->withToken($this->adminToken)
+        ->postJson('/api/v1/admin/firebase/broadcasts', [
+            'audience' => 'owner',
+            'title' => 'تحديث للملاك والسماسرة',
+            'body' => 'رسالة موجهة إلى حسابات إدارة العقارات.',
+        ])
+        ->assertStatus(202)
+        ->assertJsonPath('data.recipient_count', 2);
+});
+
+it('delivers owner-audience broadcasts to both owners and brokers', function (): void {
+    $owner = User::factory()->create(['role' => 'owner', 'status' => 'approved']);
+    $broker = User::factory()->broker()->create(['status' => 'approved']);
+    $student = User::factory()->student()->create(['status' => 'approved']);
+
+    $broadcast = FirebaseBroadcast::query()->create([
+        'created_by_admin_id' => $this->admin->id,
+        'audience' => 'owner',
+        'title' => 'Owner audience',
+        'body' => 'This should include brokers.',
+        'recipient_count' => 2,
+        'status' => 'queued',
+    ]);
+
+    Queue::fake([SendFcmNotification::class]);
+
+    $sender = \Mockery::mock(FcmSender::class);
+    $sender->shouldReceive('isConfigured')->andReturn(true);
+    $this->app->instance(FcmSender::class, $sender);
+
+    (new SendFirebaseBroadcast($broadcast->id))->handle(
+        $sender,
+        app(NotificationDispatcher::class),
+    );
+
+    expect($owner->notifications()->where('data->type', 'admin_broadcast')->exists())->toBeTrue()
+        ->and($broker->notifications()->where('data->type', 'admin_broadcast')->exists())->toBeTrue()
+        ->and($student->notifications()->where('data->type', 'admin_broadcast')->exists())->toBeFalse()
+        ->and($broadcast->fresh()->processed_count)->toBe(2)
+        ->and($broadcast->fresh()->status)->toBe('completed');
+
+    Queue::assertPushed(SendFcmNotification::class, 2);
 });

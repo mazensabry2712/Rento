@@ -128,6 +128,36 @@ it('provides an admin-only booking inbox and details endpoint', function (): voi
         ->assertJsonPath('meta.total', 0);
 });
 
+it('applies owner commission campaigns to broker previews as an owner-equivalent role', function (): void {
+    CommissionSetting::query()->firstOrCreate(['id' => 1])->update([
+        'is_enabled' => true,
+        'calculation_type' => 'percentage',
+        'rate' => 10,
+        'basis' => 'first_month_rent',
+        'frequency' => 'one_time',
+        'payer' => 'owner',
+        'currency' => 'EGP',
+    ]);
+
+    $campaign = CommissionCampaign::query()->create([
+        'name' => 'Owner and broker campaign',
+        'discount_percentage' => 100,
+        'audience' => 'owner',
+        'is_active' => true,
+        'created_by_admin_id' => $this->admin->id,
+    ]);
+
+    $this->withToken($this->adminToken)
+        ->postJson('/api/v1/admin/commissions/preview', [
+            'monthly_rent' => 5000,
+            'duration_months' => 12,
+            'role' => 'broker',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.campaign.id', $campaign->id)
+        ->assertJsonPath('data.discount_percentage', 100);
+});
+
 it('allows administrators to publish legal tips through the CMS API', function (): void {
     $this->withToken($this->adminToken)
         ->postJson('/api/v1/admin/content', [

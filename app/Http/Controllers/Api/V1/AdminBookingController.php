@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Enums\UserRole;
 use App\Models\Booking;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +16,7 @@ class AdminBookingController extends Controller
     {
         $validated = $request->validate([
             'status' => ['sometimes', Rule::in(['pending', 'approved', 'rejected', 'cancelled', 'all'])],
-            'role' => ['sometimes', Rule::in(['student', 'tenant'])],
+            'role' => ['sometimes', Rule::in(['student', 'tenant', ...UserRole::propertyManagerValues()])],
             'search' => ['sometimes', 'string', 'max:255'],
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date', 'after_or_equal:from'],
@@ -31,10 +32,13 @@ class AdminBookingController extends Controller
                 ($validated['status'] ?? 'all') !== 'all',
                 fn (Builder $query) => $query->where('status', $validated['status']),
             )
-            ->when(isset($validated['role']), fn (Builder $query) => $query->whereHas(
-                'tenant',
-                fn (Builder $tenant) => $tenant->where('role', $validated['role']),
-            ))
+            ->when(isset($validated['role']), function (Builder $query) use ($validated): void {
+                $roles = $validated['role'] === 'owner'
+                    ? UserRole::propertyManagerValues()
+                    : [$validated['role']];
+
+                $query->whereHas('tenant', fn (Builder $tenant) => $tenant->whereIn('role', $roles));
+            })
             ->when(isset($validated['from']), fn (Builder $query) => $query->whereDate('created_at', '>=', $validated['from']))
             ->when(isset($validated['to']), fn (Builder $query) => $query->whereDate('created_at', '<=', $validated['to']))
             ->when(isset($validated['search']), function (Builder $query) use ($validated): void {

@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\FirebaseBroadcast;
 use App\Models\User;
+use App\Enums\UserRole;
 use App\Services\FcmSender;
 use App\Services\NotificationDispatcher;
 use Illuminate\Bus\Queueable;
@@ -50,12 +51,15 @@ class SendFirebaseBroadcast implements ShouldQueue
         ]);
 
         $recipients = User::query()
-            ->whereIn('role', ['student', 'tenant', 'owner'])
+            ->whereIn('role', ['student', 'tenant', ...UserRole::propertyManagerValues()])
             ->where('status', 'approved')
-            ->when(
-                $broadcast->audience !== 'all',
-                fn ($query) => $query->where('role', $broadcast->audience),
-            )
+            ->when($broadcast->audience !== 'all', function ($query) use ($broadcast): void {
+                $roles = $broadcast->audience === 'owner'
+                    ? UserRole::propertyManagerValues()
+                    : [$broadcast->audience];
+
+                $query->whereIn('role', $roles);
+            })
             ->select(['id'])
             ->orderBy('id');
 

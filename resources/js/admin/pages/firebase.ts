@@ -59,7 +59,7 @@ export function renderFirebasePage(root: HTMLElement): void {
         + '<p class="admin-note">يُنشأ إشعار داخل التطبيق ويُجدول إرسال Push للأجهزة المسجّلة للفئة المختارة.</p></div></div>'
         + '<form id="firebase-broadcast" class="admin-form-grid">'
         + '<label>المستلمون<select class="admin-select" name="audience"><option value="all">كل المستخدمين المعتمدين</option>'
-        + '<option value="student">الطلاب فقط</option><option value="tenant">المستأجرون فقط</option><option value="owner">الملاك فقط</option></select></label>'
+        + '<option value="student">الطلاب فقط</option><option value="tenant">المستأجرون فقط</option><option value="owner">الملاك والسماسرة</option></select></label>'
         + '<label>عنوان الإشعار<input class="admin-input" name="title" maxlength="120" required placeholder="عنوان الإشعار"></label>'
         + '<label style="grid-column:1/-1">نص الإشعار<textarea class="admin-textarea" name="body" maxlength="1000" required placeholder="اكتب رسالة واضحة للمستخدمين"></textarea></label>'
         + '<button class="admin-button admin-button-primary">إضافة إلى قائمة الإرسال</button></form></section>'
@@ -67,7 +67,7 @@ export function renderFirebasePage(root: HTMLElement): void {
         + '<p class="admin-note">لا يتم عرض FCM Token الكامل داخل لوحة الإدارة لحماية بيانات الأجهزة.</p></div></div>'
         + '<form id="firebase-device-filters" class="admin-toolbar"><input class="admin-input" name="search" placeholder="اسم المستخدم أو البريد أو الجهاز">'
         + '<select class="admin-select" name="role"><option value="">كل الأدوار</option><option value="student">طالب</option>'
-        + '<option value="tenant">مستأجر</option><option value="owner">مالك</option></select>'
+        + '<option value="tenant">مستأجر</option><option value="owner">مالك وسمسار</option><option value="broker">سمسار فقط</option></select>'
         + '<button class="admin-button">تصفية</button></form><div id="firebase-devices" class="admin-loading">جارٍ تحميل الأجهزة...</div></section>'
         + '<section class="admin-card"><div class="admin-card-heading"><div><h2>سجل الإشعارات الجماعية</h2>'
         + '<p class="admin-note">حالة مكتمل تعني أن إشعارات التطبيق حُفظت وأن مهام Push أُضيفت للطابور، وليست تأكيدًا بوصولها لكل جهاز.</p></div></div>'
@@ -117,7 +117,7 @@ export function renderFirebasePage(root: HTMLElement): void {
             const payload = await api('/devices?' + params.toString());
             const rows = Array.isArray(payload.data) ? payload.data : [];
             const items = rows.map((device: Payload) => '<tr><td><strong>' + esc(device.user?.full_name) + '</strong><small>'
-                + esc(device.user?.email) + '</small></td><td>' + esc(({ student: 'طالب', tenant: 'مستأجر', owner: 'مالك' } as Payload)[device.user?.role]) + '</td>'
+                + esc(device.user?.email) + '</small></td><td>' + esc(({ student: 'طالب', tenant: 'مستأجر', owner: 'مالك', broker: 'سمسار' } as Payload)[device.user?.role]) + '</td>'
                 + '<td>' + esc(device.device_name || 'جهاز غير محدد') + '</td><td>' + date(device.last_used_at) + '</td>'
                 + '<td class="admin-actions"><button class="admin-button" data-device-test="' + device.id + '">إرسال اختبار</button>'
                 + ' <button class="admin-button admin-button-danger" data-device-delete="' + device.id + '">إزالة</button></td></tr>');
@@ -134,7 +134,7 @@ export function renderFirebasePage(root: HTMLElement): void {
         try {
             const payload = await api('/broadcasts');
             const rows = Array.isArray(payload.data) ? payload.data : [];
-            const audience: Payload = { all: 'كل المستخدمين', student: 'الطلاب', tenant: 'المستأجرون', owner: 'الملاك' };
+            const audience: Payload = { all: 'كل المستخدمين', student: 'الطلاب', tenant: 'المستأجرون', owner: 'الملاك والسماسرة' };
             const status: Payload = { queued: 'في الانتظار', processing: 'جارٍ المعالجة', completed: 'تمت الجدولة', failed: 'فشل' };
             broadcastsBox.innerHTML = rows.length
                 ? '<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>الإشعار</th><th>الفئة</th><th>المستلمون</th><th>المعالجة</th><th>الحالة</th><th>المشرف</th><th>التاريخ</th></tr></thead><tbody>'

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Enums\UserRole;
 use App\Jobs\SendFirebaseBroadcast;
 use App\Models\FirebaseBroadcast;
 use App\Models\FirebaseIntegration;
@@ -156,17 +157,20 @@ class AdminFirebaseController extends Controller
     {
         $validated = $request->validate([
             'search' => ['sometimes', 'string', 'max:120'],
-            'role' => ['sometimes', Rule::in(['student', 'tenant', 'owner'])],
+            'role' => ['sometimes', Rule::in(['student', 'tenant', ...UserRole::propertyManagerValues()])],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
         $devices = UserFcmToken::query()
             ->with('user:id,full_name,email,role')
-            ->whereHas('user', fn ($query) => $query->whereIn('role', ['student', 'tenant', 'owner']))
-            ->when(isset($validated['role']), fn ($query) => $query->whereHas(
-                'user',
-                fn ($userQuery) => $userQuery->where('role', $validated['role']),
-            ))
+            ->whereHas('user', fn ($query) => $query->whereIn('role', ['student', 'tenant', ...UserRole::propertyManagerValues()]))
+            ->when(isset($validated['role']), function ($query) use ($validated): void {
+                $roles = $validated['role'] === 'owner'
+                    ? UserRole::propertyManagerValues()
+                    : [$validated['role']];
+
+                $query->whereHas('user', fn ($userQuery) => $userQuery->whereIn('role', $roles));
+            })
             ->when(isset($validated['search']), function ($query) use ($validated): void {
                 $search = $validated['search'];
                 $query->where(function ($deviceQuery) use ($search): void {
@@ -287,12 +291,15 @@ class AdminFirebaseController extends Controller
         }
 
         $recipients = User::query()
-            ->whereIn('role', ['student', 'tenant', 'owner'])
+            ->whereIn('role', ['student', 'tenant', ...UserRole::propertyManagerValues()])
             ->where('status', 'approved')
-            ->when(
-                $validated['audience'] !== 'all',
-                fn ($query) => $query->where('role', $validated['audience']),
-            )
+            ->when($validated['audience'] !== 'all', function ($query) use ($validated): void {
+                $roles = $validated['audience'] === 'owner'
+                    ? UserRole::propertyManagerValues()
+                    : [$validated['audience']];
+
+                $query->whereIn('role', $roles);
+            })
             ->count();
 
         if ($recipients === 0) {
