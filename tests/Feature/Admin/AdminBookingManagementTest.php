@@ -34,13 +34,6 @@ it('returns global booking status totals and complete admin booking summaries', 
 
     Booking::query()->create([
         'property_id' => $property->id,
-        'tenant_id' => $student->id,
-        'status' => 'approved',
-        'notes' => 'Contact after 5 PM.',
-        'created_at' => now()->addMinute(),
-    ]);
-    Booking::query()->create([
-        'property_id' => $property->id,
         'tenant_id' => User::factory()->student()->create()->id,
         'status' => 'approved',
     ]);
@@ -60,6 +53,14 @@ it('returns global booking status totals and complete admin booking summaries', 
         'status' => 'cancelled',
     ]);
 
+    Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'approved',
+        'notes' => 'Contact after 5 PM.',
+        'created_at' => now()->addMinute(),
+    ]);
+
     $this->withToken(adminBookingToken())
         ->getJson('/api/v1/admin/bookings')
         ->assertOk()
@@ -68,7 +69,7 @@ it('returns global booking status totals and complete admin booking summaries', 
         ->assertJsonPath('summary.approved', 2)
         ->assertJsonPath('summary.rejected', 1)
         ->assertJsonPath('summary.cancelled', 1)
-        ->assertJsonPath('data.0.requester.phone', '+201012345678')
+        ->assertJsonPath('data.0.requester.phone', '+201099900011')
         ->assertJsonPath('data.0.requester.governorate', 'البحيرة')
         ->assertJsonPath('data.0.property.governorate', 'البحيرة')
         ->assertJsonPath('data.0.property.city', 'قسم دمنهور')
