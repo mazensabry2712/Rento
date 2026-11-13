@@ -1432,35 +1432,51 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
     }
 }
 function commissions(root: HTMLElement): void {
-    shell(root, 'العمولات والعروض', 'التحكم في مبلغ العمولة والخصومات حسب الفئة والفترة.',
+    shell(root, 'العمولات والعروض', 'مراجعة سياسة العمولة والعروض والحسابات التوضيحية وسجل القيود.',
         '<div id="commission-page" class="admin-stack"><div class="admin-loading">جارٍ التحميل...</div></div>');
     const host = root.querySelector<HTMLElement>('#commission-page');
     if (!host) return;
 
     let ledgerPage = 1;
     let ledgerStatus = '';
+    let ledgerSearch = '';
+    let ledgerFrom = '';
+    let ledgerTo = '';
+    let campaignPage = 1;
+    let campaignSearch = '';
+    let campaignStatus = 'all';
 
     const loadLedger = async (): Promise<void> => {
         const ledgerBox = host.querySelector<HTMLElement>('#ledger');
         if (!ledgerBox) return;
 
+        ledgerBox.innerHTML = '<div class="admin-loading">جارٍ تحميل السجل...</div>';
         try {
             const ledger = await api('/admin/commissions/entries' + query({
-                status: ledgerStatus || undefined,
+                status: ledgerStatus || 'all',
+                search: ledgerSearch,
+                from: ledgerFrom,
+                to: ledgerTo,
                 page: ledgerPage,
             }));
             const entries = rows(ledger).map(entry => (
-                '<tr><td>' + esc(entry.id) + '</td><td>' + esc(entry.property_title) + '</td>'
-                + '<td>' + esc(entry.payer_name) + '</td><td>' + money(entry.gross_amount) + '</td>'
+                '<tr><td><strong>#' + esc(entry.id) + '</strong><small>حجز #' + esc(entry.booking_id) + '</small></td>'
+                + '<td><strong>' + esc(entry.property_title) + '</strong><small>' + esc(entry.property_code) + ' · #' + esc(entry.property_id) + '</small></td>'
+                + '<td><strong>' + esc(entry.payer_name) + '</strong><small dir="ltr">' + esc(entry.payer_phone) + '</small></td>'
+                + '<td>' + money(entry.rent_amount) + '</td>'
+                + '<td>' + money(entry.commission_base) + '<small>' + esc(entry.commission_rate) + '</small></td>'
+                + '<td>' + money(entry.gross_amount) + '</td>'
                 + '<td>' + esc(entry.discount_percentage) + '% · ' + money(entry.discount_amount) + '</td>'
-                + '<td>' + money(entry.net_amount) + '</td><td>' + badge(String(entry.status)) + '</td>'
-                + '<td>' + date(entry.paid_at ?? entry.created_at) + '</td></tr>'
+                + '<td><strong>' + money(entry.net_amount) + '</strong></td>'
+                + '<td>' + badge(String(entry.status)) + '</td>'
+                + '<td>' + date(entry.accrued_at ?? entry.created_at) + '<small>التحصيل: ' + date(entry.paid_at) + '</small></td></tr>'
             ));
+            const meta = pagination(ledger);
             ledgerBox.innerHTML = table(
-                ['رقم', 'العقار', 'المتحمل', 'قبل الخصم', 'الخصم', 'الصافي', 'الحالة', 'التاريخ'],
+                ['رقم القيد', 'العقار', 'المتحمل', 'الإيجار', 'أساس الحساب · المعدل', 'العمولة', 'الخصم', 'الصافي', 'الحالة', 'تاريخ القيد · التحصيل'],
                 entries,
-                'لا توجد قيود فعلية بعد. لا تُنشأ عمولة عند مجرد قبول الحجز.',
-            ) + pager(pagination(ledger), ledgerPage);
+                'لا توجد قيود تطابق البحث. لا يُنشأ قيد تلقائيًا عند قبول الحجز.',
+            ) + pager(meta, Number(meta.current_page ?? ledgerPage));
         } catch (error) {
             ledgerBox.innerHTML = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل سجل العمولات.') + '</p>';
         }
@@ -1468,61 +1484,100 @@ function commissions(root: HTMLElement): void {
 
     const load = async (): Promise<void> => {
         try {
-            const p = await api('/admin/commissions');
+            const p = await api('/admin/commissions' + query({
+                campaign_search: campaignSearch,
+                campaign_status: campaignStatus,
+                campaign_page: campaignPage,
+            }));
             const x = p.data ?? {};
             const s = x.settings ?? {};
-            const campaigns: R[] = x.campaigns?.data ?? [];
+            const campaignsPaginator: R = x.campaigns ?? {};
+            const campaigns: R[] = Array.isArray(campaignsPaginator.data) ? campaignsPaginator.data : [];
+            const summary: R = x.summary ?? {};
             const audienceLabels: R = { all: 'كل المستخدمين', student: 'الطلاب', tenant: 'المستأجرون', owner: 'الملاك والسماسرة' };
-            const campaignRows = campaigns.map(c => (
-                '<tr><td><strong>' + esc(c.name) + '</strong><small>' + date(c.starts_at) + ' — ' + date(c.ends_at) + '</small></td>'
-                + '<td>' + esc(c.discount_percentage) + '%</td><td>' + esc(audienceLabels[c.audience] ?? c.audience) + '</td>'
-                + '<td>' + (c.is_active ? 'نشط' : 'متوقف') + '</td>'
-                + '<td class="admin-actions"><button class="admin-button" data-edit-campaign="' + c.id + '">تعديل</button>'
-                + '<button class="admin-button" data-campaign="' + c.id + '" data-active="' + String(Boolean(c.is_active)) + '">'
-                + (c.is_active ? 'إيقاف' : 'تفعيل') + '</button></td></tr>'
-            ));
+            const campaignRows = campaigns.map(c => {
+                const startsAt = c.starts_at ? new Date(String(c.starts_at)) : null;
+                const endsAt = c.ends_at ? new Date(String(c.ends_at)) : null;
+                const now = Date.now();
+                const windowState = !c.is_active ? 'متوقف'
+                    : startsAt && startsAt.getTime() > now ? 'لم يبدأ بعد'
+                    : endsAt && endsAt.getTime() < now ? 'انتهى'
+                    : 'مجدول / ساري';
+                return '<tr><td><strong>' + esc(c.name) + '</strong><small>#' + esc(c.id) + ' · ' + date(c.starts_at) + ' — ' + date(c.ends_at) + '</small></td>'
+                    + '<td><strong>' + esc(c.discount_percentage) + '%</strong></td>'
+                    + '<td>' + esc(audienceLabels[c.audience] ?? c.audience) + '</td>'
+                    + '<td><span class="admin-status ' + (c.is_active && windowState === 'مجدول / ساري' ? 'good' : 'neutral') + '">' + windowState + '</span></td>'
+                    + '<td class="admin-actions"><button type="button" class="admin-button" data-edit-campaign="' + esc(c.id) + '">تعديل</button>'
+                    + '<button type="button" class="admin-button" data-campaign="' + esc(c.id) + '" data-active="' + String(Boolean(c.is_active)) + '">'
+                    + (c.is_active ? 'إيقاف' : 'تفعيل') + '</button></td></tr>';
+            });
 
-            host.innerHTML = '<section class="admin-card"><div class="admin-metric-grid">'
-                + metric('قبل الخصم', money(x.summary?.gross_amount))
-                + metric('الخصومات', money(x.summary?.discount_amount))
-                + metric('صافي العمولة', money(x.summary?.net_amount))
-                + metric('المحصّل', money(x.summary?.paid_amount))
-                + '</div></section>'
+            const campaignLastPage = Number(campaignsPaginator.last_page ?? 1);
+            const campaignCurrentPage = Number(campaignsPaginator.current_page ?? campaignPage);
+            const campaignPagination = campaignLastPage > 1
+                ? '<div class="admin-pager"><span>صفحة ' + campaignCurrentPage + ' من ' + campaignLastPage
+                    + ' · إجمالي العروض: ' + Number(campaignsPaginator.total ?? 0) + '</span><div>'
+                    + '<button type="button" class="admin-button" data-campaign-page="' + Math.max(1, campaignCurrentPage - 1) + '" ' + (campaignCurrentPage <= 1 ? 'disabled' : '') + '>السابق</button>'
+                    + '<button type="button" class="admin-button" data-campaign-page="' + Math.min(campaignLastPage, campaignCurrentPage + 1) + '" ' + (campaignCurrentPage >= campaignLastPage ? 'disabled' : '') + '>التالي</button>'
+                    + '</div></div>'
+                : '<div class="admin-pager"><span>إجمالي العروض: ' + Number(campaignsPaginator.total ?? 0) + '</span></div>';
+
+            host.innerHTML = '<section class="admin-card"><h2>ملخص القيود المالية</h2><div class="admin-metric-grid">'
+                + metric('عدد القيود', new Intl.NumberFormat('ar-EG').format(Number(summary.records ?? 0)))
+                + metric('إجمالي قبل الخصم', money(summary.gross_amount))
+                + metric('إجمالي الخصومات', money(summary.discount_amount))
+                + metric('صافي القيود', money(summary.net_amount))
+                + metric('مبالغ تقديرية · ليست مستحقة', money(summary.estimated_amount))
+                + metric('مستحقات مسجلة', money(summary.due_amount))
+                + metric('تم تحصيله', money(summary.paid_amount))
+                + '</div><p class="admin-note">التقديرات لا تُعد مديونية. قيمة المستحقات هنا تخص القيود المسجلة بحالة «مستحق» فقط.</p></section>'
                 + '<section class="admin-card"><h2>إعدادات العمولة الأساسية</h2>'
-                + '<p class="admin-note">العمولة معطلة افتراضيًا حتى تحدد قيمتها. حملة الإطلاق الافتراضية تمنح خصمًا 100% على عمولة المنصة.</p>'
+                + '<p class="admin-note">الإعدادات لا تنشئ تحصيلًا بذاتها. العمولة معطلة افتراضيًا؛ ولا يبدأ الاستحقاق الفعلي قبل اعتماد إتمام الإيجار ووسيلة التحصيل. في التكرار الشهري يُحسب المبلغ على الإيجار الشهري عن كل شهر؛ وفي المرة الواحدة يحدد الأساس هل هو إيجار أول شهر أم قيمة العقد.</p>'
                 + '<form id="settings" class="admin-form-grid">'
                 + '<label>التفعيل<select name="is_enabled" class="admin-select"><option value="0" ' + (!s.is_enabled ? 'selected' : '') + '>متوقفة</option><option value="1" ' + (s.is_enabled ? 'selected' : '') + '>مفعّلة</option></select></label>'
-                + '<label>طريقة الحساب<select name="calculation_type" class="admin-select"><option value="percentage" ' + (s.calculation_type === 'percentage' ? 'selected' : '') + '>نسبة مئوية</option><option value="fixed" ' + (s.calculation_type === 'fixed' ? 'selected' : '') + '>مبلغ ثابت</option></select></label>'
-                + '<label>القيمة<input name="rate" class="admin-input" type="number" min="0" step=".01" value="' + esc(s.rate ?? 0) + '"></label>'
-                + '<label>الأساس<select name="basis" class="admin-select"><option value="first_month_rent" ' + (s.basis === 'first_month_rent' ? 'selected' : '') + '>إيجار شهر</option><option value="contract_value" ' + (s.basis === 'contract_value' ? 'selected' : '') + '>قيمة العقد</option></select></label>'
+                + '<label>طريقة الحساب<select name="calculation_type" class="admin-select"><option value="percentage" ' + (s.calculation_type === 'percentage' ? 'selected' : '') + '>نسبة مئوية</option><option value="fixed" ' + (s.calculation_type === 'fixed' ? 'selected' : '') + '>مبلغ ثابت بالجنيه</option></select></label>'
+                + '<label>القيمة<input name="rate" class="admin-input" type="number" min="0" max="' + (s.calculation_type === 'percentage' ? '100' : '1000000') + '" step=".01" value="' + esc(s.rate ?? 0) + '" required></label>'
+                + '<label>أساس الحساب<select name="basis" class="admin-select"><option value="first_month_rent" ' + (s.basis === 'first_month_rent' ? 'selected' : '') + '>إيجار شهر واحد</option><option value="contract_value" ' + (s.basis === 'contract_value' ? 'selected' : '') + '>قيمة العقد بالكامل</option></select></label>'
                 + '<label>التكرار<select name="frequency" class="admin-select"><option value="one_time" ' + (s.frequency === 'one_time' ? 'selected' : '') + '>مرة واحدة</option><option value="monthly" ' + (s.frequency === 'monthly' ? 'selected' : '') + '>شهريًا</option></select></label>'
-                + '<label>المتحمل<select name="payer" class="admin-select"><option value="owner" ' + (s.payer === 'owner' ? 'selected' : '') + '>المالك</option><option value="tenant" ' + (s.payer === 'tenant' ? 'selected' : '') + '>المستأجر</option><option value="split" ' + (s.payer === 'split' ? 'selected' : '') + '>مقسمة بينهما</option></select></label>'
-                + '<button class="admin-button admin-button-primary">حفظ الإعدادات</button></form></section>'
+                + '<label>المتحمل<select name="payer" class="admin-select"><option value="owner" ' + (s.payer === 'owner' ? 'selected' : '') + '>المالك</option><option value="tenant" ' + (s.payer === 'tenant' ? 'selected' : '') + '>المستأجر</option><option value="split" ' + (s.payer === 'split' ? 'selected' : '') + '>حسب اتفاق الطرفين</option></select></label>'
+                + '<div class="admin-form-actions"><button type="submit" class="admin-button admin-button-primary">حفظ الإعدادات</button></div></form></section>'
                 + '<section class="admin-card"><h2>العروض والخصومات</h2>'
+                + '<p class="admin-note">العروض لا تتجمع؛ الحاسبة تطبق أعلى نسبة خصم متاحة للفئة والفترة المحددتين فقط. راجع الفترات المتداخلة قبل تفعيل أكثر من عرض للفئة نفسها.</p>'
                 + '<form id="campaign" class="admin-form-grid"><label>اسم العرض<input class="admin-input" name="name" value="عرض ترويجي جديد" required maxlength="150"></label>'
-                + '<label>الخصم %<input class="admin-input" name="discount_percentage" type="number" min="0" max="100" step=".01" value="100"></label>'
-                + '<label>الفئة<select class="admin-select" name="audience"><option value="all">كل المستخدمين</option><option value="student">الطلاب</option><option value="tenant">المستأجرون</option><option value="owner">الملاك والسماسرة</option></select></label>'
-                + '<label>يبدأ<input class="admin-input" name="starts_at" type="datetime-local"></label>'
-                + '<label>ينتهي<input class="admin-input" name="ends_at" type="datetime-local"></label>'
-                + '<label class="admin-check"><input name="is_active" type="checkbox" checked> نشط</label>'
-                + '<button class="admin-button admin-button-primary">إضافة عرض</button></form>'
-                + table(['العرض', 'الخصم', 'الفئة', 'الحالة', 'الإجراءات'], campaignRows, 'لا توجد عروض.')
-                + '</section>'
+                + '<label>الخصم %<input class="admin-input" name="discount_percentage" type="number" min="0" max="100" step=".01" value="100" required></label>'
+                + '<label>الفئة المستهدفة<select class="admin-select" name="audience"><option value="all">كل المستخدمين</option><option value="student">الطلاب</option><option value="tenant">المستأجرون</option><option value="owner">الملاك والسماسرة</option></select></label>'
+                + '<label>بداية العرض<input class="admin-input" name="starts_at" type="datetime-local"></label>'
+                + '<label>نهاية العرض<input class="admin-input" name="ends_at" type="datetime-local"></label>'
+                + '<label class="admin-check"><input name="is_active" type="checkbox" checked> تفعيل العرض</label>'
+                + '<div class="admin-form-actions"><button type="submit" class="admin-button admin-button-primary">إضافة عرض</button></div></form>'
+                + '<form id="campaign-filters" class="admin-toolbar"><input class="admin-input" name="search" value="' + esc(campaignSearch) + '" placeholder="ابحث باسم العرض أو رقمه أو الفئة">'
+                + '<select class="admin-select" name="status"><option value="all" ' + (campaignStatus === 'all' ? 'selected' : '') + '>كل الحالات</option>'
+                + '<option value="active" ' + (campaignStatus === 'active' ? 'selected' : '') + '>مفعّل</option><option value="inactive" ' + (campaignStatus === 'inactive' ? 'selected' : '') + '>متوقف</option></select>'
+                + '<button type="submit" class="admin-button admin-button-primary">بحث / تصفية</button>'
+                + '<button type="button" class="admin-button" id="campaign-reset">إعادة ضبط</button></form>'
+                + table(['العرض والفترة', 'الخصم', 'الفئة', 'حالة العرض', 'الإجراءات'], campaignRows, 'لا توجد عروض تطابق البحث.')
+                + '<div id="campaign-pagination">' + campaignPagination + '</div></section>'
                 + '<section class="admin-card"><h2>حاسبة العمولة التوضيحية</h2>'
-                + '<p class="admin-note">الحاسبة لا تنشئ مطالبة مالية أو عملية دفع.</p>'
-                + '<form id="preview" class="admin-form-grid"><label>الإيجار الشهري<input class="admin-input" name="monthly_rent" type="number" min="0" value="5000"></label>'
-                + '<label>المدة بالشهور<input class="admin-input" name="duration_months" type="number" min="1" max="120" value="12"></label>'
-                + '<label>الدور<select class="admin-select" name="role"><option value="tenant">مستأجر</option><option value="student">طالب</option><option value="owner">مالك</option><option value="broker">سمسار</option></select></label>'
-                + '<button class="admin-button admin-button-primary">احسب</button></form><div id="preview-result"></div></section>'
+                + '<p class="admin-note">الحاسبة تحسب قيمة افتراضية فقط ولا تحفظ سجلًا ولا تنشئ مطالبة أو عملية دفع.</p>'
+                + '<form id="preview" class="admin-form-grid"><label>الإيجار الشهري بالجنيه<input class="admin-input" name="monthly_rent" type="number" min="0" max="100000000" step=".01" value="5000" required></label>'
+                + '<label>المدة بالشهور<input class="admin-input" name="duration_months" type="number" min="1" max="120" value="12" required></label>'
+                + '<label>الفئة<select class="admin-select" name="role"><option value="tenant">مستأجر</option><option value="student">طالب</option><option value="owner">مالك</option><option value="broker">سمسار</option></select></label>'
+                + '<div class="admin-form-actions"><button type="submit" class="admin-button admin-button-primary">احسب</button></div></form><div id="preview-result"></div></section>'
                 + '<section class="admin-card"><h2>سجل العمولات</h2><p class="admin-note">' + esc(x.ledger_note) + '</p>'
-                + '<form id="ledger-filters" class="admin-toolbar"><select class="admin-select" name="status">'
-                + '<option value="">كل الحالات</option><option value="estimated">تقديري</option><option value="due">مستحق</option>'
-                + '<option value="paid">محصّل</option><option value="waived">معفى</option><option value="cancelled">ملغي</option>'
-                + '</select><button class="admin-button">تصفية السجل</button></form><div id="ledger"></div></section>';
+                + '<form id="ledger-filters" class="admin-toolbar"><input class="admin-input" name="search" value="' + esc(ledgerSearch) + '" placeholder="رقم القيد أو الحجز أو العقار أو اسم / هاتف المتحمل">'
+                + '<select class="admin-select" name="status"><option value="all" ' + (!ledgerStatus || ledgerStatus === 'all' ? 'selected' : '') + '>كل الحالات</option>'
+                + '<option value="estimated" ' + (ledgerStatus === 'estimated' ? 'selected' : '') + '>تقديري</option><option value="due" ' + (ledgerStatus === 'due' ? 'selected' : '') + '>مستحق</option>'
+                + '<option value="paid" ' + (ledgerStatus === 'paid' ? 'selected' : '') + '>محصّل</option><option value="waived" ' + (ledgerStatus === 'waived' ? 'selected' : '') + '>معفى</option><option value="cancelled" ' + (ledgerStatus === 'cancelled' ? 'selected' : '') + '>ملغي</option>'
+                + '</select><input class="admin-input" name="from" type="date" value="' + esc(ledgerFrom) + '" aria-label="من تاريخ">'
+                + '<input class="admin-input" name="to" type="date" value="' + esc(ledgerTo) + '" aria-label="إلى تاريخ">'
+                + '<button type="submit" class="admin-button admin-button-primary">تصفية السجل</button><button type="button" class="admin-button" id="ledger-reset">إعادة ضبط</button></form><div id="ledger"></div></section>';
 
             host.querySelector<HTMLFormElement>('#settings')?.addEventListener('submit', async event => {
                 event.preventDefault();
-                const values = new FormData(event.currentTarget as HTMLFormElement);
+                const form = event.currentTarget as HTMLFormElement;
+                const values = new FormData(form);
+                const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+                if (submit) submit.disabled = true;
                 try {
                     await api('/admin/commissions/settings', 'PUT', {
                         is_enabled: values.get('is_enabled') === '1',
@@ -1537,19 +1592,48 @@ function commissions(root: HTMLElement): void {
                     await load();
                 } catch (error) {
                     toast(root, error instanceof Error ? error.message : 'تعذر حفظ الإعدادات.', true);
+                    if (submit) submit.disabled = false;
+                }
+            });
+
+            const settingsForm = host.querySelector<HTMLFormElement>('#settings');
+            const calculationType = settingsForm?.elements.namedItem('calculation_type');
+            const rateInput = settingsForm?.elements.namedItem('rate');
+            calculationType?.addEventListener('change', () => {
+                if (rateInput instanceof HTMLInputElement && calculationType instanceof HTMLSelectElement) {
+                    rateInput.max = calculationType.value === 'percentage' ? '100' : '1000000';
                 }
             });
 
             host.querySelector<HTMLFormElement>('#campaign')?.addEventListener('submit', async event => {
                 event.preventDefault();
-                const values = new FormData(event.currentTarget as HTMLFormElement);
+                const form = event.currentTarget as HTMLFormElement;
+                const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+                if (submit) submit.disabled = true;
                 try {
-                    await api('/admin/commissions/campaigns', 'POST', campaignPayload(values));
+                    await api('/admin/commissions/campaigns', 'POST', campaignPayload(new FormData(form)));
                     toast(root, 'تم إنشاء العرض.');
+                    campaignPage = 1;
                     await load();
                 } catch (error) {
                     toast(root, error instanceof Error ? error.message : 'تعذر إنشاء العرض.', true);
+                    if (submit) submit.disabled = false;
                 }
+            });
+
+            host.querySelector<HTMLFormElement>('#campaign-filters')?.addEventListener('submit', event => {
+                event.preventDefault();
+                const values = new FormData(event.currentTarget as HTMLFormElement);
+                campaignSearch = String(values.get('search') ?? '').trim();
+                campaignStatus = String(values.get('status') ?? 'all');
+                campaignPage = 1;
+                void load();
+            });
+            host.querySelector<HTMLButtonElement>('#campaign-reset')?.addEventListener('click', () => {
+                campaignSearch = '';
+                campaignStatus = 'all';
+                campaignPage = 1;
+                void load();
             });
 
             host.querySelectorAll<HTMLElement>('[data-edit-campaign]').forEach(button => {
@@ -1559,9 +1643,9 @@ function commissions(root: HTMLElement): void {
                 });
             });
 
-            host.querySelectorAll<HTMLElement>('[data-campaign]').forEach(button => {
+            host.querySelectorAll<HTMLButtonElement>('[data-campaign]').forEach(button => {
                 button.addEventListener('click', async () => {
-                    button.setAttribute('disabled', 'true');
+                    button.disabled = true;
                     try {
                         await api('/admin/commissions/campaigns/' + button.dataset.campaign, 'PATCH', {
                             is_active: button.dataset.active !== 'true',
@@ -1569,7 +1653,7 @@ function commissions(root: HTMLElement): void {
                         toast(root, 'تم تحديث حالة العرض.');
                         await load();
                     } catch (error) {
-                        button.removeAttribute('disabled');
+                        button.disabled = false;
                         toast(root, error instanceof Error ? error.message : 'تعذر تحديث العرض.', true);
                     }
                 });
@@ -1577,29 +1661,47 @@ function commissions(root: HTMLElement): void {
 
             host.querySelector<HTMLFormElement>('#preview')?.addEventListener('submit', async event => {
                 event.preventDefault();
-                const values = new FormData(event.currentTarget as HTMLFormElement);
+                const form = event.currentTarget as HTMLFormElement;
+                const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+                const resultBox = host.querySelector<HTMLElement>('#preview-result');
+                if (submit) submit.disabled = true;
                 try {
                     const result = (await api('/admin/commissions/preview', 'POST', {
-                        monthly_rent: Number(values.get('monthly_rent')),
-                        duration_months: Number(values.get('duration_months')),
-                        role: values.get('role'),
+                        monthly_rent: Number(new FormData(form).get('monthly_rent')),
+                        duration_months: Number(new FormData(form).get('duration_months')),
+                        role: new FormData(form).get('role'),
                     })).data;
-                    const preview = host.querySelector<HTMLElement>('#preview-result');
-                    if (preview) preview.innerHTML = '<div class="admin-detail-grid">'
+                    if (resultBox) resultBox.innerHTML = '<div class="admin-detail-grid">'
+                        + detail('أساس الحساب', money(result.commission_base))
+                        + detail('عدد مرات الحساب', result.calculation_units)
                         + detail('قبل الخصم', money(result.gross_commission))
                         + detail('الخصم', result.discount_percentage + '% · ' + money(result.discount_amount))
                         + detail('الصافي', money(result.net_commission))
-                        + detail('العرض', result.campaign?.name)
-                        + '</div><p>' + esc(result.note) + '</p>';
+                        + detail('العرض', result.campaign?.name ?? 'لا يوجد')
+                        + detail('المتحمل', ({ owner: 'المالك', tenant: 'المستأجر', split: 'حسب اتفاق الطرفين' } as R)[result.payer] ?? result.payer)
+                        + '</div><p class="admin-note">' + esc(result.note) + '</p>';
                 } catch (error) {
                     toast(root, error instanceof Error ? error.message : 'تعذر حساب العمولة.', true);
+                } finally {
+                    if (submit) submit.disabled = false;
                 }
             });
 
             host.querySelector<HTMLFormElement>('#ledger-filters')?.addEventListener('submit', event => {
                 event.preventDefault();
                 const values = new FormData(event.currentTarget as HTMLFormElement);
-                ledgerStatus = String(values.get('status') ?? '');
+                ledgerSearch = String(values.get('search') ?? '').trim();
+                ledgerStatus = String(values.get('status') ?? 'all');
+                ledgerFrom = String(values.get('from') ?? '');
+                ledgerTo = String(values.get('to') ?? '');
+                ledgerPage = 1;
+                void loadLedger();
+            });
+            host.querySelector<HTMLButtonElement>('#ledger-reset')?.addEventListener('click', () => {
+                ledgerSearch = '';
+                ledgerStatus = '';
+                ledgerFrom = '';
+                ledgerTo = '';
                 ledgerPage = 1;
                 void loadLedger();
             });
@@ -1613,6 +1715,14 @@ function commissions(root: HTMLElement): void {
     host.addEventListener('click', event => {
         const target = event.target;
         if (!(target instanceof HTMLElement)) return;
+
+        const campaignPageButton = target.closest<HTMLElement>('[data-campaign-page]');
+        if (campaignPageButton && host.querySelector('#campaign-pagination')?.contains(campaignPageButton)) {
+            campaignPage = Number(campaignPageButton.dataset.campaignPage ?? 1);
+            void load();
+            return;
+        }
+
         const page = target.closest<HTMLElement>('[data-page]');
         if (!page || !host.querySelector('#ledger')?.contains(page)) return;
         ledgerPage = Number(page.dataset.page ?? 1);
@@ -1621,7 +1731,6 @@ function commissions(root: HTMLElement): void {
 
     void load();
 }
-
 function campaignPayload(values: FormData): R {
     const startsAt = String(values.get('starts_at') ?? '');
     const endsAt = String(values.get('ends_at') ?? '');
