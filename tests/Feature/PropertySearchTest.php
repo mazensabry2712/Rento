@@ -286,6 +286,7 @@ it('filters by remaining spots after approved bookings, not by the original tota
     $two = Property::factory()->student('boys', 2)->create(['title' => 'Total two', 'monthly_price' => 2000]);
     $three = Property::factory()->student('boys', 3)->create(['title' => 'Total three', 'monthly_price' => 3000]);
     $five = Property::factory()->student('boys', 5)->create(['title' => 'Total five', 'monthly_price' => 5000]);
+    $fiveAvailable = Property::factory()->student('boys', 5)->create(['title' => 'Five available', 'monthly_price' => 6000]);
     $full = Property::factory()->student('boys', 4)->create(['title' => 'Already full']);
     Property::factory()->student('boys', 8)->rented()->create(['title' => 'Manually rented']);
 
@@ -304,28 +305,29 @@ it('filters by remaining spots after approved bookings, not by the original tota
     $noMinimum = $this->getJson('/api/v1/properties?capacity=0&sort=price_asc&per_page=50')->assertOk();
 
     expect(searchTitles($noMinimum))
-        ->toHaveCount(4)
-        ->toContain('Total one', 'Total two', 'Total three', 'Total five')
+        ->toHaveCount(5)
+        ->toContain('Total one', 'Total two', 'Total three', 'Total five', 'Five available')
         ->not->toContain('Already full', 'Manually rented');
 
     $noMinimum
         ->assertJsonPath('data.0.available_spots', 1)
         ->assertJsonPath('data.1.available_spots', 1)
         ->assertJsonPath('data.2.available_spots', 2)
-        ->assertJsonPath('data.3.available_spots', 3);
+        ->assertJsonPath('data.3.available_spots', 3)
+        ->assertJsonPath('data.4.available_spots', 5);
 
     $minimumOne = $this->getJson('/api/v1/properties?capacity=1&per_page=50')->assertOk();
     expect(searchTitles($minimumOne))->toHaveCount(4);
 
     $minimumThree = $this->getJson('/api/v1/properties?min_capacity=3&per_page=50')->assertOk();
-    expect(searchTitles($minimumThree))->toBe(['Total five']);
+    expect(searchTitles($minimumThree))->toBe(['Total five', 'Five available']);
 
     $minimumFour = $this->getJson('/api/v1/properties?capacity=4&per_page=50')->assertOk();
-    expect(searchTitles($minimumFour))->toBe([]);
+    expect(searchTitles($minimumFour))->toBe(['Five available']);
 
     $maximumTwo = $this->getJson('/api/v1/properties?max_capacity=2&per_page=50')->assertOk();
     expect(searchTitles($maximumTwo))->toContain('Total one', 'Total two', 'Total three')
-        ->not->toContain('Total five');
+        ->not->toContain('Total five', 'Five available');
 });
 
 it('filters by minimum room count', function () {
