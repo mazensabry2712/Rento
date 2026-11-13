@@ -94,3 +94,111 @@ it('allows an administrator to filter users who have or have not logged in', fun
         ->assertJsonFragment(['id' => $notLoggedIn->id]);
 });
 
+it('filters users by gender, governorate and registration date range', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $matching = User::factory()->create([
+        'full_name' => 'Matching RENTO User',
+        'gender' => 'female',
+        'governorate' => 'Asyut',
+        'created_at' => now()->subDays(2),
+    ]);
+    User::factory()->create([
+        'gender' => 'male',
+        'governorate' => 'Asyut',
+        'created_at' => now()->subDays(2),
+    ]);
+    User::factory()->create([
+        'gender' => 'female',
+        'governorate' => 'Cairo',
+        'created_at' => now()->subDays(2),
+    ]);
+    User::factory()->create([
+        'gender' => 'female',
+        'governorate' => 'Asyut',
+        'created_at' => now()->subDays(10),
+    ]);
+
+    $token = $admin->createToken('admin-device');
+
+    $this->withToken($token->plainTextToken)
+        ->getJson('/api/v1/admin/users?status=all&gender=female&governorate=Asyut&from='.now()->subDays(3)->toDateString().'&to='.now()->toDateString())
+        ->assertOk()
+        ->assertJsonFragment(['id' => $matching->id])
+        ->assertJsonMissing(['id' => $matching->id + 1]);
+});
+
+it('supports searching for a user by their exact numeric id', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $target = User::factory()->create(['full_name' => 'Exact ID Search Target']);
+    $token = $admin->createToken('admin-device');
+
+    $this->withToken($token->plainTextToken)
+        ->getJson('/api/v1/admin/users?status=all&search='.$target->id)
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $target->id);
+});
+
+it('returns accurate account summary counts without including administrators', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    User::factory()->create(['status' => 'pending']);
+    User::factory()->create(['status' => 'approved']);
+    User::factory()->create(['status' => 'approved']);
+    User::factory()->create(['status' => 'blocked']);
+
+    $token = $admin->createToken('admin-device');
+
+    $this->withToken($token->plainTextToken)
+        ->getJson('/api/v1/admin/users?status=all')
+        ->assertOk()
+        ->assertJsonPath('summary.total', 4)
+        ->assertJsonPath('summary.pending', 1)
+        ->assertJsonPath('summary.approved', 2)
+        ->assertJsonPath('summary.blocked', 1);
+});
+
+it('returns full non-sensitive account details for the user detail view', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $student = User::factory()->student()->create([
+        'gender' => 'female',
+        'governorate' => 'Asyut',
+        'status' => 'approved',
+        'last_login_at' => now()->subHour(),
+        'status_changed_at' => now()->subDays(2),
+        'blocked_reason' => null,
+    ]);
+    $student->studentProfile()->create([
+        'college' => 'كلية الهندسة',
+        'verification_status' => 'approved',
+        'verified_at' => now()->subDay(),
+    ]);
+    $token = $admin->createToken('admin-device');
+
+    $this->withToken($token->plainTextToken)
+        ->getJson('/api/v1/admin/users/'.$student->id)
+        ->assertOk()
+        ->assertJsonPath('data.user.gender', 'female')
+        ->assertJsonPath('data.user.governorate', 'أسيوط')
+        ->assertJsonPath('data.user.student_profile.college', 'كلية الهندسة')
+        ->assertJsonPath('data.user.student_profile.verification_status', 'approved')
+        ->assertJsonPath('data.user.last_login_at', $student->last_login_at->toISOString())
+        ->assertJsonPath('data.blocked_reason', null)
+        ->assertJsonPath('data.status_changed_by_admin_id', null)
+        ->assertJsonMissingPath('data.user.national_id')
+        ->assertJsonMissingPath('data.user.password');
+});
+
+it('allows administrators to block a pending account with a reason', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $pending = User::factory()->create(['status' => 'pending']);
+    $token = $admin->createToken('admin-device');
+
+    $this->withToken($token->plainTextToken)
+        ->postJson('/api/v1/admin/users/'.$pending->id.'/block', [
+            'reason' => 'Registration details require manual review.',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.user.status', 'blocked');
+
+    expect($pending->fresh()->blocked_reason)->toBe('Registration details require manual review.');
+});
+
