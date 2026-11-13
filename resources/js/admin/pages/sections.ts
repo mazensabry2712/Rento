@@ -760,7 +760,7 @@ function rowFor(key: string, x: R): string {
             + '<td><strong>' + esc(student.full_name) + '</strong><small>رقم المستخدم: #' + esc(student.id) + '</small><small>' + esc(student.email) + '</small><small dir="ltr">' + esc(student.phone) + '</small><small>حالة التحقق: ' + esc(({ pending: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض' } as R)[student.verification_status] ?? '—') + '</small></td>'
             + '<td><strong>' + esc(student.college) + '</strong><small>' + esc(student.governorate) + '</small></td>'
             + '<td><strong>' + esc(x.original_name) + '</strong><small>' + esc(documentTypeLabel(x.mime_type)) + ' · ' + esc(bytesLabel(x.size_bytes)) + '</small></td>'
-            + '<td>' + badge(x.review_status) + reviewNote + '</td><td>' + actions + '</td></tr>';
+            + '<td>' + verificationBadge(String(x.review_status ?? '')) + reviewNote + '</td><td>' + actions + '</td></tr>';
     }
     if (key === 'reports') return '<tr><td>#' + x.id + '</td><td>' + esc(x.property?.title) + '<small>الكود: ' + esc(x.property?.code) + '</small></td><td>' + esc(x.reporter?.full_name ?? x.created_by_admin?.full_name ?? 'إشارة إدارية') + '</td><td>' + esc(x.reason) + '</td><td>' + badge(x.status) + '</td><td><button class="admin-button" data-report="' + x.id + '" data-note="' + esc(x.admin_note) + '">قرار</button></td></tr>';
     if (key === 'amenities') return '<tr><td>' + esc(x.name_ar) + '</td><td>' + esc(x.name_en) + '</td><td>' + esc(x.icon) + '</td><td>' + (x.is_active ? 'نشط' : 'متوقف') + '</td></tr>';
