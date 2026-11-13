@@ -70,6 +70,9 @@ class Property extends Model
         'most_viewed' => [['properties.views_count', 'desc'], ['properties.created_at', 'desc']],
     ];
 
+    /** Fixed SQL expression for the count of occupied (approved) places. */
+    public const APPROVED_BOOKINGS_COUNT_SQL = "(select count(*) from bookings where bookings.property_id = properties.id and bookings.status = 'approved')";
+
     protected function casts(): array
     {
         return [
@@ -277,10 +280,7 @@ class Property extends Model
     {
         $query->where(function (Builder $query): void {
             $query->whereNull('properties.capacity')
-                ->orWhereRaw(
-                    "(properties.capacity - (select count(*) from bookings where bookings.property_id = properties.id and bookings.status = ?)) > 0",
-                    ['approved'],
-                );
+                ->orWhereRaw('(properties.capacity - '.self::APPROVED_BOOKINGS_COUNT_SQL.') > 0');
         });
     }
 
@@ -315,7 +315,7 @@ class Property extends Model
             (int) ($filters['capacity'] ?? 0),
             (int) ($filters['min_capacity'] ?? 0),
         );
-        $remainingSpotsSql = '(properties.capacity - (select count(*) from bookings where bookings.property_id = properties.id and bookings.status = ?))';
+        $remainingSpotsSql = '(properties.capacity - '.self::APPROVED_BOOKINGS_COUNT_SQL.')';
 
         $query
             ->when(filled($filters['q'] ?? null), function (Builder $query) use ($filters): void {
@@ -340,11 +340,11 @@ class Property extends Model
             ->when(isset($filters['min_rooms']), fn (Builder $query) => $query->where('properties.rooms_count', '>=', $filters['min_rooms']))
             ->when(
                 $minimumAvailableSpots > 0,
-                fn (Builder $query) => $query->whereRaw($remainingSpotsSql.' >= ?', ['approved', $minimumAvailableSpots]),
+                fn (Builder $query) => $query->whereRaw($remainingSpotsSql.' >= ?', [$minimumAvailableSpots]),
             )
             ->when(
                 isset($filters['max_capacity']),
-                fn (Builder $query) => $query->whereRaw($remainingSpotsSql.' <= ?', ['approved', $filters['max_capacity']]),
+                fn (Builder $query) => $query->whereRaw($remainingSpotsSql.' <= ?', [$filters['max_capacity']]),
             )
             ->when(isset($filters['property_type']), fn (Builder $query) => $query->where('properties.property_type', $filters['property_type']))
             ->when(isset($filters['housing_type']), fn (Builder $query) => $query->where('properties.housing_type', $filters['housing_type']));
