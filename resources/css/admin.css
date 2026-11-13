@@ -2977,3 +2977,99 @@ body,
         font-size: 18px;
     }
 }
+
+
+/* Student verification review inbox */
+.admin-student-document-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 16px;
+}
+
+.admin-student-document-summary .admin-metric {
+    min-height: 86px;
+}
+
+.admin-student-document-summary .admin-metric strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-student-document-filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    gap: 10px;
+}
+
+.admin-student-document-filters [name="search"] {
+    grid-column: span 2;
+}
+
+.admin-student-document-filters .admin-input,
+.admin-student-document-filters .admin-select,
+.admin-student-document-filters .admin-button {
+    width: 100%;
+    min-width: 0;
+}
+
+.admin-student-document-filters .admin-button {
+    min-height: 40px;
+}
+
+.admin-document-rejection {
+    display: block;
+    max-width: 320px;
+    margin-top: 5px;
+    color: var(--danger) !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.7;
+}
+
+.admin-table td .admin-actions {
+    min-width: 250px;
+}
+
+.admin-table td .admin-actions .admin-button {
+    white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+    .admin-student-document-filters {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .admin-student-document-filters [name="search"] {
+        grid-column: 1 / -1;
+    }
+
+    .admin-student-document-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .admin-student-document-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-student-document-filters [name="search"] {
+        grid-column: auto;
+    }
+
+    .admin-student-document-summary {
+        gap: 9px;
+    }
+
+    .admin-student-document-summary .admin-metric {
+        min-height: 76px;
+        padding: 12px;
+    }
+
+    .admin-student-document-summary .admin-metric strong {
+        font-size: 18px;
+    }
+
+    .admin-table td .admin-actions {
+        min-width: 210px;
+    }
+}
