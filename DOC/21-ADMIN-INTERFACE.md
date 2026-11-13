@@ -1,4 +1,4 @@
-# Rento — Internal Admin Interface
+# RENTO — Internal Admin Interface
 
 ## Architecture
 
@@ -33,14 +33,14 @@ Vite and TypeScript are build-time tools. The Hostinger production server serves
 
 ## Commission rules and financial safety
 
-- A default launch campaign named عرض إطلاق رينتو is seeded with a 100% discount for all roles.
-- Commission settings start disabled with a zero rate until Rento explicitly chooses its policy. The system uses EGP.
+- A default launch campaign named عرض إطلاق RENTO is seeded with a 100% discount for all roles.
+- Commission settings start disabled with a zero rate until RENTO explicitly chooses its policy. The system uses EGP.
 - The configured rate can be a percentage or a fixed amount. The calculation basis, frequency, and payer are explicit settings rather than hidden assumptions.
 - The preview endpoint calculates the amount after the active campaign discount. It is informational and does not create a financial obligation or payment.
 - Approval of a booking request is not treated as proof that an actual lease has been completed.
-- No commission ledger entry or payment is generated automatically until Rento defines and records a verified lease-completion event and integrates an approved payment collection process.
+- No commission ledger entry or payment is generated automatically until RENTO defines and records a verified lease-completion event and integrates an approved payment collection process.
 - Existing commission entries are designed to retain a settings snapshot so later policy changes do not rewrite old calculations.
-- Do not assume there is one mandatory commission rate for all Egyptian rental transactions. Rento must publish its own clear terms after legal review.
+- Do not assume there is one mandatory commission rate for all Egyptian rental transactions. RENTO must publish its own clear terms after legal review.
 
 ## Reviews policy
 
