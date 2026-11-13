@@ -20,18 +20,18 @@ Vite and TypeScript are build-time tools. The Hostinger production server serves
 
 | Module | Current capabilities |
 |---|---|
-| Overview | Database-backed user, property, booking, and moderation summaries; recent activity lists |
+| Overview | Database-backed user, property, booking, and moderation summaries; recent activity lists; role/type/status breakdowns and six-month booking trend charts |
 | Users | Search, role/status filters, profile details, approve, block with reason, and token revocation through the existing moderation API |
 | Properties | Search across the full result set, status/type/housing/availability filters, details, approve/reject with reason, and availability changes for approved properties |
 | Bookings | Admin-only list and details with requester, governorate, owner phone, property, duration, status, and date filters |
 | Student verification | Search and review-state filters, secured file access, approval, and rejection with reason |
-| Reports | Status/property filters and resolution updates with an admin note |
+| Reports | Status/property filters, manual administrative flags, and resolution updates with an admin note |
 | Amenities | Create, edit, activate/deactivate, and delete |
-| Commissions and campaigns | EGP policy settings; percentage or fixed amount; first-month rent or contract-value basis; one-time or monthly frequency; payer; all-user or role-specific promotional discount; start/end dates; preview calculator |
-| Ads and Legal Tips | Admin CRUD for localized content, image/target URLs, publication status, sort order, and scheduled dates; public read endpoint at /api/v1/content |
+| Commissions and campaigns | EGP policy settings; create/edit/activate/deactivate campaigns; percentage or fixed amount; basis/frequency/payer; ledger status filters and pagination; preview calculator |
+| Ads and Legal Tips | Admin CRUD for localized content, direct JPG/PNG/WEBP image upload (5 MB max), URL-based images, live preview, target URLs, publication status, sort order, and scheduled dates; public read endpoint at /api/v1/content |
 | Reviews | Pending/approved/rejected filters, reviewer/property details, rating/comment, approve, and reject with a required reason through the Reviews API |\n| Activity log | Successful admin write requests with administrator, operation, path, response status, IP address, and timestamp |
 
-## Commission rules and financial safety
+## Booking administration boundary\n\nThe dashboard exposes booking search, filters, and read-only details. It does not approve or reject owner booking requests: that remains an owner decision in the existing Booking contract. Administrative cancellation or override requires an explicit product policy and a separate audited workflow.\n\n## Commission rules and financial safety
 
 - A default launch campaign named عرض إطلاق RENTO is seeded with a 100% discount for all roles.
 - Commission settings start disabled with a zero rate until RENTO explicitly chooses its policy. The system uses EGP.
@@ -51,9 +51,9 @@ Vite and TypeScript are build-time tools. The Hostinger production server serves
 - The current approved-booking condition proves owner acceptance, not completion of the rental term. A future verified lease-completion workflow can tighten eligibility.
 - User edit/delete and owner/advertisement reviews are outside the current MVP. Deep links and viewing appointments remain pending in DOC/13-DECISIONS-AND-OPEN-QUESTIONS.md.
 
-## Visual tokens
+## Current known boundaries\n\n- All administrator accounts currently share the same `admin` permission scope. A multi-level permission matrix (for example, property moderator vs. content moderator vs. super-admin) is not enabled until the product defines roles and allowed actions.\n- Appointment scheduling, deep links, and verified lease-completion/payment workflows remain outside the current dashboard MVP.\n- Uploaded CMS images use Laravel's public disk; production must have the `public/storage` link available.\n\n## Visual tokens
 
-The dashboard uses one light palette only. The brand action color is #1A1A1A.
+The dashboard uses one light palette only. `admin-theme.css` is retired and is not imported; the active tokens are in `admin.css`. The brand action color is #1A1A1A.
 
 | Token | HEX |
 |---|---|
