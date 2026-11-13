@@ -1,4 +1,4 @@
-# SMS Ark — Project Documentation
+# RENTO — Project Documentation
 
 هذا المجلد هو المرجع الموحد لمتطلبات المنتج وشاشات Flutter وتصميم قاعدة البيانات وعقد Backend وخطة التنفيذ. وجود بند هنا لا يعني أنه منفذ في الكود.
 
@@ -36,15 +36,15 @@
 | [18](18-SCREEN-FIELD-MAPPING.md) | خريطة حقول الشاشات |
 
 ## Postman
-- [Postman Collection](../postman/SMS-Ark-API.postman_collection.json): اختبار الـAPI المنفذ، دورة موافقة الحسابات والعقارات، مراجعة مستند الطالب، والحظر.
-- [Local Environment](../postman/SMS-Ark-Local.postman_environment.json): إعدادات Postman المحلية؛ أدخل كلمة مرور Admin محليًا ولا ترفعها إلى Git.
+- [Postman Collection](../postman/Rento-API.postman_collection.json): اختبار الـAPI المنفذ، دورة موافقة الحسابات والعقارات، مراجعة مستند الطالب، والحظر.
+- [Local Environment](../postman/Rento-Local.postman_environment.json): إعدادات Postman المحلية؛ أدخل كلمة مرور Admin محليًا ولا ترفعها إلى Git.
 - [Postman Guide](../postman/README.md): خطوات الاستيراد وترتيب الاختبارات وقراءة OTP محليًا.
 
 ## هوية المنتج
-- [Rento Brand Identity](22-BRAND-IDENTITY.md): الاسم الرسمي رينتو (Rento)، أسماء الإعدادات والكلاسات والملفات، وخطوات ترحيل اسم المستودع والبيئة المحلية.
+- [RENTO Brand Identity](22-BRAND-IDENTITY.md): الاسم الرسمي RENTO، أسماء الإعدادات والكلاسات والملفات، وخطوات ترحيل اسم المستودع والبيئة المحلية.
 
 ## المشروع
-- Repository: mazensabry2712/sms_ark
+- Current technical repository path: `mazensabry2712/sms_ark` (repository rename is a separate infrastructure step)
 - Branch: main
 - Backend: Laravel 13
 - Client: Flutter
