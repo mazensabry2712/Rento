@@ -108,6 +108,10 @@ class PropertyReportController extends Controller
                             ->orWhere('title', 'like', $term)
                             ->orWhere('district', 'like', $term)
                             ->orWhere('city', 'like', $term))
+                        ->orWhereHas('property.owner', fn (Builder $owner) => $owner
+                            ->where('full_name', 'like', $term)
+                            ->orWhere('phone', 'like', $term)
+                            ->orWhere('email', 'like', $term))
                         ->orWhereHas('reporter', fn (Builder $reporter) => $reporter
                             ->where('full_name', 'like', $term)
                             ->orWhere('email', 'like', $term)
