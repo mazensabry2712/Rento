@@ -33,7 +33,42 @@ function adminFirebaseCredentials(): array
         'private_key_type' => OPENSSL_KEYTYPE_RSA,
     ]);
 
-    openssl_pkey_export($key, $privateKey);
+    if ($key === false) {
+        // Keep Firebase integration tests portable on Windows PHP installations
+        // where OpenSSL cannot locate its config file for key generation.
+        $privateKey = <<<'PEM'
+-----BEGIN PRIVATE KEY-----
+MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCRFkfyrXnmepZ8
+QiAvp3ERyh1fOXwLJ34US3F5gsjRzuTp5Or603Phrk5ajEt/RY6oJJW71tY3cDQS
++Xt8MWF4TtE9cB4WYegI0V1KC7GqshtlUlyejQu2UHkPMCXcWgix7RNCHcxScYNy
+LLValy9gkuKQXUdZmxNv8d84FBPLssMV9ZnrBJeXMoivSzcxu0AA4DlGp5Zi1Fuj
+03a0BufDcNc0tUwdHxXQ15djQeEMQ8xEnF/8fgbg7OroSJoXHDcjmTh3ywRVyLra
+stDGwwe1hR9viW+MlyX1i5LLlQ0Gm0UxmjuEu0vZAo5yKiTXnRRPKY0WX9nS8y+a
+ynWZTvSvAgMBAAECggEADK4Vfv3ET+1aJjqilNJId9U3OJxN3VeylX7RHbKIGeDA
+HDpNLbtklE5nO1NUQdJIGSU2ujeYzzg3hN+tos6vWxQLBhiSDe4OmRQF2DPUxOX+
+A56YHk9AvR/5Wed2V59oGndtcx4m6PRSGEdqA3nVF9aehclxM+vxXfDrS6Zi4y7M
+VD6UzVxzMSCvJ0HjN0uwpI4SgeDKiWOYM493Eq5F/hfkjOGCTJgmNyHcjgHaWMjz
+mWOxAYdJ6pwj2e1SuEGFRg3lJn8XBwoZLawq4PmDSEUbpjPsJ0vc2JWv4/sX8hm8
+xM/EUhelgxk+0UptcBtjL0TiVYif/Lvgbr2XPnVcmQKBgQDJ1yjJywmVA83xnphS
+nMMVjeK9Hu0SA0ayxHyhrh6UmexcUYxSlmEK0xSWUU+IN0k0KuMonp6DV5K7a8cp
+zWGPBOfPJ8j0tMusLm5uwlyQ45n8WtJ6tDNLycwaVgKUXaogJQyD0I/9kfiVtVy4
+r7n0O7pQPCazPEnqiYSW/p9riwKBgQC4BJxYpFeI1GKveLP5ZtkXJQ3iqKGpr5Eq
+CPcn4bf21cN4wIiOGpqyip+D4mMzqV9o3z+/GLsr6I0DZhr/b6orln+vpT8IKLFd
+DIpSQ1+Vn/JSWs0cAOXwaL+GF163qCMAMg8PW43+8JRHFFHhvYFVcU56lntZ3io5
+KnNEC6nP7QKBgGdjgQ8so7HjCwDzPg9DIWLPFQ/O4ZzSdMppf3XKHPv9hGcdloVP
+ZlIHIYqGB/k8aJECTu2looiguRar9I7jF1ANMTiZpoRCf/mopwSxJn1JOL1dQGd+
+GrB9o8DxwcyB1f01PR3gHYHD3dPB3Mb1rIkAd0VWKnSxMyOiYXp+3uZVAoGBALBE
+smLyoWrPTuyYqYUYcJEMDH32XE0HgP0L83w/ahHGd+SeQPAmKdMmmGAjpjThZCQ3
+3X82uGv56cG8t9XA5/eyxQLCPluZZzQjhAgCw3e2687ZbaoKbjfYjsVqc29nXoec
+a/KhF6aCWvavTzP2bAIldDBXHzdZaYay1BD1PyeNAoGAWe4CXhHJlHVDTfWs/ONt
+c9v9ZO3GDh2Iu9aMwlNiEstit310X6PrLl4RrU75mUqZgdjxicPTdBv/zbMUHKiA
+dZlW7p3GPs3yIVzOz20C0c2nWj06Ofm/XPUxvsZySO3KkdY4hQcXkK9hIEkTbWov
+wHzMxoUuRCJs4JmwehaQYkk=
+-----END PRIVATE KEY-----
+PEM;
+    } elseif (! openssl_pkey_export($key, $privateKey)) {
+        throw new RuntimeException('Unable to export the generated Firebase test key.');
+    }
 
     return [
         'type' => 'service_account',
