@@ -65,8 +65,8 @@ class AdminDashboardController extends Controller
             ->groupBy('role')
             ->get()
             ->map(fn ($row): array => [
-                'key' => $row->role,
-                'label' => $roleLabels[$row->role],
+                'key' => $row->role->value,
+                'label' => $roleLabels[$row->role->value],
                 'total' => (int) $row->total,
             ]);
 
