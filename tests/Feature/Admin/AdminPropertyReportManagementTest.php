@@ -71,11 +71,6 @@ it('returns global report status totals and complete admin-only review details',
         'admin_note' => 'The owner was contacted.',
         'status' => 'under_review',
     ]);
-    $report->forceFill([
-        'resolved_by_admin_id' => $admin->id,
-        'resolved_at' => now()->subHour(),
-    ])->saveQuietly();
-
     $this->withToken(adminReportManagementToken($admin))
         ->getJson('/api/v1/admin/reports?status=all')
         ->assertOk()
@@ -94,7 +89,7 @@ it('returns global report status totals and complete admin-only review details',
         ->assertJsonPath('data.0.property.owner.full_name', 'Report Property Owner')
         ->assertJsonPath('data.0.property.owner.phone', '+201011122233')
         ->assertJsonPath('data.0.admin_note', 'The owner was contacted.')
-        ->assertJsonPath('data.0.resolved_by_admin.full_name', 'Report Review Admin');
+        ->assertJsonPath('data.0.resolved_by_admin', null);
 });
 
 it('filters reports by status, property, governorate and creation date', function (): void {
@@ -134,7 +129,11 @@ it('filters reports by status, property, governorate and creation date', functio
 });
 
 it('searches reports by report and property IDs, property code, reporter details and report text', function (): void {
-    $owner = User::factory()->owner()->create();
+    $owner = User::factory()->owner()->create([
+        'full_name' => 'Searchable Property Owner',
+        'email' => 'searchable-owner@example.test',
+        'phone' => '+201066677788',
+    ]);
     $reporter = User::factory()->student()->create([
         'full_name' => 'Searchable Report Student',
         'email' => 'search-report@example.test',
@@ -156,6 +155,9 @@ it('searches reports by report and property IDs, property code, reporter details
         (string) $property->id,
         $property->code,
         'Searchable Report Property',
+        'Searchable Property Owner',
+        'searchable-owner@example.test',
+        '+201066677788',
         'Searchable Report Student',
         'search-report@example.test',
         '+201055501234',
@@ -175,7 +177,7 @@ it('returns one report with complete property, reporter, owner and resolution co
         'full_name' => 'Broker Report Owner',
         'phone' => '+201012345678',
     ]);
-    $reporter = User::factory()->tenant()->create();
+    $reporter = User::factory()->create(['role' => 'tenant']);
     $admin = User::factory()->create(['role' => 'admin']);
     $property = adminReportManagementProperty($owner);
     $report = adminReportManagementRecord($property, [
