@@ -115,12 +115,31 @@ function modal(title: string, body: string): HTMLDialogElement {
 }
 async function protectedFile(url: string): Promise<void> {
     const token = sessionStorage.getItem('rento_admin_token');
-    const response = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
-    if (!response.ok) throw new Error('تعذر فتح المستند.');
-    const objectUrl = URL.createObjectURL(await response.blob());
-    const tab = window.open(objectUrl, '_blank', 'noopener');
-    if (!tab) window.location.assign(objectUrl);
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+    const tab = window.open('', '_blank');
+
+    if (!tab) {
+        throw new Error('المتصفح منع فتح المستند. اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى.');
+    }
+
+    tab.opener = null;
+    tab.document.title = 'جارٍ تحميل المستند...';
+
+    try {
+        const response = await fetch(url, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { Authorization: 'Bearer ' + token },
+        });
+
+        if (!response.ok) throw new Error('تعذر فتح المستند. تحقق من صلاحية الجلسة ووجود الملف.');
+
+        const objectUrl = URL.createObjectURL(await response.blob());
+        tab.location.replace(objectUrl);
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
+    } catch (error) {
+        tab.close();
+        throw error;
+    }
 }
 
 async function loadProtectedImage(url: string): Promise<string> {
