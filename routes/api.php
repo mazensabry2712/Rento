@@ -206,6 +206,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
             Route::prefix('content')->name('content.')->controller(AdminContentController::class)->group(function (): void {
                 Route::get('/', 'index')->name('index');
+                Route::post('/upload-image', 'uploadImage')->middleware('throttle:20,1')->name('upload-image');
                 Route::post('/', 'store')->name('store');
                 Route::patch('/{content}', 'update')->whereNumber('content')->name('update');
                 Route::delete('/{content}', 'destroy')->whereNumber('content')->name('destroy');
