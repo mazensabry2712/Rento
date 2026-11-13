@@ -812,7 +812,7 @@ function amenitiesPage(root: HTMLElement): void {
             return;
         }
 
-        const toggle = target.closest<HTMLElement>('[data-amenity-toggle]');
+        const toggle = target.closest<HTMLButtonElement>('[data-amenity-toggle]');
         if (toggle) {
             const isActive = toggle.dataset.active === 'true';
             const confirmed = !isActive || window.confirm('سيتم إيقاف المرفق عن الإضافات الجديدة مع الاحتفاظ بارتباطاته بالعقارات. متابعة؟');
