@@ -10,6 +10,7 @@ use App\Http\Requests\Api\V1\UploadPropertyPhotosRequest;
 use App\Http\Resources\Api\V1\PropertyResource;
 use App\Models\Property;
 use App\Models\PropertyPhoto;
+use App\Support\PropertyDeposit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,10 +39,14 @@ class OwnerPropertyController extends Controller
     {
         $validated = $request->validated();
         $amenityIds = $validated['amenities'] ?? [];
-        unset($validated['amenities']);
+        $deposit = $validated['deposit'] ?? null;
+        unset($validated['amenities'], $validated['deposit']);
 
-        $property = DB::transaction(function () use ($request, $validated, $amenityIds): Property {
-            $property = $request->user()->properties()->create($validated);
+        $property = DB::transaction(function () use ($request, $validated, $amenityIds, $deposit): Property {
+            $property = $request->user()->properties()->create(array_merge(
+                $validated,
+                PropertyDeposit::toAttributes($deposit),
+            ));
 
             if ($amenityIds !== []) {
                 $property->amenities()->sync($amenityIds);
@@ -83,10 +88,12 @@ class OwnerPropertyController extends Controller
         $property = $request->user()->properties()->findOrFail($property);
         $validated = $request->validated();
         $amenitiesWereSent = array_key_exists('amenities', $validated);
+        $depositWasSent = array_key_exists('deposit', $validated);
+        $deposit = $validated['deposit'] ?? null;
         $amenityIds = $validated['amenities'] ?? [];
-        unset($validated['amenities']);
+        unset($validated['amenities'], $validated['deposit']);
 
-        DB::transaction(function () use ($property, $validated, $amenityIds, $amenitiesWereSent): void {
+        DB::transaction(function () use ($property, $validated, $amenityIds, $amenitiesWereSent, $depositWasSent, $deposit): void {
             $property->newQuery()
                 ->whereKey($property->getKey())
                 ->lockForUpdate()
@@ -95,6 +102,10 @@ class OwnerPropertyController extends Controller
             $originalPropertyType = $property->property_type;
 
             $property->fill($validated);
+
+            if ($depositWasSent) {
+                $property->fill(PropertyDeposit::toAttributes($deposit));
+            }
 
             if ($property->property_type === 'tenant') {
                 $property->forceFill([

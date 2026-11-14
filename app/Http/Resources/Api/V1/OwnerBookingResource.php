@@ -50,6 +50,7 @@ class OwnerBookingResource extends JsonResource
                 'latitude' => $property->latitude === null ? null : (float) $property->latitude,
                 'longitude' => $property->longitude === null ? null : (float) $property->longitude,
                 'location_visible' => true,
+                'deposit' => $this->deposit_snapshot,
             ] : null,
         ];
     }
