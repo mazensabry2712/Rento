@@ -207,3 +207,18 @@ Table: property_reports
 - admin_note: nullable text.
 - resolved_by_admin_id and resolved_at: nullable resolution audit fields.
 - Duplicate reports are not blocked until the product defines the policy.
+
+## Deposit Configuration — Property & Booking
+
+تضاف الحقول التالية إلى جدول `properties`:
+- `deposit_enabled`: Boolean default false، لتوافق العقارات القديمة.
+- `deposit_calculation_type`: fixed أو percentage.
+- `deposit_value`: مبلغ ثابت بالجنيه أو نسبة من monthly_price.
+- `deposit_basis`: property أو per_person.
+- `deposit_installments`: JSON يحوي label وpercentage لكل دفعة، ومجموع النسب 100%.
+- `deposit_refundable`: Boolean default true.
+- `deposit_terms`: شروط الاسترداد والخصم، nullable.
+
+ويضاف إلى جدول `bookings` حقل JSON nullable باسم `deposit_snapshot` يحفظ إعداد التأمين المحسوب وقت إنشاء الطلب. بذلك لا تتغير الطلبات السابقة عند تعديل إعداد العقار، وتظل السجلات القديمة المتوافقة مع nullable.
+
+لا ينفذ هذا التصميم تحصيلًا ماليًا أو تحويلات أو تقسيم عمولة للمنصة.
