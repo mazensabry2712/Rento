@@ -119,10 +119,10 @@ Student only: capacity (السعة الإجمالية)، housing_type (boys/girl
 
 Admin property and booking detail endpoints expose the following operational fields to an authenticated administrator:
 
-- `GET /api/v1/admin/properties/{id}`: `data.property` includes `has_elevator`, `floor_number`, Arabic `floor_label`, and the calculated `deposit` object (enabled state, calculation type/value, basis, calculated EGP amount, refundability, terms, and installment breakdown).
+- `GET /api/v1/admin/properties/{id}`: `data.property` includes `has_elevator`, `floor_number`, Arabic `floor_label`, and the simple `deposit` object (`amount`, `currency=EGP`, `terms`).
 - `GET /api/v1/admin/bookings` and `GET /api/v1/admin/bookings/{id}`: the nested `property` payload includes `has_elevator` and `floor_number`. Its `deposit` field is the saved `bookings.deposit_snapshot` from request creation, not a recalculation from the property's current settings. It can be null for legacy bookings created before deposit snapshots were introduced.
 
-These are additive administrator-only response fields. They do not change public property resources, owner booking decisions, or the existing Flutter-facing request contract.
+These are additive administrator-facing detail fields. The simplified deposit representation is shared with the public and owner property resources; owner booking decisions remain unchanged.
 
 ## Public Properties / Search
 | Method | Endpoint | الاستخدام |
@@ -321,30 +321,22 @@ Reporter identity is visible to admins only. No owner-facing report endpoint is 
 
 ## Property Deposit Contract
 
-عند إنشاء العقار أو تعديله يمكن إرسال كائن `deposit` الاختياري:
+عند إنشاء العقار يجب إرسال قيمة التأمين داخل كائن `deposit`. قيمة التأمين إلزامية ومبلغ ثابت بالجنيه المصري، أما الشروط فاختيارية:
 
 ```json
 {
   "deposit": {
-    "enabled": true,
-    "calculation_type": "percentage",
-    "value": 50,
-    "basis": "per_person",
-    "installments": [
-      { "label": "عند الاتفاق", "percentage": 30 },
-      { "label": "عند الاستلام", "percentage": 70 }
-    ],
-    "refundable": true,
-    "terms": "يرد بعد معاينة الشقة وتسوية المستحقات."
+    "amount": 1500,
+    "terms": "شروط التأمين المتفق عليها بين المالك والمستأجر."
   }
 }
 ```
 
-- `calculation_type`: `fixed` أو `percentage` من `monthly_price`، والنسبة حتى 1000%.
-- `basis`: `property` للوحدة بالكامل أو `per_person` لكل مستأجر.
-- `installments`: 1–12 دفعة؛ مجموع النسب يجب أن يساوي 100% بالضبط. الافتراضي دفعة واحدة 100%.
-- `refundable`: true افتراضيًا. `terms` اختياري حتى 2,000 حرف.
-- غياب `deposit` في POST يعني عدم وجود تأمين، وغيابه في PATCH يحافظ على الإعداد الحالي. لإلغاء التأمين أرسل `{ "deposit": { "enabled": false } }`.
-- PropertyResource يعيد `deposit` في نتائج البحث والتفاصيل والمفضلة وقوائم المالك. يتضمن `amount` و`currency=EGP` والدفعات المحسوبة.
-- عند إنشاء Booking يحفظ Backend نسخة ثابتة من التأمين في `bookings.deposit_snapshot`، ويعيدها في `data.booking.deposit` وكذلك `property.deposit` في قوائم وتفاصيل الطلبات. تحديث العقار لا يغير الطلبات السابقة.
+- `deposit.amount`: رقم موجب مطلوب عند `POST /api/v1/owner/properties`، حتى منزلتين عشريتين، ويُعامل دائمًا كمبلغ EGP ثابت؛ لا توجد نسبة أو طريقة حساب.
+- `deposit.terms`: نص اختياري حتى 2,000 حرف. يمكن تركه فارغًا أو حذفه.
+- عند `PATCH /api/v1/owner/properties/{id}` يمكن إرسال `deposit.amount` وحده أو `deposit.terms` وحده. الحقل غير المرسل يحتفظ بقيمته الحالية.
+- لا ترسل Flutter حقول `enabled` أو `calculation_type` أو `basis` أو `installments` أو `refundable`. لم تعد جزءًا من عقد التأمين.
+- PropertyResource يعيد كائنًا بسيطًا: `amount` و`currency=EGP` و`terms` فقط. لا توجد حالة تفعيل؛ قيمة التأمين مطلوبة لكل عقار جديد.
+- عند إنشاء Booking يحفظ Backend نسخة ثابتة من مبلغ التأمين وشروطه في `bookings.deposit_snapshot`، ويعيدها في `data.booking.deposit` وكذلك `property.deposit` في قوائم وتفاصيل الطلبات. تعديل العقار لاحقًا لا يغير الطلبات السابقة.
+- لم يتم حذف أعمدة الإعدادات القديمة من قاعدة البيانات في هذه المرحلة. تُستخدم الهجرة الجديدة عمودًا مستقلًا للمبلغ الثابت، وتحوّل تلقائيًا فقط الإعدادات القديمة ذات الأساس `property` التي يمكن تحويلها دون تخمين. الإعدادات القديمة لكل فرد تحتاج مراجعة/إعادة إدخال من المالك.
 - لا يتم تحصيل التأمين أو تنفيذ مدفوعات إلكترونية في هذا التعديل.
