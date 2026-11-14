@@ -171,3 +171,30 @@ it('rejects a percentage deposit above the supported maximum', function (): void
 
     $this->assertDatabaseCount('properties', 0);
 });
+
+it('keeps every installment non-negative when small deposit amounts are rounded', function (): void {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('deposit-test')->plainTextToken;
+
+    $response = $this->withToken($token)
+        ->postJson('/api/v1/owner/properties', propertyDepositTestPayload([
+            'deposit' => [
+                'enabled' => true,
+                'calculation_type' => 'fixed',
+                'value' => 0.02,
+                'basis' => 'property',
+                'installments' => [
+                    ['label' => 'First', 'percentage' => 25],
+                    ['label' => 'Second', 'percentage' => 25],
+                    ['label' => 'Third', 'percentage' => 25],
+                    ['label' => 'Fourth', 'percentage' => 25],
+                ],
+            ],
+        ]))
+        ->assertCreated();
+
+    $amounts = array_column($response->json('data.property.deposit.installments'), 'amount');
+
+    expect(min($amounts))->toBeGreaterThanOrEqual(0)
+        ->and(array_sum($amounts))->toBe(0.02);
+});
