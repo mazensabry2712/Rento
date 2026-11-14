@@ -21,13 +21,13 @@
 
 - Repository: `mazensabry2712/Rento`
 - Branch: `main`
-- Current code baseline used by the master docs: `c749a8e9ac3fa2dccc0b3d95e86a271ed2b447bf`
+- Current code baseline used by the master docs: `e4f19450bf10abca54d03238b1df8b7f5b359e0f`
 - Backend: Laravel 13 / PHP `^8.3`
 - API: REST JSON under `/api/v1`
 - Admin: Laravel Blade + Vite + TypeScript under `/admin`
 - Client: Flutter app is an existing API consumer; maintain compatibility and do not rebuild it as part of the Backend/Admin plan.
 
-The master documents are the current source of truth for roadmap, implementation status, package inventory and open business decisions. Older phase notes below are retained as detailed history/reference and may contain historical snapshots.
+The master documents are the current source of truth for roadmap, implementation status, package inventory and open business decisions. The baseline includes the admin dashboard token-revocation fix, MySQL 8.4 CI, Node 24 actions and dependency security audits. Older phase notes below are retained as detailed history/reference and may contain historical snapshots.
 
 ## Existing product and contract documents
 
