@@ -1,3 +1,5 @@
+> **Decision register:** This file retains the detailed historical decision notes. The consolidated current register is [DOC/28 — Business Decisions](28-BUSINESS-DECISIONS.md). Update DOC/28 whenever a business decision is approved or changed; keep this file as supporting history and field-level context.
+
 # 13. Decisions & Open Questions
 
 هذا المستند يسجل ما تم تحديده وما يحتاج تأكيدًا، حتى لا يضيف الفريق افتراضات إلى الكود.
