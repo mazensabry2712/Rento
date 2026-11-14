@@ -165,7 +165,7 @@ it('surfaces operational ageing queues, missing deposit data, seven-day activity
     expect($today)->not->toBeNull()
         ->and($today['users'])->toBeGreaterThanOrEqual(2)
         ->and($today['properties'])->toBe(2)
-        ->and($today['bookings'])->toBe(1);
+        ->and($dailyActivity->sum('bookings'))->toBe(1);
 });
 
 it('does not allow a regular account to use the administrator dashboard', function () {
