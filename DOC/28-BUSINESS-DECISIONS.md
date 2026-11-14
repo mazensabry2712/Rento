@@ -28,8 +28,8 @@
 | BD-17 | Commission settings | EGP commission can be percentage or fixed amount with explicit calculation basis/frequency/payer configuration. | Settings implemented |
 | BD-18 | Launch campaign | A launch campaign is configured for a 100% discount for all roles; highest valid discount wins rather than stacking discounts. | Campaign implementation exists; legal/business policy may be revised |
 | BD-19 | Financial safety | Preview/estimated commission is not a debt, collection or payment. Booking approval alone creates no payable obligation. | Enforced boundary |
-| BD-20 | Deposit configuration | Property deposit supports configurable calculation type/value/basis, refundable flag, terms and installments. | Implemented |
-| BD-21 | Deposit snapshot | Booking preserves the deposit calculation/terms snapshot from request creation; later property edits do not rewrite the booking snapshot. | Implemented |
+| BD-20 | Deposit configuration | Every new property requires one fixed EGP deposit amount; optional free-text deposit terms are the only additional field. No enable/disable state, percentage calculation, basis, installments or refund flag. | Implemented in the simplified API; Flutter alignment and local smoke test pending |
+| BD-21 | Deposit snapshot | Booking preserves the fixed EGP deposit amount and optional terms from request creation; later property edits do not rewrite the booking snapshot. | Implemented |
 | BD-22 | Property listing code | A permanent unique property code is generated and retained independently from property deletion. | Implemented |
 | BD-23 | Search availability | Public search includes approved/eligible properties; approval status is separate from availability. | Implemented |
 | BD-24 | Admin booking authority | Admin booking details are read-only; owner remains the booking decision maker. | Implemented |
@@ -111,3 +111,14 @@ For each new approval append a row here with:
 Sources for counsel review: [Egyptian Civil Code Article 44 — ETA PDF](https://www.eta.gov.eg/sites/default/files/2024-10/law-131-1948.pdf); [PDPL research update](https://www.bakermckenzie.com/en/insight/publications/2026/10/egypt-personal-data-protection-law-update); [PDPC DPO guideline](https://pdpc.gov.eg/assets/pdf-data/Guidelines/DPOC.pdf); [CBE PSO/PSP Licensing Rules](https://www.cbe.org.eg/en/payment-systems-and-services/payment-systems-and-services-oversight/psos-and-psps-licensing-rules); [ITIDA Digital Signature](https://itida.gov.eg/English/Pages/E-Signature.aspx); [Consumer Protection Law 181/2018](https://leap.unep.org/en/countries/eg/national-legislation/consumer-protection-law-no181-2018); [Law 164/2025](https://www.eastlaws.com/legislation-full-text/en/egypt/law/04-08-2025/no-164?id=11498629&type=2).
 
 These are questions for qualified Egyptian counsel, not legal conclusions. Never implement an age restriction, guardian consent flow, payment custody, e-signature mechanism or brokerage fee policy until the exact requirement is approved.
+
+
+## 7. Deposit simplification decision — 2026-11-15
+
+The deposit form and API are intentionally simplified to two fields:
+- Required fixed amount in EGP.
+- Optional free-text terms.
+
+Installments, percentages, calculation basis, enabled status and refundable flags are removed from the product/API contract. This does not authorize RENTO to collect, hold, deduct or refund deposits; those remain separate legal and operational decisions under BDQ-12 and BDQ-13.
+
+Legacy database columns are retained for a non-destructive transition. A new `deposit_amount` column stores the fixed amount. The migration converts only legacy property-level configurations whose amount can be derived deterministically; per-person legacy configurations remain for manual owner review.
