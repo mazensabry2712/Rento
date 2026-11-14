@@ -3,7 +3,8 @@ import { appPath, escapeHtml, HttpError, requestJson, type ApiEnvelope } from '.
 
 type StatKey = 'users' | 'pending_users' | 'approved_users' | 'blocked_users' | 'properties'
     | 'pending_properties' | 'approved_properties' | 'rented_properties' | 'bookings'
-    | 'pending_bookings' | 'approved_bookings' | 'pending_documents' | 'open_reports';
+    | 'pending_bookings' | 'approved_bookings' | 'pending_documents' | 'pending_reviews'
+    | 'open_reports' | 'property_views' | 'favorites';
 
 interface PropertyRow {
     id: number;
@@ -75,7 +76,7 @@ const statCards: Array<{
         label: 'طلبات الحجز',
         icon: 'calendar',
         tone: 'tone-neutral',
-        note: (stats) => formatNumber(stats.pending_bookings) + ' طلب قيد الانتظار',
+        note: (stats) => formatNumber(stats.pending_bookings) + ' طلب بانتظار رد المالك',
     },
     {
         key: 'approved_properties',
@@ -100,10 +101,10 @@ const statCards: Array<{
     },
     {
         key: 'approved_bookings',
-        label: 'الحجوزات المقبولة',
+        label: 'طلبات وافق عليها المالك',
         icon: 'calendar-check',
         tone: 'tone-success',
-        note: (stats) => formatNumber(stats.pending_bookings) + ' طلب بانتظار المتابعة',
+        note: () => 'موافقة المالك على طلب الحجز',
     },
     {
         key: 'pending_documents',
@@ -113,11 +114,32 @@ const statCards: Array<{
         note: () => 'مستندات تنتظر مراجعة الإدارة',
     },
     {
+        key: 'pending_reviews',
+        label: 'تقييمات تنتظر المراجعة',
+        icon: 'star',
+        tone: 'tone-warning',
+        note: () => 'تقييمات لا تظهر للعامة قبل الاعتماد',
+    },
+    {
         key: 'open_reports',
         label: 'البلاغات المفتوحة',
         icon: 'flag',
         tone: 'tone-danger',
         note: () => 'بلاغات مفتوحة أو قيد المراجعة',
+    },
+    {
+        key: 'property_views',
+        label: 'مشاهدات العقارات',
+        icon: 'eye',
+        tone: 'tone-neutral',
+        note: () => 'إجمالي المشاهدات المسجلة',
+    },
+    {
+        key: 'favorites',
+        label: 'مرات الحفظ بالمفضلة',
+        icon: 'heart',
+        tone: 'tone-neutral',
+        note: () => 'إجمالي مرات حفظ العقارات',
     },
 ];
 
@@ -132,6 +154,9 @@ function renderStatIcon(name: string): string {
         'calendar-check': 'M7 2v4m10-4v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 14l2 2 4-4',
         file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8',
         flag: 'M5 21V5m0 0c5-4 9 4 14 0v11c-5 4-9-4-14 0',
+        star: 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z',
+        eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+        heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z',
     };
 
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"'
@@ -217,7 +242,7 @@ function renderOverview(overview: Overview): string {
     )).join('');
 
     const pendingActions = stats.pending_users + stats.pending_properties
-        + stats.pending_bookings + stats.pending_documents + stats.open_reports;
+        + stats.pending_documents + stats.pending_reviews + stats.open_reports;
 
     return '<div class="welcome-row"><div class="welcome-copy"><p class="eyebrow"><span class="eyebrow-dot"></span>لوحة التحكم</p>'
         + '<h2>مرحبًا بك في إدارة RENTO</h2>'
@@ -243,13 +268,13 @@ function renderOverview(overview: Overview): string {
             : '<div class="empty-state">لا توجد طلبات حجز حتى الآن.</div>')
         + '</article></section>'
         + '<section class="attention-section"><div class="section-heading"><div><p class="eyebrow">مهام الإدارة</p>'
-        + '<h3>تحتاج إلى متابعتك</h3><p>العناصر التي تنتظر إجراءً من فريق الإدارة.</p></div>'
+        + '<h3>تحتاج إلى متابعتك</h3><p>طلبات المراجعة والقرارات التي تقع ضمن صلاحيات الإدارة.</p></div>'
         + '<span class="attention-total">' + formatNumber(pendingActions) + ' عناصر</span></div>'
         + '<div class="attention-grid">'
         + attentionCard(appPath('/admin/users'), '◷', formatNumber(stats.pending_users) + ' حساب', 'في انتظار اعتماد الإدارة', 'pending-icon')
         + attentionCard(appPath('/admin/properties'), '⌂', formatNumber(stats.pending_properties) + ' عقار', 'في انتظار مراجعة العقارات', 'pending-icon')
-        + attentionCard(appPath('/admin/bookings'), '◷', formatNumber(stats.pending_bookings) + ' طلب حجز', 'طلبات في انتظار متابعة الإدارة', 'pending-icon')
         + attentionCard(appPath('/admin/student-documents'), '▤', formatNumber(stats.pending_documents) + ' مستند', 'في انتظار مراجعة إثبات الطالب', 'pending-icon')
+        + attentionCard(appPath('/admin/reviews'), '☆', formatNumber(stats.pending_reviews) + ' تقييم', 'في انتظار اعتماد الإدارة', 'pending-icon')
         + attentionCard(appPath('/admin/reports'), '⚑', formatNumber(stats.open_reports) + ' بلاغ', 'مفتوح أو قيد المراجعة', 'danger-icon')
         + '</div></section><p class="last-updated"><span class="last-updated-dot"></span>آخر تحديث للبيانات: '
         + escapeHtml(formatDate(overview.generated_at)) + '</p>';

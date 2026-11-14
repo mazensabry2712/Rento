@@ -1,6 +1,10 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Models\Booking;
+use App\Models\Favorite;
+use App\Models\Property;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -51,6 +55,57 @@ it('provides dashboard analytics datasets for users properties and bookings', fu
         ->and($charts['property_types'])->toBeArray()
         ->and($charts['booking_statuses'])->toBeArray()
         ->and($charts['booking_months'])->toBeArray();
+});
+
+
+it('includes brokers and verified engagement metrics in the administrator overview', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'status' => 'approved',
+    ]);
+    $student = User::factory()->student()->create();
+    User::factory()->create();
+    $owner = User::factory()->owner()->create();
+    User::factory()->broker()->create();
+
+    $property = Property::factory()->create([
+        'user_id' => $owner->id,
+        'views_count' => 17,
+    ]);
+
+    Favorite::query()->create([
+        'user_id' => $student->id,
+        'property_id' => $property->id,
+    ]);
+
+    $booking = Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'approved',
+    ]);
+
+    Review::query()->create([
+        'booking_id' => $booking->id,
+        'property_id' => $property->id,
+        'user_id' => $student->id,
+        'rating' => 5,
+        'comment' => 'A good place.',
+        'status' => 'pending',
+    ]);
+
+    $response = $this->actingAs($admin)
+        ->getJson('/admin/data/overview')
+        ->assertOk()
+        ->assertJsonPath('data.stats.users', 4)
+        ->assertJsonPath('data.stats.property_views', 17)
+        ->assertJsonPath('data.stats.favorites', 1)
+        ->assertJsonPath('data.stats.pending_reviews', 1);
+
+    $brokerRole = collect($response->json('data.charts.user_roles'))
+        ->firstWhere('key', 'broker');
+
+    expect($brokerRole)->not->toBeNull()
+        ->and($brokerRole['total'])->toBe(1);
 });
 
 it('does not allow a regular account to use the administrator dashboard', function () {
