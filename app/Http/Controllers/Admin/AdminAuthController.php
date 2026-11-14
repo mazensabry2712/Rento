@@ -116,6 +116,14 @@ class AdminAuthController extends Controller
 
     public function destroy(Request $request): JsonResponse
     {
+        $admin = $request->user('web');
+
+        if ($admin instanceof User) {
+            $admin->tokens()
+                ->where('name', 'rento-admin-dashboard')
+                ->delete();
+        }
+
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
