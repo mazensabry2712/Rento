@@ -196,7 +196,7 @@ Every Feature adds tests for:
 - duplicate webhook/idempotency for finance;
 - concurrency using the production database engine for race-sensitive workflows.
 
-Use Pest. Run targeted tests during development and the complete suite before merge/release. CI passing does not substitute for real Firebase/payment/SMTP/device/Staging checks.
+Use Pest. Run targeted tests during development and the complete suite before merge/release. CI must run migrations and the full Pest suite on both SQLite and MySQL 8.4; keep Pint and the Admin TypeScript/Vite build green. CI passing does not substitute for real Firebase/payment/SMTP/device/Staging checks.
 
 ## 7. Implementation sequence
 
@@ -227,3 +227,13 @@ A backend Feature is accepted only when:
 - Task Tracker status and evidence are updated.
 
 See [Definition of Done](29-DEFINITION-OF-DONE.md).
+
+## 9. CI verification baseline
+
+The current GitHub Actions workflow runs:
+- SQLite migrations and the full Pest suite.
+- MySQL 8.4 migrations and the full Pest suite.
+- PHP Pint formatting validation.
+- Admin TypeScript/Vite production build.
+
+Verified in [workflow run #479](https://github.com/mazensabry2712/Rento/actions/runs/43644001049): both database jobs passed **303 tests / 1,888 assertions**. This is automated CI evidence, not proof of production runtime configuration.
