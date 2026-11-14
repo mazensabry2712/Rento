@@ -124,3 +124,8 @@ As of 2026-11-14, workflow [run #479](https://github.com/mazensabry2712/Rento/ac
 - Pint and Admin TypeScript/Vite build passed.
 
 Do not infer Production readiness from CI alone. Confirm the actual hosting MySQL version and perform a backed-up Staging migration rehearsal and real service smoke tests before release.
+
+
+## 11. Dependency audit evidence
+
+The GitHub workflow currently checks Composer and NPM dependencies with `composer audit --locked` and `npm audit --audit-level=high`. The latest recorded success is [run #491](https://github.com/mazensabry2712/Rento/actions/runs/43644644251): no Composer security advisories and zero NPM vulnerabilities at the time of the scan. Repeat these checks on every dependency update and before commercial release.
