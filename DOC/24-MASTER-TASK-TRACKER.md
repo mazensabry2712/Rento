@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-14  
-**Baseline:** `main @ c749a8e9ac3fa2dccc0b3d95e86a271ed2b447bf`  
+**Baseline:** `main @ 12e73bbe544c308e71ce19840aa78ff7dedf5c1d` (PR #21: MySQL 8.4 CI verification included)  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -23,6 +23,7 @@
 
 | ID | Area | Implemented scope |
 |---|---|---|
+| CI-01 | Database CI | SQLite + MySQL 8.4 migrations and full Pest suite; Pint and Vite/TypeScript build | 
 | AUTH-01 | Authentication | Register/Login/Logout/Me with Sanctum, role-aware validation |
 | AUTH-02 | Accounts | Account approval/block status, protected admin moderation |
 | AUTH-03 | Password | OTP password reset and authenticated password change |
@@ -205,3 +206,13 @@ CBE licensing rules govern entities operating payment systems or providing payme
 ### Gate status
 
 No item above should be marked Done from a written plan alone. Required evidence includes signed legal advice/approval where relevant, registration documents, provider contracts, production test results, live inventory reports and named operational owners.
+
+
+## 6. CI baseline update — MySQL 8.4
+
+- PR [#21](https://github.com/mazensabry2712/Rento/pull/21) merged to main as `12e73bbe544c308e71ce19840aa78ff7dedf5c1d`.
+- Workflow: [run #479](https://github.com/mazensabry2712/Rento/actions/runs/43644001049).
+- SQLite job: **303 passed, 1,888 assertions**; Pint and TypeScript/Vite build passed.
+- MySQL 8.4 job: migrations passed and **303 passed, 1,888 assertions**.
+- First MySQL run exposed a test-only assumption that AUTO_INCREMENT starts at 1. The assertion in AdminFirebaseTest now checks the stored status instead of a fixed id.
+- This verifies CI against MySQL 8.4. It does not replace a migration rehearsal against the exact Hostinger MySQL version, production backup/restore, or live end-to-end smoke tests.
