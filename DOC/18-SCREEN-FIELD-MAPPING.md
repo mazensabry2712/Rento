@@ -153,3 +153,36 @@ booking_received, booking_approved, booking_rejected, booking_cancelled, propert
 - FCM token is optional in Login and Logout to preserve old clients. Login response adds `data.fcm_token` only when a non-empty token is submitted.
 - Logout removes only the matching token belonging to the current user. Other device tokens remain registered.
 - Firebase Admin credentials stay on the backend; Push dispatch is queued and requires a running worker.
+
+## Deposit Fields — Add Property / Property Details / Booking
+
+حقل التأمين في شاشة إضافة العقار يرسل كائن `deposit`:
+
+```json
+{
+  "deposit": {
+    "enabled": true,
+    "calculation_type": "fixed",
+    "value": 1500,
+    "basis": "property",
+    "installments": [
+      { "label": "عند الاتفاق", "percentage": 50 },
+      { "label": "عند الاستلام", "percentage": 50 }
+    ],
+    "refundable": true,
+    "terms": "شروط الاسترداد والخصم."
+  }
+}
+```
+
+- `enabled`: تشغيل أو إيقاف التأمين.
+- `calculation_type`: fixed أو percentage من monthly_price.
+- `value`: المبلغ أو النسبة حسب النوع.
+- `basis`: property أو per_person.
+- `installments`: من 1 إلى 12 دفعة مرنة؛ يجب أن يكون مجموع النسب 100%. إذا لم ترسل، تكون دفعة واحدة 100%.
+- `refundable`: Boolean، true افتراضيًا.
+- `terms`: نص اختياري يوضح الاسترداد والخصم.
+
+يظهر كائن `deposit` في PropertyResource داخل تفاصيل العقار ونتائج البحث والمفضلة. يحتوي على amount بالجنيه المصري وبيانات النسبة أو المبلغ وطريقة التوزيع والدفعات المحسوبة.
+
+تظهر نسخة `deposit` المحفوظة وقت إرسال الطلب داخل Booking create response وقوائم وتفاصيل الحجوزات؛ لا تعيد Flutter حساب مبلغ الطلب اعتمادًا على سعر العقار الحالي.

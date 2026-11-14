@@ -213,6 +213,7 @@ class AdminBookingController extends Controller
                 'district' => $property->district,
                 ...EgyptLocationLabels::fields($property->governorate, $property->city),
                 'monthly_price' => (float) $property->monthly_price,
+                'deposit' => $booking->deposit_snapshot,
                 'property_type' => $property->property_type,
                 'housing_type' => $property->housing_type,
                 'capacity' => $capacity,

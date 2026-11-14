@@ -5,6 +5,7 @@ namespace App\Http\Resources\Api\V1;
 use App\Enums\UserRole;
 use App\Models\Property;
 use App\Support\EgyptLocationLabels;
+use App\Support\PropertyDeposit;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,6 +28,7 @@ class PropertyResource extends JsonResource
             'code' => $this->code,
             'title' => $this->title,
             'monthly_price' => (float) $this->monthly_price,
+            'deposit' => PropertyDeposit::snapshot($this->resource),
             'rooms_count' => $this->rooms_count,
             'bathrooms_count' => $this->bathrooms_count,
             'property_type' => $this->property_type,

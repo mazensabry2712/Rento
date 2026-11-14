@@ -309,3 +309,33 @@ Reporter identity is visible to admins only. No owner-facing report endpoint is 
 
 ## Security
 صور العقارات ترفع إلى private storage. يعاد رابط خاص للمالك صاحب العقار وللإدارة، ورابط عام فقط إذا كان العقار معتمدًا. لا تثق في user_id أو role أو is_approved من العميل. لا ترجع password أو OTP أو national_id في نتائج عامة. تحقق من الملفات والإحداثيات والملكية. استخدم Policies أو Package صلاحيات مع tests لكل دور.
+
+## Property Deposit Contract
+
+عند إنشاء العقار أو تعديله يمكن إرسال كائن `deposit` الاختياري:
+
+```json
+{
+  "deposit": {
+    "enabled": true,
+    "calculation_type": "percentage",
+    "value": 50,
+    "basis": "per_person",
+    "installments": [
+      { "label": "عند الاتفاق", "percentage": 30 },
+      { "label": "عند الاستلام", "percentage": 70 }
+    ],
+    "refundable": true,
+    "terms": "يرد بعد معاينة الشقة وتسوية المستحقات."
+  }
+}
+```
+
+- `calculation_type`: `fixed` أو `percentage` من `monthly_price`، والنسبة حتى 1000%.
+- `basis`: `property` للوحدة بالكامل أو `per_person` لكل مستأجر.
+- `installments`: 1–12 دفعة؛ مجموع النسب يجب أن يساوي 100% بالضبط. الافتراضي دفعة واحدة 100%.
+- `refundable`: true افتراضيًا. `terms` اختياري حتى 2,000 حرف.
+- غياب `deposit` في POST يعني عدم وجود تأمين، وغيابه في PATCH يحافظ على الإعداد الحالي. لإلغاء التأمين أرسل `{ "deposit": { "enabled": false } }`.
+- PropertyResource يعيد `deposit` في نتائج البحث والتفاصيل والمفضلة وقوائم المالك. يتضمن `amount` و`currency=EGP` والدفعات المحسوبة.
+- عند إنشاء Booking يحفظ Backend نسخة ثابتة من التأمين في `bookings.deposit_snapshot`، ويعيدها في `data.booking.deposit` وكذلك `property.deposit` في قوائم وتفاصيل الطلبات. تحديث العقار لا يغير الطلبات السابقة.
+- لا يتم تحصيل التأمين أو تنفيذ مدفوعات إلكترونية في هذا التعديل.

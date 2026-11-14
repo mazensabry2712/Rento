@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Http\Requests\Api\V1\Concerns\ValidatesPropertyDeposit;
 use App\Models\Property;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdatePropertyRequest extends FormRequest
 {
+    use ValidatesPropertyDeposit;
+
     public function authorize(): bool
     {
         return $this->user()?->role?->canManageProperties() ?? false;
@@ -57,7 +60,7 @@ class UpdatePropertyRequest extends FormRequest
             ],
             'amenities' => ['sometimes', 'array', 'max:50'],
             'amenities.*' => ['integer', 'distinct', 'exists:amenities,id'],
-        ];
+        ] + $this->propertyDepositRules();
     }
 
     private function effectiveGovernorate(): ?string

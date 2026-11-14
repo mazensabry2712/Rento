@@ -18,9 +18,17 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'tenant_id',
     'status',
     'notes',
+    'deposit_snapshot',
 ])]
 class Booking extends Model
 {
+    protected function casts(): array
+    {
+        return [
+            'deposit_snapshot' => 'array',
+        ];
+    }
+
     /**
      * Get the property requested by this booking.
      *

@@ -9,6 +9,7 @@ use App\Http\Resources\Api\V1\BookingResource;
 use App\Models\Booking;
 use App\Models\Property;
 use App\Services\NotificationDispatcher;
+use App\Support\PropertyDeposit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -69,6 +70,7 @@ class BookingController extends Controller
                 'tenant_id' => $request->user()->id,
                 'status' => 'pending',
                 'notes' => $validated['notes'] ?? null,
+                'deposit_snapshot' => PropertyDeposit::snapshot($property),
             ]);
         });
 
@@ -97,6 +99,7 @@ class BookingController extends Controller
                     'property_id' => $booking->property_id,
                     'property_code' => $booking->property?->code,
                     'notes' => $booking->notes,
+                    'deposit' => $booking->deposit_snapshot,
                     'created_at' => $booking->created_at,
                 ],
             ],
