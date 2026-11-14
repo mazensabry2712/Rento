@@ -81,5 +81,5 @@ it('keeps the deposit amount and terms unchanged in a booking after the owner ed
         'deposit_snapshot->amount' => 1500,
     ]);
 
-    expect(Booking::query()->findOrFail($bookingId)->deposit_snapshot['amount'])->toBe(1500.0);
+    expect((float) Booking::query()->findOrFail($bookingId)->deposit_snapshot['amount'])->toBe(1500.0);
 });
