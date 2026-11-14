@@ -28,6 +28,9 @@ class PropertyResource extends JsonResource
             'code' => $this->code,
             'title' => $this->title,
             'monthly_price' => (float) $this->monthly_price,
+            'has_elevator' => $this->has_elevator,
+            'floor_number' => $this->floor_number,
+            'floor_label' => $this->floorLabel(),
             'deposit' => PropertyDeposit::snapshot($this->resource),
             'rooms_count' => $this->rooms_count,
             'bathrooms_count' => $this->bathrooms_count,
@@ -94,6 +97,30 @@ class PropertyResource extends JsonResource
             'submitted_at' => $this->submitted_at,
             'reviewed_at' => $this->reviewed_at,
         ];
+    }
+
+    private function floorLabel(): ?string
+    {
+        if ($this->floor_number === null) {
+            return null;
+        }
+
+        return match ((int) $this->floor_number) {
+            -2 => 'بدروم ثاني',
+            -1 => 'بدروم',
+            0 => 'أرضي',
+            1 => 'أول علوي',
+            2 => 'تاني علوي',
+            3 => 'تالت علوي',
+            4 => 'رابع علوي',
+            5 => 'خامس علوي',
+            6 => 'سادس علوي',
+            7 => 'سابع علوي',
+            8 => 'ثامن علوي',
+            9 => 'تاسع علوي',
+            10 => 'عاشر علوي',
+            default => ((int) $this->floor_number).' علوي',
+        };
     }
 
     private function canViewPrivateLocation(Request $request): bool

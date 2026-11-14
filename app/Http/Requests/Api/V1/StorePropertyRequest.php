@@ -23,6 +23,8 @@ class StorePropertyRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'min:5', 'max:255'],
             'monthly_price' => ['required', 'numeric', 'gt:0', 'max:99999999'],
+            'has_elevator' => ['sometimes', 'nullable', 'boolean'],
+            'floor_number' => ['sometimes', 'nullable', 'integer', 'between:-2,200'],
             'rooms_count' => ['required', 'integer', 'min:0', 'max:100'],
             'bathrooms_count' => ['required', 'integer', 'min:0', 'max:100'],
             'property_type' => ['required', Rule::in(['student', 'tenant'])],

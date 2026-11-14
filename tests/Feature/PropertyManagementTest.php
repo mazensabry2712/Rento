@@ -537,3 +537,70 @@ it('requires student capacity and housing type when changing a tenant property t
 
     expect($property->fresh()->property_type)->toBe('tenant');
 });
+
+
+it('stores and returns the elevator and floor selected by the owner', function (): void {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('owner-device')->plainTextToken;
+
+    $response = $this->withToken($token)
+        ->postJson('/api/v1/owner/properties', propertyPayload([
+            'has_elevator' => true,
+            'floor_number' => 2,
+        ]))
+        ->assertCreated()
+        ->assertJsonPath('data.property.has_elevator', true)
+        ->assertJsonPath('data.property.floor_number', 2)
+        ->assertJsonPath('data.property.floor_label', 'تاني علوي');
+
+    $propertyId = $response->json('data.property.id');
+
+    $this->assertDatabaseHas('properties', [
+        'id' => $propertyId,
+        'has_elevator' => true,
+        'floor_number' => 2,
+    ]);
+
+    $this->withToken($token)
+        ->patchJson('/api/v1/owner/properties/'.$propertyId, [
+            'has_elevator' => false,
+            'floor_number' => 0,
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.has_elevator', false)
+        ->assertJsonPath('data.property.floor_number', 0)
+        ->assertJsonPath('data.property.floor_label', 'أرضي');
+});
+
+it('accepts basement floors and rejects invalid floor values or elevator flags', function (): void {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('owner-device')->plainTextToken;
+
+    $this->withToken($token)
+        ->postJson('/api/v1/owner/properties', propertyPayload([
+            'has_elevator' => false,
+            'floor_number' => -1,
+        ]))
+        ->assertCreated()
+        ->assertJsonPath('data.property.floor_label', 'بدروم');
+
+    $this->withToken($token)
+        ->postJson('/api/v1/owner/properties', propertyPayload([
+            'has_elevator' => 'sometimes',
+            'floor_number' => 201,
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['has_elevator', 'floor_number']);
+});
+
+it('keeps existing property creation clients compatible when floor and elevator are omitted', function (): void {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('owner-device')->plainTextToken;
+
+    $this->withToken($token)
+        ->postJson('/api/v1/owner/properties', propertyPayload())
+        ->assertCreated()
+        ->assertJsonPath('data.property.has_elevator', null)
+        ->assertJsonPath('data.property.floor_number', null)
+        ->assertJsonPath('data.property.floor_label', null);
+});
