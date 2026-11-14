@@ -1,3 +1,5 @@
+> **Current status reference:** This document preserves detailed notes about advanced feature ideas and scope boundaries. Use [DOC/23 — Master Roadmap](23-MASTER-ROADMAP.md) for the authoritative phase order and [DOC/24 — Master Task Tracker](24-MASTER-TASK-TRACKER.md) for each feature's current status. Do not infer that a feature is pending or complete from this historical backlog alone.
+
 # 12. Advanced Roadmap
 
 الميزات التالية مؤجلة لما بعد إطلاق MVP. لا تنفذ قبل اعتماد الأولوية والتفاصيل.
