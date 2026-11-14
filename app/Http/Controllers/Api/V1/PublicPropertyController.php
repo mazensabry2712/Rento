@@ -125,7 +125,6 @@ class PublicPropertyController extends Controller
             ->where('status', 'approved')
             ->findOrFail($id);
 
-
         if ($viewer instanceof User) {
             $viewTracker->record($property, $viewer);
         }

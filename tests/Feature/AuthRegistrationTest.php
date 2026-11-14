@@ -213,7 +213,6 @@ it('rejects passwords that do not contain both letters and numbers', function ()
     $this->assertDatabaseCount('users', 0);
 });
 
-
 it('rejects governorate and college values that are not part of the dropdown lookups', function () {
     $response = $this->postJson('/api/v1/auth/register', [
         'full_name' => 'Invalid Lookup User',

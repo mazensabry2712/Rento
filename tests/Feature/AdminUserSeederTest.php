@@ -18,7 +18,7 @@ it('creates an admin account from environment-backed configuration', function ()
         'rento.admin.password' => 'StrongAdminPassword123',
     ]);
 
-    (new AdminUserSeeder())->run();
+    (new AdminUserSeeder)->run();
 
     $admin = User::query()
         ->where('email', 'configured-admin@example.com')
@@ -43,7 +43,7 @@ it('refuses to promote an existing non-admin user through the admin seeder', fun
         'rento.admin.password' => 'StrongAdminPassword123',
     ]);
 
-    expect(fn () => (new AdminUserSeeder())->run())
+    expect(fn () => (new AdminUserSeeder)->run())
         ->toThrow(RuntimeException::class);
 
     expect($existingUser->fresh()->role)->toBe(UserRole::Owner);
@@ -58,7 +58,7 @@ it('uses the requested local admin credentials and allows administrator sign-in'
         'rento.admin.password' => 'OldConfiguredPassword123',
     ]);
 
-    (new AdminUserSeeder())->run();
+    (new AdminUserSeeder)->run();
 
     $admin = User::query()
         ->where('email', 'admin@smsark.com')

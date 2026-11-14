@@ -4,8 +4,8 @@ use App\Models\Booking;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Testing\TestResponse;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 
 uses(LazilyRefreshDatabase::class);
 

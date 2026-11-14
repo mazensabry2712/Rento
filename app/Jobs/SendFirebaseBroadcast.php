@@ -2,9 +2,9 @@
 
 namespace App\Jobs;
 
+use App\Enums\UserRole;
 use App\Models\FirebaseBroadcast;
 use App\Models\User;
-use App\Enums\UserRole;
 use App\Services\FcmSender;
 use App\Services\NotificationDispatcher;
 use Illuminate\Bus\Queueable;

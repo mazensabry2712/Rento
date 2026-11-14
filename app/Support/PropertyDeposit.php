@@ -34,6 +34,26 @@ final class PropertyDeposit
     }
 
     /**
+     * Normalize current and historical booking snapshots to the public API contract.
+     *
+     * @param  array<string, mixed>|null  $snapshot
+     * @return array{amount: float|null, currency: string, terms: string|null}
+     */
+    public static function normalizeSnapshot(?array $snapshot): array
+    {
+        $amount = $snapshot['amount'] ?? null;
+        $terms = $snapshot['terms'] ?? null;
+
+        return [
+            'amount' => is_numeric($amount) ? round((float) $amount, 2) : null,
+            'currency' => 'EGP',
+            'terms' => is_string($terms) && trim($terms) !== ''
+                ? trim($terms)
+                : null,
+        ];
+    }
+
+    /**
      * Build the simple deposit representation used by property and booking APIs.
      *
      * @return array{amount: float|null, currency: string, terms: string|null}

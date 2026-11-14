@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Support\EgyptLocationLabels;
+use App\Support\PropertyDeposit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\JsonResponse;
@@ -219,7 +220,7 @@ class AdminBookingController extends Controller
                 'monthly_price' => (float) $property->monthly_price,
                 'has_elevator' => $property->has_elevator,
                 'floor_number' => $property->floor_number,
-                'deposit' => $booking->deposit_snapshot,
+                'deposit' => PropertyDeposit::normalizeSnapshot($booking->deposit_snapshot),
                 'property_type' => $property->property_type,
                 'housing_type' => $property->housing_type,
                 'capacity' => $capacity,

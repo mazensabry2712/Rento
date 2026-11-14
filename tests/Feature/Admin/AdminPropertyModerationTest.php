@@ -217,7 +217,6 @@ it('keeps admin property moderation endpoints unavailable to non-admin roles', f
         ->assertForbidden();
 });
 
-
 it('returns floor, elevator and deposit settings in admin property details', function (): void {
     $owner = User::factory()->owner()->create();
     $property = Property::factory()->create([
@@ -239,4 +238,3 @@ it('returns floor, elevator and deposit settings in admin property details', fun
         ->assertJsonPath('data.property.deposit.currency', 'EGP')
         ->assertJsonPath('data.property.deposit.terms', 'Agreed deposit terms.');
 });
-

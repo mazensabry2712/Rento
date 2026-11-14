@@ -1,10 +1,8 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Models\AdminActivityLog;
 use App\Models\CommissionCampaign;
 use App\Models\CommissionSetting;
-use App\Models\CmsContent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;

@@ -237,4 +237,3 @@ it('matches legacy Arabic governorate values when filtering users by canonical g
         ->assertJsonFragment(['id' => $legacyUser->id])
         ->assertJsonPath('meta.total', 1);
 });
-

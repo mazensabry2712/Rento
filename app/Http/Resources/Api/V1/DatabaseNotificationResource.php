@@ -5,9 +5,10 @@ namespace App\Http\Resources\Api\V1;
 use App\Support\RentoBrand;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Notifications\DatabaseNotification;
 
 /**
- * @mixin \Illuminate\Notifications\DatabaseNotification
+ * @mixin DatabaseNotification
  */
 class DatabaseNotificationResource extends JsonResource
 {

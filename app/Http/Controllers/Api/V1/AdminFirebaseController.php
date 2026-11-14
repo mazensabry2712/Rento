@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Http\Controllers\Controller;
 use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
 use App\Jobs\SendFirebaseBroadcast;
 use App\Models\FirebaseBroadcast;
 use App\Models\FirebaseIntegration;
@@ -13,6 +13,7 @@ use App\Services\FcmSender;
 use App\Support\RentoBrand;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -400,7 +401,7 @@ class AdminFirebaseController extends Controller
         try {
             $table = config('queue.connections.database.table', 'jobs');
 
-            return (int) \Illuminate\Support\Facades\DB::table($table)->count();
+            return (int) DB::table($table)->count();
         } catch (Throwable) {
             return null;
         }

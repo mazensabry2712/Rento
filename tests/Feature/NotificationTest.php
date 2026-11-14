@@ -5,6 +5,8 @@ use App\Models\Property;
 use App\Models\User;
 use App\Notifications\RentoNotification;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 uses(LazilyRefreshDatabase::class);
 
@@ -81,8 +83,8 @@ it('lists only the current users notifications with unread count and read filter
 it('normalizes legacy brand text in notifications returned to all user dashboards', function (): void {
     $user = User::factory()->create();
 
-    \Illuminate\Support\Facades\DB::table('notifications')->insert([
-        'id' => (string) \Illuminate\Support\Str::uuid(),
+    DB::table('notifications')->insert([
+        'id' => (string) Str::uuid(),
         'type' => 'booking_received',
         'notifiable_type' => $user->getMorphClass(),
         'notifiable_id' => $user->id,

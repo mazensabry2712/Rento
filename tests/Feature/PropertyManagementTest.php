@@ -494,7 +494,6 @@ it('keeps draft property photos private until the property is approved', functio
         ->assertHeader('Cache-Control', 'max-age=3600, public');
 });
 
-
 it('allows partial edits for an existing student property and clears student-only fields when converted to tenant', function () {
     $owner = User::factory()->owner()->create();
     $token = $owner->createToken('owner-device');
@@ -538,7 +537,6 @@ it('requires student capacity and housing type when changing a tenant property t
 
     expect($property->fresh()->property_type)->toBe('tenant');
 });
-
 
 it('stores and returns the elevator and floor selected by the owner', function (): void {
     $owner = User::factory()->owner()->create();

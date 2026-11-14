@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class BookingController extends Controller
 {
@@ -99,7 +100,7 @@ class BookingController extends Controller
                     'property_id' => $booking->property_id,
                     'property_code' => $booking->property?->code,
                     'notes' => $booking->notes,
-                    'deposit' => $booking->deposit_snapshot,
+                    'deposit' => PropertyDeposit::normalizeSnapshot($booking->deposit_snapshot),
                     'created_at' => $booking->created_at,
                 ],
             ],
@@ -164,7 +165,7 @@ class BookingController extends Controller
                 ->findOrFail($booking);
 
             if ($booking->status !== 'pending') {
-                throw new \Symfony\Component\HttpKernel\Exception\ConflictHttpException(
+                throw new ConflictHttpException(
                     'Only pending booking requests can be cancelled.',
                 );
             }

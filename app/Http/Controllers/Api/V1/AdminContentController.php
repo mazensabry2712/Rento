@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\CmsContent;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AdminContentController extends Controller
 {
@@ -183,8 +185,8 @@ class AdminContentController extends Controller
         $startsAt = array_key_exists('starts_at', $validated) ? $validated['starts_at'] : $content?->starts_at;
         $endsAt = array_key_exists('ends_at', $validated) ? $validated['ends_at'] : $content?->ends_at;
 
-        if ($startsAt !== null && $endsAt !== null && \Carbon\Carbon::parse($endsAt)->lt(\Carbon\Carbon::parse($startsAt))) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+        if ($startsAt !== null && $endsAt !== null && Carbon::parse($endsAt)->lt(Carbon::parse($startsAt))) {
+            throw ValidationException::withMessages([
                 'ends_at' => 'تاريخ نهاية النشر يجب أن يكون بعد تاريخ البداية أو مساويًا له.',
             ]);
         }

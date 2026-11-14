@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Models\Booking;
 use App\Support\EgyptLocationLabels;
+use App\Support\PropertyDeposit;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -42,7 +43,7 @@ class BookingResource extends JsonResource
                     'longitude' => $this->status === 'approved' && $property->longitude !== null ? (float) $property->longitude : null,
                     'location_visible' => $this->status === 'approved',
                     'monthly_price' => (float) $property->monthly_price,
-                    'deposit' => $this->deposit_snapshot,
+                    'deposit' => PropertyDeposit::normalizeSnapshot($this->deposit_snapshot),
                     'cover_photo' => $coverPhoto
                         ? route('api.v1.properties.photos.show', [$property->slug, $coverPhoto->id])
                         : null,

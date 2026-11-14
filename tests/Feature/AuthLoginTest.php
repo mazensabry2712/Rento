@@ -147,4 +147,3 @@ it('does not allow blocked users to log in', function () {
 
     $this->assertDatabaseCount('personal_access_tokens', 0);
 });
-

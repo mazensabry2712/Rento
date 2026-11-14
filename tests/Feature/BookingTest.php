@@ -669,7 +669,6 @@ it('rejects invalid booking status filters', function () {
         ->assertUnprocessable();
 });
 
-
 it('deducts approved bookings from remaining student housing spots and prevents overbooking', function () {
     $owner = User::factory()->owner()->create();
     $property = bookingTestProperty($owner, [
@@ -770,7 +769,6 @@ it('rejects a new booking if old approved bookings already consumed every spot',
     $this->assertDatabaseCount('bookings', 1);
 });
 
-
 it('prevents owners from reducing student housing capacity below approved occupancy', function () {
     $owner = User::factory()->owner()->create();
     $property = bookingTestProperty($owner, [
@@ -799,7 +797,6 @@ it('prevents owners from reducing student housing capacity below approved occupa
     expect((int) $property->fresh()->capacity)->toBe(2);
 });
 
-
 it('allows only one pending or approved booking per requester and property', function () {
     $owner = User::factory()->owner()->create();
     $property = bookingTestProperty($owner, [
@@ -821,7 +818,6 @@ it('allows only one pending or approved booking per requester and property', fun
 
     $this->assertDatabaseCount('bookings', 1);
 });
-
 
 it('keeps a full property rented and refuses to mark it available until a place is freed', function () {
     $owner = User::factory()->owner()->create();

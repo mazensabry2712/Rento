@@ -235,9 +235,12 @@ it('returns expanded owner, requester and property details for an individual boo
         ->assertJsonPath('data.booking.property.capacity', 3)
         ->assertJsonPath('data.booking.property.has_elevator', true)
         ->assertJsonPath('data.booking.property.floor_number', 2)
-        ->assertJsonPath('data.booking.property.deposit.enabled', true)
+        ->assertJsonMissingPath('data.booking.property.deposit.enabled')
+        ->assertJsonMissingPath('data.booking.property.deposit.installments')
         ->assertJsonPath('data.booking.property.deposit.amount', 1500)
-        ->assertJsonPath('data.booking.property.deposit.installments.0.amount', 1500)
+        ->assertJsonPath('data.booking.property.deposit.currency', 'EGP')
+        ->assertJsonPath('data.booking.property.deposit.terms', 'Refunded after inspection.')
+
         ->assertJsonPath('data.booking.owner.name', 'Detailed Listing Manager')
         ->assertJsonPath('data.booking.owner.email', 'manager-booking@example.test')
         ->assertJsonPath('data.booking.owner.phone', '+201033344455');

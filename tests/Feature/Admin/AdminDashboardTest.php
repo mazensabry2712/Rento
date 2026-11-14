@@ -57,7 +57,6 @@ it('provides dashboard analytics datasets for users properties and bookings', fu
         ->and($charts['booking_months'])->toBeArray();
 });
 
-
 it('includes brokers and verified engagement metrics in the administrator overview', function () {
     $admin = User::factory()->create([
         'role' => UserRole::Admin,
@@ -166,7 +165,6 @@ it('rejects non-administrator credentials on the administrator login', function 
     $this->assertGuest('web');
 });
 
-
 it('renders the administrator sign-in shell with CSRF protection and noindex metadata', function () {
     $this->get('/admin/login')
         ->assertOk()
@@ -199,7 +197,6 @@ it('clears a non-admin web session before rendering the administrator sign-in pa
 
     $this->assertGuest('web');
 });
-
 
 it('refreshes an admin dashboard token from an existing approved web session', function () {
     $admin = User::factory()->create([

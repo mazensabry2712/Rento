@@ -301,7 +301,6 @@ it('does not allow owners to submit reviews or administrators to moderate anothe
         ->assertConflict();
 });
 
-
 it('supports review search, property, rating, and date filters with moderation summaries', function (): void {
     $admin = User::factory()->create(['role' => 'admin', 'status' => 'approved']);
     $owner = User::factory()->owner()->create();

@@ -1,7 +1,7 @@
 <?php
 
-use App\Jobs\SendFirebaseBroadcast;
 use App\Jobs\SendFcmNotification;
+use App\Jobs\SendFirebaseBroadcast;
 use App\Models\FirebaseBroadcast;
 use App\Models\FirebaseIntegration;
 use App\Models\User;
@@ -160,8 +160,7 @@ it('tests FCM permission using validate-only and does not deliver a message', fu
         ->assertJsonPath('data.connected', true)
         ->assertJsonPath('data.project_id', 'smsark-firebase-test');
 
-    Http::assertSent(fn (Request $request): bool =>
-        str_contains($request->url(), '/messages:send')
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/messages:send')
         && $request['validate_only'] === true
         && $request['message']['topic'] === 'smsark-connection-check'
         && $request['message']['notification']['title'] === 'اختبار اتصال RENTO'
@@ -246,8 +245,7 @@ it('uses RENTO branding for default device test notifications', function (): voi
         ->postJson('/api/v1/admin/firebase/devices/'.$device->id.'/test')
         ->assertOk();
 
-    Http::assertSent(fn (Request $request): bool =>
-        str_contains($request->url(), '/messages:send')
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/messages:send')
         && $request['message']['notification']['title'] === 'اختبار إشعارات RENTO'
     );
 });
@@ -280,8 +278,7 @@ it('normalizes legacy brand text in queued FCM payloads before delivery', functi
         ],
     ]);
 
-    Http::assertSent(fn (Request $request): bool =>
-        str_contains($request->url(), '/messages:send')
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/messages:send')
         && $request['message']['notification']['title'] === 'تنبيه من RENTO'
         && $request['message']['notification']['body'] === 'RENTO و RENTO'
         && $request['message']['data']['brand'] === 'RENTO'
@@ -320,11 +317,9 @@ it('queues a broadcast for approved users in the selected audience', function ()
         ->assertJsonPath('data.0.title', 'تنبيه من RENTO')
         ->assertJsonPath('data.0.body', 'رسالة RENTO لإدارة المنصة.');
 
-    Queue::assertPushed(SendFirebaseBroadcast::class, fn (SendFirebaseBroadcast $job): bool =>
-        $job->broadcastId === $broadcast->id
+    Queue::assertPushed(SendFirebaseBroadcast::class, fn (SendFirebaseBroadcast $job): bool => $job->broadcastId === $broadcast->id
     );
 });
-
 
 it('includes brokers in owner-targeted FCM broadcast recipient counts', function (): void {
     adminFirebaseIntegration();
@@ -359,7 +354,7 @@ it('delivers owner-audience broadcasts to both owners and brokers', function ():
 
     Queue::fake([SendFcmNotification::class]);
 
-    $sender = \Mockery::mock(FcmSender::class);
+    $sender = Mockery::mock(FcmSender::class);
     $sender->shouldReceive('isConfigured')->andReturn(true);
     $this->app->instance(FcmSender::class, $sender);
 
