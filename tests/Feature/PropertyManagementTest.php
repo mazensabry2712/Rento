@@ -14,6 +14,7 @@ function propertyPayload(array $overrides = []): array
     return array_merge([
         'title' => 'Student apartment near campus',
         'monthly_price' => 3500,
+        'deposit' => ['amount' => 1500],
         'rooms_count' => 3,
         'bathrooms_count' => 1,
         'property_type' => 'tenant',
