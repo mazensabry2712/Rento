@@ -160,3 +160,48 @@
 | Date | Change |
 |---|---|
 | 2026-11-14 | Initial master tracker established against main commit c749a8e. PR #19 CI: 303 tests / 1,888 assertions. |
+
+## 5. Business launch blockers — evidence required
+
+These are not code-only tasks. They require documents, named owners, external verification or explicit business/legal approval.
+
+| ID | Priority | Gate | Current evidence | Required before |
+|---|---|---|---|---|
+| LEGAL-01 | P0 | PDPL readiness | Application stores national ID, phone/email, student documents and activity data; no compliance evidence in repository | Limited public beta |
+| LEGAL-02 | P0 | User age/legal capacity | Registration currently has no date-of-birth/age eligibility gate; Civil Code Article 44 sets full age at 21 | Rental/contract signing |
+| LEGAL-03 | P0 | Contract and guardian rules | No approved rental contract/guardian workflow in code | Rental lifecycle |
+| LEGAL-04 | P0 | Property authority | Admin moderation exists; ownership/authorization verification evidence workflow is not complete | Public property launch |
+| LEGAL-05 | P0 | Consumer disclosures and platform role | Legal role (listing/lead facilitator vs broker/contracting/payment intermediary) is not formally approved | Terms, fees and launch |
+| LEGAL-06 | P0 | Payment regulatory model | No gateway selected; CBE regulates payment system operators/providers | Any in-platform collection |
+| COMPANY-01 | P0 | Legal entity/tax setup | No company registration, activity, tax, invoicing or accountant sign-off evidence in repository | Commercial launch |
+| OPS-01 | P0 | Production release | Current production commit and live environment have not been verified in this audit | Public launch |
+| OPS-02 | P0 | Mail/OTP | .env.example defaults to MAIL_MAILER=log; live SMTP delivery is not evidenced | Account recovery/public beta |
+| OPS-03 | P0 | Queue/FCM | Queue jobs and FCM sender exist; worker uptime and real-device delivery are not evidenced | Push-dependent flows |
+| OPS-04 | P0 | Backup/restore | No current production backup/restore evidence in repository | Public launch |
+| SUPPLY-01 | P0 | Verified supply | No current count of verified, available listings or signed owner participation | Geographic pilot |
+| SUPPORT-01 | P0 | Support operations | No named support owner, service hours, response target or escalation rota documented | Public beta |
+| GTM-01 | P1 | Go-to-market | No measured acquisition channel, marketing budget, campaign attribution or funnel baseline | Public launch |
+| KPI-01 | P1 | Pilot scorecard | No agreed pilot targets for qualified listings, response rate, viewing conversion, booking conversion and complaint rate | Pilot exit |
+
+### Age and contracting note
+
+The official Egyptian Civil Code text published by the Egyptian Tax Authority states in Article 44 that the age of majority is 21 full Gregorian years. This must be reviewed by Egyptian counsel in the context of RENTO's specific user flows. Do not automatically block students from browsing or using non-contractual features. Define who may submit a request, who may sign the lease, whether a guardian/legal representative is required, and what identity/consent evidence can lawfully be collected. Source: [Egyptian Civil Code Law 131/1948 — ETA PDF](https://www.eta.gov.eg/sites/default/files/2024-10/law-131-1948.pdf).
+
+### Current regulatory research references (not legal advice)
+
+- [Egyptian Personal Data Protection Law No. 151/2020 and Executive Regulations 816/2025 — LegalIn research guide](https://legalin.law/en/our-knowledge/guide/personal-data-protection-law/)
+- [Baker McKenzie — Egypt PDPL update, 7 October 2026](https://www.bakermckenzie.com/en/insight/publications/2026/10/egypt-personal-data-protection-law-update)
+- [PDPC — Data Protection Officer categories (official guideline)](https://pdpc.gov.eg/assets/pdf-data/Guidelines/DPOC.pdf)
+- [Central Bank of Egypt — PSO/PSP licensing rules](https://www.cbe.org.eg/en/payment-systems-and-services/payment-systems-and-services-oversight/psos-and-psps-licensing-rules)
+- [Law 15/2004 — E-Signature; WIPO Lex text](https://wipolex-res.wipo.int/edocs/lexdocs/laws/en/eg/eg050en.html)
+- [ITIDA — Digital Signature](https://itida.gov.eg/English/Pages/E-Signature.aspx)
+- [Consumer Protection Law 181/2018 — UNEP legislation record](https://leap.unep.org/en/countries/eg/national-legislation/consumer-protection-law-no181-2018)
+- [Law 164/2025 — certain existing lease relationships](https://www.eastlaws.com/legislation-full-text/en/egypt/law/04-08-2025/no-164?id=11498629&type=2)
+
+The PDPL executive-regulation compliance grace period is reported by Egyptian legal sources as ending around 31 October to early November 2026, depending on date calculation/publication reference. As this tracker snapshot is 14 November 2026, treat the transition period as elapsed and obtain immediate counsel confirmation of the exact deadline, RENTO's controller/processor status, licensing/permit/DPO requirements, breach response, retention and cross-border transfer controls. Do not rely on this summary as legal advice.
+
+CBE licensing rules govern entities operating payment systems or providing payment services. Prefer a duly licensed bank/PSP partner for collection and settlement; have counsel determine whether RENTO's planned role triggers any direct registration/licensing requirement. Do not hold or route customer funds until the model is approved.
+
+### Gate status
+
+No item above should be marked Done from a written plan alone. Required evidence includes signed legal advice/approval where relevant, registration documents, provider contracts, production test results, live inventory reports and named operational owners.
