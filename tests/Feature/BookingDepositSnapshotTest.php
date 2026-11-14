@@ -68,6 +68,8 @@ it('keeps the deposit amount and terms unchanged in a booking after the owner ed
         ->assertJsonPath('data.booking.property.deposit.installments.0.amount', 450)
         ->assertJsonPath('data.booking.property.deposit.terms', 'Refunded after inspection and settlement.');
 
+    $this->app['auth']->forgetGuards();
+
     $this->withToken($ownerToken)
         ->getJson('/api/v1/owner/bookings')
         ->assertOk()
