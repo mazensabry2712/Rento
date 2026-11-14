@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-14  
-**Baseline:** `main @ 12e73bbe544c308e71ce19840aa78ff7dedf5c1d` (PR #21: MySQL 8.4 CI verification included)  
+**Baseline:** `main @ 4079d05afa6c6b7b9ae68586d53baeb1cd5efaf7` (PR #21 MySQL CI + PR #22 admin logout token revocation)  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -57,6 +57,7 @@
 | ADMIN-10 | Activity | Admin successful-write activity log and filtering |
 | ADMIN-11 | Firebase controls | Admin-side Firebase integration/broadcast management code and tests exist; actual push delivery is separate |
 | ADMIN-12 | CMS | Ads/legal tips management, scheduling and localization |
+| ADMIN-SEC-01 | Admin security | Web logout also revokes leftover `rento-admin-dashboard` tokens; unrelated personal API tokens remain valid |
 
 **Verification evidence:** PR #19 was merged into the baseline commit above. Its GitHub Actions run passed with 303 tests and 1,888 assertions, including Pint, dashboard TypeScript build and test migrations: [CI run 43641134148](https://github.com/mazensabry2712/Rento/actions/runs/43641134148). This is CI evidence, not a claim that every real integration/device/production journey was tested.
 
@@ -216,3 +217,12 @@ No item above should be marked Done from a written plan alone. Required evidence
 - MySQL 8.4 job: migrations passed and **303 passed, 1,888 assertions**.
 - First MySQL run exposed a test-only assumption that AUTO_INCREMENT starts at 1. The assertion in AdminFirebaseTest now checks the stored status instead of a fixed id.
 - This verifies CI against MySQL 8.4. It does not replace a migration rehearsal against the exact Hostinger MySQL version, production backup/restore, or live end-to-end smoke tests.
+
+
+## 7. Admin session security verification
+
+- PR [#22](https://github.com/mazensabry2712/Rento/pull/22) merged to main as `4079d05afa6c6b7b9ae68586d53baeb1cd5efaf7`.
+- Web logout now revokes all remaining personal access tokens named `rento-admin-dashboard` before invalidating the Laravel web session.
+- Other tokens for the same administrator (for example, an unrelated API client token) are preserved.
+- Regression test: `revokes administrator dashboard tokens on web logout but preserves unrelated API tokens`.
+- CI [run #485](https://github.com/mazensabry2712/Rento/actions/runs/43644373003): SQLite **304 passed / 1,893 assertions**, MySQL 8.4 **304 passed / 1,893 assertions**, Pint and dashboard build passed.
