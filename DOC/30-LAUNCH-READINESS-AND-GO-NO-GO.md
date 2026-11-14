@@ -186,6 +186,8 @@ Do not invent numeric targets after seeing the results. Product owner should app
 |---|---|---|
 | 2026-11-14 | Main code baseline c749a8e...; PR #19 CI passed 303 tests / 1,888 assertions, Pint, dashboard TS build and test migrations | Verified CI only |
 | 2026-11-14 | Master docs/tracker/package inventory committed to main | Verified repository state |
+
+| 2026-11-14 | PR #21 merged: MySQL 8.4 migrations and full suite; PR #22 merged: dashboard token revocation on web logout; PR #23 merged: Node 24 Actions, npm ci, Composer/NPM audits | Verified CI; 304 tests / 1,893 assertions on SQLite and MySQL 8.4; no Composer advisories; NPM 0 vulnerabilities |
 | 2026-11-14 | Production Hostinger commit, real SMTP/FCM/worker, restore, inventory, legal approvals and market metrics | Not verified / evidence outstanding |
 
 ## 8. Related documents
