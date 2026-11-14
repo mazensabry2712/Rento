@@ -30,6 +30,8 @@ use Illuminate\Support\Str;
     'user_id',
     'title',
     'monthly_price',
+    'has_elevator',
+    'floor_number',
     'deposit_enabled',
     'deposit_calculation_type',
     'deposit_value',
@@ -84,6 +86,8 @@ class Property extends Model
     {
         return [
             'monthly_price' => 'decimal:2',
+            'has_elevator' => 'boolean',
+            'floor_number' => 'integer',
             'deposit_enabled' => 'boolean',
             'deposit_value' => 'decimal:2',
             'deposit_installments' => 'array',
