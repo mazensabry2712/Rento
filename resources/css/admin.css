@@ -3264,3 +3264,59 @@ body,
         grid-column: auto;
     }
 }
+
+
+/* Dashboard: daily activity and commission summary */
+.daily-activity-panel {
+    padding: 18px;
+}
+.daily-activity-list {
+    display: grid;
+    gap: 15px;
+}
+.daily-activity-day {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+}
+.daily-activity-day > strong {
+    color: var(--ink);
+    font-size: 11px;
+    white-space: nowrap;
+}
+.daily-activity-series {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+.daily-activity-item {
+    min-width: 0;
+}
+.daily-activity-item .analytics-row-heading {
+    margin-bottom: 5px;
+    font-size: 10px;
+}
+.commission-amount {
+    display: block;
+    margin-top: 12px;
+    color: var(--ink);
+    font-size: 23px;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+@media (max-width: 720px) {
+    .daily-activity-day {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+}
+@media (max-width: 520px) {
+    .daily-activity-series {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    .commission-amount {
+        font-size: 20px;
+    }
+}

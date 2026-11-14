@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Models\Booking;
+use App\Models\CommissionEntry;
 use App\Models\Favorite;
 use App\Models\Property;
 use App\Models\Review;
@@ -105,6 +106,66 @@ it('includes brokers and verified engagement metrics in the administrator overvi
 
     expect($brokerRole)->not->toBeNull()
         ->and($brokerRole['total'])->toBe(1);
+});
+
+it('surfaces operational ageing queues, missing deposit data, seven-day activity and commission records', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'status' => 'approved',
+    ]);
+    $owner = User::factory()->owner()->create();
+    $student = User::factory()->student()->create();
+
+    $overdueProperty = Property::factory()->create([
+        'user_id' => $owner->id,
+        'status' => 'pending',
+        'is_approved' => false,
+        'submitted_at' => now()->subHours(50),
+        'deposit_amount' => null,
+    ]);
+
+    Property::factory()->create([
+        'user_id' => $owner->id,
+        'status' => 'approved',
+        'is_approved' => true,
+        'deposit_amount' => 1250,
+    ]);
+
+    $overdueBooking = Booking::query()->create([
+        'property_id' => $overdueProperty->id,
+        'tenant_id' => $student->id,
+        'status' => 'pending',
+    ]);
+    $overdueBooking->forceFill(['created_at' => now()->subHours(26)])->save();
+
+    CommissionEntry::query()->create(['status' => 'paid', 'net_amount' => 125]);
+    CommissionEntry::query()->create(['status' => 'due', 'net_amount' => 200]);
+    CommissionEntry::query()->create(['status' => 'estimated', 'net_amount' => 300]);
+
+    $response = $this->actingAs($admin)
+        ->getJson('/admin/data/overview')
+        ->assertOk()
+        ->assertJsonPath('data.stats.overdue_bookings_24h', 1)
+        ->assertJsonPath('data.stats.overdue_properties_48h', 1)
+        ->assertJsonPath('data.stats.properties_missing_deposit', 1)
+        ->assertJsonPath('data.commission_summary.records', 3)
+        ->assertJsonPath('data.commission_summary.paid_records', 1)
+        ->assertJsonPath('data.commission_summary.due_records', 1)
+        ->assertJsonPath('data.commission_summary.estimated_records', 1)
+        ->assertJsonPath('data.commission_summary.paid_amount', 125)
+        ->assertJsonPath('data.commission_summary.due_amount', 200)
+        ->assertJsonPath('data.commission_summary.estimated_amount', 300)
+        ->assertJsonPath('data.commission_summary.ledger_ready', false)
+        ->assertJsonStructure(['data' => ['charts' => ['daily_activity']]]);
+
+    $dailyActivity = collect($response->json('data.charts.daily_activity'));
+    expect($dailyActivity)->toHaveCount(7);
+
+    $today = $dailyActivity->firstWhere('key', now()->toDateString());
+    expect($today)->not->toBeNull()
+        ->and($today['users'])->toBeGreaterThanOrEqual(2)
+        ->and($today['properties'])->toBe(2)
+        ->and($today['bookings'])->toBe(1);
 });
 
 it('does not allow a regular account to use the administrator dashboard', function () {

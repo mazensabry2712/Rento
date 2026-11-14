@@ -4,7 +4,8 @@ import { appPath, escapeHtml, HttpError, requestJson, type ApiEnvelope } from '.
 type StatKey = 'users' | 'pending_users' | 'approved_users' | 'blocked_users' | 'properties'
     | 'pending_properties' | 'approved_properties' | 'rented_properties' | 'bookings'
     | 'pending_bookings' | 'approved_bookings' | 'pending_documents' | 'pending_reviews'
-    | 'open_reports' | 'property_views' | 'favorites';
+    | 'open_reports' | 'property_views' | 'favorites' | 'overdue_bookings_24h'
+    | 'overdue_properties_48h' | 'properties_missing_deposit';
 
 interface PropertyRow {
     id: number;
@@ -37,6 +38,31 @@ interface MonthlyBookingRow {
     total: number;
 }
 
+interface DailyActivityRow {
+    key: string;
+    label: string;
+    users: number;
+    properties: number;
+    bookings: number;
+}
+
+interface CommissionSummary {
+    records: number;
+    estimated_records: number;
+    due_records: number;
+    paid_records: number;
+    waived_records: number;
+    cancelled_records: number;
+    gross_amount: number;
+    discount_amount: number;
+    net_amount: number;
+    estimated_amount: number;
+    due_amount: number;
+    paid_amount: number;
+    ledger_ready: boolean;
+    ledger_note: string;
+}
+
 interface Overview {
     stats: Record<StatKey, number>;
     recent_properties: PropertyRow[];
@@ -46,7 +72,9 @@ interface Overview {
         property_types: AnalyticsRow[];
         booking_statuses: AnalyticsRow[];
         booking_months: MonthlyBookingRow[];
+        daily_activity: DailyActivityRow[];
     };
+    commission_summary: CommissionSummary;
     generated_at: string;
 }
 
@@ -77,6 +105,27 @@ const statCards: Array<{
         icon: 'calendar',
         tone: 'tone-neutral',
         note: (stats) => formatNumber(stats.pending_bookings) + ' طلب بانتظار رد المالك',
+    },
+    {
+        key: 'overdue_bookings_24h',
+        label: 'طلبات حجز متأخرة',
+        icon: 'calendar',
+        tone: 'tone-danger',
+        note: () => 'طلبات معلقة لأكثر من 24 ساعة',
+    },
+    {
+        key: 'overdue_properties_48h',
+        label: 'عقارات متأخرة في المراجعة',
+        icon: 'home',
+        tone: 'tone-warning',
+        note: () => 'عقارات مقدمة منذ أكثر من 48 ساعة',
+    },
+    {
+        key: 'properties_missing_deposit',
+        label: 'إعلانات بدون مبلغ تأمين',
+        icon: 'shield',
+        tone: 'tone-warning',
+        note: () => 'تحتاج متابعة المالك لاستكمال بيانات التأمين',
     },
     {
         key: 'approved_properties',
@@ -241,8 +290,8 @@ function renderOverview(overview: Overview): string {
         + escapeHtml(bookingStatus(booking.status)) + '</span></div>'
     )).join('');
 
-    const pendingActions = stats.pending_users + stats.pending_properties
-        + stats.pending_documents + stats.pending_reviews + stats.open_reports;
+    const pendingActions = stats.pending_users + stats.pending_properties + stats.pending_bookings
+        + stats.pending_documents + stats.pending_reviews + stats.open_reports + stats.properties_missing_deposit;
 
     return '<div class="welcome-row"><div class="welcome-copy"><p class="eyebrow"><span class="eyebrow-dot"></span>لوحة التحكم</p>'
         + '<h2>مرحبًا بك في إدارة RENTO</h2>'
@@ -251,6 +300,8 @@ function renderOverview(overview: Overview): string {
         + '<span class="refresh-icon" aria-hidden="true">↻</span><span>تحديث البيانات</span></button></div>'
         + '<section class="stats-grid" aria-label="إحصائيات المنصة">' + cards + '</section>'
         + renderAnalytics(overview.charts)
+        + renderDailyActivity(overview.charts.daily_activity)
+        + renderCommissionSummary(overview.commission_summary)
         + '<section class="dashboard-grid"><article class="panel">'
         + '<div class="panel-heading"><div><h3>العقارات المضافة حديثًا</h3>'
         + '<p>أحدث العقارات المسجلة في المنصة</p></div>'
@@ -273,6 +324,10 @@ function renderOverview(overview: Overview): string {
         + '<div class="attention-grid">'
         + attentionCard(appPath('/admin/users'), '◷', formatNumber(stats.pending_users) + ' حساب', 'في انتظار اعتماد الإدارة', 'pending-icon')
         + attentionCard(appPath('/admin/properties'), '⌂', formatNumber(stats.pending_properties) + ' عقار', 'في انتظار مراجعة العقارات', 'pending-icon')
+        + attentionCard(appPath('/admin/bookings'), '◷', formatNumber(stats.pending_bookings) + ' طلب حجز', 'طلبات تنتظر رد المالك', 'pending-icon')
+        + attentionCard(appPath('/admin/bookings'), '!', formatNumber(stats.overdue_bookings_24h) + ' طلب متأخر', 'طلبات حجز معلقة لأكثر من 24 ساعة', 'danger-icon')
+        + attentionCard(appPath('/admin/properties'), '⌂', formatNumber(stats.overdue_properties_48h) + ' عقار متأخر', 'عقارات تنتظر المراجعة لأكثر من 48 ساعة', 'pending-icon')
+        + attentionCard(appPath('/admin/properties'), '!', formatNumber(stats.properties_missing_deposit) + ' إعلان', 'بدون مبلغ تأمين مسجل', 'pending-icon')
         + attentionCard(appPath('/admin/student-documents'), '▤', formatNumber(stats.pending_documents) + ' مستند', 'في انتظار مراجعة إثبات الطالب', 'pending-icon')
         + attentionCard(appPath('/admin/reviews'), '☆', formatNumber(stats.pending_reviews) + ' تقييم', 'في انتظار اعتماد الإدارة', 'pending-icon')
         + attentionCard(appPath('/admin/reports'), '⚑', formatNumber(stats.open_reports) + ' بلاغ', 'مفتوح أو قيد المراجعة', 'danger-icon')
@@ -295,6 +350,62 @@ function renderAnalytics(charts: Overview['charts']): string {
         + renderBarPanel('حالات الحجوزات', bookingStatuses)
         + renderBarPanel('الحجوزات خلال 6 أشهر', bookingMonths)
         + '</div></section>';
+}
+
+function renderDailyActivity(items: DailyActivityRow[]): string {
+    if (!items?.length) return '';
+
+    const maximums = {
+        users: Math.max(1, ...items.map((item) => Number(item.users) || 0)),
+        properties: Math.max(1, ...items.map((item) => Number(item.properties) || 0)),
+        bookings: Math.max(1, ...items.map((item) => Number(item.bookings) || 0)),
+    };
+
+    const rows = items.map((item) => {
+        const metrics: Array<{ key: 'users' | 'properties' | 'bookings'; label: string }> = [
+            { key: 'users', label: 'مستخدمون' },
+            { key: 'properties', label: 'عقارات' },
+            { key: 'bookings', label: 'حجوزات' },
+        ];
+
+        const bars = metrics.map((metric) => {
+            const total = Math.max(0, Number(item[metric.key]) || 0);
+            const width = Math.round((total / maximums[metric.key]) * 100);
+
+            return '<div class="daily-activity-item"><div class="analytics-row-heading"><span>'
+                + metric.label + '</span><strong>' + formatNumber(total) + '</strong></div>'
+                + '<div class="analytics-track"><span class="analytics-fill" style="width:' + width + '%"></span></div></div>';
+        }).join('');
+
+        return '<div class="daily-activity-day"><strong>' + escapeHtml(item.label) + '</strong>'
+            + '<div class="daily-activity-series">' + bars + '</div></div>';
+    }).join('');
+
+    return '<section class="analytics-section"><div class="section-heading"><div>'
+        + '<p class="eyebrow">النمو اليومي</p><h3>نشاط آخر 7 أيام</h3>'
+        + '<p class="section-description">تسجيلات المستخدمين والعقارات وطلبات الحجز حسب يوم الإنشاء.</p>'
+        + '</div></div><article class="analytics-panel daily-activity-panel">'
+        + '<div class="daily-activity-list">' + rows + '</div></article></section>';
+}
+
+function renderCommissionSummary(summary: CommissionSummary): string {
+    const metrics = [
+        { label: 'مسجل كمدفوع', records: summary.paid_records, amount: summary.paid_amount },
+        { label: 'مستحق مسجل', records: summary.due_records, amount: summary.due_amount },
+        { label: 'تقديري غير مستحق', records: summary.estimated_records, amount: summary.estimated_amount },
+    ];
+
+    const cards = metrics.map((metric) => (
+        '<article class="analytics-panel"><h4>' + escapeHtml(metric.label) + '</h4>'
+        + '<strong class="commission-amount">' + escapeHtml(formatCurrency(metric.amount)) + '</strong>'
+        + '<p class="section-description">' + formatNumber(metric.records) + ' قيد</p></article>'
+    )).join('');
+
+    return '<section class="analytics-section"><div class="section-heading"><div>'
+        + '<p class="eyebrow">ملخص مالي</p><h3>سجل العمولات</h3>'
+        + '<p class="section-description">' + escapeHtml(summary.ledger_note) + '</p>'
+        + '</div><a href="' + appPath('/admin/commissions') + '" class="text-link">فتح سجل العمولات</a></div>'
+        + '<div class="analytics-grid">' + cards + '</div></section>';
 }
 
 function renderBarPanel(title: string, items: Array<{ key: string; label: string; total: number }>): string {
