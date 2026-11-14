@@ -1,6 +1,6 @@
 # RENTO — Backend API Implementation Plan
 
-**Baseline:** Laravel 13, API `/api/v1`, main code baseline `4079d05afa6c6b7b9ae68586d53baeb1cd5efaf7`  
+**Baseline:** Laravel 13, API `/api/v1`, main code baseline `e4f19450bf10abca54d03238b1df8b7f5b359e0f`  
 **Scope:** Backend API and supporting server-side operations. Flutter is an existing client and must remain compatible.
 
 ## 1. Current architecture
@@ -197,7 +197,7 @@ Every Feature adds tests for:
 - duplicate webhook/idempotency for finance;
 - concurrency using the production database engine for race-sensitive workflows.
 
-Use Pest. Run targeted tests during development and the complete suite before merge/release. CI must run migrations and the full Pest suite on both SQLite and MySQL 8.4; keep Pint and the Admin TypeScript/Vite build green. CI passing does not substitute for real Firebase/payment/SMTP/device/Staging checks.
+Use Pest. Run targeted tests during development and the complete suite before merge/release. CI must run migrations and the full Pest suite on both SQLite and MySQL 8.4; keep Pint and the Admin TypeScript/Vite build green; run Composer and NPM security audits. CI passing does not substitute for real Firebase/payment/SMTP/device/Staging checks.
 
 ## 7. Implementation sequence
 
@@ -238,3 +238,14 @@ The current GitHub Actions workflow runs:
 - Admin TypeScript/Vite production build.
 
 Verified in [workflow run #479](https://github.com/mazensabry2712/Rento/actions/runs/43644001049): both database jobs passed **303 tests / 1,888 assertions**. This is automated CI evidence, not proof of production runtime configuration.
+
+
+## 10. Supply-chain checks in CI
+
+The verified workflow now:
+- Uses current Node 24-compatible GitHub Actions releases.
+- Uses `npm ci` to install from `package-lock.json`.
+- Runs `composer audit --locked`.
+- Runs `npm audit --audit-level=high`.
+
+[Run #491](https://github.com/mazensabry2712/Rento/actions/runs/43644644251) passed the Composer audit (no security vulnerability advisories found) and NPM audit (0 vulnerabilities), in addition to SQLite and MySQL 8.4 test jobs.
