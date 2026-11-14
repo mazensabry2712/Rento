@@ -22,7 +22,7 @@ The following modules are documented in code and current Admin docs. Their exist
 | Module | Current scope |
 |---|---|
 | Overview | Database-backed counts, role/property/booking summaries, queues, views/favorites totals, activity and trend charts |
-| Login/session | Approved admin login, web session, CSRF-protected token issue/refresh and logout |
+| Login/session | Approved admin login, web session, CSRF-protected token issue/refresh and logout; server-side logout revokes remaining `rento-admin-dashboard` tokens while preserving unrelated personal API tokens |
 | Users | Search, filters, profile details, approve/block with reason, token revocation |
 | Properties | Search, status/type/availability filters, full details, photos, floor, elevator, deposit configuration, approve/reject and availability |
 | Bookings | Admin listing and read-only details, requester governorate, owner phone, property floor/elevator and saved deposit snapshot |
