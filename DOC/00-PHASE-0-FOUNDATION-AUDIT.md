@@ -1,3 +1,5 @@
+> **Historical record — superseded for current status.** This audit began on 2026-11-03 against the early `sms_ark` starter state. It must not be read as a description of the current RENTO repository. The current implementation baseline, test evidence, open gaps and release checks are maintained in [DOC/24 — Master Task Tracker](24-MASTER-TASK-TRACKER.md), with the current roadmap in [DOC/23](23-MASTER-ROADMAP.md). The original findings are retained below as a dated engineering history; later appendices describe subsequent implementation progress.
+
 # Phase 0 — Foundation Audit
 
 **Audit date:** 2026-11-03  
