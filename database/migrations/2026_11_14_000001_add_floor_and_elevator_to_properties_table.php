@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('properties', function (Blueprint $table): void {
-            // Nullable for existing listings; new owner submissions require both fields.
+            // Nullable keeps existing listings and older Flutter clients compatible; the updated Add Property form should send both values.
             $table->boolean('has_elevator')->nullable()->after('monthly_price');
             $table->smallInteger('floor_number')->nullable()->after('has_elevator');
         });
