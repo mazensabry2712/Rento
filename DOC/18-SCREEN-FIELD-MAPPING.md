@@ -161,33 +161,27 @@ booking_received, booking_approved, booking_rejected, booking_cancelled, propert
 
 ## Deposit Fields — Add Property / Property Details / Booking
 
-حقل التأمين في شاشة إضافة العقار يرسل كائن `deposit`:
+في شاشة إضافة العقار يوجد حقلا تأمين فقط:
+
+| Field | API key | Type / Requirement |
+|---|---|---|
+| قيمة التأمين | `deposit.amount` | Number، required، مبلغ ثابت بالجنيه المصري |
+| شروط التأمين | `deposit.terms` | String، optional، حتى 2,000 حرف |
+
+Request:
 
 ```json
 {
   "deposit": {
-    "enabled": true,
-    "calculation_type": "fixed",
-    "value": 1500,
-    "basis": "property",
-    "installments": [
-      { "label": "عند الاتفاق", "percentage": 50 },
-      { "label": "عند الاستلام", "percentage": 50 }
-    ],
-    "refundable": true,
-    "terms": "شروط الاسترداد والخصم."
+    "amount": 1500,
+    "terms": "شروط التأمين المتفق عليها بين الطرفين."
   }
 }
 ```
 
-- `enabled`: تشغيل أو إيقاف التأمين.
-- `calculation_type`: fixed أو percentage من monthly_price.
-- `value`: المبلغ أو النسبة حسب النوع.
-- `basis`: property أو per_person.
-- `installments`: من 1 إلى 12 دفعة مرنة؛ يجب أن يكون مجموع النسب 100%. إذا لم ترسل، تكون دفعة واحدة 100%.
-- `refundable`: Boolean، true افتراضيًا.
-- `terms`: نص اختياري يوضح الاسترداد والخصم.
-
-يظهر كائن `deposit` في PropertyResource داخل تفاصيل العقار ونتائج البحث والمفضلة. يحتوي على amount بالجنيه المصري وبيانات النسبة أو المبلغ وطريقة التوزيع والدفعات المحسوبة.
-
-تظهر نسخة `deposit` المحفوظة وقت إرسال الطلب داخل Booking create response وقوائم وتفاصيل الحجوزات؛ لا تعيد Flutter حساب مبلغ الطلب اعتمادًا على سعر العقار الحالي.
+- لا تعرض أو ترسل Flutter حالة تفعيل التأمين أو طريقة الحساب أو أساس الحساب أو الأقساط أو حالة الاسترداد.
+- قيمة التأمين مطلوبة عند إنشاء العقار. الشروط اختيارية.
+- في تعديل العقار يمكن إرسال القيمة وحدها أو الشروط وحدها؛ أي حقل غير مرسل يحتفظ بقيمته.
+- Property Details ونتائج البحث والمفضلة ولوحة الإدارة تعرض `deposit.amount` بالجنيه المصري و`deposit.terms` فقط، مع `deposit.currency = EGP`.
+- Booking يحفظ Snapshot من المبلغ والشروط وقت إرسال الطلب. تغيير بيانات العقار لاحقًا لا يغير Snapshot الطلبات السابقة.
+- الإعدادات القديمة لكل فرد التي لا يمكن تحويلها تلقائيًا لا تُحوّل بالتخمين؛ يجب مراجعة المالك وإعادة إدخال مبلغ ثابت.
