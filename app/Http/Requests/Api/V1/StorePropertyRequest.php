@@ -57,6 +57,6 @@ class StorePropertyRequest extends FormRequest
             ],
             'amenities' => ['sometimes', 'array', 'max:50'],
             'amenities.*' => ['integer', 'distinct', 'exists:amenities,id'],
-        ] + $this->propertyDepositRules();
+        ] + $this->propertyDepositRules(amountRequired: true);
     }
 }
