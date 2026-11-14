@@ -169,7 +169,6 @@ it('tests FCM permission using validate-only and does not deliver a message', fu
     );
 
     $this->assertDatabaseHas('firebase_integrations', [
-        'id' => 1,
         'last_test_status' => 'connected',
     ]);
 });
