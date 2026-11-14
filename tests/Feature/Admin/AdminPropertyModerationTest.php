@@ -225,16 +225,8 @@ it('returns floor, elevator and deposit settings in admin property details', fun
         'monthly_price' => 3000,
         'has_elevator' => false,
         'floor_number' => 4,
-        'deposit_enabled' => true,
-        'deposit_calculation_type' => 'percentage',
-        'deposit_value' => 50,
-        'deposit_basis' => 'per_person',
-        'deposit_installments' => [
-            ['label' => 'At agreement', 'percentage' => 30],
-            ['label' => 'At handover', 'percentage' => 70],
-        ],
-        'deposit_refundable' => true,
-        'deposit_terms' => 'Refunded after inspection.',
+        'deposit_amount' => 1500,
+        'deposit_terms' => 'Agreed deposit terms.',
     ]);
 
     $this->withToken(adminPropertyToken())
@@ -243,12 +235,8 @@ it('returns floor, elevator and deposit settings in admin property details', fun
         ->assertJsonPath('data.property.has_elevator', false)
         ->assertJsonPath('data.property.floor_number', 4)
         ->assertJsonPath('data.property.floor_label', 'رابع علوي')
-        ->assertJsonPath('data.property.deposit.enabled', true)
-        ->assertJsonPath('data.property.deposit.calculation_type', 'percentage')
         ->assertJsonPath('data.property.deposit.amount', 1500)
-        ->assertJsonPath('data.property.deposit.installments.0.amount', 450)
-        ->assertJsonPath('data.property.deposit.installments.1.amount', 1050)
-        ->assertJsonPath('data.property.deposit.refundable', true)
-        ->assertJsonPath('data.property.deposit.terms', 'Refunded after inspection.');
+        ->assertJsonPath('data.property.deposit.currency', 'EGP')
+        ->assertJsonPath('data.property.deposit.terms', 'Agreed deposit terms.');
 });
 
