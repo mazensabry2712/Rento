@@ -25,8 +25,8 @@ The admin frontend resolves the hosting path prefix from the current `/admin` UR
 |---|---|
 | Overview | Database-backed totals for all public account roles (student, tenant, owner, broker); user/property/booking moderation summaries; pending review count; aggregate recorded property views and favorites; recent activity lists; role/type/status breakdowns and six-month booking trend charts |
 | Users | Search, role/status filters, profile details, approve, block with reason, and token revocation through the existing moderation API |
-| Properties | Search across the full result set, status/type/housing/availability filters, details, approve/reject with reason, and availability changes for approved properties |
-| Bookings | Admin-only list and details with requester, governorate, owner phone, property, duration, status, and date filters |
+| Properties | Search across the full result set, status/type/housing/availability filters, full details including floor, elevator, deposit calculation and installment breakdown, approve/reject with reason, and availability changes for approved properties |
+| Bookings | Admin-only list and details with requester, governorate, owner phone, property floor/elevator, saved deposit snapshot, duration, status, and date filters |
 | Student verification | Search and review-state filters, secured file access, approval, and rejection with reason |
 | Reports | Status/property filters, manual administrative flags, and resolution updates with an admin note |
 | Amenities | Global active/inactive/used summaries; search by ID, Arabic/English name and icon; active-state and usage filters; pagination; create/edit/activate/deactivate; linked-property counts; safe deletion blocked while any property (including soft-deleted records) still references the amenity |
@@ -54,7 +54,7 @@ The admin frontend resolves the hosting path prefix from the current `/admin` UR
 
 ## Booking administration boundary
 
-The dashboard exposes booking search, filters, recent activity, and read-only details. It does not approve or reject owner booking requests: that remains an owner decision in the existing Booking contract. Pending bookings are therefore shown as awaiting the owner's response, not as an administrative task, and are excluded from the dashboard's pending-admin-action total. Administrative cancellation or override requires an explicit product policy and a separate audited workflow.
+The dashboard exposes booking search, filters, recent activity, and read-only details. It does not approve or reject owner booking requests: that remains an owner decision in the existing Booking contract. Pending bookings are therefore shown as awaiting the owner's response, not as an administrative task, and are excluded from the dashboard's pending-admin-action total. Administrative cancellation or override requires an explicit product policy and a separate audited workflow. The booking detail view displays the deposit snapshot captured when the request was created; it does not substitute the property's current deposit settings.
 
 ## Dashboard metric definitions
 
