@@ -39,6 +39,8 @@
 | user_id | FK إلى users.id |
 | title | عنوان الإعلان |
 | monthly_price | السعر الشهري EGP |
+| has_elevator | Boolean nullable؛ true يوجد مصعد، false لا يوجد مصعد، وNULL غير محدد/سجل قديم |
+| floor_number | SmallInteger nullable؛ -2 بدروم ثانٍ، -1 بدروم، 0 أرضي، و1 إلى 200 أدوار علوية |
 | rooms_count | عدد الغرف |
 | bathrooms_count | عدد الحمامات |
 | property_type | student أو tenant |
