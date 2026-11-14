@@ -115,6 +115,15 @@ Student only: capacity (السعة الإجمالية)، housing_type (boys/girl
 
 تتطلب Admin authorization وتسجيل admin_id ووقت القرار. مسار /reject القديم ما زال Alias مؤقتًا لـ/cancel للتوافق مع عملاء API السابقين. وتوجد كذلك مسارات /api/v1/admin/properties/{id}/photos/{photoId} لعرض الصور الخاصة أثناء المراجعة، وGET /api/v1/admin/student-documents ثم approve/reject/{document} لمراجعة إثبات الطالب، وGET/POST/PATCH/DELETE /api/v1/admin/amenities لإدارة المرافق.
 
+## Admin Property & Booking Details — 2026-11-14
+
+Admin property and booking detail endpoints expose the following operational fields to an authenticated administrator:
+
+- `GET /api/v1/admin/properties/{id}`: `data.property` includes `has_elevator`, `floor_number`, Arabic `floor_label`, and the calculated `deposit` object (enabled state, calculation type/value, basis, calculated EGP amount, refundability, terms, and installment breakdown).
+- `GET /api/v1/admin/bookings` and `GET /api/v1/admin/bookings/{id}`: the nested `property` payload includes `has_elevator` and `floor_number`. Its `deposit` field is the saved `bookings.deposit_snapshot` from request creation, not a recalculation from the property's current settings. It can be null for legacy bookings created before deposit snapshots were introduced.
+
+These are additive administrator-only response fields. They do not change public property resources, owner booking decisions, or the existing Flutter-facing request contract.
+
 ## Public Properties / Search
 | Method | Endpoint | الاستخدام |
 |---|---|---|

@@ -216,3 +216,39 @@ it('keeps admin property moderation endpoints unavailable to non-admin roles', f
         ->getJson('/api/v1/admin/properties/'.$property->id)
         ->assertForbidden();
 });
+
+
+it('returns floor, elevator and deposit settings in admin property details', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = Property::factory()->create([
+        'user_id' => $owner->id,
+        'monthly_price' => 3000,
+        'has_elevator' => false,
+        'floor_number' => 4,
+        'deposit_enabled' => true,
+        'deposit_calculation_type' => 'percentage',
+        'deposit_value' => 50,
+        'deposit_basis' => 'per_person',
+        'deposit_installments' => [
+            ['label' => 'At agreement', 'percentage' => 30],
+            ['label' => 'At handover', 'percentage' => 70],
+        ],
+        'deposit_refundable' => true,
+        'deposit_terms' => 'Refunded after inspection.',
+    ]);
+
+    $this->withToken(adminPropertyToken())
+        ->getJson('/api/v1/admin/properties/'.$property->id)
+        ->assertOk()
+        ->assertJsonPath('data.property.has_elevator', false)
+        ->assertJsonPath('data.property.floor_number', 4)
+        ->assertJsonPath('data.property.floor_label', 'رابع علوي')
+        ->assertJsonPath('data.property.deposit.enabled', true)
+        ->assertJsonPath('data.property.deposit.calculation_type', 'percentage')
+        ->assertJsonPath('data.property.deposit.amount', 1500)
+        ->assertJsonPath('data.property.deposit.installments.0.amount', 450)
+        ->assertJsonPath('data.property.deposit.installments.1.amount', 1050)
+        ->assertJsonPath('data.property.deposit.refundable', true)
+        ->assertJsonPath('data.property.deposit.terms', 'Refunded after inspection.');
+});
+

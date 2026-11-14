@@ -163,6 +163,91 @@ function detail(label: string, value: unknown): string {
 }
 function detailGrid(parts: string[]): string { return '<div class="admin-detail-grid">' + parts.join('') + '</div>'; }
 
+function floorLabel(value: unknown, label?: unknown): string {
+    if (typeof label === 'string' && label.trim() !== '') return label;
+    if (value === null || value === undefined || value === '') return 'غير محدد';
+
+    const floor = Number(value);
+    if (!Number.isInteger(floor)) return 'غير محدد';
+
+    const labels: Record<number, string> = {
+        [-2]: 'بدروم ثاني',
+        [-1]: 'بدروم',
+        0: 'أرضي',
+        1: 'أول علوي',
+        2: 'تاني علوي',
+        3: 'تالت علوي',
+        4: 'رابع علوي',
+        5: 'خامس علوي',
+        6: 'سادس علوي',
+        7: 'سابع علوي',
+        8: 'ثامن علوي',
+        9: 'تاسع علوي',
+        10: 'عاشر علوي',
+    };
+
+    return labels[floor] ?? String(floor) + ' علوي';
+}
+
+function elevatorLabel(value: unknown): string {
+    if (value === true || value === 1) return 'متوفر';
+    if (value === false || value === 0) return 'غير متوفر';
+    return 'غير محدد';
+}
+
+function depositDetailsMarkup(deposit: R | null | undefined, missingMessage: string): string {
+    const heading = '<h3 class="admin-subheading">تفاصيل التأمين</h3>';
+
+    if (!deposit || typeof deposit !== 'object') {
+        return heading + '<p class="admin-muted">' + esc(missingMessage) + '</p>';
+    }
+
+    if (deposit.enabled !== true) {
+        return heading + detailGrid([detail('حالة التأمين', 'غير مفعل')]);
+    }
+
+    const calculationType = deposit.calculation_type === 'percentage' ? 'نسبة مئوية' : 'مبلغ ثابت';
+    const basis = deposit.basis === 'per_person'
+        ? 'لكل فرد'
+        : deposit.basis === 'property' ? 'على العقار' : '—';
+    const depositValue = deposit.value === null || deposit.value === undefined
+        ? '—'
+        : deposit.value_unit === 'percentage'
+            ? String(deposit.value) + '%'
+            : money(deposit.value);
+    const refundable = deposit.refundable === true
+        ? 'قابل للاسترداد'
+        : deposit.refundable === false ? 'غير قابل للاسترداد' : 'غير محدد';
+    const details = [
+        detail('طريقة الحساب', calculationType),
+        detail('قيمة التأمين المحددة', depositValue),
+        detail('أساس الحساب', basis),
+        detail('قيمة التأمين المحسوبة', deposit.amount === null || deposit.amount === undefined ? '—' : money(deposit.amount)),
+        detail('سياسة الاسترداد', refundable),
+    ];
+
+    if (Array.isArray(deposit.installments)) {
+        deposit.installments.forEach((installment: R, index: number) => {
+            const amount = installment.amount === null || installment.amount === undefined
+                ? '—'
+                : money(installment.amount);
+            const percentage = installment.percentage === null || installment.percentage === undefined
+                ? '—'
+                : String(installment.percentage) + '%';
+            details.push(detail(
+                'القسط ' + String(index + 1),
+                [installment.label, percentage, amount].filter(Boolean).join(' · '),
+            ));
+        });
+    }
+
+    const terms = typeof deposit.terms === 'string' && deposit.terms.trim() !== ''
+        ? '<p class="admin-note"><strong>شروط التأمين:</strong> ' + esc(deposit.terms) + '</p>'
+        : '';
+
+    return heading + detailGrid(details) + terms;
+}
+
 export function renderSectionPage(root: HTMLElement, path: string): void {
     const key = path.split('/').filter(Boolean)[1] ?? '';
     const pages: Record<string, [string, string, string]> = {
@@ -1249,6 +1334,8 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
                 + detail('وصف العنوان', x.address_description)
                 + detail('عدد الغرف', x.rooms_count)
                 + detail('عدد الحمامات', x.bathrooms_count)
+                + detail('الدور', floorLabel(x.floor_number, x.floor_label))
+                + detail('المصعد', elevatorLabel(x.has_elevator))
                 + detail('السعة الإجمالية', x.property_type === 'student' ? x.capacity : '—')
                 + detail('الأماكن المتاحة', x.property_type === 'student' ? x.available_spots : '—')
                 + detail('عدد المشاهدات', x.views_count)
@@ -1273,6 +1360,7 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
                     + '<button type="button" id="reject-property" class="admin-button admin-button-danger">رفض مع ذكر السبب</button></div>'
                 : availability;
             d.querySelector('.admin-dialog-body')!.innerHTML = details
+                + depositDetailsMarkup(x.deposit, 'لا توجد إعدادات تأمين لهذا العقار.')
                 + mapMarkup
                 + '<h3 class="admin-subheading">المرافق</h3>' + amenities
                 + '<h3 class="admin-subheading">صور العقار (' + photos.length + ')</h3>' + gallery
@@ -1390,6 +1478,8 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
                 + detail('المحافظة', property.governorate)
                 + detail('المدينة / المركز', property.city)
                 + detail('المنطقة / الحي', property.district)
+                + detail('الدور', floorLabel(property.floor_number))
+                + detail('المصعد', elevatorLabel(property.has_elevator))
                 + detail('الإيجار الشهري', money(property.monthly_price))
                 + detail('السعة الإجمالية', property.property_type === 'student' ? property.capacity : '—')
                 + detail('الحجوزات المقبولة', property.property_type === 'student' ? property.approved_bookings_count : '—')
@@ -1414,7 +1504,9 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
                 ? '<h3 class="admin-subheading">ملاحظات مقدم الطلب</h3><p class="admin-note">' + esc(x.notes) + '</p>'
                 : '<p class="admin-muted">لا توجد ملاحظات مرفقة بطلب الحجز.</p>';
             const policy = '<p class="admin-note">قرار قبول أو رفض طلب الحجز يتم من مالك العقار أو السمسار صاحب الإعلان. تعرض هذه الصفحة الطلبات للمتابعة الإدارية فقط.</p>';
-            d.querySelector('.admin-dialog-body')!.innerHTML = requestDetails + requesterDetails + propertyDetails + ownerDetails + notes + policy;
+            d.querySelector('.admin-dialog-body')!.innerHTML = requestDetails + requesterDetails + propertyDetails
+                + depositDetailsMarkup(property.deposit, 'لا توجد نسخة محفوظة من التأمين مع هذا الطلب.')
+                + ownerDetails + notes + policy;
         } catch (error) {
             d.querySelector('.admin-dialog-body')!.textContent = error instanceof Error ? error.message : 'تعذر تحميل بيانات الحجز.';
         }
