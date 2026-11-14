@@ -13,6 +13,7 @@
 | [27 — Admin Implementation Plan](27-ADMIN-IMPLEMENTATION-PLAN.md) | هيكل لوحة الإدارة وموديولاتها الحالية والمستقبلية |
 | [28 — Business Decisions](28-BUSINESS-DECISIONS.md) | القرارات المعتمدة والأسئلة التي تمنع تنفيذ بعض المزايا |
 | [29 — Definition of Done](29-DEFINITION-OF-DONE.md) | معايير الاستلام والاختبار والنشر |
+| [30 — Launch Readiness & Go/No-Go](30-LAUNCH-READINESS-AND-GO-NO-GO.md) | شروط الإطلاق التجاري والـ Go/No-Go والأدلة المطلوبة |
 
 **ترتيب القراءة:** 23 → 24 → 25 → 26/27 → 28 → 29.
 
