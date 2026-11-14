@@ -1,0 +1,229 @@
+# RENTO — Backend API Implementation Plan
+
+**Baseline:** Laravel 13, API `/api/v1`, main code baseline `c749a8e9ac3fa2dccc0b3d95e86a271ed2b447bf`  
+**Scope:** Backend API and supporting server-side operations. Flutter is an existing client and must remain compatible.
+
+## 1. Current architecture
+
+The repository is a Laravel application containing:
+- Versioned REST API for the Flutter client.
+- Internal server-rendered Admin shell at `/admin`.
+- Blade views and TypeScript/Vite dashboard modules.
+- Eloquent models, migrations, Form Requests, API Resources, middleware, queued jobs, notifications and services.
+
+Keep this architecture unless a measured requirement justifies change. Do not create a second backend, separate API server, SPA rewrite or microservice layer for convenience.
+
+### Main code areas
+
+| Area | Repository location |
+|---|---|
+| API routes | `routes/api.php` |
+| Web/admin routes | `routes/web.php` |
+| API controllers | `app/Http/Controllers/Api/V1` |
+| Admin web controllers | `app/Http/Controllers/Admin` |
+| Requests/validation | `app/Http/Requests/Api/V1` |
+| API response resources | `app/Http/Resources/Api/V1` |
+| Models | `app/Models` |
+| Middleware | `app/Http/Middleware` |
+| Jobs | `app/Jobs` |
+| Notifications | `app/Notifications` |
+| Domain/support services | `app/Services`, `app/Support` |
+| Database | `database/migrations`, factories and seeders |
+| Feature tests | `tests/Feature` |
+| Admin TypeScript | `resources/js/admin` |
+
+## 2. Module boundaries
+
+### Identity & access — implemented baseline
+
+- User roles: student, tenant, owner; Admin is internal.
+- Sanctum authentication and account status.
+- OTP password reset and change password.
+- Profile and avatar.
+- Student verification document workflow.
+- Admin moderation and token revocation.
+
+**Rules:** Never trust role, user ID, approval state or ownership sent by a client. Resolve actor identity from authenticated context. Keep private documents on non-public storage.
+
+### Property management — implemented baseline
+
+- Owner property CRUD, submission and archive.
+- Photos, amenities and categorized property media.
+- Approval moderation and availability.
+- Search/detail resources.
+- Floor, elevator and flexible deposit configuration.
+- Deposit snapshot copied to a booking at request time.
+
+**Rules:** Keep approval status separate from availability. Only approved properties may be publicly discoverable. Preserve the booking's saved deposit snapshot when property settings later change.
+
+### Discovery & engagement — implemented baseline with known boundaries
+
+- Public search/filter/order/pagination.
+- Favorites, property views, property reports and reviews.
+- CMS ads/legal tips.
+- Property coordinates are stored; that alone does not provide maps or places intelligence.
+
+**Rules:** Public Resources expose only approved fields. Favorites may be used by owners, and the nested owner data is limited to full name and phone. Reviews are moderated; the current approved-booking requirement is not proof of a completed rental.
+
+### Booking — implemented request workflow, not a rental
+
+Existing flow:
+- Requester creates/lists/views/cancels their own pending booking.
+- Owner lists requests for their own properties and approves/rejects pending requests.
+- Requesters are student or tenant; owner is the decision maker.
+- Booking status: pending / approved / rejected / cancelled.
+- The owner sees the requester's governorate.
+- Admin booking details are read-only.
+
+**Important boundaries:**
+- Do not automatically change property availability to rented merely because a booking was approved.
+- Do not create a payable commission solely because a booking was approved.
+- Do not add move-in fields or extra pending-request constraints without the relevant decision.
+- Do not let Admin silently become the owner decision-maker.
+
+### Notifications & push — code implemented; runtime verification pending
+
+- Laravel database notifications.
+- User-scoped listing, unread count and read actions.
+- Event triggers for booking and property moderation actions.
+- Multi-device FCM token records with encrypted token values and device-specific logout.
+- FCM HTTP v1 sender and queued dispatch.
+
+**Operational requirements:** Firebase service account credentials, correct API enablement, running queue worker, retry/failed-job monitoring, invalid-token cleanup, and actual-device delivery tests.
+
+### Rental operations — future module
+
+Introduce a dedicated Rental entity only after the product defines when a booking becomes a rental. It must have its own:
+- lifecycle/status transitions;
+- property, owner and tenant references;
+- start/end dates and renewal rules;
+- contract reference;
+- handover/check-in record;
+- check-out/inspection record;
+- cancellation/termination history;
+- audit trail.
+
+A Booking is a request/decision record. A Rental is the operational lease record. Do not overload Booking with the full lifecycle.
+
+### Finance — future operational module
+
+Separate configuration from transactions:
+- Commission settings and campaign preview currently exist.
+- Current commission entries are not a complete payable/payment/payout ledger.
+- Deposit settings and snapshots exist; collection and refunds do not.
+- Future Payment, Refund, Commission Ledger and Owner Settlement records must be auditable and tied to verified rental events.
+
+Finance must be transaction-safe:
+- Verify provider webhook signatures.
+- Use idempotency keys or unique provider-event identifiers.
+- Prevent duplicate collection and duplicate refunds.
+- Store provider references and normalized status.
+- Never treat a browser redirect as proof of payment.
+- Keep expected, authorized, captured, due, paid, refunded and failed amounts distinct.
+- Use database transactions and concurrency protection for financial state changes.
+- Do not edit historical financial entries to match later settings; create compensating entries.
+
+### Trust, support and disputes — future modules
+
+- Owner/property verification workflows.
+- Risk flags and explainable scoring.
+- Dispute cases linked to Rental/Contract/Payment.
+- Support tickets, assignments, priority and service target.
+- Evidence, decision reasons, timestamps and escalation history.
+
+Risk automation must not silently suspend or penalize users without an approved policy and auditable human review.
+
+### Messaging — future module
+
+- Conversation and message records.
+- Authorization at conversation and message level.
+- Block/report, retention and privacy rules.
+- Delivery/read states only where product needs them.
+- Admin access only for approved support/safety workflows.
+
+Choose realtime delivery after checking production hosting and process supervision. Do not assume Laravel Reverb can run on shared hosting without a long-lived process and accessible ports.
+
+## 3. API contract policy
+
+- Keep existing `/api/v1` endpoints stable.
+- Use Form Requests for input validation.
+- Use API Resources for output shaping and privacy boundaries.
+- Return consistent validation/error envelopes.
+- Enforce role, approval, ownership and record-state authorization on the server.
+- Preserve backwards compatibility where possible; add optional fields before making a field mandatory.
+- If a breaking change is unavoidable, define a migration/version plan and coordinate with the Flutter client.
+- Update [DOC/09 — API Contract](09-API-CONTRACT.md) and [DOC/18 — Screen Field Mapping](18-SCREEN-FIELD-MAPPING.md) for any changed request/response field or enum.
+
+## 4. Database and migration policy
+
+1. Inspect existing schema and data before creating a migration.
+2. Add nullable/backward-compatible columns first where possible.
+3. Backfill with a safe, restartable command or job.
+4. Add indexes/unique constraints only after checking legacy duplicates and query patterns.
+5. Use foreign keys and delete behavior intentionally.
+6. Keep personal documents and payment credentials out of public storage.
+7. Use database transactions for multi-record state transitions.
+8. Do not use `migrate:fresh`, `db:wipe` or destructive refresh commands on shared/production databases.
+9. Include rollback and recovery notes in the delivery description.
+10. Test migrations on a disposable database matching the production engine/version.
+
+## 5. Authorization and privacy checklist
+
+- Actor comes from authenticated user context.
+- Owner can access only properties and bookings they own.
+- Requester can access only their own booking and notifications.
+- Admin endpoints are protected by approved-admin middleware/role rules.
+- Sensitive file downloads require authorization and private storage.
+- Public property payloads do not expose private user fields.
+- Favorites owner payload contains only approved contact fields.
+- FCM tokens, secrets and payment credentials never appear in logs or API responses.
+- Reports expose reporter identity only to authorized moderation roles.
+- Admin write actions are recorded without logging request bodies, tokens or secrets.
+
+## 6. Test strategy
+
+Every Feature adds tests for:
+- successful operation;
+- unauthenticated request;
+- wrong role;
+- unapproved/blocked account;
+- non-owner or wrong requester;
+- invalid/missing fields and conditional validation;
+- incorrect record state / repeated state transition;
+- pagination/filter behavior where relevant;
+- privacy and response-field exposure;
+- database transaction/rollback behavior where relevant;
+- duplicate webhook/idempotency for finance;
+- concurrency using the production database engine for race-sensitive workflows.
+
+Use Pest. Run targeted tests during development and the complete suite before merge/release. CI passing does not substitute for real Firebase/payment/SMTP/device/Staging checks.
+
+## 7. Implementation sequence
+
+| Order | Module | Main output | Tracker |
+|---|---|---|---|
+| 1 | Release readiness audit | Operational checklist and API compatibility verification | Phase 0 / Phase 1 |
+| 2 | Booking edge-case stabilization | Concurrency and state-policy coverage | BOOKING-01 |
+| 3 | Viewing appointments | Slot and appointment lifecycle | VIEWING-01 |
+| 4 | Rental lifecycle | Rental entity and lifecycle | RENTAL-01 |
+| 5 | Contracts/check-in/out | Auditable lease records | CONTRACT-01 / CHECKIN-01 / CHECKOUT-01 |
+| 6 | Payments and finance | Verified transactions and ledgers | PAYMENT-01 / LEDGER-01 / REFUND-01 / SETTLE-01 |
+| 7 | Trust/support/disputes | Verification, tickets and case workflows | DISPUTE-01 / SUPPORT-01 |
+| 8 | Messaging and advanced features | Conversation and discovery enhancements | CHAT-01 onward |
+| 9 | Growth and AI | Monetization, attribution and AI modules | Phase 6 / Phase 7 |
+
+## 8. Backend feature acceptance
+
+A backend Feature is accepted only when:
+- schema and migration are reviewed;
+- endpoint and response contract are documented;
+- validation and authorization are enforced;
+- state transitions are explicit and transaction-safe;
+- automated tests cover success and failure/abuse cases;
+- logs and privacy are safe;
+- required worker/provider/configuration is documented;
+- Admin operations are supported where needed;
+- staging verification and rollback are recorded;
+- Task Tracker status and evidence are updated.
+
+See [Definition of Done](29-DEFINITION-OF-DONE.md).
