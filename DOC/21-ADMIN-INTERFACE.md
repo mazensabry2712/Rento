@@ -12,7 +12,7 @@ The admin frontend resolves the hosting path prefix from the current `/admin` UR
 
 - POST /admin/session authenticates only an approved administrator through Laravel's web guard.
 - GET /admin/session/me returns the authenticated administrator's safe profile.
-- POST /admin/session/logout invalidates the web session and regenerates the CSRF token.
+- POST /admin/session/logout revokes any remaining tokens named `rento-admin-dashboard`, invalidates the web session, and regenerates the CSRF token. Other personal API tokens for the same administrator are preserved.
 - The administrator web-session login verifies the admin role and approved status, regenerates the session ID, and issues a short-lived Sanctum dashboard token directly in the response; it does not make a second public API login request.
 - The dashboard keeps the Bearer token in session storage for the current tab. When a new tab/session has a valid web admin session but no stored API token, a CSRF-protected POST /admin/session/token issues a replacement token. The route is available only behind the approved-admin web middleware.
 - Admin APIs remain protected by auth:sanctum, account.approved, and role:admin.
