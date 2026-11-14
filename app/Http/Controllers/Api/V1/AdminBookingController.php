@@ -55,6 +55,8 @@ class AdminBookingController extends Controller
                             'status',
                             'availability_status',
                             'views_count',
+                            'has_elevator',
+                            'floor_number',
                         ])
                         ->withApprovedBookingsCount()
                         ->with('owner:id,full_name,phone,email');
@@ -167,6 +169,8 @@ class AdminBookingController extends Controller
                             'status',
                             'availability_status',
                             'views_count',
+                            'has_elevator',
+                            'floor_number',
                         ])
                         ->withApprovedBookingsCount()
                         ->with('owner:id,full_name,phone,email');
@@ -213,6 +217,8 @@ class AdminBookingController extends Controller
                 'district' => $property->district,
                 ...EgyptLocationLabels::fields($property->governorate, $property->city),
                 'monthly_price' => (float) $property->monthly_price,
+                'has_elevator' => $property->has_elevator,
+                'floor_number' => $property->floor_number,
                 'deposit' => $booking->deposit_snapshot,
                 'property_type' => $property->property_type,
                 'housing_type' => $property->housing_type,

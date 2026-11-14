@@ -200,12 +200,28 @@ it('returns expanded owner, requester and property details for an individual boo
         'user_id' => $owner->id,
         'governorate' => 'Beheira',
         'city' => 'Damanhur',
+        'has_elevator' => true,
+        'floor_number' => 2,
     ]);
     $booking = Booking::query()->create([
         'property_id' => $property->id,
         'tenant_id' => $student->id,
         'status' => 'pending',
         'notes' => 'I would like to visit this weekend.',
+        'deposit_snapshot' => [
+            'enabled' => true,
+            'calculation_type' => 'percentage',
+            'value' => 50,
+            'value_unit' => 'percentage',
+            'basis' => 'property',
+            'amount' => 1500,
+            'currency' => 'EGP',
+            'refundable' => true,
+            'terms' => 'Refunded after inspection.',
+            'installments' => [
+                ['label' => 'At agreement', 'percentage' => 100, 'amount' => 1500],
+            ],
+        ],
     ]);
 
     $this->withToken(adminBookingToken())
@@ -217,6 +233,11 @@ it('returns expanded owner, requester and property details for an individual boo
         ->assertJsonPath('data.booking.requester.name', $student->full_name)
         ->assertJsonPath('data.booking.property.code', $property->code)
         ->assertJsonPath('data.booking.property.capacity', 3)
+        ->assertJsonPath('data.booking.property.has_elevator', true)
+        ->assertJsonPath('data.booking.property.floor_number', 2)
+        ->assertJsonPath('data.booking.property.deposit.enabled', true)
+        ->assertJsonPath('data.booking.property.deposit.amount', 1500)
+        ->assertJsonPath('data.booking.property.deposit.installments.0.amount', 1500)
         ->assertJsonPath('data.booking.owner.name', 'Detailed Listing Manager')
         ->assertJsonPath('data.booking.owner.email', 'manager-booking@example.test')
         ->assertJsonPath('data.booking.owner.phone', '+201033344455');
