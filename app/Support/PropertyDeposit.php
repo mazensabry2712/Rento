@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Support;
+namespace App\\Support;
 
-use App\Models\Property;
+use App\\Models\\Property;
 
 final class PropertyDeposit
 {
@@ -14,119 +14,38 @@ final class PropertyDeposit
      */
     public static function toAttributes(?array $configuration): array
     {
-        if (
-            ! is_array($configuration)
-            || ! filter_var($configuration['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN)
-        ) {
-            return [
-                'deposit_enabled' => false,
-                'deposit_calculation_type' => null,
-                'deposit_value' => null,
-                'deposit_basis' => null,
-                'deposit_installments' => null,
-                'deposit_refundable' => true,
-                'deposit_terms' => null,
-            ];
+        if (! is_array($configuration)) {
+            return [];
         }
 
-        $installments = $configuration['installments'] ?? [
-            ['label' => 'دفعة واحدة', 'percentage' => 100],
-        ];
+        $attributes = [];
 
-        return [
-            'deposit_enabled' => true,
-            'deposit_calculation_type' => $configuration['calculation_type'],
-            'deposit_value' => round((float) $configuration['value'], 2),
-            'deposit_basis' => $configuration['basis'],
-            'deposit_installments' => array_values(array_map(
-                fn (array $installment): array => [
-                    'label' => trim((string) $installment['label']),
-                    'percentage' => round((float) $installment['percentage'], 2),
-                ],
-                $installments,
-            )),
-            'deposit_refundable' => (bool) ($configuration['refundable'] ?? true),
-            'deposit_terms' => $configuration['terms'] ?? null,
-        ];
+        if (array_key_exists('amount', $configuration)) {
+            $attributes['deposit_amount'] = round((float) $configuration['amount'], 2);
+        }
+
+        if (array_key_exists('terms', $configuration)) {
+            $attributes['deposit_terms'] = $configuration['terms'] === null
+                ? null
+                : trim((string) $configuration['terms']);
+        }
+
+        return $attributes;
     }
 
     /**
-     * Build a calculated public or booking-time representation of a deposit.
+     * Build the simple deposit representation used by property and booking APIs.
      *
-     * @return array<string, mixed>
+     * @return array{amount: float|null, currency: string, terms: string|null}
      */
     public static function snapshot(Property $property): array
     {
-        if (! $property->deposit_enabled) {
-            return [
-                'enabled' => false,
-                'calculation_type' => null,
-                'value' => null,
-                'value_unit' => null,
-                'basis' => null,
-                'amount' => null,
-                'currency' => 'EGP',
-                'refundable' => null,
-                'terms' => null,
-                'installments' => [],
-            ];
-        }
-
-        $calculationType = (string) $property->deposit_calculation_type;
-        $value = round((float) $property->deposit_value, 2);
-        $amount = $calculationType === 'percentage'
-            ? round(((float) $property->monthly_price * $value) / 100, 2)
-            : $value;
-
-        $installments = $property->deposit_installments ?? [];
-
-        if ($installments === []) {
-            $installments = [
-                ['label' => 'دفعة واحدة', 'percentage' => 100],
-            ];
-        }
-
-        $allocatedAmount = 0.0;
-        $cumulativePercentage = 0.0;
-        $lastInstallmentIndex = count($installments) - 1;
-        $calculatedInstallments = [];
-
-        foreach (array_values($installments) as $index => $installment) {
-            $percentage = round((float) $installment['percentage'], 2);
-            $cumulativePercentage = round($cumulativePercentage + $percentage, 2);
-
-            // Round cumulative totals, then allocate only the difference.
-            // This prevents repeated per-installment rounding from creating
-            // a negative final installment for small deposit amounts.
-            $cumulativeAmount = $index === $lastInstallmentIndex
-                ? $amount
-                : round(($amount * $cumulativePercentage) / 100, 2);
-
-            $installmentAmount = max(
-                0.0,
-                round($cumulativeAmount - $allocatedAmount, 2),
-            );
-
-            $allocatedAmount = round($allocatedAmount + $installmentAmount, 2);
-
-            $calculatedInstallments[] = [
-                'label' => (string) $installment['label'],
-                'percentage' => $percentage,
-                'amount' => $installmentAmount,
-            ];
-        }
-
         return [
-            'enabled' => true,
-            'calculation_type' => $calculationType,
-            'value' => $value,
-            'value_unit' => $calculationType === 'percentage' ? 'percentage' : 'EGP',
-            'basis' => $property->deposit_basis,
-            'amount' => $amount,
+            'amount' => $property->deposit_amount === null
+                ? null
+                : (float) $property->deposit_amount,
             'currency' => 'EGP',
-            'refundable' => (bool) $property->deposit_refundable,
             'terms' => $property->deposit_terms,
-            'installments' => $calculatedInstallments,
         ];
     }
 }
