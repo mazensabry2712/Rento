@@ -13,6 +13,7 @@ it('assigns a different automatic code to every owner listing category', functio
     $sharedPayload = [
         'title' => 'Apartment near university',
         'monthly_price' => 3500,
+        'deposit' => ['amount' => 1500],
         'rooms_count' => 3,
         'bathrooms_count' => 1,
         'district' => 'Asyut',
