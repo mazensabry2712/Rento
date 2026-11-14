@@ -1,6 +1,6 @@
 # RENTO — Backend API Implementation Plan
 
-**Baseline:** Laravel 13, API `/api/v1`, main code baseline `c749a8e9ac3fa2dccc0b3d95e86a271ed2b447bf`  
+**Baseline:** Laravel 13, API `/api/v1`, main code baseline `4079d05afa6c6b7b9ae68586d53baeb1cd5efaf7`  
 **Scope:** Backend API and supporting server-side operations. Flutter is an existing client and must remain compatible.
 
 ## 1. Current architecture
@@ -42,6 +42,7 @@ Keep this architecture unless a measured requirement justifies change. Do not cr
 - Profile and avatar.
 - Student verification document workflow.
 - Admin moderation and token revocation.
+- Admin web-session logout revokes any leftover tokens named `rento-admin-dashboard`; unrelated personal API tokens are preserved.
 
 **Rules:** Never trust role, user ID, approval state or ownership sent by a client. Resolve actor identity from authenticated context. Keep private documents on non-public storage.
 
