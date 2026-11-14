@@ -227,3 +227,28 @@ it('does not allow guests to refresh an admin dashboard token', function () {
 
     $this->assertDatabaseCount('personal_access_tokens', 0);
 });
+
+it('revokes administrator dashboard tokens on web logout but preserves unrelated API tokens', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'status' => 'approved',
+    ]);
+
+    $dashboardToken = $admin->createToken('rento-admin-dashboard');
+    $mobileToken = $admin->createToken('mobile-api-client');
+
+    $this->actingAs($admin, 'web')
+        ->postJson('/admin/session/logout')
+        ->assertOk()
+        ->assertJsonPath('success', true);
+
+    $this->assertDatabaseMissing('personal_access_tokens', [
+        'id' => $dashboardToken->accessToken->id,
+    ]);
+
+    $this->assertDatabaseHas('personal_access_tokens', [
+        'id' => $mobileToken->accessToken->id,
+    ]);
+
+    $this->assertGuest('web');
+});
