@@ -309,3 +309,20 @@ RENTO منظومة لإدارة السكن والإيجار، وليست مجر�
 - Existing API contract: [DOC/09](09-API-CONTRACT.md)
 - Existing field mapping: [DOC/18](18-SCREEN-FIELD-MAPPING.md)
 - Existing product overview and requirements: [DOC/01](01-PROJECT-OVERVIEW.md), [DOC/02](02-FUNCTIONAL-REQUIREMENTS.md)
+
+## 8. Commercial launch gates
+
+A commercial launch is not approved by code completion alone. Before a public launch, the product owner must record evidence for:
+- Legal entity, tax and permitted activity review.
+- PDPL review and required licenses/permits/DPO/transfer safeguards.
+- Age/contracting/guardian rules.
+- Property-owner authority verification and listing accuracy process.
+- Clear platform role and public fee disclosures.
+- Contract and deposit policies reviewed by Egyptian counsel.
+- Licensed payment partner and approved settlement model if collecting funds.
+- Support staffing, escalation and incident response.
+- Real, available, verified inventory for the launch geography.
+- Pilot results with agreed conversion, response and complaint metrics.
+- Production commit, backup/restore evidence, monitoring and tested rollback.
+
+See [DOC/30 — Launch Readiness & Go/No-Go](30-LAUNCH-READINESS-AND-GO-NO-GO.md).
