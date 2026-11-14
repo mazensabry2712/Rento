@@ -36,7 +36,7 @@ Keep this architecture unless a measured requirement justifies change. Do not cr
 
 ### Identity & access — implemented baseline
 
-- User roles: student, tenant, owner; Admin is internal.
+- Public registration roles: student, tenant, owner and broker. Owner and broker share property-management capabilities under the current role model; Admin is internal and cannot be selected in public registration.
 - Sanctum authentication and account status.
 - OTP password reset and change password.
 - Profile and avatar.
@@ -47,7 +47,7 @@ Keep this architecture unless a measured requirement justifies change. Do not cr
 
 ### Property management — implemented baseline
 
-- Owner property CRUD, submission and archive.
+- Owner/Broker property CRUD, submission and archive.
 - Photos, amenities and categorized property media.
 - Approval moderation and availability.
 - Search/detail resources.
@@ -69,8 +69,8 @@ Keep this architecture unless a measured requirement justifies change. Do not cr
 
 Existing flow:
 - Requester creates/lists/views/cancels their own pending booking.
-- Owner lists requests for their own properties and approves/rejects pending requests.
-- Requesters are student or tenant; owner is the decision maker.
+- Owner/Broker lists requests for their own properties and approves/rejects pending requests.
+- Requesters are student or tenant; the listing owner or broker account associated with the property is the decision maker under current permissions.
 - Booking status: pending / approved / rejected / cancelled.
 - The owner sees the requester's governorate.
 - Admin booking details are read-only.
