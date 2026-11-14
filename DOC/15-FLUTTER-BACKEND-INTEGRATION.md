@@ -17,6 +17,8 @@
 - اختيار avatar والملفات.
 - Dropdown للمحافظة والكلية.
 - الخريطة وإرسال latitude/longitude.
+- اختيار وجود المصعد (نعم/لا) وإرسال `has_elevator` كـ Boolean.
+- اختيار الدور وإرسال `floor_number` كرقم؛ استخدم `floor_label` من الاستجابة لعرض الاسم العربي.
 - إظهار capacity وhousing_type عند property_type=student.
 - جلب FCM Token من Firebase SDK وإرساله مع Login وLogout.
 - تخزين Sanctum Bearer Token في Flutter Secure Storage.
@@ -49,7 +51,7 @@ Login: email, password, remember_me, device_name?, fcm_token?.
 Logout: fcm_token?.
 Password: otp_code, reset_token, current_password, new_password, new_password_confirmation.
 Profile: avatar, avatar_url, full_name, phone, governorate?, national_id.
-Property: title, monthly_price, rooms_count, bathrooms_count, property_type, district, notes, latitude, longitude. دورا owner وbroker يستخدمان نفس API والحقول لإدارة العقار والصور والتوفر.
+Property: title, monthly_price, rooms_count, bathrooms_count, property_type, district, notes, latitude, longitude, has_elevator?, floor_number?. `has_elevator` Boolean، و`floor_number` عدد صحيح من -2 إلى 200. استجابة العقار تعرض أيضًا `floor_label`. دورا owner وbroker يستخدمان نفس API والحقول لإدارة العقار والصور والتوفر.
 Student-only Property: capacity, housing_type.
 Booking: property_id, notes?, status, tenant, governorate.
 Notification: id, title, body, type, is_read, created_at, data, unread_count.
