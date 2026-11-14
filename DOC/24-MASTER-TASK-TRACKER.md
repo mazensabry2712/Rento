@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-14  
-**Baseline:** `main @ 4079d05afa6c6b7b9ae68586d53baeb1cd5efaf7` (PR #21 MySQL CI + PR #22 admin logout token revocation)  
+**Baseline:** `main @ e4f19450bf10abca54d03238b1df8b7f5b359e0f` (PR #21 MySQL CI, PR #22 admin logout security, PR #23 dependency audits/Node 24 CI)  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -23,7 +23,8 @@
 
 | ID | Area | Implemented scope |
 |---|---|---|
-| CI-01 | Database CI | SQLite + MySQL 8.4 migrations and full Pest suite; Pint and Vite/TypeScript build | 
+| CI-01 | Database CI | SQLite + MySQL 8.4 migrations and full Pest suite; Pint and Vite/TypeScript build |
+| CI-02 | Dependency security | `composer audit --locked` and `npm audit --audit-level=high` in CI; no advisories/high vulnerabilities in last verified run | 
 | AUTH-01 | Authentication | Register/Login/Logout/Me with Sanctum, role-aware validation |
 | AUTH-02 | Accounts | Account approval/block status, protected admin moderation |
 | AUTH-03 | Password | OTP password reset and authenticated password change |
@@ -226,3 +227,13 @@ No item above should be marked Done from a written plan alone. Required evidence
 - Other tokens for the same administrator (for example, an unrelated API client token) are preserved.
 - Regression test: `revokes administrator dashboard tokens on web logout but preserves unrelated API tokens`.
 - CI [run #485](https://github.com/mazensabry2712/Rento/actions/runs/43644373003): SQLite **304 passed / 1,893 assertions**, MySQL 8.4 **304 passed / 1,893 assertions**, Pint and dashboard build passed.
+
+
+## 8. CI supply-chain and runtime modernization
+
+- PR [#23](https://github.com/mazensabry2712/Rento/pull/23) merged to main as `e4f19450bf10abca54d03238b1df8b7f5b359e0f`.
+- Workflow uses `actions/checkout@v7` and `actions/setup-node@v7` with Node 24, replacing older Node 20-era action versions.
+- Frontend dependencies install with `npm ci`, using the committed lockfile.
+- CI runs `composer audit --locked` and `npm audit --audit-level=high`.
+- [Workflow run #491](https://github.com/mazensabry2712/Rento/actions/runs/43644644251) passed both DB jobs: SQLite **304 tests / 1,893 assertions**, MySQL 8.4 **304 tests / 1,893 assertions**; Pint and TypeScript/Vite build passed; Composer reported no security advisories and NPM reported **0 vulnerabilities**.
+- This is a point-in-time dependency scan and CI result. Continue regular audits and separately verify production PHP/MySQL/runtime configuration.
