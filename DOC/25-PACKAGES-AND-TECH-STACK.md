@@ -125,3 +125,13 @@ Before any new dependency:
 8. Do not install a package only to make the architecture diagram look complete.
 
 **Current package action:** no additional package installation is approved by this inventory.
+
+## 8. CI runtime and dependency audit
+
+The GitHub Actions pipeline uses:
+- `actions/checkout@v7`
+- `actions/setup-node@v7` with Node 24
+- `npm ci` to install the exact dependency graph from `package-lock.json`
+- `composer audit --locked` and `npm audit --audit-level=high`
+
+Verified in [CI run #491](https://github.com/mazensabry2712/Rento/actions/runs/43644644251): Composer reported no security vulnerability advisories and NPM reported zero vulnerabilities. This is a point-in-time result; repeat after every dependency change.
