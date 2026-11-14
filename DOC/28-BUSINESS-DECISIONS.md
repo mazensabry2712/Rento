@@ -9,7 +9,7 @@
 
 | ID | Area | Approved/current rule | Implementation note |
 |---|---|---|---|
-| BD-01 | Public roles | Student, Tenant, Owner. Admin is internal and cannot be selected in public registration. | Implemented |
+| BD-01 | Public roles | Student, Tenant, Owner and Broker. Admin is internal and cannot be selected in public registration. Broker shares property-management capabilities with Owner under current code. | Implemented |
 | BD-02 | API architecture | Laravel REST API under `/api/v1`; internal Admin uses Blade + Vite + TypeScript. | Implemented |
 | BD-03 | Booking requester | Student and normal Tenant may create booking requests. | Implemented |
 | BD-04 | Booking owner authority | Only the owner of the property can approve or reject its pending booking request. | Implemented |
@@ -95,3 +95,19 @@ For each new approval append a row here with:
 - **Proposed:** an option for discussion, not an instruction.
 - **Pending:** implementation is blocked until answered.
 - **Superseded:** replaced by a newer decision with a recorded reference.
+## 6. Launch-critical legal and eligibility decisions
+
+| ID | Topic | Current evidence / risk | Required decision |
+|---|---|---|---|
+| BDQ-25 | Broker role | broker is a real public registration role in UserRole::publicRegistrationValues() and shares property-management capabilities with owner. | Define broker onboarding, authority/mandate evidence, disclosures, role presentation and commission responsibility. |
+| BDQ-26 | Age eligibility and lease capacity | Egyptian Civil Code Article 44 states full age at 21 Gregorian years. Registration currently has no DOB/age field. | Define browsing/request/lease-signing eligibility, guardian/legal representative workflow and minimum data collection after counsel review. |
+| BDQ-27 | Personal data compliance | RENTO stores national ID (encrypted), identity/contact data, student verification documents, device tokens and activity logs. | Determine controller/processor roles, lawful bases, notices/consents, retention/deletion, DPO, PDPC license/permits, incident response and international transfer requirements. |
+| BDQ-28 | RENTO's legal service role | Product may act as listing/lead facilitator, broker-like intermediary, contracting facilitator or payment intermediary depending on actual workflow. | Approve one accurate description of RENTO's service, responsibilities, fee disclosure, complaint handling and contractual liability. |
+| BDQ-29 | Payment role and custody | No payment gateway or collection model has been selected. | Decide whether payment is off-platform or handled by a licensed PSP; do not hold/transfer funds pending legal and CBE review. |
+| BDQ-30 | Electronic lease acceptance | A click/OTP confirmation is not automatically the same as every regulated digital-signature process. | Counsel to specify acceptable evidence, identity assurance, signature provider, archiving and enforceability under Law 15/2004 and relevant rules. |
+| BDQ-31 | New vs legacy rent law | Law 164/2025 concerns specified existing lease relationships governed by older rent statutes; new rental contracts require their own legal classification. | Counsel to define supported contract types and avoid reusing legacy-rent templates/policies for new leases. |
+| BDQ-32 | Company and tax readiness | No company registration, commercial activity, invoicing/tax review is recorded in repository. | Confirm entity, licensed activities, tax registration, invoices/receipts and VAT/tax treatment with Egyptian counsel/accountant. |
+
+Sources for counsel review: [Egyptian Civil Code Article 44 — ETA PDF](https://www.eta.gov.eg/sites/default/files/2024-10/law-131-1948.pdf); [PDPL research update](https://www.bakermckenzie.com/en/insight/publications/2026/10/egypt-personal-data-protection-law-update); [PDPC DPO guideline](https://pdpc.gov.eg/assets/pdf-data/Guidelines/DPOC.pdf); [CBE PSO/PSP Licensing Rules](https://www.cbe.org.eg/en/payment-systems-and-services/payment-systems-and-services-oversight/psos-and-psps-licensing-rules); [ITIDA Digital Signature](https://itida.gov.eg/English/Pages/E-Signature.aspx); [Consumer Protection Law 181/2018](https://leap.unep.org/en/countries/eg/national-legislation/consumer-protection-law-no181-2018); [Law 164/2025](https://www.eastlaws.com/legislation-full-text/en/egypt/law/04-08-2025/no-164?id=11498629&type=2).
+
+These are questions for qualified Egyptian counsel, not legal conclusions. Never implement an age restriction, guardian consent flow, payment custody, e-signature mechanism or brokerage fee policy until the exact requirement is approved.
