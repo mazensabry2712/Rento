@@ -1,7 +1,7 @@
 # RENTO — Packages & Technology Stack
 
 **Inventory date:** 2026-11-14  
-**Repository baseline:** `main @ c749a8e9ac3fa2dccc0b3d95e86a271ed2b447bf`
+**Repository baseline:** `main @ e4f19450bf10abca54d03238b1df8b7f5b359e0f`
 
 > هذا الملف يفرق بين الاعتمادات المثبتة فعلًا والاقتراحات المستقبلية. تم فحص `composer.json` و`composer.lock` و`package.json` و`package-lock.json` على main. لا يعني اقتراح Package أنها مثبّتة أو معتمدة للتنفيذ.
 
