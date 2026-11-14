@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Favorite;
 use App\Models\Property;
 use App\Models\PropertyReport;
+use App\Models\Review;
 use App\Models\User;
 use App\Models\UserDocument;
 use Illuminate\Http\JsonResponse;
@@ -47,7 +50,9 @@ class AdminDashboardController extends Controller
             'student' => 'طلاب',
             'tenant' => 'مستأجرون',
             'owner' => 'ملاك',
+            'broker' => 'سماسرة',
         ];
+        $publicRoles = UserRole::publicRegistrationValues();
         $propertyTypeLabels = [
             'student' => 'سكن طلاب',
             'tenant' => 'شقق عادية',
@@ -60,7 +65,7 @@ class AdminDashboardController extends Controller
         ];
 
         $userRoles = User::query()
-            ->whereIn('role', array_keys($roleLabels))
+            ->whereIn('role', $publicRoles)
             ->selectRaw('role, COUNT(*) as total')
             ->groupBy('role')
             ->get()
@@ -108,10 +113,10 @@ class AdminDashboardController extends Controller
             'success' => true,
             'data' => [
                 'stats' => [
-                    'users' => User::query()->whereIn('role', ['student', 'tenant', 'owner'])->count(),
-                    'pending_users' => User::query()->whereIn('role', ['student', 'tenant', 'owner'])->where('status', 'pending')->count(),
-                    'approved_users' => User::query()->whereIn('role', ['student', 'tenant', 'owner'])->where('status', 'approved')->count(),
-                    'blocked_users' => User::query()->whereIn('role', ['student', 'tenant', 'owner'])->where('status', 'blocked')->count(),
+                    'users' => User::query()->whereIn('role', $publicRoles)->count(),
+                    'pending_users' => User::query()->whereIn('role', $publicRoles)->where('status', 'pending')->count(),
+                    'approved_users' => User::query()->whereIn('role', $publicRoles)->where('status', 'approved')->count(),
+                    'blocked_users' => User::query()->whereIn('role', $publicRoles)->where('status', 'blocked')->count(),
                     'properties' => Property::query()->count(),
                     'pending_properties' => Property::query()->where('status', 'pending')->whereNotNull('submitted_at')->count(),
                     'approved_properties' => Property::query()->approved()->count(),
@@ -120,7 +125,10 @@ class AdminDashboardController extends Controller
                     'pending_bookings' => Booking::query()->where('status', 'pending')->count(),
                     'approved_bookings' => Booking::query()->where('status', 'approved')->count(),
                     'pending_documents' => UserDocument::query()->where('document_type', 'student_verification')->where('review_status', 'pending')->count(),
+                    'pending_reviews' => Review::query()->where('status', 'pending')->count(),
                     'open_reports' => PropertyReport::query()->whereIn('status', ['open', 'under_review'])->count(),
+                    'property_views' => (int) Property::query()->sum('views_count'),
+                    'favorites' => Favorite::query()->count(),
                 ],
                 'recent_properties' => $recentProperties,
                 'recent_bookings' => $recentBookings,
