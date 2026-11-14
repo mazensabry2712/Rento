@@ -86,17 +86,28 @@ final class PropertyDeposit
             ];
         }
 
-        $remainingAmount = $amount;
+        $allocatedAmount = 0.0;
+        $cumulativePercentage = 0.0;
         $lastInstallmentIndex = count($installments) - 1;
         $calculatedInstallments = [];
 
         foreach (array_values($installments) as $index => $installment) {
             $percentage = round((float) $installment['percentage'], 2);
-            $installmentAmount = $index === $lastInstallmentIndex
-                ? round($remainingAmount, 2)
-                : round(($amount * $percentage) / 100, 2);
+            $cumulativePercentage = round($cumulativePercentage + $percentage, 2);
 
-            $remainingAmount = round($remainingAmount - $installmentAmount, 2);
+            // Round cumulative totals, then allocate only the difference.
+            // This prevents repeated per-installment rounding from creating
+            // a negative final installment for small deposit amounts.
+            $cumulativeAmount = $index === $lastInstallmentIndex
+                ? $amount
+                : round(($amount * $cumulativePercentage) / 100, 2);
+
+            $installmentAmount = max(
+                0.0,
+                round($cumulativeAmount - $allocatedAmount, 2),
+            );
+
+            $allocatedAmount = round($allocatedAmount + $installmentAmount, 2);
 
             $calculatedInstallments[] = [
                 'label' => (string) $installment['label'],
