@@ -1,3 +1,5 @@
+> **Historical implementation log — not the current status source.** This file contains phase-by-phase notes and snapshots from November 2026, including older statements that later became outdated as Reviews, CMS, Admin and booking/deposit capabilities were delivered. Use [DOC/23 — Master Roadmap](23-MASTER-ROADMAP.md) and [DOC/24 — Master Task Tracker](24-MASTER-TASK-TRACKER.md) for current plan and status. Keep this file for implementation history; new status changes must be made in the Master Task Tracker.
+
 # 14. Implementation Plan
 
 ## طريقة العمل
