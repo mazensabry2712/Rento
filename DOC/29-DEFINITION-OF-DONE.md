@@ -55,7 +55,7 @@ Required where relevant:
 - [ ] Webhook signature/idempotency.
 - [ ] Regression tests for existing Flutter API behavior.
 
-Run targeted tests, then the complete Pest suite. CI should also run Pint and the TypeScript build/tests that exist in the repository. Report exact test count, assertions and run link.
+Run targeted tests, then the complete Pest suite on SQLite and MySQL 8.4 (or the closest production-compatible MySQL version). CI should also run Pint and the TypeScript/Vite build. Report exact test count, assertions and run link.
 
 ## 5. Integration and operational gates
 
@@ -115,3 +115,12 @@ Every completed Tracker row should reference:
 - Staging/production smoke test evidence as applicable.
 - API/Admin documentation update.
 - Operational owner for external integration.
+
+## 10. Verified CI database matrix
+
+As of 2026-11-14, workflow [run #479](https://github.com/mazensabry2712/Rento/actions/runs/43644001049) passed:
+- SQLite: 303 tests / 1,888 assertions.
+- MySQL 8.4: migrations successful; 303 tests / 1,888 assertions.
+- Pint and Admin TypeScript/Vite build passed.
+
+Do not infer Production readiness from CI alone. Confirm the actual hosting MySQL version and perform a backed-up Staging migration rehearsal and real service smoke tests before release.
