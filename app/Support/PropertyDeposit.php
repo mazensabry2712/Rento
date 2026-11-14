@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Support;
+namespace App\Support;
 
-use App\\Models\\Property;
+use App\Models\Property;
 
 final class PropertyDeposit
 {
