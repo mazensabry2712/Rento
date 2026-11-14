@@ -13,6 +13,8 @@
 | السعر الشهري | monthly_price | رقم موجب بالجنيه المصري |
 | عدد الغرف | rooms_count | عدد صحيح غير سالب؛ حد الاستوديو يحتاج تأكيدًا |
 | عدد الحمامات | bathrooms_count | عدد صحيح غير سالب |
+| وجود مصعد | has_elevator | اختيار نعم/لا؛ يرسل Boolean بقيمة true أو false |
+| الدور | floor_number | اختيار من القائمة: -2 بدروم ثانٍ، -1 بدروم، 0 أرضي، ومن 1 إلى 200 أدوار علوية |
 | نوع العقار | property_type | student أو tenant |
 | المحافظة | governorate | مطلوب؛ من GET /api/v1/lookups/governorates |
 | المدينة / المركز | city | مطلوب؛ خيارات تابعة للمحافظة من GET /api/v1/lookups/cities?governorate={value} |
@@ -22,6 +24,8 @@
 | اختيار الموقع | latitude وlongitude | إحداثيات رقمية |
 
 يختار Flutter المحافظة أولًا، ثم يحمّل المدن/المراكز الخاصة بها فقط. قيم governorate وcity المرسلة إلى Backend هي value من Lookup وليست label المعروضة. location_map عنصر واجهة فقط؛ لا يرسل Flutter كائن خريطة، بل يرسل latitude وlongitude. district يظل حقل الحي الحالي، أما address_description فهو وصف اختياري يساعد في الوصول إلى عنوان الشقة.
+
+في نسخة Flutter المحدّثة، يجب على المالك أو السمسار اختيار إجابة صريحة للمصعد (نعم/لا) واختيار الدور قبل حفظ الإعلان. حقلا API يظلان optional وnullable مؤقتًا حتى لا تتعطل نسخ Flutter الأقدم؛ لذلك قد ترجع العقارات القديمة أو الطلبات القادمة من عميل قديم بقيم null إلى أن يحدّثها صاحب الإعلان.
 
 ## حقول عقار الطلاب فقط
 عندما property_type = student:
