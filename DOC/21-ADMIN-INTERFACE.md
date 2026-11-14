@@ -52,7 +52,19 @@ The admin frontend resolves the hosting path prefix from the current `/admin` UR
 - Summary counts are scoped to the selected filters and show matching events, distinct administrators, and the latest matching activity. The administrator selector contains admin accounts only.
 - API access is protected by Sanctum, approved-account status, and the admin role. No database schema or Flutter API contract is changed by the activity-page improvements.
 
-## Booking administration boundary\n\nThe dashboard exposes booking search, filters, recent activity, and read-only details. It does not approve or reject owner booking requests: that remains an owner decision in the existing Booking contract. Pending bookings are therefore shown as awaiting the owner's response, not as an administrative task, and are excluded from the dashboard's pending-admin-action total. Administrative cancellation or override requires an explicit product policy and a separate audited workflow.\n\n## Dashboard metric definitions\n\n- The user total and role chart include every public registration role: student, tenant, owner, and broker. Administrator accounts are excluded from customer/account acquisition totals.\n- Property views are the sum of the existing `properties.views_count` counters. They represent recorded deduplicated view events under the configured tracking window, not unique people or page sessions.\n- Favorites are the total saved-property records currently stored in `favorites`; this is a cumulative saved-record count, not a count of unique active users.\n- Pending reviews, student documents, property approvals, user approvals, and open reports are administrative queues. Pending booking requests are not, because only the listing owner can decide them.\n- The overview does not display platform revenue or completed-rental counts. Booking approval and estimated commission entries are not proof of a completed lease or collected payment.\n\n## Commission rules and financial safety
+## Booking administration boundary
+
+The dashboard exposes booking search, filters, recent activity, and read-only details. It does not approve or reject owner booking requests: that remains an owner decision in the existing Booking contract. Pending bookings are therefore shown as awaiting the owner's response, not as an administrative task, and are excluded from the dashboard's pending-admin-action total. Administrative cancellation or override requires an explicit product policy and a separate audited workflow.
+
+## Dashboard metric definitions
+
+- The user total and role chart include every public registration role: student, tenant, owner, and broker. Administrator accounts are excluded from customer/account acquisition totals.
+- Property views are the sum of the existing `properties.views_count` counters. They represent recorded deduplicated view events under the configured tracking window, not unique people or page sessions.
+- Favorites are the total saved-property records currently stored in `favorites`; this is a cumulative saved-record count, not a count of unique active users.
+- Pending reviews, student documents, property approvals, user approvals, and open reports are administrative queues. Pending booking requests are not, because only the listing owner can decide them.
+- The overview does not display platform revenue or completed-rental counts. Booking approval and estimated commission entries are not proof of a completed lease or collected payment.
+
+## Commission rules and financial safety
 
 - A default launch campaign named عرض إطلاق RENTO is seeded with a 100% discount for all roles.
 - Commission settings start disabled with a zero rate until RENTO explicitly chooses its policy. The system uses EGP.
