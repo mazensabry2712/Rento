@@ -35,7 +35,7 @@
 | PROPERTY-02 | Property media | Categorized photo uploads with protected access rules |
 | PROPERTY-03 | Property details | Amenities, floor and elevator fields |
 | PROPERTY-04 | Property moderation | Admin approve/reject, status and availability controls |
-| PROPERTY-05 | Deposit configuration | Flexible deposit configuration (fixed/percentage, calculation basis, refundable flag, installments/terms) |
+| PROPERTY-05 | Deposit configuration | Required fixed EGP amount and optional free-text terms; no calculation modes, basis, installments or refundable flag |
 | PROPERTY-06 | Deposit snapshot | Booking stores the deposit terms/calculation snapshot for later display |
 | SEARCH-01 | Discovery | Public search, filters, ordering, pagination and property details |
 | FAVORITE-01 | Favorites | Student/Tenant/Owner favorites; restricted owner contact fields in response |
@@ -78,7 +78,7 @@
 
 | ID | Area | Current limit |
 |---|---|---|
-| FIN-02 | Deposit | Settings and booking snapshot exist; no electronic collection/refund lifecycle |
+| FIN-02 | Deposit | Fixed EGP amount and optional terms are stored and snapshotted in bookings; no electronic collection/refund lifecycle |
 | FIN-03 | Commission entries | Current Admin list is not a complete double-entry/settlement ledger |
 | ADMIN-13 | Roles inside Admin | Admin access is protected, but fine-grained moderator/support/finance roles are not enabled |
 | ANALYTICS-01 | Overview metrics | Current dashboard has operational counts/trends; it is not a full owner/business BI layer |
@@ -237,3 +237,12 @@ No item above should be marked Done from a written plan alone. Required evidence
 - CI runs `composer audit --locked` and `npm audit --audit-level=high`.
 - [Workflow run #491](https://github.com/mazensabry2712/Rento/actions/runs/43644644251) passed both DB jobs: SQLite **304 tests / 1,893 assertions**, MySQL 8.4 **304 tests / 1,893 assertions**; Pint and TypeScript/Vite build passed; Composer reported no security advisories and NPM reported **0 vulnerabilities**.
 - This is a point-in-time dependency scan and CI result. Continue regular audits and separately verify production PHP/MySQL/runtime configuration.
+
+
+## 9. Deposit contract simplification — 2026-11-15
+
+- Product/API contract reduced to required `deposit.amount` and optional `deposit.terms`.
+- Added a dedicated `properties.deposit_amount` field to avoid reinterpreting legacy `deposit_value` data.
+- Legacy configuration columns are retained; only deterministic property-level legacy amounts are backfilled. Per-person legacy settings require owner review.
+- Added acceptance tests for required amount, optional terms, partial updates and immutable booking snapshots.
+- Branch CI and Flutter client alignment are pending; do not mark the work Done until both are verified.
