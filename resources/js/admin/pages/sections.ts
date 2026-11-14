@@ -202,48 +202,13 @@ function depositDetailsMarkup(deposit: R | null | undefined, missingMessage: str
         return heading + '<p class="admin-muted">' + esc(missingMessage) + '</p>';
     }
 
-    if (deposit.enabled !== true) {
-        return heading + detailGrid([detail('حالة التأمين', 'غير مفعل')]);
-    }
-
-    const calculationType = deposit.calculation_type === 'percentage' ? 'نسبة مئوية' : 'مبلغ ثابت';
-    const basis = deposit.basis === 'per_person'
-        ? 'لكل فرد'
-        : deposit.basis === 'property' ? 'على العقار' : '—';
-    const depositValue = deposit.value === null || deposit.value === undefined
-        ? '—'
-        : deposit.value_unit === 'percentage'
-            ? String(deposit.value) + '%'
-            : money(deposit.value);
-    const refundable = deposit.refundable === true
-        ? 'قابل للاسترداد'
-        : deposit.refundable === false ? 'غير قابل للاسترداد' : 'غير محدد';
-    const details = [
-        detail('طريقة الحساب', calculationType),
-        detail('قيمة التأمين المحددة', depositValue),
-        detail('أساس الحساب', basis),
-        detail('قيمة التأمين المحسوبة', deposit.amount === null || deposit.amount === undefined ? '—' : money(deposit.amount)),
-        detail('سياسة الاسترداد', refundable),
-    ];
-
-    if (Array.isArray(deposit.installments)) {
-        deposit.installments.forEach((installment: R, index: number) => {
-            const amount = installment.amount === null || installment.amount === undefined
-                ? '—'
-                : money(installment.amount);
-            const percentage = installment.percentage === null || installment.percentage === undefined
-                ? '—'
-                : String(installment.percentage) + '%';
-            details.push(detail(
-                'القسط ' + String(index + 1),
-                [installment.label, percentage, amount].filter(Boolean).join(' · '),
-            ));
-        });
-    }
-
+    const amount = deposit.amount === null || deposit.amount === undefined
+        ? 'غير مسجل'
+        : money(deposit.amount);
+    const details = [detail('قيمة التأمين', amount)];
     const terms = typeof deposit.terms === 'string' && deposit.terms.trim() !== ''
         ? '<p class="admin-note"><strong>شروط التأمين:</strong> ' + esc(deposit.terms) + '</p>'
-        : '';
+        : '<p class="admin-muted">لا توجد شروط إضافية مسجلة للتأمين.</p>';
 
     return heading + detailGrid(details) + terms;
 }
