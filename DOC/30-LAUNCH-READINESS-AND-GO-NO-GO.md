@@ -8,7 +8,7 @@
 
 ## 1. Executive decision
 
-RENTO has a substantial application foundation: Laravel 13 API, Sanctum, owner/property workflows, search, favorites, booking requests, notifications/FCM sender, reports, reviews, CMS and a custom Admin dashboard. The last recorded PR CI run passed 303 tests and 1,888 assertions, alongside Pint and the dashboard TypeScript build.
+RENTO has a substantial application foundation: Laravel 13 API, Sanctum, owner/property workflows, search, favorites, booking requests, notifications/FCM sender, reports, reviews, CMS and a custom Admin dashboard. The latest verified feature CI run (#491) passed 304 tests and 1,893 assertions on both SQLite and MySQL 8.4; Pint, the dashboard TypeScript build, Composer audit and NPM audit also passed. The main branch has since received documentation-only baseline refreshes. This remains CI evidence, not production, Flutter-device, legal or market validation.
 
 That evidence does **not** prove that production is deployed to the same commit, external services are configured, real-device push works, customer support is staffed, listings are verified, customer contracts are approved, or the business can lawfully collect and settle funds.
 
