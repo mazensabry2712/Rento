@@ -41,6 +41,50 @@ interface StaffPayload {
     meta: { current_page: number; last_page: number; per_page: number; total: number };
 }
 
+interface CompanyProperty {
+    id: number;
+    code: string;
+    title: string;
+    monthly_price: number;
+    property_type: 'student' | 'tenant';
+    status: string;
+    availability_status: string;
+    submitted_at: string | null;
+    rooms_count: number;
+    bathrooms_count: number;
+    district: string;
+}
+
+interface CompanyBooking {
+    id: number;
+    status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+    created_at: string;
+    notes: string | null;
+    tenant: {
+        id: number;
+        full_name: string;
+        phone: string | null;
+        role: string;
+        gender: string | null;
+        governorate: string | null;
+        college?: string | null;
+    } | null;
+    property: {
+        id: number;
+        code: string;
+        title: string;
+        governorate: string | null;
+        city: string | null;
+        address_description: string | null;
+        deposit: { amount: number | null; currency: string; terms: string | null };
+    } | null;
+}
+
+interface LookupItem {
+    value: string;
+    label?: string;
+}
+
 interface Envelope<T> {
     success: boolean;
     message?: string;
@@ -68,7 +112,10 @@ const permissionLabels: Record<string, string> = {
 };
 
 let activeWorkspace: Workspace | null = null;
+let activePage: 'staff' | 'properties' | 'bookings' = 'staff';
 let currentStaff: StaffMember[] = [];
+let currentProperties: CompanyProperty[] = [];
+let currentBookings: CompanyBooking[] = [];
 let currentCapabilities: Capabilities | null = null;
 let availablePermissions: string[] = [];
 let totalMemberships = 0;
@@ -260,7 +307,12 @@ function staffCard(member: StaffMember): string {
 function renderWorkspace(workspace: Workspace): void {
     activeWorkspace = workspace;
     root.className = 'company-app company-workspace-view';
-    const navLink = '<a href="' + appPath('/company/' + encodeURIComponent(workspace.slug)) + '" class="company-nav-link active">الموظفون والصلاحيات</a>';
+    const navLink = [
+        ['staff', 'الموظفون والصلاحيات'],
+        ['properties', 'العقارات'],
+        ['bookings', 'الحجوزات'],
+    ].map(([page, label]) => '<button type="button" class="company-nav-link company-nav-button '
+        + (page === activePage ? 'active' : '') + '" data-page="' + page + '">' + label + '</button>').join('');
     root.innerHTML = '<div class="company-shell"><aside class="company-sidebar">'
         + '<a class="company-brand" href="' + appPath('/company/' + encodeURIComponent(workspace.slug)) + '">'
         + '<span class="company-brand-mark">R</span><span><strong>RENTO</strong><small>مساحة عمل الشركة</small></span></a>'
@@ -274,7 +326,7 @@ function renderWorkspace(workspace: Workspace): void {
         + '<div><p class="company-eyebrow">RENTO / WORKSPACE</p><h1>' + escapeHtml(workspace.name) + '</h1></div></div>'
         + '<div class="company-topbar-meta"><span class="company-badge company-badge-success">مساحة نشطة</span>'
         + '<span>' + escapeHtml(new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' }).format(new Date())) + '</span></div></header>'
-        + '<section class="company-content"><div id="company-notice" class="company-notice" role="status" hidden></div>'
+        + '<section class="company-content"><div id="company-notice" class="company-notice" role="status" hidden></div><div id="company-staff-page">'
         + '<div class="company-page-heading"><div><p class="company-eyebrow">إدارة الفريق</p><h2>الموظفون والصلاحيات</h2>'
         + '<p>أنشئ حسابات فريقك وحدد صلاحيات كل موظف في حدود ما هو ممنوح لك.</p></div>'
         + '<div class="company-heading-actions"><button class="company-button company-button-secondary" data-action="reload-staff">تحديث</button>'
@@ -283,9 +335,25 @@ function renderWorkspace(workspace: Workspace): void {
         + '<section class="company-panel"><div class="company-panel-heading"><div><h3>فريق الشركة</h3>'
         + '<p>مدير الشركة والموظفون المرتبطون بمساحة العمل.</p></div><span id="staff-count" class="company-panel-count">—</span></div>'
         + '<div id="company-staff-list" class="company-staff-list"><div class="company-loading">جارٍ تحميل أعضاء الفريق...</div></div>'
-        + '</section></section><footer class="company-footer"><span>RENTO</span><span>مساحة عمل الشركات</span></footer></main></div>';
+        + '</section></div>'
+        + '<section id="company-properties-page" hidden><div class="company-page-heading"><div><p class="company-eyebrow">إدارة الوحدات</p>'
+        + '<h2>عقارات الشركة</h2><p>أضف وحدات شركتك، وتابع حالة المراجعة قبل ظهورها للعملاء.</p></div>'
+        + '<div class="company-heading-actions"><button class="company-button company-button-secondary" data-action="reload-properties">تحديث</button>'
+        + '<button class="company-button company-button-primary" data-action="create-property">+ إضافة عقار</button></div></div>'
+        + '<div id="company-properties-metrics" class="company-metrics"></div>'
+        + '<section class="company-panel"><div class="company-panel-heading"><div><h3>قائمة العقارات</h3>'
+        + '<p>العقارات المسجلة داخل مساحة الشركة الحالية.</p></div><span id="properties-count" class="company-panel-count">—</span></div>'
+        + '<div id="company-properties-list" class="company-record-list"><div class="company-loading">جارٍ تحميل العقارات...</div></div></section></section>'
+        + '<section id="company-bookings-page" hidden><div class="company-page-heading"><div><p class="company-eyebrow">طلبات العملاء</p>'
+        + '<h2>حجوزات الشركة</h2><p>تابع طلبات السكن الواردة إلى عقارات الشركة واتخذ قرار القبول أو الرفض.</p></div>'
+        + '<div class="company-heading-actions"><button class="company-button company-button-secondary" data-action="reload-bookings">تحديث</button></div></div>'
+        + '<div id="company-bookings-metrics" class="company-metrics"></div>'
+        + '<section class="company-panel"><div class="company-panel-heading"><div><h3>طلبات الحجز</h3>'
+        + '<p>طلبات الحجز المرتبطة بعقارات مساحة العمل الحالية فقط.</p></div><span id="bookings-count" class="company-panel-count">—</span></div>'
+        + '<div id="company-bookings-list" class="company-record-list"><div class="company-loading">جارٍ تحميل الحجوزات...</div></div></section></section>'
+        + '</section><footer class="company-footer"><span>RENTO</span><span>مساحة عمل الشركات</span></footer></main></div>';
 
-    void loadStaff();
+    void navigateToPage('staff');
 }
 
 async function loadStaff(): Promise<void> {
@@ -497,6 +565,26 @@ root.addEventListener('click', async event => {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
 
+    const page = target.closest<HTMLElement>('[data-page]')?.dataset.page;
+    if (page === 'staff' || page === 'properties' || page === 'bookings') {
+        await navigateToPage(page);
+        return;
+    }
+
+    const propertyId = Number(target.closest<HTMLElement>('[data-property-submit]')?.dataset.propertySubmit);
+    if (propertyId) {
+        await submitCompanyProperty(propertyId);
+        return;
+    }
+
+    const bookingActionElement = target.closest<HTMLElement>('[data-booking-action]');
+    const bookingId = Number(bookingActionElement?.dataset.bookingId);
+    const bookingAction = bookingActionElement?.dataset.bookingAction;
+    if (bookingId && (bookingAction === 'approve' || bookingAction === 'reject')) {
+        await respondToCompanyBooking(bookingId, bookingAction);
+        return;
+    }
+
     const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
     if (action === 'logout') {
         await logout();
@@ -508,6 +596,18 @@ root.addEventListener('click', async event => {
     }
     if (action === 'reload-staff') {
         await loadStaff();
+        return;
+    }
+    if (action === 'reload-properties') {
+        await loadProperties();
+        return;
+    }
+    if (action === 'create-property') {
+        await openCreatePropertyDialog();
+        return;
+    }
+    if (action === 'reload-bookings') {
+        await loadBookings();
         return;
     }
     if (action === 'create-staff') {
@@ -531,6 +631,279 @@ root.addEventListener('click', async event => {
         }
     }
 });
+
+async function navigateToPage(page: 'staff' | 'properties' | 'bookings'): Promise<void> {
+    activePage = page;
+    for (const pageName of ['staff', 'properties', 'bookings'] as const) {
+        const section = root.querySelector<HTMLElement>('#company-' + pageName + '-page');
+        if (section) section.hidden = pageName !== page;
+    }
+    root.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(button => {
+        button.classList.toggle('active', button.dataset.page === page);
+    });
+
+    if (page === 'staff') await loadStaff();
+    if (page === 'properties') await loadProperties();
+    if (page === 'bookings') await loadBookings();
+}
+
+function propertyStatusLabel(property: CompanyProperty): string {
+    if (property.status === 'approved' && property.availability_status === 'available') return 'منشور ومتاح';
+    if (property.status === 'approved' && property.availability_status === 'rented') return 'مؤجر';
+    if (property.status === 'cancelled') return 'مرفوض / ملغي';
+    if (property.submitted_at) return 'قيد مراجعة RENTO';
+    return 'مسودة';
+}
+
+function propertyCard(property: CompanyProperty): string {
+    const kind = property.property_type === 'student' ? 'سكن طلاب' : 'سكن عادي';
+    return '<article class="company-record-card"><div class="company-record-main"><div class="company-record-avatar">⌂</div>'
+        + '<div class="company-record-copy"><strong>' + escapeHtml(property.title) + '</strong>'
+        + '<span dir="ltr">' + escapeHtml(property.code) + '</span><small>'
+        + escapeHtml(kind + ' · ' + property.district + ' · ' + property.rooms_count + ' غرف') + '</small></div>'
+        + '<span class="company-badge ' + (property.status === 'approved' ? 'company-badge-success' : 'company-badge-muted') + '">'
+        + escapeHtml(propertyStatusLabel(property)) + '</span></div>'
+        + '<div class="company-record-meta"><strong>' + escapeHtml(Number(property.monthly_price).toLocaleString('en-US')) + ' ج.م / شهر</strong>'
+        + '<span>' + escapeHtml(String(property.bathrooms_count)) + ' حمام</span></div>'
+        + (property.submitted_at ? '' : '<div class="company-record-actions"><button type="button" class="company-button company-button-secondary" data-property-submit="'
+            + property.id + '">إرسال للمراجعة</button></div>') + '</article>';
+}
+
+async function loadProperties(): Promise<void> {
+    if (!activeWorkspace) return;
+    const list = root.querySelector<HTMLElement>('#company-properties-list');
+    const metrics = root.querySelector<HTMLElement>('#company-properties-metrics');
+    const count = root.querySelector<HTMLElement>('#properties-count');
+    if (!list || !metrics || !count) return;
+    list.innerHTML = '<div class="company-loading">جارٍ تحميل العقارات...</div>';
+
+    try {
+        const response = await api<CompanyProperty[]>(
+            '/api/v1/company/workspaces/' + encodeURIComponent(activeWorkspace.slug) + '/properties',
+        );
+        currentProperties = response.data ?? [];
+        const approved = currentProperties.filter(item => item.status === 'approved').length;
+        const pending = currentProperties.filter(item => item.status === 'pending').length;
+        const rented = currentProperties.filter(item => item.availability_status === 'rented').length;
+        metrics.innerHTML = [
+            ['إجمالي العقارات', currentProperties.length],
+            ['قيد المراجعة', pending],
+            ['منشور / مؤجر', approved + ' / ' + rented],
+        ].map(([label, value]) => '<article class="company-metric"><span>' + escapeHtml(label)
+            + '</span><strong>' + escapeHtml(value) + '</strong></article>').join('');
+        count.textContent = String(currentProperties.length);
+        list.innerHTML = currentProperties.length
+            ? currentProperties.map(propertyCard).join('')
+            : '<div class="company-empty">لم تتم إضافة عقارات لهذه الشركة بعد.</div>';
+    } catch (error) {
+        list.innerHTML = '<div class="company-empty company-error">' + escapeHtml(
+            error instanceof Error ? error.message : 'تعذر تحميل العقارات.',
+        ) + '<p>تأكد أن حسابك يملك صلاحية عرض عقارات الشركة.</p></div>';
+        metrics.innerHTML = '';
+    }
+}
+
+async function openCreatePropertyDialog(): Promise<void> {
+    if (!activeWorkspace) return;
+
+    try {
+        const governoratesResponse = await api<LookupItem[]>('/api/v1/lookups/governorates');
+        const governorates = governoratesResponse.data ?? [];
+        if (governorates.length === 0) throw new Error('لا توجد محافظات متاحة حاليًا.');
+
+        const initialGovernorate = governorates[0].value;
+        const citiesResponse = await api<LookupItem[]>(
+            '/api/v1/lookups/cities?governorate=' + encodeURIComponent(initialGovernorate),
+        );
+        let cities = citiesResponse.data ?? [];
+        const options = (items: LookupItem[]) => items.map(item =>
+            '<option value="' + escapeHtml(item.value) + '">' + escapeHtml(item.label ?? item.value) + '</option>',
+        ).join('');
+
+        const dialog = openDialog('إضافة عقار للشركة',
+            '<label>اسم / عنوان العقار<input name="title" minlength="5" maxlength="255" required></label>'
+            + '<div class="company-form-grid"><label>الإيجار الشهري بالجنيه<input name="monthly_price" type="number" min="1" step="0.01" required></label>'
+            + '<label>مبلغ التأمين بالجنيه<input name="deposit_amount" type="number" min="0.01" step="0.01" required></label></div>'
+            + '<div class="company-form-grid"><label>عدد الغرف<input name="rooms_count" type="number" min="0" max="100" required></label>'
+            + '<label>عدد الحمامات<input name="bathrooms_count" type="number" min="0" max="100" required></label></div>'
+            + '<label>نوع العقار<select name="property_type"><option value="tenant">سكن عادي</option><option value="student">سكن طلاب</option></select></label>'
+            + '<div id="company-student-fields" class="company-form-grid" hidden><label>السعة (عدد الأفراد)<input name="capacity" type="number" min="1" max="100"></label>'
+            + '<label>نوع السكن الطلابي<select name="housing_type"><option value="boys">طلاب</option><option value="girls">طالبات</option></select></label></div>'
+            + '<div class="company-form-grid"><label>المحافظة<select name="governorate">' + options(governorates) + '</select></label>'
+            + '<label>المدينة<select name="city">' + options(cities) + '</select></label></div>'
+            + '<label>المنطقة / الحي<input name="district" maxlength="255" required></label>'
+            + '<div class="company-form-grid"><label>خط العرض Latitude<input name="latitude" type="number" step="any" min="-90" max="90" required></label>'
+            + '<label>خط الطول Longitude<input name="longitude" type="number" step="any" min="-180" max="180" required></label></div>'
+            + '<label>تفاصيل التأمين (اختياري)<input name="deposit_terms" maxlength="2000"></label>',
+            'حفظ العقار');
+
+        const form = dialog.querySelector<HTMLFormElement>('form');
+        const error = dialog.querySelector<HTMLElement>('.company-dialog-error');
+        const submit = dialog.querySelector<HTMLButtonElement>('button[type="submit"]');
+        const governorate = form?.querySelector<HTMLSelectElement>('[name="governorate"]');
+        const city = form?.querySelector<HTMLSelectElement>('[name="city"]');
+        const propertyType = form?.querySelector<HTMLSelectElement>('[name="property_type"]');
+        const studentFields = form?.querySelector<HTMLElement>('#company-student-fields');
+
+        governorate?.addEventListener('change', async () => {
+            if (!governorate || !city) return;
+            city.innerHTML = '<option value="">جارٍ تحميل المدن...</option>';
+            try {
+                const result = await api<LookupItem[]>(
+                    '/api/v1/lookups/cities?governorate=' + encodeURIComponent(governorate.value),
+                );
+                cities = result.data ?? [];
+                city.innerHTML = options(cities);
+            } catch (exception) {
+                city.innerHTML = '<option value="">تعذر تحميل المدن</option>';
+            }
+        });
+
+        propertyType?.addEventListener('change', () => {
+            if (studentFields && propertyType) studentFields.hidden = propertyType.value !== 'student';
+        });
+
+        form?.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (!form || !error || !submit || !activeWorkspace || submit.disabled) return;
+            const values = new FormData(form);
+            const type = String(values.get('property_type') ?? 'tenant');
+            const payload: Record<string, unknown> = {
+                title: String(values.get('title') ?? '').trim(),
+                monthly_price: Number(values.get('monthly_price')),
+                deposit: {
+                    amount: Number(values.get('deposit_amount')),
+                    terms: String(values.get('deposit_terms') ?? '').trim() || null,
+                },
+                rooms_count: Number(values.get('rooms_count')),
+                bathrooms_count: Number(values.get('bathrooms_count')),
+                property_type: type,
+                governorate: String(values.get('governorate') ?? ''),
+                city: String(values.get('city') ?? ''),
+                district: String(values.get('district') ?? '').trim(),
+                latitude: Number(values.get('latitude')),
+                longitude: Number(values.get('longitude')),
+            };
+            if (type === 'student') {
+                payload.capacity = Number(values.get('capacity'));
+                payload.housing_type = String(values.get('housing_type') ?? 'boys');
+            }
+
+            submit.disabled = true;
+            submit.textContent = 'جارٍ حفظ العقار...';
+            error.hidden = true;
+            try {
+                await api(
+                    '/api/v1/company/workspaces/' + encodeURIComponent(activeWorkspace.slug) + '/properties',
+                    { method: 'POST', body: JSON.stringify(payload) },
+                );
+                dialog.close();
+                showNotice('تم إنشاء العقار كمسودة. راجعه ثم أرسله لمراجعة RENTO.');
+                await loadProperties();
+            } catch (exception) {
+                error.textContent = exception instanceof Error ? exception.message : 'تعذر إنشاء العقار.';
+                error.hidden = false;
+                submit.disabled = false;
+                submit.textContent = 'حفظ العقار';
+            }
+        });
+    } catch (error) {
+        showNotice(error instanceof Error ? error.message : 'تعذر تحميل قوائم المحافظات والمدن.', true);
+    }
+}
+
+async function submitCompanyProperty(propertyId: number): Promise<void> {
+    if (!activeWorkspace) return;
+    if (!window.confirm('إرسال هذا العقار لمراجعة إدارة RENTO؟')) return;
+    try {
+        await api(
+            '/api/v1/company/workspaces/' + encodeURIComponent(activeWorkspace.slug)
+                + '/properties/' + propertyId + '/submit',
+            { method: 'POST' },
+        );
+        showNotice('تم إرسال العقار للمراجعة.');
+        await loadProperties();
+    } catch (error) {
+        showNotice(error instanceof Error ? error.message : 'تعذر إرسال العقار للمراجعة.', true);
+    }
+}
+
+function bookingStatusLabel(status: CompanyBooking['status']): string {
+    return ({
+        pending: 'بانتظار الرد',
+        approved: 'مقبول',
+        rejected: 'مرفوض',
+        cancelled: 'ملغي',
+    })[status];
+}
+
+function bookingCard(booking: CompanyBooking): string {
+    const tenant = booking.tenant;
+    const property = booking.property;
+    return '<article class="company-record-card"><div class="company-record-main"><div class="company-record-avatar">⌂</div>'
+        + '<div class="company-record-copy"><strong>' + escapeHtml(tenant?.full_name ?? 'مستخدم') + '</strong>'
+        + '<span>' + escapeHtml(tenant?.phone ?? 'لا يوجد رقم هاتف') + '</span><small>'
+        + escapeHtml((property?.title ?? 'عقار') + ' · ' + (property?.code ?? '')) + '</small></div>'
+        + '<span class="company-badge ' + (booking.status === 'approved' ? 'company-badge-success' : 'company-badge-muted') + '">'
+        + escapeHtml(bookingStatusLabel(booking.status)) + '</span></div>'
+        + '<div class="company-record-meta"><span>' + escapeHtml(tenant?.governorate ?? 'المحافظة غير مسجلة') + '</span>'
+        + '<span>' + escapeHtml(tenant?.college ?? (tenant?.role === 'student' ? 'الكلية غير مسجلة' : 'مستأجر')) + '</span></div>'
+        + (booking.notes ? '<p class="company-record-note">' + escapeHtml(booking.notes) + '</p>' : '')
+        + (booking.status === 'pending' ? '<div class="company-record-actions"><button type="button" class="company-button company-button-primary" data-booking-action="approve" data-booking-id="'
+            + booking.id + '">قبول الطلب</button><button type="button" class="company-button company-button-secondary" data-booking-action="reject" data-booking-id="'
+            + booking.id + '">رفض الطلب</button></div>' : '') + '</article>';
+}
+
+async function loadBookings(): Promise<void> {
+    if (!activeWorkspace) return;
+    const list = root.querySelector<HTMLElement>('#company-bookings-list');
+    const metrics = root.querySelector<HTMLElement>('#company-bookings-metrics');
+    const count = root.querySelector<HTMLElement>('#bookings-count');
+    if (!list || !metrics || !count) return;
+    list.innerHTML = '<div class="company-loading">جارٍ تحميل الحجوزات...</div>';
+
+    try {
+        const response = await api<CompanyBooking[]>(
+            '/api/v1/company/workspaces/' + encodeURIComponent(activeWorkspace.slug) + '/bookings',
+        );
+        currentBookings = response.data ?? [];
+        const pending = currentBookings.filter(item => item.status === 'pending').length;
+        const approved = currentBookings.filter(item => item.status === 'approved').length;
+        const rejected = currentBookings.filter(item => item.status === 'rejected').length;
+        metrics.innerHTML = [
+            ['إجمالي الطلبات', currentBookings.length],
+            ['بانتظار الرد', pending],
+            ['مقبول / مرفوض', approved + ' / ' + rejected],
+        ].map(([label, value]) => '<article class="company-metric"><span>' + escapeHtml(label)
+            + '</span><strong>' + escapeHtml(value) + '</strong></article>').join('');
+        count.textContent = String(currentBookings.length);
+        list.innerHTML = currentBookings.length
+            ? currentBookings.map(bookingCard).join('')
+            : '<div class="company-empty">لا توجد طلبات حجز لهذه الشركة حتى الآن.</div>';
+    } catch (error) {
+        list.innerHTML = '<div class="company-empty company-error">' + escapeHtml(
+            error instanceof Error ? error.message : 'تعذر تحميل الحجوزات.',
+        ) + '<p>تأكد أن حسابك يملك صلاحية عرض حجوزات الشركة.</p></div>';
+        metrics.innerHTML = '';
+    }
+}
+
+async function respondToCompanyBooking(bookingId: number, action: 'approve' | 'reject'): Promise<void> {
+    if (!activeWorkspace) return;
+    const confirmation = action === 'approve' ? 'قبول طلب الحجز؟' : 'رفض طلب الحجز؟';
+    if (!window.confirm(confirmation)) return;
+    try {
+        await api(
+            '/api/v1/company/workspaces/' + encodeURIComponent(activeWorkspace.slug)
+                + '/bookings/' + bookingId + '/' + action,
+            { method: 'PATCH', body: JSON.stringify({}) },
+        );
+        showNotice(action === 'approve' ? 'تم قبول طلب الحجز وإخطار العميل.' : 'تم رفض طلب الحجز وإخطار العميل.');
+        await loadBookings();
+    } catch (error) {
+        showNotice(error instanceof Error ? error.message : 'تعذر تحديث طلب الحجز.', true);
+    }
+}
 
 async function boot(): Promise<void> {
     const isLogin = window.location.pathname.endsWith('/company/login');

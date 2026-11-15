@@ -1,0 +1,175 @@
+<?php
+
+use App\Enums\UserRole;
+use App\Models\Booking;
+use App\Models\Company;
+use App\Models\Property;
+use App\Models\User;
+use Database\Seeders\PermissionCatalogSeeder;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+
+uses(LazilyRefreshDatabase::class);
+
+function createRentoBookingCompany($test, string $slug): array
+{
+    Auth::forgetGuards();
+
+    $test->withToken($test->platformToken)
+        ->postJson('/api/v1/admin/companies', [
+            'name' => 'Company '.strtoupper(str_replace('-', ' ', $slug)),
+            'slug' => $slug,
+            'manager' => [
+                'full_name' => 'Booking Manager',
+                'email' => $slug.'-manager@example.com',
+                'password' => 'BookingManagerPass123',
+            ],
+        ])
+        ->assertCreated();
+
+    $company = Company::query()->where('slug', $slug)->firstOrFail();
+    $manager = User::query()->where('email', $slug.'-manager@example.com')->firstOrFail();
+
+    return [$company, $manager];
+}
+
+function createRentoCompanyBookingProperty(Company $company, User $manager, int $capacity = 2): Property
+{
+    $property = $manager->properties()->create([
+        'title' => 'Company managed apartment',
+        'monthly_price' => 4000,
+        'deposit_amount' => 1000,
+        'rooms_count' => 2,
+        'bathrooms_count' => 1,
+        'property_type' => $capacity > 0 ? 'student' : 'tenant',
+        'district' => 'Asyut',
+        'governorate' => 'Asyut',
+        'city' => 'Assuit',
+        'latitude' => 27.18096,
+        'longitude' => 31.18368,
+        'capacity' => $capacity > 0 ? $capacity : null,
+        'housing_type' => $capacity > 0 ? 'boys' : null,
+        'status' => 'approved',
+        'is_approved' => true,
+        'availability_status' => 'available',
+    ]);
+
+    $property->forceFill([
+        'company_id' => $company->id,
+        'created_by_user_id' => $manager->id,
+    ])->save();
+
+    return $property;
+}
+
+function createRentoPendingBooking(Property $property, User $tenant): Booking
+{
+    return $property->bookings()->create([
+        'tenant_id' => $tenant->id,
+        'status' => 'pending',
+        'notes' => 'Please contact me.',
+        'deposit_snapshot' => ['amount' => 1000],
+    ]);
+}
+
+beforeEach(function (): void {
+    $this->seed(PermissionCatalogSeeder::class);
+
+    $this->superAdmin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'status' => 'approved',
+    ]);
+
+    $this->artisan('rento:grant-super-admin', [
+        'email' => $this->superAdmin->email,
+    ])->assertExitCode(0);
+
+    $this->superAdmin = $this->superAdmin->fresh();
+    $this->platformToken = $this->superAdmin
+        ->createToken('company-booking-platform-test', ['*'])
+        ->plainTextToken;
+});
+
+it('lists and isolates booking requests within the active company workspace', function (): void {
+    [$firstCompany, $firstManager] = createRentoBookingCompany($this, 'first-booking-realty');
+    [$secondCompany, $secondManager] = createRentoBookingCompany($this, 'second-booking-realty');
+
+    $firstProperty = createRentoCompanyBookingProperty($firstCompany, $firstManager);
+    $secondProperty = createRentoCompanyBookingProperty($secondCompany, $secondManager);
+
+    $tenant = User::factory()->create(['role' => UserRole::Tenant, 'status' => 'approved']);
+    $firstBooking = createRentoPendingBooking($firstProperty, $tenant);
+    $secondBooking = createRentoPendingBooking($secondProperty, $tenant);
+
+    $token = $firstManager->createToken('company-booking-list-test', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/company/workspaces/'.$firstCompany->slug.'/bookings')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $firstBooking->id)
+        ->assertJsonMissing(['id' => $secondBooking->id]);
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/company/workspaces/'.$firstCompany->slug.'/bookings/'.$secondBooking->id)
+        ->assertNotFound();
+});
+
+it('allows a company manager with booking permission to approve a pending booking once', function (): void {
+    [$company, $manager] = createRentoBookingCompany($this, 'approve-booking-realty');
+
+    $property = createRentoCompanyBookingProperty($company, $manager, 1);
+    $tenant = User::factory()->create(['role' => UserRole::Tenant, 'status' => 'approved']);
+    $booking = createRentoPendingBooking($property, $tenant);
+    $token = $manager->createToken('company-booking-approve-test', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->patchJson('/api/v1/company/workspaces/'.$company->slug.'/bookings/'.$booking->id.'/approve')
+        ->assertOk()
+        ->assertJsonPath('data.booking.status', 'approved');
+
+    expect($booking->fresh()->status)->toBe('approved')
+        ->and($property->fresh()->availability_status)->toBe('rented');
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->patchJson('/api/v1/company/workspaces/'.$company->slug.'/bookings/'.$booking->id.'/approve')
+        ->assertStatus(409);
+});
+
+it('does not allow booking response when the staff permission is missing', function (): void {
+    [$company, $manager] = createRentoBookingCompany($this, 'limited-booking-realty');
+
+    $property = createRentoCompanyBookingProperty($company, $manager);
+    $tenant = User::factory()->create(['role' => UserRole::Tenant, 'status' => 'approved']);
+    $booking = createRentoPendingBooking($property, $tenant);
+
+    $managerToken = $manager->createToken('company-booking-staff-setup', ['company-dashboard'])->plainTextToken;
+    Auth::forgetGuards();
+
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Read Only Staff',
+            'email' => 'booking-read-only@example.com',
+            'password' => 'ReadOnlyBooking123',
+            'permissions' => ['company.bookings.view'],
+        ])
+        ->assertCreated();
+
+    $staff = User::query()->where('email', 'booking-read-only@example.com')->firstOrFail();
+    $staffToken = $staff->createToken('company-booking-read-only', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+
+    $this->withToken($staffToken)
+        ->patchJson('/api/v1/company/workspaces/'.$company->slug.'/bookings/'.$booking->id.'/approve')
+        ->assertForbidden();
+
+    expect($booking->fresh()->status)->toBe('pending');
+});
