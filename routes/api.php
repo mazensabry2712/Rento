@@ -16,7 +16,6 @@ use App\Http\Controllers\Api\V1\ChangePasswordController;
 use App\Http\Controllers\Api\V1\CompanyAuthController;
 use App\Http\Controllers\Api\V1\CompanyStaffController;
 use App\Http\Controllers\Api\V1\CompanyPropertyController;
-use App\Http\Controllers\Api\V1\CompanyBookingController;
 use App\Http\Controllers\Api\V1\PlatformCompanyController;
 use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\LookupController;
