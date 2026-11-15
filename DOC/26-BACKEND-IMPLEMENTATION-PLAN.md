@@ -257,8 +257,8 @@ The business rules and full target design are documented in [DOC/31 — Company 
 
 **Implementation branch:** `feature/company-workspaces-foundation`  
 **Draft PR:** [#26](https://github.com/mazensabry2712/Rento/pull/26)  
-**Latest verified commit:** `b005ad55ae9114611a645243964b36f6153907c5`  
-**CI:** [Run 43765606067](https://github.com/mazensabry2712/Rento/actions/runs/43765606067) — SQLite and MySQL 8.4 jobs passed; 311 tests / 1,940 assertions in each suite; Composer audit, NPM audit, Pint and dashboard build passed.
+**Latest verified commit:** `554e8f0d85b28a9a799ce521f2e1e2b62d2db627`  
+**CI:** [Run 43766657073](https://github.com/mazensabry2712/Rento/actions/runs/43766657073) — SQLite and MySQL 8.4 jobs passed; 313 tests / 1,955 assertions in each suite; Composer audit, NPM audit, Pint and dashboard build passed.
 
 Implemented in this slice:
 - Spatie Laravel Permission 8.5.0 with Teams and `company_id` as the team key; platform scope ID `0` is reserved.
@@ -268,11 +268,13 @@ Implemented in this slice:
 - Platform APIs to create/list/suspend companies and create the first Business Manager account.
 - Company-only login, workspace listing and logout using scoped Sanctum ability.
 - Staff list/create, permission delegation and membership suspension APIs.
+- Separate responsive Company Dashboard at `/company/login` and `/company/{slug}`: choose workspace, list staff, add employees, edit delegated permissions and suspend/reactivate staff.
+- Central RENTO Companies page: list companies, create company + initial manager, suspend/reactivate company; its navigation link is shown only for an explicitly granted Platform Super Admin.
 - Permission delegation is limited to permissions the acting user currently holds; cross-company access is denied by membership checks.
 - Business-only accounts are blocked from the existing Flutter login path; public registration roles remain unchanged.
 
 Still not implemented:
-- Responsive Company Dashboard UI and full Platform permission-management UI.
+- Super Admin staff-management UI from the central Companies page, full global permission administration UI, and full company settings UI. Super Admin authorization exists in the APIs but the central UI workflow is not connected yet.
 - Invitations, email verification/activation and company-staff password recovery lifecycle.
 - Company ownership of properties, `properties.company_id`, owner relationship/resource adaptations and company booking snapshots.
 - Company property moderation submission, company booking inbox/actions and settings UI.

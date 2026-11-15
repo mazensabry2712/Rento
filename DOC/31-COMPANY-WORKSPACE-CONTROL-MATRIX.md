@@ -5,7 +5,7 @@
 **Prepared:** 2026-11-15  
 **Repository:** mazensabry2712/Rento  
 **Main baseline reviewed:** 45bf0ffbeb5de5f2e4a4fdad52ecc322da152da5  
-**Implementation branch:** feature/company-workspaces-foundation @ b005ad55ae9114611a645243964b36f6153907c5  
+**Implementation branch:** feature/company-workspaces-foundation @ 554e8f0d85b28a9a799ce521f2e1e2b62d2db627  
 **Status:** Initial backend foundation implemented on a draft feature branch; full Company Workspace product is still partial and not deployed.
 
 > هذا المستند هو المواصفة ومعيار القبول. تم تنفيذ شريحة تأسيسية من Backend على فرع مستقل وPR #26؛ راجع قسم Implementation Checkpoint أسفل المستند. نجاح CI لا يعني أن التغييرات وصلت إلى main أو Staging أو Production.
@@ -25,7 +25,7 @@ RENTO هتدعم شركات العقارات بجانب الملاك الأفر�
 8. اختبارات الأمن والقبول.
 9. مراحل التنفيذ والـ Migration/rollback والتوافق الخلفي.
 
-**المتبقي خارج الشريحة الحالية:** واجهة الشركة، دورة الدعوات، ملكية العقارات والحجوزات للشركات، ربط Flutter، والإطلاق التجريبي. لم يتم تشغيل أي Migration على Staging/Production أو إطلاق لوحة الشركة.
+**المتبقي خارج الشريحة الحالية:** إدارة موظفي الشركات من الواجهة المركزية للسوبر أدمن، دورة الدعوات، ملكية العقارات والحجوزات للشركات، ربط Flutter، والإطلاق التجريبي. لم يتم تشغيل أي Migration على Staging/Production أو إطلاق لوحة الشركة.
 
 ## 2. حالة المتطلبات والقرارات
 
@@ -798,7 +798,7 @@ Delegable(actor, company) = EffectivePermissions(actor, company) ∩ DelegationC
 | 1 — Permission Core | Spatie 8.x، Teams config، Permission Catalog، Global/Company authorization tests | **منفذ على الفرع:** 8.5.0، Teams، Permission Catalog؛ SQLite/MySQL CI ناجح | مراجعة PR وCI أخضر |
 | 2 — Platform Admin Access | Platform memberships، أدوار الإدارة، انتقال آمن من Admin role الحالي | **جزئي:** membership + Super Admin role + grant command؛ لا ترقية تلقائية للحسابات القديمة | تصنيف يدوي للحسابات ومراجعة واجهة إدارة الصلاحيات |
 | 3 — Company Foundation | Companies، memberships، owner، invitations، lifecycle، settings | **جزئي:** companies/memberships/suspension/audit وcreate manager موجودة؛ owner/invitations/settings غير مكتملة | استكمال lifecycle وسياسات الملكية والدعوات |
-| 4 — Business Dashboard | Login، Workspace switch، dashboard، staff/roles/settings UI | **جزئي:** Login/workspaces/staff/delegation APIs؛ UI غير منفذة | واجهة Responsive وربط كل شاشة بالـ API |
+| 4 — Business Dashboard | Login، Workspace switch، dashboard، staff/roles/settings UI | **جزئي:** Login/workspaces/staff/delegation APIs وواجهة Responsive لمدير الشركة منفذة؛ ربط إدارة الموظفين من لوحة السوبر أدمن وإعدادات الشركة UI لا تزال متبقية | استكمال واجهة السوبر أدمن وإعدادات الشركة والربط الكامل |
 | 5 — Property Management | Company properties/photos/pricing/deposit/availability/submit | لم يبدأ | لا تغيير يكسر Owner APIs |
 | 6 — Booking Integration | Company booking inbox/respond/contact controls/audit | لم يبدأ | الحجوزات الفردية كما هي |
 | 7 — Flutter Company Listings | Provider representation، company public profile، compatibility release | لم يبدأ | Flutter Contract/E2E passed |
@@ -878,8 +878,8 @@ Delegable(actor, company) = EffectivePermissions(actor, company) ∩ DelegationC
 
 **Branch:** `feature/company-workspaces-foundation`  
 **Draft PR:** [#26](https://github.com/mazensabry2712/Rento/pull/26)  
-**Commit:** `b005ad55ae9114611a645243964b36f6153907c5`  
-**CI:** [Run 43765606067](https://github.com/mazensabry2712/Rento/actions/runs/43765606067) — both jobs passed. SQLite and MySQL 8.4: 311 tests / 1,940 assertions each. Composer audit, NPM audit, Pint and Vite/TypeScript build passed.
+**Commit:** `554e8f0d85b28a9a799ce521f2e1e2b62d2db627`  
+**CI:** [Run 43766657073](https://github.com/mazensabry2712/Rento/actions/runs/43766657073) — both jobs passed. SQLite and MySQL 8.4: 313 tests / 1,955 assertions each. Composer audit, NPM audit, Pint and Vite/TypeScript build passed.
 
 Implemented code in this slice:
 - Spatie Permission 8.5.0, Teams, reserved Platform team ID 0 and positive company IDs.
@@ -887,11 +887,13 @@ Implemented code in this slice:
 - Permission catalog, company manager/staff roles and explicit Super Admin grant command.
 - Platform company create/list/suspend APIs; company login/workspace/logout APIs.
 - Staff list/create, permission delegation, staff status endpoints.
+- Responsive Company Dashboard login/workspace selector and staff/permissions management UI.
+- Central RENTO Companies page with create company/manager and suspend/reactivate UI; nav visibility checks Platform Super Admin state.
 - Permission delegation ceiling and company-membership isolation tests.
 - Business-only accounts are blocked from Flutter login and public registration still excludes Business.
 
 Not included in this slice:
-- Company Dashboard UI / full Platform permission administration UI.
+- Central Super Admin staff-management UI, full global permission administration UI, company settings UI and invitations.
 - Company invitations, email activation and password-reset lifecycle.
 - Company ownership fields on properties, booking company snapshots and related resources.
 - Company property submission/moderation, company booking inbox/actions and settings UI.
