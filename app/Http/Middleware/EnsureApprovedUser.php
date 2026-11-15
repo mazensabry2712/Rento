@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\UserRole;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,6 +18,16 @@ class EnsureApprovedUser
                 'success' => false,
                 'message' => 'Authentication is required.',
             ], 401);
+        }
+
+        // Business accounts are isolated from the Flutter API. Only the
+        // company dashboard route family accepts company-only identities.
+        if ($user->role === UserRole::Business && ! $request->is('api/v1/company/*')) {
+            return response()->json([
+                'success' => false,
+                'code' => 'company_dashboard_only',
+                'message' => 'This account can only access the company dashboard.',
+            ], 403);
         }
 
         if ($user->status === 'pending') {

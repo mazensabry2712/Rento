@@ -3,6 +3,8 @@
 use App\Http\Middleware\EnsureAdminWebAccess;
 use App\Http\Middleware\EnsureApprovedUser;
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\EnsurePlatformPermission;
+use App\Http\Middleware\EnsureCompanyWorkspaceAccess;
 use App\Http\Middleware\LogAdminActivity;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -28,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'account.approved' => EnsureApprovedUser::class,
             'admin.web' => EnsureAdminWebAccess::class,
             'admin.activity' => LogAdminActivity::class,
+            'platform.permission' => EnsurePlatformPermission::class,
+            'company.workspace' => EnsureCompanyWorkspaceAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

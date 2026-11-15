@@ -13,6 +13,9 @@ use App\Http\Controllers\Api\V1\AmenityController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\ChangePasswordController;
+use App\Http\Controllers\Api\V1\CompanyAuthController;
+use App\Http\Controllers\Api\V1\CompanyStaffController;
+use App\Http\Controllers\Api\V1\PlatformCompanyController;
 use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -212,5 +215,42 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::patch('/{content}', 'update')->whereNumber('content')->name('update');
                 Route::delete('/{content}', 'destroy')->whereNumber('content')->name('destroy');
             });
+        });
+    Route::prefix('company')->name('company.')->group(function (): void {
+        Route::post('/auth/login', [CompanyAuthController::class, 'login'])
+            ->middleware('throttle:5,1')->name('auth.login');
+
+        Route::middleware(['auth:sanctum', 'account.approved', 'ability:company-dashboard'])->group(function (): void {
+            Route::post('/auth/logout', [CompanyAuthController::class, 'logout'])->name('auth.logout');
+            Route::get('/workspaces', [CompanyAuthController::class, 'workspaces'])->name('workspaces.index');
+
+            Route::prefix('workspaces/{company}')
+                ->name('workspaces.')
+                ->middleware('company.workspace')
+                ->controller(CompanyStaffController::class)
+                ->group(function (): void {
+                    Route::get('/staff', 'index')->name('staff.index');
+                    Route::post('/staff', 'store')->middleware('throttle:10,1')->name('staff.store');
+                    Route::patch('/staff/{membership}/permissions', 'updatePermissions')
+                        ->whereNumber('membership')->name('staff.permissions.update');
+                    Route::patch('/staff/{membership}/status', 'updateStatus')
+                        ->whereNumber('membership')->name('staff.status.update');
+                });
+        });
+    });
+
+    Route::middleware(['auth:sanctum', 'account.approved'])
+        ->prefix('admin/companies')->name('admin.companies.')
+        ->controller(PlatformCompanyController::class)
+        ->group(function (): void {
+            Route::get('/', 'index')
+                ->middleware('platform.permission:platform.companies.view')->name('index');
+            Route::post('/', 'store')->middleware([
+                'throttle:5,1',
+                'platform.permission:platform.companies.create',
+            ])->name('store');
+            Route::patch('/{company}/status', 'updateStatus')
+                ->middleware('platform.permission:platform.companies.suspend')
+                ->name('status.update');
         });
 });

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable([
     'full_name',
@@ -31,7 +32,7 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -98,6 +99,36 @@ class User extends Authenticatable
     public function favoriteProperties(): BelongsToMany
     {
         return $this->belongsToMany(Property::class, 'favorites')->withPivot('created_at');
+    }
+
+    /**
+     * Company workspaces available to this user.
+     *
+     * @return HasMany<CompanyMembership, $this>
+     */
+    public function companyMemberships(): HasMany
+    {
+        return $this->hasMany(CompanyMembership::class);
+    }
+
+    /**
+     * Explicit central RENTO access. Existing Admin users are not promoted automatically.
+     *
+     * @return HasOne<PlatformMembership, $this>
+     */
+    public function platformMembership(): HasOne
+    {
+        return $this->hasOne(PlatformMembership::class);
+    }
+
+    /**
+     * Company workspace audit events performed by this user.
+     *
+     * @return HasMany<WorkspaceAuditLog, $this>
+     */
+    public function workspaceAuditEvents(): HasMany
+    {
+        return $this->hasMany(WorkspaceAuditLog::class, 'actor_user_id');
     }
 
     /**

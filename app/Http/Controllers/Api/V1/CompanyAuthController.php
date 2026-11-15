@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Models\CompanyMembership;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
+
+class CompanyAuthController extends Controller
+{
+    public function login(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'password' => ['required', 'string', 'max:255'],
+        ]);
+
+        $user = User::query()
+            ->where('email', mb_strtolower(trim($validated['email'])))
+            ->first();
+
+        if (! $user instanceof User
+            || $user->role !== UserRole::Business
+            || ! Hash::check($validated['password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'email' => ['بيانات دخول لوحة الشركة غير صحيحة.'],
+            ]);
+        }
+
+        if ($user->status !== 'approved') {
+            return response()->json([
+                'success' => false,
+                'code' => 'account_unavailable',
+                'message' => 'This account is not allowed to access the company dashboard.',
+            ], 403);
+        }
+
+        $memberships = CompanyMembership::query()
+            ->with('company:id,name,slug,status')
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->whereHas('company', fn ($query) => $query->where('status', 'active'))
+            ->get();
+
+        if ($memberships->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'code' => 'company_workspace_unavailable',
+                'message' => 'No active company workspace is available for this account.',
+            ], 403);
+        }
+
+        $token = $user->createToken(
+            'rento-company-dashboard',
+            ['company-dashboard'],
+            now()->addDays(7),
+        );
+
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Signed in to the company dashboard.',
+            'data' => [
+                'user' => [
+                    'id' => $user->id,
+                    'full_name' => $user->full_name,
+                    'email' => $user->email,
+                    'role' => $user->role->value,
+                ],
+                'token' => $token->plainTextToken,
+                'token_type' => 'Bearer',
+                'workspaces' => $memberships->map(fn (CompanyMembership $membership) => [
+                    'id' => $membership->company->id,
+                    'name' => $membership->company->name,
+                    'slug' => $membership->company->slug,
+                    'membership_id' => $membership->id,
+                ])->values(),
+            ],
+        ])->header('Cache-Control', 'no-store, private');
+    }
+
+    public function workspaces(Request $request): JsonResponse
+    {
+        abort_unless($request->user()?->role === UserRole::Business, 403);
+
+        $memberships = CompanyMembership::query()
+            ->with('company:id,name,slug,status')
+            ->where('user_id', $request->user()->id)
+            ->where('status', 'active')
+            ->whereHas('company', fn ($query) => $query->where('status', 'active'))
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'workspaces' => $memberships->map(fn (CompanyMembership $membership) => [
+                    'id' => $membership->company->id,
+                    'name' => $membership->company->name,
+                    'slug' => $membership->company->slug,
+                    'membership_id' => $membership->id,
+                ])->values(),
+            ],
+        ]);
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        $token = $request->user()?->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Signed out from the company dashboard.',
+        ]);
+    }
+}
