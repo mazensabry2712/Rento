@@ -72,7 +72,6 @@
 .company-navigation { display: grid; gap: 6px; margin-top: 24px; }
 .company-nav-link { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; color: #B7B7B7; font-size: 11px; font-weight: 700; }
 .company-nav-link.active, .company-nav-link:hover { background: rgb(255 255 255 / 11%); color: #FFF; }
-.company-nav-button { width: 100%; border: 0; background: transparent; text-align: right; }
 .company-sidebar-bottom { margin-top: auto; padding-top: 22px; border-top: 1px solid rgb(255 255 255 / 15%); }
 .company-sidebar-note { margin-bottom: 13px; color: #AAA; font-size: 10px; line-height: 1.9; }
 .company-sidebar-bottom .company-text-button { color: #CCC; padding: 0 5px; }
@@ -177,26 +176,4 @@
     .company-form-grid, .company-permission-grid { grid-template-columns: 1fr; }
     .company-dialog-form footer { flex-direction: column-reverse; }
     .company-dialog-form footer .company-button { width: 100%; }
-}
-
-.company-record-list { display: grid; }
-.company-record-card { display: grid; gap: 12px; padding: 17px 18px; border-bottom: 1px solid var(--company-border); }
-.company-record-card:last-child { border-bottom: 0; }
-.company-record-main { display: flex; align-items: center; gap: 12px; }
-.company-record-avatar { width: 42px; height: 42px; flex: 0 0 42px; display: grid; place-items: center; border-radius: 12px; background: var(--company-subtle); color: var(--company-ink); font-size: 21px; font-weight: 900; }
-.company-record-copy { min-width: 0; flex: 1; display: grid; gap: 4px; }
-.company-record-copy strong { overflow: hidden; font-size: 12px; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
-.company-record-copy span { color: var(--company-secondary); font-size: 10px; }
-.company-record-copy small { color: var(--company-muted); font-size: 9px; }
-.company-record-meta { display: flex; flex-wrap: wrap; gap: 14px; color: var(--company-muted); font-size: 10px; }
-.company-record-meta strong { color: var(--company-ink); font-size: 11px; }
-.company-record-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.company-record-note { margin: 0; padding: 9px 12px; border-radius: 8px; background: var(--company-subtle); color: var(--company-secondary); font-size: 10px; line-height: 1.8; }
-.company-dialog-form select { width: 100%; height: 44px; padding: 0 10px; border: 1px solid var(--company-border); border-radius: 8px; background: var(--company-input); color: var(--company-ink); font-size: 11px; }
-@media (max-width: 600px) {
-    .company-record-card { padding: 14px 12px; }
-    .company-record-main { flex-wrap: wrap; }
-    .company-record-main > .company-badge { margin-right: 48px; }
-    .company-record-actions { display: grid; grid-template-columns: 1fr 1fr; }
-    .company-record-actions .company-button { width: 100%; padding: 0 8px; font-size: 10px; }
 }

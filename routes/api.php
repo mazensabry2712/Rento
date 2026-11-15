@@ -246,6 +246,15 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                             Route::get('/{property}', 'show')->whereNumber('property')->name('show');
                             Route::post('/{property}/submit', 'submit')->whereNumber('property')->name('submit');
                         });
+
+                    Route::prefix('bookings')->name('bookings.')
+                        ->controller(CompanyBookingController::class)
+                        ->group(function (): void {
+                            Route::get('/', 'index')->name('index');
+                            Route::get('/{booking}', 'show')->whereNumber('booking')->name('show');
+                            Route::patch('/{booking}/approve', 'approve')->whereNumber('booking')->name('approve');
+                            Route::patch('/{booking}/reject', 'reject')->whereNumber('booking')->name('reject');
+                        });
                 });
         });
     });
