@@ -68,7 +68,7 @@ it('filters the activity feed by administrator, operation, date range, and searc
     $matching = AdminActivityLog::query()->create([
         'admin_user_id' => $this->admin->id,
         'action' => 'patch',
-        'path' => '/api/v1/admin/properties/77/availability',
+        'path' => '/api/v1/admin/properties/activity-search-needle/availability',
         'method' => 'PATCH',
         'status_code' => 200,
         'ip_address' => '198.51.100.8',
@@ -102,7 +102,7 @@ it('filters the activity feed by administrator, operation, date range, and searc
         ->assertJsonPath('data.0.id', $matching->id);
 
     $this->withToken($this->adminToken)
-        ->getJson('/api/v1/admin/activity?search=77')
+        ->getJson('/api/v1/admin/activity?search=activity-search-needle')
         ->assertOk()
         ->assertJsonPath('meta.total', 1)
         ->assertJsonPath('data.0.id', $matching->id);
