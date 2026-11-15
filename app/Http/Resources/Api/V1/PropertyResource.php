@@ -66,18 +66,42 @@ class PropertyResource extends JsonResource
                 $this->cancellation_reason,
             ),
             'slug' => $this->slug,
+            'company' => $this->whenLoaded('company', function () use ($request): ?array {
+                $company = $this->company;
+
+                if ($company === null) {
+                    return null;
+                }
+
+                $data = [
+                    'id' => $company->id,
+                    'name' => $company->name,
+                ];
+
+                // Search cards keep contact details private, just like individual owners.
+                if (! $request->routeIs('api.v1.properties.search')) {
+                    $data['contact_phone'] = $company->contact_phone;
+                }
+
+                return $data;
+            }),
             'owner' => $this->whenLoaded('owner', function () use ($request): array {
-                // Property discovery is public: show the owner's name only, never contact details.
+                $company = $this->resource->relationLoaded('company')
+                    ? $this->company
+                    : null;
+                $displayName = $company?->name ?? $this->owner->full_name;
+
+                // Preserve the existing owner contract, but identify company-managed listings by company.
                 if ($request->routeIs('api.v1.properties.search')) {
                     return [
-                        'full_name' => $this->owner->full_name,
+                        'full_name' => $displayName,
                     ];
                 }
 
                 return [
                     'id' => $this->owner->id,
-                    'full_name' => $this->owner->full_name,
-                    'phone' => $this->owner->phone,
+                    'full_name' => $displayName,
+                    'phone' => $company !== null ? $company->contact_phone : $this->owner->phone,
                 ];
             }),
             'photos' => $this->whenLoaded('photos', fn (): array => $this->photos->map(fn ($photo): array => [
@@ -163,6 +187,16 @@ class PropertyResource extends JsonResource
 
         if (in_array($role, [UserRole::Owner->value, UserRole::Broker->value], true) && $user->id === $this->user_id) {
             return route('api.v1.owner.properties.photos.show', [$this->id, $photoId]);
+        }
+
+        if ($role === UserRole::Business->value
+            && $this->resource->relationLoaded('company')
+            && $this->company !== null) {
+            return route('api.v1.company.workspaces.properties.photos.show', [
+                $this->company->slug,
+                $this->id,
+                $photoId,
+            ]);
         }
 
         if ($role === UserRole::Admin->value) {

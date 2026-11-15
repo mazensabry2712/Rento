@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-16  
-**Main implementation baseline:** `main @ e7cec8c57c68861c624bfee949fdf6d98bc93fc7` (PR #26 squash-merged; subsequent work continues directly on main)  
+**Main implementation baseline:** `main @ efea25600390fbeed422e5373cae79bdd623c7e9` (PR #26 and six follow-up commits; subsequent work continues directly on main)  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -82,7 +82,7 @@
 | FIN-03 | Commission entries | Current Admin list is not a complete double-entry/settlement ledger |
 | ADMIN-13 | Roles inside Admin | Admin access is protected, but fine-grained moderator/support/finance roles are not enabled |
 | ANALYTICS-01 | Overview metrics | Current dashboard has operational counts/trends; it is not a full owner/business BI layer |
-| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Initial backend + dashboard slice on main: Spatie Permission 8.5.0 Teams; company/platform memberships and audit; explicit Super Admin grant; company login; platform company create/list/suspend API and UI; company staff list/create/delegate/suspend API and responsive UI. SQLite and MySQL 8.4 CI pass. | Still partial: central Super Admin staff-management UI/full permission administration, invitations and password lifecycle, property/company ownership schema, booking snapshot, settings, production-like/Flutter E2E checks. Merged to main in PR #26; not deployed. |
+| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Foundation plus initial company property/booking operations are on main: company/platform memberships and scoped permissions; company-owned property fields and creator audit; company property create/list/show/submit; company booking list/show/approve/reject; responsive dashboard sections; public property resource exposes company identity and hides suspended-company listings. Existing SQLite/MySQL CI passed before the latest public-branding tests. | Still partial: company property update/archive/availability/photo management, public Flutter rendering/contract verification, central Super Admin staff-management UI, full permission administration, invitations/password lifecycle, company settings/audit UI, booking company snapshot, staging and production rehearsal. Not deployed. |
 
 ### Not started / decision required
 
@@ -249,3 +249,15 @@ No item above should be marked Done from a written plan alone. Required evidence
 - Legacy configuration columns are retained; only deterministic property-level legacy amounts are backfilled. Per-person legacy settings require owner review.
 - Added acceptance tests for required amount, optional terms, partial updates and immutable booking snapshots.
 - Branch CI and Flutter client alignment are pending; do not mark the work Done until both are verified.
+
+
+## 10. Company workspace follow-up — 2026-11-16
+
+- Follow-up work continues directly on `main` after `efea25600390fbeed422e5373cae79bdd623c7e9`.
+- Added first-class `Property::company()` and `Company::properties()` relationships.
+- Public property search, index, detail and public photo queries now exclude company listings whose workspace is suspended or soft-deleted. Individual listings with no company association retain their prior visibility behavior.
+- Property resources keep the current `owner` response shape for Flutter; company-managed listings display the company name and registered company contact phone instead of the internal Business Manager's personal phone.
+- Search-card responses continue to hide phone and owner IDs. Detailed responses include the registered company contact phone.
+- Added regression coverage in `tests/Feature/PropertySearchTest.php` for company representation and suspended-company visibility.
+- The current Company and legacy Owner booking controllers both treat approved bookings as occupied capacity and mark a numeric-capacity property as `rented` when full. This is not a separate Rental lifecycle; confirm product meaning before changing.
+- The follow-up must not be marked Done until the current main-push SQLite/MySQL CI is green. No Staging/Production migration or deployment was performed.

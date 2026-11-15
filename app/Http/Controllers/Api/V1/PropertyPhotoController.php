@@ -33,6 +33,7 @@ class PropertyPhotoController extends Controller
         $viewer = $request->user('sanctum');
         $property = Property::query()
             ->visibleTo($viewer instanceof User ? $viewer : null)
+            ->activeCompany()
             ->where('slug', $slug)
             ->where('is_approved', true)
             ->where('status', 'approved')

@@ -147,6 +147,16 @@ class Property extends Model
     }
 
     /**
+     * Get the company workspace that owns this listing, when it is company-managed.
+     *
+     * @return BelongsTo<Company, $this>
+     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    /**
      * Get the administrator who last reviewed the property.
      *
      * @return BelongsTo<User, $this>
@@ -257,6 +267,22 @@ class Property extends Model
     protected function available(Builder $query): void
     {
         $query->where('properties.availability_status', 'available');
+    }
+
+    /**
+     * Individual listings remain unchanged. Company listings are public only while
+     * their workspace is active; soft-deleted companies are excluded as well.
+     *
+     * @param  Builder<Property>  $query
+     */
+    #[Scope]
+    protected function activeCompany(Builder $query): void
+    {
+        $query->where(function (Builder $companyQuery): void {
+            $companyQuery->whereNull('properties.company_id')
+                ->orWhereHas('company', fn (Builder $company) => $company
+                    ->where('companies.status', 'active'));
+        });
     }
 
     /**

@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Models\Booking;
+use App\Models\Company;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -66,6 +68,72 @@ it('shows the owner name in public search results without exposing contact or id
         ->assertJsonMissingPath('data.0.owner.phone')
         ->assertJsonMissingPath('data.0.owner.email')
         ->assertJsonMissingPath('data.0.cancellation_reason');
+});
+
+
+it('shows company identity on company listings without exposing staff contact details', function () {
+    $company = Company::query()->create([
+        'name' => 'Al Noor Real Estate',
+        'slug' => 'al-noor-real-estate',
+        'contact_phone' => '+201055551111',
+        'status' => 'active',
+    ]);
+    $manager = User::factory()->create([
+        'role' => UserRole::Business,
+        'status' => 'approved',
+        'full_name' => 'Internal Company Manager',
+        'phone' => '+201099991111',
+    ]);
+    $property = Property::factory()->create([
+        'user_id' => $manager->id,
+        'title' => 'Company managed apartment',
+    ]);
+    $property->forceFill(['company_id' => $company->id])->save();
+
+    $this->getJson('/api/v1/properties')
+        ->assertOk()
+        ->assertJsonPath('data.0.company.id', $company->id)
+        ->assertJsonPath('data.0.company.name', 'Al Noor Real Estate')
+        ->assertJsonPath('data.0.owner.full_name', 'Al Noor Real Estate')
+        ->assertJsonMissingPath('data.0.owner.phone')
+        ->assertJsonMissingPath('data.0.owner.id')
+        ->assertJsonMissingPath('data.0.company.contact_phone');
+
+    $student = User::factory()->student()->create();
+    $this->withToken($student->createToken('company-property-details')->plainTextToken)
+        ->getJson('/api/v1/properties/'.$property->id)
+        ->assertOk()
+        ->assertJsonPath('data.company.contact_phone', '+201055551111')
+        ->assertJsonPath('data.owner.full_name', 'Al Noor Real Estate')
+        ->assertJsonPath('data.owner.phone', '+201055551111');
+});
+
+it('removes company listings from discovery while the company is suspended', function () {
+    $company = Company::query()->create([
+        'name' => 'Suspended Realty',
+        'slug' => 'suspended-realty',
+        'contact_phone' => '+201055552222',
+        'status' => 'suspended',
+    ]);
+    $manager = User::factory()->create([
+        'role' => UserRole::Business,
+        'status' => 'approved',
+    ]);
+    $property = Property::factory()->create([
+        'user_id' => $manager->id,
+        'title' => 'Suspended company apartment',
+    ]);
+    $property->forceFill(['company_id' => $company->id])->save();
+    $student = User::factory()->student()->create();
+    $token = $student->createToken('suspended-company-discovery')->plainTextToken;
+
+    $this->getJson('/api/v1/properties')
+        ->assertOk()
+        ->assertJsonMissing(['id' => $property->id]);
+
+    $this->withToken($token)
+        ->getJson('/api/v1/properties/'.$property->id)
+        ->assertNotFound();
 });
 
 it('limits tenant discovery to regular apartments even when student housing is requested', function () {

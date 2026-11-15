@@ -901,6 +901,31 @@ Not included in this slice:
 
 **Important:** CI migrations ran only on ephemeral test databases. The code is on main, but nothing was migrated or deployed to Production.
 
+
+## 21B. Follow-up implementation checkpoint — 2026-11-16
+
+**Head before this follow-up:** `efea25600390fbeed422e5373cae79bdd623c7e9` on `main`.
+
+Additional implementation now present on main:
+- `properties.company_id` and `properties.created_by_user_id` nullable fields are present; legacy `user_id` remains required and unchanged. This is an initial association model, not the final ownership XOR / ownership-transfer model.
+- A company can create, list and view its own properties, then submit them for RENTO moderation.
+- Company booking inbox/detail and approve/reject API operations exist and are isolated through the linked property company.
+- The company dashboard contains staff, property and booking sections. The property section currently creates/lists/submits; the booking section lists and responds to requests.
+- Property resources now expose company identity for company-managed listings without exposing the internal Business Manager's phone. Public search cards show the registered company name only; detail responses use the registered company contact phone.
+- Suspended or soft-deleted company listings are excluded from public discovery and public photo delivery. Legacy individual listings with no company remain under the existing rules.
+
+Still incomplete:
+- Company property update/archive/availability operations and photo upload/delete management.
+- Full company ownership semantics, user_id nullability/XOR invariant, ownership transfer and booking company snapshot.
+- Company profile/settings, central Super Admin employee-management and fine-grained global permission UI.
+- Employee invitations, activation/verification, password recovery and secure credential delivery.
+- Real Flutter rendering/contract tests for the new company field and company owner presentation.
+- Staging migration rehearsal, production backup/rollback acceptance and deployment.
+
+**Booking policy note:** Current Owner and Company controllers both count approved bookings as occupied capacity and set availability to `rented` when a numeric capacity becomes full. This does not mean a Rental/lease record exists. The product must confirm this capacity rule before it is changed.
+
+**Verification note:** These changes are being committed to `main`. Do not mark them Done until the new SQLite + MySQL CI run is green. Nothing in this checkpoint authorizes a Production migration or deployment.
+
 ## 22. Technical references
 
 ### Repository files reviewed

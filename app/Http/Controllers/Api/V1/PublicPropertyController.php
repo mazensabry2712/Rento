@@ -20,6 +20,7 @@ class PublicPropertyController extends Controller
 
         $properties = Property::query()
             ->visibleTo($viewer instanceof User ? $viewer : null)
+            ->activeCompany()
             ->approved()
             ->when(! $request->boolean('include_rented'), fn ($query) => $query->available())
             ->withApprovedBookingsCount()
@@ -35,7 +36,7 @@ class PublicPropertyController extends Controller
                 [$request->integer('max_capacity')],
             ))
             ->applySearchSort($filters['sort'] ?? null)
-            ->with(['owner', 'photos', 'amenities'])
+            ->with(['owner', 'company', 'photos', 'amenities'])
             ->withApprovedReviewSummary()
             ->paginate($request->integer('per_page', 20))
             ->withQueryString();
@@ -51,7 +52,8 @@ class PublicPropertyController extends Controller
 
         $query = Property::query()
             ->visibleTo($viewer instanceof User ? $viewer : null)
-            ->with(['owner', 'photos', 'amenities'])
+            ->activeCompany()
+            ->with(['owner', 'company', 'photos', 'amenities'])
             ->withApprovedReviewSummary()
             ->withApprovedBookingsCount()
             ->hasAvailableSpots()
@@ -113,13 +115,14 @@ class PublicPropertyController extends Controller
         $viewer = $request->user();
         $property = Property::query()
             ->visibleTo($viewer instanceof User ? $viewer : null)
+            ->activeCompany()
             ->when($viewer instanceof User, fn ($query) => $query->withExists([
                 'bookings as viewer_has_approved_booking' => fn ($bookings) => $bookings
                     ->where('tenant_id', $viewer->id)
                     ->where('status', 'approved'),
             ]))
             ->withApprovedBookingsCount()
-            ->with(['owner', 'photos', 'amenities'])
+            ->with(['owner', 'company', 'photos', 'amenities'])
             ->withApprovedReviewSummary()
             ->where('is_approved', true)
             ->where('status', 'approved')

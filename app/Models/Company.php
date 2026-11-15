@@ -35,4 +35,10 @@ class Company extends Model
     {
         return $this->hasMany(CompanyMembership::class);
     }
+
+    /** @return HasMany<Property, $this> */
+    public function properties(): HasMany
+    {
+        return $this->hasMany(Property::class);
+    }
 }

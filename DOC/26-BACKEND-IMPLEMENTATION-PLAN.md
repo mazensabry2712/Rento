@@ -66,9 +66,9 @@ Keep this architecture unless a measured requirement justifies change. Do not cr
 
 **Rules:** Public Resources expose only approved fields. Favorites may be used by owners, and the nested owner data is limited to full name and phone. Reviews are moderated; the current approved-booking requirement is not proof of a completed rental.
 
-### Booking — implemented request workflow, not a rental
+### Booking — request workflow, not a Rental
 
-Existing flow:
+Existing individual flow:
 - Requester creates/lists/views/cancels their own pending booking.
 - Owner/Broker lists requests for their own properties and approves/rejects pending requests.
 - Requesters are student or tenant; the listing owner or broker account associated with the property is the decision maker under current permissions.
@@ -76,8 +76,19 @@ Existing flow:
 - The owner sees the requester's governorate.
 - Admin booking details are read-only.
 
-**Important boundaries:**
-- Do not automatically change property availability to rented merely because a booking was approved.
+Company flow now also has:
+- Company-scoped booking inbox and details, filtered through properties with the active `company_id`.
+- Company users with `company.bookings.respond` can approve/reject pending requests.
+- Repeated decisions and requests from another company's property are rejected.
+- Tenant database notifications are dispatched after successful decisions.
+
+**Current capacity behavior (must remain explicit):**
+- Both the existing Owner and new Company booking workflows count approved bookings as occupied places.
+- When an approved booking fills a property's numeric capacity, availability is set to `rented`.
+- This is a capacity/listing availability rule only; it does not create a Rental record, lease dates, contract, move-in or payment event.
+- Confirm this product policy before changing it; do not silently diverge the Company and Owner flows.
+
+**Finance and lifecycle boundaries:**
 - Do not create a payable commission solely because a booking was approved.
 - Do not add move-in fields or extra pending-request constraints without the relevant decision.
 - Do not let Admin silently become the owner decision-maker.
@@ -281,3 +292,12 @@ Still not implemented:
 - Flutter contract/E2E verification and production-like schema/backup/rollback rehearsal.
 
 **Release status:** code and migrations are merged to `main`. CI applies migrations to ephemeral SQLite/MySQL databases only. Nothing has been migrated on Staging/Production or deployed. Do not expose company-owned listings or change existing Owner/Booking endpoints until the remaining schema/Auth/Flutter compatibility checks and tests are completed.
+
+
+## 12. Company property discovery representation — 2026-11-16
+
+- Company-linked properties are loaded with their workspace in public search, index and detail queries.
+- The existing `owner` response remains backward-compatible: `full_name` uses the company name for company-managed listings, and `phone` uses the registered company contact phone rather than an internal manager's phone.
+- The additional `company` object provides company ID/name; contact phone is available in detail responses, not public search cards.
+- Suspended or soft-deleted company listings are excluded from public discovery and public photo delivery. Individual listings remain unaffected.
+- Regression coverage is added in `tests/Feature/PropertySearchTest.php`; accept this follow-up only after the new main CI passes.
