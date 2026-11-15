@@ -20,7 +20,10 @@ class CompanyStaffController extends Controller
 {
     public function __construct(
         private readonly CompanyRoleProvisioner $roleProvisioner,
-        private readonly Permissi    public function index(Request $request, Company $company): JsonResponse
+        private readonly PermissionTeamContext $teamContext,
+    ) {}
+
+    public function index(Request $request, Company $company): JsonResponse
     {
         $actor = $request->user();
         $isPlatformSuperAdmin = $this->teamContext->isPlatformSuperAdmin($actor);
@@ -70,11 +73,6 @@ class CompanyStaffController extends Controller
                     'per_page' => $staff->perPage(),
                     'total' => $staff->total(),
                 ],
-            ],
-        ]);
-    }
-
- ],
             ],
         ]);
     }
