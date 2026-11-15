@@ -1,6 +1,6 @@
 # RENTO — Business Decisions & Open Questions
 
-**Snapshot date:** 2026-11-14  
+**Snapshot date:** 2026-11-15  
 **Purpose:** Keep product, finance, operations and legal rules explicit before they become code.
 
 > القرارات أدناه تجمع ما هو موثق ومعتمد حاليًا، وما لا يزال يحتاج اعتمادًا. لا تعتبر أي توصية افتراضية موافقة من صاحب المنتج. راجع DOC/13 للاحتفاظ بسجل القرارات التاريخي، وحدث هذا الملف عند أي اعتماد جديد.
@@ -122,3 +122,33 @@ The deposit form and API are intentionally simplified to two fields:
 Installments, percentages, calculation basis, enabled status and refundable flags are removed from the product/API contract. This does not authorize RENTO to collect, hold, deduct or refund deposits; those remain separate legal and operational decisions under BDQ-12 and BDQ-13.
 
 Legacy database columns are retained for a non-destructive transition. A new `deposit_amount` column stores the fixed amount. The migration converts only legacy property-level configurations whose amount can be derived deterministically; per-person legacy configurations remain for manual owner review.
+
+
+## 8. Company workspaces and delegated staff management — 2026-11-15
+
+### 8.1 Confirmed product decisions
+
+| ID | Area | Confirmed rule | Implementation status |
+|---|---|---|---|
+| BD-33 | Central company control | One central RENTO Super Admin can create, view, configure, manage, suspend/reactivate and audit every company Workspace. | Design documented; not implemented |
+| BD-34 | Company autonomy | Each company operates an independent Workspace for its properties, bookings, staff, company roles and permitted settings. | Design documented; not implemented |
+| BD-35 | Staff administration | Super Admin and an authorized Company Manager may create/manage company staff and assign roles/permissions only within their own delegation limits. | Design documented; not implemented |
+| BD-36 | Tenant isolation | A company must not read or modify another company's records. Central RENTO administration retains global oversight and access. | Design documented; not implemented |
+| BD-37 | Listing moderation | Company listings remain subject to RENTO's central moderation; a company cannot approve its own public listing. | Design documented; not implemented |
+| BD-38 | Compatibility | Existing individual Student/Tenant/Owner/Broker accounts, property ownership, booking relationships, API responses and Flutter flows must remain compatible. | Mandatory implementation constraint |
+| BD-39 | Architecture direction | Design the company module for one database, company_id scoping and Spatie Laravel Permission Teams. | Design direction; package/configuration not installed |
+
+### 8.2 Proposed technical decisions — approval still required
+
+The full design and open decision register are in [DOC/31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md).
+
+| ID | Proposal | Status / gate |
+|---|---|---|
+| BDQ-33 | Use one primary company owner with additional delegated managers. | Proposed; owner approval required |
+| BDQ-34 | Represent property ownership as either individual user or company, never both; assess making properties.user_id nullable and adding properties.company_id. | Proposed; blocked by schema, API and Flutter compatibility audit |
+| BDQ-35 | Add nullable bookings.company_id as a server-derived company snapshot for company-property bookings. | Proposed; migration and historical-data review required |
+| BDQ-36 | Bind Business sessions/tokens to an active company membership and revoke access immediately when membership/company is suspended. | Proposed; Auth/guard design required |
+| BDQ-37 | Keep Spatie Permission Teams scoped by company_id and define explicit global-vs-company authorization contexts. | Proposed; guard and Team-context tests required |
+| BDQ-38 | Treat company limits/plans as future entitlements; do not assume pricing, quotas or billing rules. | Pending commercial decision |
+
+Do not interpret the proposals in this section as permission to change schema or APIs. DOC/31 is a design specification; implementation starts only after the relevant approval gates are closed.
