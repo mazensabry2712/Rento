@@ -200,3 +200,82 @@
     .company-record-actions { display: grid; grid-template-columns: 1fr 1fr; }
     .company-record-actions .company-button { width: 100%; padding: 0 8px; font-size: 10px; }
 }
+
+
+/* Company property media management */
+.company-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 11px;
+}
+.company-photo-item {
+    min-width: 0;
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding: 9px;
+    border: 1px solid var(--company-border);
+    border-radius: 10px;
+    background: var(--company-surface, #FFF);
+}
+.company-photo-preview {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 7px;
+    background: var(--company-subtle);
+    color: var(--company-muted);
+    font-size: 10px;
+}
+.company-photo-preview img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+.company-photo-meta {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+.company-photo-meta strong {
+    font-size: 10px;
+    font-weight: 900;
+}
+.company-photo-meta small {
+    color: var(--company-muted);
+    font-size: 9px;
+}
+.company-photo-upload {
+    display: grid;
+    gap: 12px;
+    padding: 14px;
+    border: 1px dashed var(--company-border);
+    border-radius: 10px;
+    background: var(--company-subtle);
+}
+.company-photo-upload label {
+    display: grid;
+    gap: 7px;
+}
+.company-photo-upload input[type="file"] {
+    width: 100%;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--company-border);
+    border-radius: 8px;
+    background: #FFF;
+    color: var(--company-secondary);
+    font-size: 10px;
+}
+@media (max-width: 600px) {
+    .company-photo-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .company-photo-item {
+        padding: 7px;
+    }
+}

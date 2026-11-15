@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-16  
-**Main implementation baseline:** `main @ efea25600390fbeed422e5373cae79bdd623c7e9` (PR #26 and six follow-up commits; subsequent work continues directly on main)  
+**Main implementation baseline:** `main @ 20e1aca1d489bf26c1ba1b744ab6bd8baa74ecfa` (PR #26 plus follow-up company property/booking work; all ongoing work continues directly on main)  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -82,7 +82,7 @@
 | FIN-03 | Commission entries | Current Admin list is not a complete double-entry/settlement ledger |
 | ADMIN-13 | Roles inside Admin | Admin access is protected, but fine-grained moderator/support/finance roles are not enabled |
 | ANALYTICS-01 | Overview metrics | Current dashboard has operational counts/trends; it is not a full owner/business BI layer |
-| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Foundation plus initial company property/booking operations are on main: company/platform memberships and scoped permissions; company-owned property fields and creator audit; company property create/list/show/submit; company booking list/show/approve/reject; responsive dashboard sections; public property resource exposes company identity and hides suspended-company listings. Existing SQLite/MySQL CI passed before the latest public-branding tests. | Still partial: company property update/archive/availability/photo management, public Flutter rendering/contract verification, central Super Admin staff-management UI, full permission administration, invitations/password lifecycle, company settings/audit UI, booking company snapshot, staging and production rehearsal. Not deployed. |
+| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Foundation plus company property/booking operations are on main: scoped memberships/permissions; company property create/list/show/submit/update/archive/availability/photo upload/delete APIs; company booking list/show/approve/reject; responsive dashboard with permission-gated property edit/media/availability/archive actions; company identity in public property resources; suspended/soft-deleted company listings hidden from discovery. Backend API CI passed on SQLite/MySQL 8.4 at commit `20e1aca`; current dashboard + docs push awaits CI. | Still partial: central Super Admin staff-management UI, fine-grained global permission administration, employee invitations/activation/password lifecycle, company settings/audit UI, final property ownership XOR/transfer and booking company snapshot, Flutter contract/E2E tests, staging rehearsal, production release. Not deployed. |
 
 ### Not started / decision required
 
@@ -261,3 +261,14 @@ No item above should be marked Done from a written plan alone. Required evidence
 - Added regression coverage in `tests/Feature/PropertySearchTest.php` for company representation and suspended-company visibility.
 - The current Company and legacy Owner booking controllers both treat approved bookings as occupied capacity and mark a numeric-capacity property as `rented` when full. This is not a separate Rental lifecycle; confirm product meaning before changing.
 - The follow-up must not be marked Done until the current main-push SQLite/MySQL CI is green. No Staging/Production migration or deployment was performed.
+
+
+## 12. Company property dashboard completion slice — 2026-11-16
+
+- The responsive company dashboard exposes property edit, photo management, availability and archive controls only when the current member has the corresponding delegated permission.
+- Photo management uses authenticated requests for private image previews; private photo access remains scoped to the active company and `company.properties.view` (or explicit Platform Super Admin).
+- Edit currently covers title, monthly rent, deposit amount/terms, rooms, bathrooms, district and notes. It is a safe subset of the broader property update API.
+- Upload UI validates 6–30 selected images per upload; API validates the total property limit (30), image type and 5 MB file size.
+- Photo deletion and edits send an already-submitted listing back to RENTO moderation.
+- Archive is a soft delete. Existing individual Owner routes and payloads were not changed.
+- CI must pass for this dashboard + docs push before acceptance. No staging/production migration or deployment has occurred.

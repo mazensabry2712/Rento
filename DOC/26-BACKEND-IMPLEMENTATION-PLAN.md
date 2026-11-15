@@ -301,3 +301,16 @@ Still not implemented:
 - The additional `company` object provides company ID/name; contact phone is available in detail responses, not public search cards.
 - Suspended or soft-deleted company listings are excluded from public discovery and public photo delivery. Individual listings remain unaffected.
 - Regression coverage is added in `tests/Feature/PropertySearchTest.php`; accept this follow-up only after the new main CI passes.
+
+
+## 13. Company property lifecycle — 2026-11-16
+
+The company property API now supports:
+- `PATCH /api/v1/company/workspaces/{company}/properties/{property}`: partial update with existing property/deposit validation, capacity and approved-booking guards, amenity synchronization and audit entry. A previously submitted property returns to pending RENTO moderation after edit.
+- `DELETE /api/v1/company/workspaces/{company}/properties/{property}`: soft archive in a DB transaction, followed by photo-file cleanup.
+- `PATCH /api/v1/company/workspaces/{company}/properties/{property}/availability`: only after RENTO approval; available capacity is checked before reopening.
+- `POST /api/v1/company/workspaces/{company}/properties/{property}/photos`: private categorized upload; 6–30 photos per upload, 30 total per property, max 5 MB each, cleanup on failure and audit logging.
+- `DELETE /api/v1/company/workspaces/{company}/properties/{property}/photos/{photo}`: company-scoped deletion, with moderation reset for submitted/approved listing data when applicable.
+- `GET /api/v1/company/workspaces/{company}/properties/{property}/photos/{photo}`: private image response scoped to company property and guarded by company property-view permission or explicit Platform Super Admin.
+
+The responsive Company Dashboard now exposes edit, image management, availability and archive controls according to the current user's delegated permission catalog. The edit form is deliberately a safe subset of property fields; it does not replace the legacy Owner/Broker API. The final company ownership model remains partial: `properties.user_id` is still required and company listings are attached to the company's primary owner user, while `company_id` and `created_by_user_id` provide workspace and actor metadata. XOR/transfer and booking company snapshot decisions remain open. CI does not replace Flutter, Staging or Production verification.

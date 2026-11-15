@@ -910,12 +910,11 @@ Additional implementation now present on main:
 - `properties.company_id` and `properties.created_by_user_id` nullable fields are present; legacy `user_id` remains required and unchanged. This is an initial association model, not the final ownership XOR / ownership-transfer model.
 - A company can create, list and view its own properties, then submit them for RENTO moderation.
 - Company booking inbox/detail and approve/reject API operations exist and are isolated through the linked property company.
-- The company dashboard contains staff, property and booking sections. The property section currently creates/lists/submits; the booking section lists and responds to requests.
+- The company dashboard contains staff, property and booking sections. Property operations now include create/list/show/submit/update/archive/availability and private photo upload/delete; booking operations include list/show/approve/reject.
 - Property resources now expose company identity for company-managed listings without exposing the internal Business Manager's phone. Public search cards show the registered company name only; detail responses use the registered company contact phone.
 - Suspended or soft-deleted company listings are excluded from public discovery and public photo delivery. Legacy individual listings with no company remain under the existing rules.
 
 Still incomplete:
-- Company property update/archive/availability operations and photo upload/delete management.
 - Full company ownership semantics, user_id nullability/XOR invariant, ownership transfer and booking company snapshot.
 - Company profile/settings, central Super Admin employee-management and fine-grained global permission UI.
 - Employee invitations, activation/verification, password recovery and secure credential delivery.
@@ -951,3 +950,6 @@ Still incomplete:
 
 ---
 **وثيقة تصميم فقط. أي اختلاف بين هذا المقترح والكود الحالي يُحسم أثناء Phase 0 قبل تغيير Schema أو API.**
+
+
+**Property management follow-up:** Company API and responsive dashboard now support partial edits, archive, availability changes after moderation, categorized photo upload and photo deletion. The dashboard exposes actions only when the member has the corresponding delegated permission. The edit form currently covers title, monthly rent, deposit, rooms, bathrooms, district and notes. Photo upload follows the existing rules of 6–30 images per upload, max 30 images per property, and 5 MB per image. These changes do not complete the final company ownership/XOR/transfer model or Flutter/Staging/Production acceptance.

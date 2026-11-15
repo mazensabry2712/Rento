@@ -53,6 +53,15 @@ interface CompanyProperty {
     rooms_count: number;
     bathrooms_count: number;
     district: string;
+    notes?: string | null;
+    deposit?: { amount: number | null; currency?: string; terms: string | null };
+    photos?: Array<{
+        id: number;
+        category: string;
+        url: string;
+        sort_order: number;
+        is_cover: boolean;
+    }>;
 }
 
 interface CompanyBooking {
@@ -266,6 +275,11 @@ function chooseWorkspace(workspaces: Workspace[]): void {
 
 function permissionLabel(permission: string): string {
     return permissionLabels[permission] ?? permission;
+}
+
+function canWorkspacePermission(permission: string): boolean {
+    return Boolean(currentCapabilities?.is_platform_super_admin)
+        || availablePermissions.includes(permission);
 }
 
 function statusBadge(status: StaffMember['status']): string {
@@ -571,6 +585,24 @@ root.addEventListener('click', async event => {
         return;
     }
 
+    const propertyActionElement = target.closest<HTMLElement>('[data-property-action]');
+    const propertyActionId = Number(propertyActionElement?.dataset.propertyId);
+    const propertyAction = propertyActionElement?.dataset.propertyAction;
+    if (propertyActionId && (propertyAction === 'edit' || propertyAction === 'photos'
+        || propertyAction === 'availability' || propertyAction === 'archive')) {
+        const property = currentProperties.find(item => item.id === propertyActionId);
+        if (propertyAction === 'edit' && property) await openEditCompanyPropertyDialog(property);
+        if (propertyAction === 'photos') await openCompanyPropertyPhotosDialog(propertyActionId);
+        if (propertyAction === 'availability') {
+            const nextStatus = propertyActionElement?.dataset.nextAvailability;
+            if (nextStatus === 'available' || nextStatus === 'rented') {
+                await changeCompanyPropertyAvailability(propertyActionId, nextStatus);
+            }
+        }
+        if (propertyAction === 'archive') await archiveCompanyProperty(propertyActionId);
+        return;
+    }
+
     const propertyId = Number(target.closest<HTMLElement>('[data-property-submit]')?.dataset.propertySubmit);
     if (propertyId) {
         await submitCompanyProperty(propertyId);
@@ -657,6 +689,19 @@ function propertyStatusLabel(property: CompanyProperty): string {
 
 function propertyCard(property: CompanyProperty): string {
     const kind = property.property_type === 'student' ? 'سكن طلاب' : 'سكن عادي';
+    const canUpdate = canWorkspacePermission('company.properties.update');
+    const canDelete = canWorkspacePermission('company.properties.delete');
+    const canSubmit = canWorkspacePermission('company.properties.submit') && !property.submitted_at;
+    const actions = [
+        canUpdate ? '<button type="button" class="company-button company-button-secondary" data-property-action="edit" data-property-id="' + property.id + '">تعديل البيانات</button>' : '',
+        canUpdate ? '<button type="button" class="company-button company-button-secondary" data-property-action="photos" data-property-id="' + property.id + '">الصور (' + (property.photos?.length ?? 0) + ')</button>' : '',
+        canSubmit ? '<button type="button" class="company-button company-button-secondary" data-property-submit="' + property.id + '">إرسال للمراجعة</button>' : '',
+        canUpdate && property.status === 'approved'
+            ? '<button type="button" class="company-button company-button-quiet" data-property-action="availability" data-next-availability="' + (property.availability_status === 'available' ? 'rented' : 'available') + '" data-property-id="' + property.id + '">'
+                + (property.availability_status === 'available' ? 'تحديد كمؤجر' : 'إعادة إتاحته') + '</button>'
+            : '',
+        canDelete ? '<button type="button" class="company-button company-button-quiet" data-property-action="archive" data-property-id="' + property.id + '">أرشفة العقار</button>' : '',
+    ].filter(Boolean).join('');
     return '<article class="company-record-card"><div class="company-record-main"><div class="company-record-avatar">⌂</div>'
         + '<div class="company-record-copy"><strong>' + escapeHtml(property.title) + '</strong>'
         + '<span dir="ltr">' + escapeHtml(property.code) + '</span><small>'
@@ -664,9 +709,9 @@ function propertyCard(property: CompanyProperty): string {
         + '<span class="company-badge ' + (property.status === 'approved' ? 'company-badge-success' : 'company-badge-muted') + '">'
         + escapeHtml(propertyStatusLabel(property)) + '</span></div>'
         + '<div class="company-record-meta"><strong>' + escapeHtml(Number(property.monthly_price).toLocaleString('en-US')) + ' ج.م / شهر</strong>'
-        + '<span>' + escapeHtml(String(property.bathrooms_count)) + ' حمام</span></div>'
-        + (property.submitted_at ? '' : '<div class="company-record-actions"><button type="button" class="company-button company-button-secondary" data-property-submit="'
-            + property.id + '">إرسال للمراجعة</button></div>') + '</article>';
+        + '<span>' + escapeHtml(String(property.bathrooms_count)) + ' حمام</span>'
+        + '<span>' + escapeHtml(String(property.photos?.length ?? 0)) + ' صورة</span></div>'
+        + (actions ? '<div class="company-record-actions">' + actions + '</div>' : '') + '</article>';
 }
 
 async function loadProperties(): Promise<void> {
@@ -674,7 +719,9 @@ async function loadProperties(): Promise<void> {
     const list = root.querySelector<HTMLElement>('#company-properties-list');
     const metrics = root.querySelector<HTMLElement>('#company-properties-metrics');
     const count = root.querySelector<HTMLElement>('#properties-count');
+    const createButton = root.querySelector<HTMLButtonElement>('[data-action="create-property"]');
     if (!list || !metrics || !count) return;
+    if (createButton) createButton.hidden = !canWorkspacePermission('company.properties.create');
     list.innerHTML = '<div class="company-loading">جارٍ تحميل العقارات...</div>';
 
     try {
@@ -809,6 +856,218 @@ async function openCreatePropertyDialog(): Promise<void> {
         });
     } catch (error) {
         showNotice(error instanceof Error ? error.message : 'تعذر تحميل قوائم المحافظات والمدن.', true);
+    }
+}
+
+
+function companyPropertyEndpoint(propertyId: number, suffix = ''): string {
+    if (!activeWorkspace) throw new Error('لا توجد مساحة عمل نشطة.');
+    return '/api/v1/company/workspaces/' + encodeURIComponent(activeWorkspace.slug)
+        + '/properties/' + propertyId + suffix;
+}
+
+async function openEditCompanyPropertyDialog(property: CompanyProperty): Promise<void> {
+    if (!activeWorkspace || !canWorkspacePermission('company.properties.update')) return;
+
+    const dialog = openDialog('تعديل بيانات العقار',
+        '<label>اسم / عنوان العقار<input name="title" minlength="5" maxlength="255" required value="' + escapeHtml(property.title) + '"></label>'
+        + '<div class="company-form-grid"><label>الإيجار الشهري بالجنيه<input name="monthly_price" type="number" min="1" step="0.01" required value="' + escapeHtml(property.monthly_price) + '"></label>'
+        + '<label>مبلغ التأمين بالجنيه<input name="deposit_amount" type="number" min="0.01" step="0.01" required value="' + escapeHtml(property.deposit?.amount ?? '') + '"></label></div>'
+        + '<div class="company-form-grid"><label>عدد الغرف<input name="rooms_count" type="number" min="0" max="100" required value="' + escapeHtml(property.rooms_count) + '"></label>'
+        + '<label>عدد الحمامات<input name="bathrooms_count" type="number" min="0" max="100" required value="' + escapeHtml(property.bathrooms_count) + '"></label></div>'
+        + '<label>المنطقة / الحي<input name="district" maxlength="255" required value="' + escapeHtml(property.district) + '"></label>'
+        + '<label>تفاصيل التأمين (اختياري)<input name="deposit_terms" maxlength="2000" value="' + escapeHtml(property.deposit?.terms ?? '') + '"></label>'
+        + '<label>ملاحظات<textarea name="notes" rows="3" maxlength="5000">' + escapeHtml(property.notes ?? '') + '</textarea></label>',
+        'حفظ التعديلات');
+
+    const form = dialog.querySelector<HTMLFormElement>('form');
+    const error = dialog.querySelector<HTMLElement>('.company-dialog-error');
+    const submit = dialog.querySelector<HTMLButtonElement>('button[type="submit"]');
+    form?.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!form || !error || !submit || submit.disabled) return;
+        const values = new FormData(form);
+        const payload = {
+            title: String(values.get('title') ?? '').trim(),
+            monthly_price: Number(values.get('monthly_price')),
+            deposit: {
+                amount: Number(values.get('deposit_amount')),
+                terms: String(values.get('deposit_terms') ?? '').trim() || null,
+            },
+            rooms_count: Number(values.get('rooms_count')),
+            bathrooms_count: Number(values.get('bathrooms_count')),
+            district: String(values.get('district') ?? '').trim(),
+            notes: String(values.get('notes') ?? '').trim() || null,
+        };
+
+        submit.disabled = true;
+        submit.textContent = 'جارٍ حفظ التعديلات...';
+        error.hidden = true;
+        try {
+            await api(companyPropertyEndpoint(property.id), {
+                method: 'PATCH',
+                body: JSON.stringify(payload),
+            });
+            dialog.close();
+            showNotice('تم تحديث العقار. إذا كان منشورًا فسيعود لمراجعة RENTO.');
+            await loadProperties();
+        } catch (exception) {
+            error.textContent = exception instanceof Error ? exception.message : 'تعذر تحديث العقار.';
+            error.hidden = false;
+            submit.disabled = false;
+            submit.textContent = 'حفظ التعديلات';
+        }
+    });
+}
+
+async function loadCompanyPhotoPreview(url: string): Promise<string | null> {
+    const token = sessionStorage.getItem(tokenKey);
+    if (!token) return null;
+    try {
+        const response = await fetch(new URL(url, window.location.origin), {
+            headers: { Accept: 'image/*', Authorization: 'Bearer ' + token },
+            credentials: 'same-origin',
+            cache: 'no-store',
+        });
+        if (!response.ok) return null;
+        return URL.createObjectURL(await response.blob());
+    } catch {
+        return null;
+    }
+}
+
+async function openCompanyPropertyPhotosDialog(propertyId: number): Promise<void> {
+    if (!activeWorkspace || !canWorkspacePermission('company.properties.update')) return;
+    try {
+        const response = await api<{ company: { id: number; name: string; slug: string }; property: CompanyProperty }>(
+            companyPropertyEndpoint(propertyId),
+        );
+        const property = response.data.property;
+        const photos = property.photos ?? [];
+        const photoRows = photos.length
+            ? photos.map(photo =>
+                '<article class="company-photo-item" data-company-photo-item="' + photo.id + '">'
+                + '<div class="company-photo-preview"><span>جارٍ تحميل الصورة...</span></div>'
+                + '<div class="company-photo-meta"><strong>' + escapeHtml(photo.category) + '</strong>'
+                + '<small>' + (photo.is_cover ? 'الصورة الرئيسية' : 'صورة رقم ' + escapeHtml(photo.sort_order + 1)) + '</small></div>'
+                + '<button type="button" class="company-button company-button-quiet" data-company-photo-delete="' + photo.id + '">حذف الصورة</button>'
+                + '</article>'
+            ).join('')
+            : '<div class="company-empty">لا توجد صور مضافة لهذا العقار حتى الآن.</div>';
+
+        const dialog = openDialog('صور ' + property.title,
+            '<p class="company-dialog-intro">يمكنك إدارة صور الغرف والمطبخ والحمامات. يجب رفع 6 صور على الأقل في كل عملية رفع، وبحد أقصى 30 صورة للعقار.</p>'
+            + '<div class="company-photo-grid">' + photoRows + '</div>'
+            + '<div class="company-photo-upload"><label>تصنيف الصور<select name="category">'
+            + '<option value="main">صور رئيسية</option><option value="bedroom">غرف النوم</option>'
+            + '<option value="bathroom">الحمامات</option><option value="kitchen">المطبخ</option>'
+            + '<option value="elevator">المصعد</option><option value="other">أخرى</option></select></label>'
+            + '<label>اختيار الصور (6 إلى 30)<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required></label>'
+            + '<p class="company-inline-note">الحد الأقصى 5 ميجابايت للصورة الواحدة.</p></div>',
+            'رفع الصور');
+
+        const objectUrls: string[] = [];
+        dialog.addEventListener('close', () => objectUrls.forEach(url => URL.revokeObjectURL(url)));
+        for (const photo of photos) {
+            const preview = dialog.querySelector<HTMLElement>('[data-company-photo-item="' + photo.id + '"] .company-photo-preview');
+            if (!preview) continue;
+            const objectUrl = await loadCompanyPhotoPreview(photo.url);
+            if (objectUrl) {
+                objectUrls.push(objectUrl);
+                preview.innerHTML = '<img src="' + objectUrl + '" alt="' + escapeHtml(photo.category) + '">';
+            } else {
+                preview.textContent = 'تعذر تحميل الصورة';
+            }
+        }
+
+        dialog.addEventListener('click', async event => {
+            const target = event.target;
+            if (!(target instanceof HTMLElement)) return;
+            const deleteButton = target.closest<HTMLButtonElement>('[data-company-photo-delete]');
+            const photoId = Number(deleteButton?.dataset.companyPhotoDelete);
+            if (!photoId || !window.confirm('حذف هذه الصورة من العقار؟')) return;
+            if (deleteButton) {
+                deleteButton.disabled = true;
+                deleteButton.textContent = 'جارٍ الحذف...';
+            }
+            try {
+                await api(companyPropertyEndpoint(propertyId, '/photos/' + photoId), { method: 'DELETE' });
+                dialog.querySelector('[data-company-photo-item="' + photoId + '"]')?.remove();
+                showNotice('تم حذف الصورة وإعاد العقار للمراجعة إذا كان منشورًا.');
+                await loadProperties();
+            } catch (exception) {
+                showNotice(exception instanceof Error ? exception.message : 'تعذر حذف الصورة.', true);
+                if (deleteButton) {
+                    deleteButton.disabled = false;
+                    deleteButton.textContent = 'حذف الصورة';
+                }
+            }
+        });
+
+        const form = dialog.querySelector<HTMLFormElement>('form');
+        const error = dialog.querySelector<HTMLElement>('.company-dialog-error');
+        const submit = dialog.querySelector<HTMLButtonElement>('button[type="submit"]');
+        form?.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (!form || !error || !submit || submit.disabled) return;
+            const values = new FormData(form);
+            const files = values.getAll('photos').filter((item): item is File => item instanceof File && item.size > 0);
+            if (files.length < 6 || files.length > 30) {
+                error.textContent = 'اختر من 6 إلى 30 صورة في عملية الرفع الواحدة.';
+                error.hidden = false;
+                return;
+            }
+            const payload = new FormData();
+            payload.set('category', String(values.get('category') ?? 'other'));
+            files.forEach(file => payload.append('photos', file, file.name));
+            submit.disabled = true;
+            submit.textContent = 'جارٍ رفع الصور...';
+            error.hidden = true;
+            try {
+                await api(companyPropertyEndpoint(propertyId, '/photos'), {
+                    method: 'POST',
+                    body: payload,
+                });
+                dialog.close();
+                showNotice('تم رفع الصور بنجاح. إذا كان العقار منشورًا فسيعود لمراجعة RENTO.');
+                await loadProperties();
+            } catch (exception) {
+                error.textContent = exception instanceof Error ? exception.message : 'تعذر رفع الصور.';
+                error.hidden = false;
+                submit.disabled = false;
+                submit.textContent = 'رفع الصور';
+            }
+        });
+    } catch (exception) {
+        showNotice(exception instanceof Error ? exception.message : 'تعذر تحميل صور العقار.', true);
+    }
+}
+
+async function changeCompanyPropertyAvailability(propertyId: number, nextStatus: 'available' | 'rented'): Promise<void> {
+    if (!canWorkspacePermission('company.properties.update')) return;
+    const message = nextStatus === 'rented' ? 'تحديد العقار كمؤجر؟' : 'إعادة إتاحة العقار للعملاء؟';
+    if (!window.confirm(message)) return;
+    try {
+        await api(companyPropertyEndpoint(propertyId, '/availability'), {
+            method: 'PATCH',
+            body: JSON.stringify({ availability_status: nextStatus }),
+        });
+        showNotice(nextStatus === 'rented' ? 'تم تحديد العقار كمؤجر.' : 'تمت إعادة إتاحة العقار.');
+        await loadProperties();
+    } catch (exception) {
+        showNotice(exception instanceof Error ? exception.message : 'تعذر تغيير حالة العقار.', true);
+    }
+}
+
+async function archiveCompanyProperty(propertyId: number): Promise<void> {
+    if (!canWorkspacePermission('company.properties.delete')) return;
+    if (!window.confirm('أرشفة هذا العقار؟ لن يظهر للعملاء بعد الأرشفة.')) return;
+    try {
+        await api(companyPropertyEndpoint(propertyId), { method: 'DELETE' });
+        showNotice('تمت أرشفة العقار.');
+        await loadProperties();
+    } catch (exception) {
+        showNotice(exception instanceof Error ? exception.message : 'تعذر أرشفة العقار.', true);
     }
 }
 
