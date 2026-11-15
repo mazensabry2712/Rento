@@ -14,6 +14,9 @@ enum UserRole: string
 
     case Admin = 'admin';
 
+    /** Company dashboard account, not a mobile-app role. */
+    case Business = 'business';
+
     public function canManageProperties(): bool
     {
         return $this === self::Owner || $this === self::Broker;

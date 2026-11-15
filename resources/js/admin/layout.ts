@@ -5,10 +5,19 @@ interface AdminUser {
     full_name: string;
     email: string;
     role: string;
+    is_platform_super_admin: boolean;
 }
 
-const navigation = [
+interface NavigationItem {
+    label: string;
+    path: string;
+    icon: string;
+    platformOnly?: boolean;
+}
+
+const navigation: NavigationItem[] = [
     { label: 'الرئيسية', path: '/admin', icon: 'dashboard' },
+    { label: 'الشركات', path: '/admin/companies', icon: 'building', platformOnly: true },
     { label: 'طلبات التسجيل', path: '/admin/users', icon: 'users' },
     { label: 'العقارات', path: '/admin/properties', icon: 'home' },
     { label: 'الحجوزات', path: '/admin/bookings', icon: 'calendar' },
@@ -35,6 +44,7 @@ const iconPaths: Record<string, string> = {
     activity: 'M3 12h4l3-8 4 16 3-8h4',
     bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
     star: 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z',
+    building: 'M3 21h18M5 21V5l7-2 7 2v16M9 9h2m2 0h2m-6 4h2m2 0h2m-6 4h2m2 0h2',
 };
 
 function renderIcon(name: string): string {
@@ -57,7 +67,8 @@ export function renderAdminLayout(root: HTMLElement, title: string, content: str
     const links = navigation.map((item) => {
         const active = item.path === '/admin' ? currentPath === '/admin' : currentPath.startsWith(item.path);
         return '<a href="' + appPath(item.path) + '" class="nav-link' + (active ? ' nav-link-active' : '') + '"'
-            + (active ? ' aria-current="page"' : '') + '>'
+            + (active ? ' aria-current="page"' : '')
+            + (item.platformOnly ? ' data-platform-only hidden' : '') + '>'
             + '<span class="nav-icon">' + renderIcon(item.icon) + '</span>'
             + '<span>' + escapeHtml(item.label) + '</span>'
             + (active ? '<span class="nav-active-mark" aria-hidden="true"></span>' : '') + '</a>';
@@ -113,6 +124,8 @@ async function loadAdminUser(root: HTMLElement): Promise<void> {
         const response = await requestJson<ApiEnvelope<{ user: AdminUser }>>('/admin/session/me');
         const user = response.data.user;
         const name = root.querySelector<HTMLElement>('[data-admin-name]');
+        const platformLink = root.querySelector<HTMLElement>('[data-platform-only]');
+        if (platformLink) platformLink.hidden = !user.is_platform_super_admin;
         const initials = getInitials(user.full_name);
         if (name) name.textContent = user.full_name;
         root.querySelectorAll<HTMLElement>('[data-admin-avatar], [data-admin-top-avatar]').forEach((element) => {

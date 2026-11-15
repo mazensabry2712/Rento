@@ -112,6 +112,14 @@ class AuthController extends Controller
             ], 401);
         }
 
+        if ($user->role === UserRole::Business) {
+            return response()->json([
+                'success' => false,
+                'code' => 'company_dashboard_only',
+                'message' => 'This account must sign in through the RENTO company dashboard.',
+            ], 403);
+        }
+
         if ($user->status === 'pending') {
             return response()->json([
                 'success' => false,

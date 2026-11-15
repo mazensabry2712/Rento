@@ -1,13 +1,14 @@
 # RENTO — Company Workspaces, Multi-Tenancy & Permission Control Matrix
 
 **Document:** 31 — Company Workspace Control Matrix  
-**Version:** 1.0 — Design specification for approval  
+**Version:** 1.1 — Design specification + implementation checkpoint  
 **Prepared:** 2026-11-15  
 **Repository:** mazensabry2712/Rento  
-**Reviewed code baseline:** 1eeea3e36e47042858c977d51919e7a52f6f5f35  
-**Status:** Design only — not implemented
+**Main baseline reviewed:** 45bf0ffbeb5de5f2e4a4fdad52ecc322da152da5  
+**Implementation branch:** feature/company-workspaces-foundation @ 554e8f0d85b28a9a799ce521f2e1e2b62d2db627  
+**Status:** Initial backend foundation implemented on a draft feature branch; full Company Workspace product is still partial and not deployed.
 
-> هذا المستند مواصفة تصميم ومعيار قبول قبل التنفيذ. وجود أي جدول أو Permission أو Route هنا لا يعني أنه موجود في الكود. لم تتم إضافة Package أو Migration أو تعديل كود أو تغيير Production ضمن إعداد هذه المواصفة.
+> هذا المستند هو المواصفة ومعيار القبول. تم تنفيذ شريحة تأسيسية من Backend على فرع مستقل وPR #26؛ راجع قسم Implementation Checkpoint أسفل المستند. نجاح CI لا يعني أن التغييرات وصلت إلى main أو Staging أو Production.
 
 ## 1. الهدف والنطاق
 
@@ -24,7 +25,7 @@ RENTO هتدعم شركات العقارات بجانب الملاك الأفر�
 8. اختبارات الأمن والقبول.
 9. مراحل التنفيذ والـ Migration/rollback والتوافق الخلفي.
 
-**خارج النطاق الحالي:** كتابة الكود، تثبيت الحزمة، تشغيل Migration، إنشاء Workspace حقيقي، تغيير API في Production، أو إطلاق لوحة الشركة.
+**المتبقي خارج الشريحة الحالية:** إدارة موظفي الشركات من الواجهة المركزية للسوبر أدمن، دورة الدعوات، ملكية العقارات والحجوزات للشركات، ربط Flutter، والإطلاق التجريبي. لم يتم تشغيل أي Migration على Staging/Production أو إطلاق لوحة الشركة.
 
 ## 2. حالة المتطلبات والقرارات
 
@@ -54,7 +55,7 @@ RENTO هتدعم شركات العقارات بجانب الملاك الأفر�
 
 ### 2.3 قرارات ما زالت مفتوحة
 
-القائمة التفصيلية في القسم 19 هي بوابة الاعتماد قبل أول Migration، خصوصًا ملكية عقارات الشركات، ونقل ملكية الشركة، ومعالجة الحجوزات القائمة عند إيقاف الشركة، وطريقة جلسات Business Dashboard.
+القائمة التفصيلية في القسم 19 تظل بوابة اعتماد قبل أي تغيير لملكية العقارات والحجوزات أو النقل أو الإطلاق. تم اعتماد اتجاه Single Database + Spatie Teams ومتطلبات إدارة الموظفين والتفويض، بينما يظل تصميم ملكية العقار والحجز وبعض سياسات الجلسات/الخطط بحاجة لحسم.
 
 ## 3. المصطلحات ونطاق الوصول
 
@@ -791,17 +792,17 @@ Delegable(actor, company) = EffectivePermissions(actor, company) ∩ DelegationC
 
 ## 18. Phased implementation plan
 
-| Phase | المخرجات | بوابة الخروج |
-|---|---|---|
-| 0 — Compatibility Audit | Schema audit، API/Flutter contracts، Admin Auth audit، mapping للحسابات الحالية | لا نقاط توافق حرجة مجهولة |
-| 1 — Permission Core | Spatie 8.x، Teams config، Permission Catalog، Global/Company authorization tests | اختبارات Guard/Teams/cache ناجحة |
-| 2 — Platform Admin Access | Platform memberships، أدوار الإدارة، انتقال آمن من Admin role الحالي | كل Admin قديم مصنف يدويًا واختبارات الدخول ناجحة |
-| 3 — Company Foundation | Companies، memberships، owner، invitations، lifecycle، settings | عزل شركتين مثبت |
-| 4 — Business Dashboard | Login، Workspace switch، dashboard، staff/roles/settings UI | كل API محمي وصلاحياته مختبرة |
-| 5 — Property Management | Company properties/photos/pricing/deposit/availability/submit | لا تغيير يكسر Owner APIs |
-| 6 — Booking Integration | Company booking inbox/respond/contact controls/audit | الحجوزات الفردية كما هي |
-| 7 — Flutter Company Listings | Provider representation، company public profile، compatibility release | Flutter Contract/E2E passed |
-| 8 — Pilot & Scale | تجربة شركة أولى ثم ثانية، مراقبة وعزل وأداء | Go/No-Go موثق |
+| Phase | المخرجات | الحالة الحالية | بوابة الخروج |
+|---|---|---|---|
+| 0 — Compatibility Audit | مراجعة Repository migrations وAPI/Auth ومسارات Flutter المعروفة | **جزئي:** مراجعة الكود تمت؛ فحص Schema الإنتاج الفعلي ونسخة Flutter الحالية ما زال مطلوبًا | لا نقاط توافق حرجة مجهولة، مع تقرير DB/Flutter/Staging |
+| 1 — Permission Core | Spatie 8.x، Teams config، Permission Catalog، Global/Company authorization tests | **منفذ على الفرع:** 8.5.0، Teams، Permission Catalog؛ SQLite/MySQL CI ناجح | مراجعة PR وCI أخضر |
+| 2 — Platform Admin Access | Platform memberships، أدوار الإدارة، انتقال آمن من Admin role الحالي | **جزئي:** membership + Super Admin role + grant command؛ لا ترقية تلقائية للحسابات القديمة | تصنيف يدوي للحسابات ومراجعة واجهة إدارة الصلاحيات |
+| 3 — Company Foundation | Companies، memberships، owner، invitations، lifecycle، settings | **جزئي:** companies/memberships/suspension/audit وcreate manager موجودة؛ owner/invitations/settings غير مكتملة | استكمال lifecycle وسياسات الملكية والدعوات |
+| 4 — Business Dashboard | Login، Workspace switch، dashboard، staff/roles/settings UI | **جزئي:** Login/workspaces/staff/delegation APIs وواجهة Responsive لمدير الشركة منفذة؛ ربط إدارة الموظفين من لوحة السوبر أدمن وإعدادات الشركة UI لا تزال متبقية | استكمال واجهة السوبر أدمن وإعدادات الشركة والربط الكامل |
+| 5 — Property Management | Company properties/photos/pricing/deposit/availability/submit | لم يبدأ | لا تغيير يكسر Owner APIs |
+| 6 — Booking Integration | Company booking inbox/respond/contact controls/audit | لم يبدأ | الحجوزات الفردية كما هي |
+| 7 — Flutter Company Listings | Provider representation، company public profile، compatibility release | لم يبدأ | Flutter Contract/E2E passed |
+| 8 — Pilot & Scale | تجربة شركة أولى ثم ثانية، مراقبة وعزل وأداء | لم يبدأ | Go/No-Go موثق |
 
 ## 19. Open decisions — approval gate
 
@@ -854,20 +855,51 @@ Delegable(actor, company) = EffectivePermissions(actor, company) ∩ DelegationC
 - [x] الحفاظ على حسابات الأفراد وFlutter وواجهات API الحالية.
 - [x] اعتماد عقارات الشركات من RENTO.
 
-### توصيات تحتاج اعتماد
+### قرارات معمارية تم اعتمادها وبدأ تنفيذها
+- [x] Single database + company_id لعزل الـ Workspaces.
+- [x] Spatie Teams مع `team_foreign_key=company_id`.
+- [x] فصل حساب Business عن Flutter Login واستخدام مسار دخول منفصل للوحة الشركات.
+- [x] السوبر أدمن ومدير الشركة المصرح له ينشئان الموظفين ويفوضان في حدود الصلاحيات الممنوحة.
+
+### قرارات لا تزال تحتاج اعتمادًا قبل مراحل Property/Booking/Launch
 - [ ] Primary Owner واحد مع Managers مفوضين.
-- [ ] Single database + company_id.
-- [ ] Spatie Teams مع team_foreign_key=company_id.
-- [ ] جعل properties.user_id nullable وإضافة company_id مع قيد XOR.
-- [ ] إضافة bookings.company_id كـ snapshot nullable.
-- [ ] Business-only account access mode.
-- [ ] Business Session/Token مرتبط بعضوية واحدة.
+- [ ] جعل `properties.user_id` nullable وإضافة `company_id` مع قيد XOR.
+- [ ] إضافة `bookings.company_id` كـ snapshot nullable.
+- [ ] هل Token/Session يرتبط بعضوية واحدة أم يمكن تبديل Workspace مع فحص Membership في كل Request؟
 - [ ] قواعد خطط وحدود الشركات.
+- [ ] سياسة الدعوات والتحقق من البريد وإعادة تعيين كلمات مرور الموظفين.
 
 ### Approval status
 
-**الحالة الحالية: Awaiting product-owner approval.**  
-لا يبدأ تنفيذ الكود أو Migration قبل اعتماد التوصيات والقرارات المفتوحة التي تؤثر على ملكية العقارات والجلسات ونقل الملكية.
+**الحالة الحالية: موافقة على متطلبات إدارة الشركات والموظفين واتجاه Single Database + Spatie Teams؛ بقية قرارات ملكية العقار/الحجز والجلسات/الخطط تظل مفتوحة.**
+لا يبدأ تعديل Property/Booking schema أو تفعيل إعلانات الشركات قبل إغلاق القرارات المفتوحة واختبارات التوافق مع Flutter والـ Staging.
+
+## 21A. Implementation checkpoint — 2026-11-15
+
+**Branch:** `feature/company-workspaces-foundation`  
+**Draft PR:** [#26](https://github.com/mazensabry2712/Rento/pull/26)  
+**Commit:** `554e8f0d85b28a9a799ce521f2e1e2b62d2db627`  
+**CI:** [Run 43766657073](https://github.com/mazensabry2712/Rento/actions/runs/43766657073) — both jobs passed. SQLite and MySQL 8.4: 313 tests / 1,955 assertions each. Composer audit, NPM audit, Pint and Vite/TypeScript build passed.
+
+Implemented code in this slice:
+- Spatie Permission 8.5.0, Teams, reserved Platform team ID 0 and positive company IDs.
+- Companies, company memberships, explicit platform memberships and workspace audit logs.
+- Permission catalog, company manager/staff roles and explicit Super Admin grant command.
+- Platform company create/list/suspend APIs; company login/workspace/logout APIs.
+- Staff list/create, permission delegation, staff status endpoints.
+- Responsive Company Dashboard login/workspace selector and staff/permissions management UI.
+- Central RENTO Companies page with create company/manager and suspend/reactivate UI; nav visibility checks Platform Super Admin state.
+- Permission delegation ceiling and company-membership isolation tests.
+- Business-only accounts are blocked from Flutter login and public registration still excludes Business.
+
+Not included in this slice:
+- Central Super Admin staff-management UI, full global permission administration UI, company settings UI and invitations.
+- Company invitations, email activation and password-reset lifecycle.
+- Company ownership fields on properties, booking company snapshots and related resources.
+- Company property submission/moderation, company booking inbox/actions and settings UI.
+- Production schema inspection, migration rehearsal on a production-like copy, Flutter E2E and real Staging acceptance.
+
+**Important:** CI migrations ran only on ephemeral test databases. The PR is still draft, the code is not on main, and nothing was migrated or deployed to Production.
 
 ## 22. Technical references
 

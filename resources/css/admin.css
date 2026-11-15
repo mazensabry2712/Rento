@@ -3369,3 +3369,30 @@ body,
         height: 100%;
     }
 }
+
+
+/* Company management inside the central RENTO admin dashboard */
+.company-admin-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:18px; }
+.company-admin-heading .admin-description { max-width:650px; }
+.company-admin-card-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:13px; }
+.company-admin-card-heading h2 { margin:0; font-size:14px; font-weight:800; }
+.company-admin-card-heading p { margin:4px 0 0; color:var(--secondary); font-size:10px; }
+.company-create-dialog header { align-items:flex-start; }
+.company-create-dialog header p { margin:5px 0 0; color:var(--secondary); font-size:10px; }
+.company-create-dialog .company-form { display:grid; gap:18px; }
+.company-create-dialog .company-form section { display:grid; gap:10px; padding-bottom:15px; border-bottom:1px solid var(--divider); }
+.company-create-dialog .company-form section h3 { margin:0 0 3px; font-size:12px; }
+.company-create-dialog .company-form label { display:grid; gap:6px; color:var(--ink); font-size:10px; font-weight:700; }
+.company-create-dialog .company-form .company-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.company-create-dialog .company-form .admin-muted { margin:0; font-size:10px; }
+.company-create-dialog .company-form footer { display:flex; justify-content:flex-start; gap:8px; padding-top:13px; border-top:1px solid var(--divider); }
+.company-create-dialog .company-form footer .admin-button { min-width:130px; }
+.company-admin-heading [hidden], [data-platform-only][hidden] { display:none !important; }
+@media (max-width: 640px) {
+    .company-admin-heading { align-items:stretch; flex-direction:column; }
+    .company-admin-heading .admin-button { width:100%; }
+    .company-admin-card-heading { align-items:flex-start; }
+    .company-create-dialog .company-form .company-form-grid { grid-template-columns:1fr; }
+    .company-create-dialog .company-form footer { flex-direction:column-reverse; }
+    .company-create-dialog .company-form footer .admin-button { width:100%; }
+}

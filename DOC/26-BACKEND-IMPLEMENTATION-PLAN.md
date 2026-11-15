@@ -251,15 +251,33 @@ The verified workflow now:
 [Run #491](https://github.com/mazensabry2712/Rento/actions/runs/43644644251) passed the Composer audit (no security vulnerability advisories found) and NPM audit (0 vulnerabilities), in addition to SQLite and MySQL 8.4 test jobs.
 
 
-## 11. Company Workspaces — design only, not implemented
+## 11. Company Workspaces — initial backend foundation implemented (feature branch only)
 
-The B2B Company Workspace and delegated-RBAC specification is documented in [DOC/31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md).
+The business rules and full target design are documented in [DOC/31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md).
 
-Current scope:
-- Central Super Admin oversight of all companies and Workspaces.
-- Company-scoped memberships, staff, roles, properties, bookings, settings and audit.
-- Super Admin and authorized Company Managers can manage staff only within explicit delegation ceilings.
-- Single-database company_id scoping with Spatie Teams is the requested architecture direction.
-- Preserve the existing individual Owner/Student/Tenant/Broker API and Flutter contracts.
+**Implementation branch:** `feature/company-workspaces-foundation`  
+**Draft PR:** [#26](https://github.com/mazensabry2712/Rento/pull/26)  
+**Latest verified commit:** `554e8f0d85b28a9a799ce521f2e1e2b62d2db627`  
+**CI:** [Run 43766657073](https://github.com/mazensabry2712/Rento/actions/runs/43766657073) — SQLite and MySQL 8.4 jobs passed; 313 tests / 1,955 assertions in each suite; Composer audit, NPM audit, Pint and dashboard build passed.
 
-**Implementation status:** Not started. Do not install Spatie, add migrations or change Owner/Booking endpoints until DOC/31 approval gates are closed and Phase 0 verifies the live schema, foreign keys, Admin Auth, Flutter data contract and rollback plan. Do not make company listing exposure live before Flutter compatibility tests pass.
+Implemented in this slice:
+- Spatie Laravel Permission 8.5.0 with Teams and `company_id` as the team key; platform scope ID `0` is reserved.
+- Company, CompanyMembership, PlatformMembership and WorkspaceAuditLog models/migrations.
+- Permission catalog and per-company manager/staff role provisioning.
+- Explicit `rento:grant-super-admin` command; existing `admin` accounts are not promoted automatically.
+- Platform APIs to create/list/suspend companies and create the first Business Manager account.
+- Company-only login, workspace listing and logout using scoped Sanctum ability.
+- Staff list/create, permission delegation and membership suspension APIs.
+- Separate responsive Company Dashboard at `/company/login` and `/company/{slug}`: choose workspace, list staff, add employees, edit delegated permissions and suspend/reactivate staff.
+- Central RENTO Companies page: list companies, create company + initial manager, suspend/reactivate company; its navigation link is shown only for an explicitly granted Platform Super Admin.
+- Permission delegation is limited to permissions the acting user currently holds; cross-company access is denied by membership checks.
+- Business-only accounts are blocked from the existing Flutter login path; public registration roles remain unchanged.
+
+Still not implemented:
+- Super Admin staff-management UI from the central Companies page, full global permission administration UI, and full company settings UI. Super Admin authorization exists in the APIs but the central UI workflow is not connected yet.
+- Invitations, email verification/activation and company-staff password recovery lifecycle.
+- Company ownership of properties, `properties.company_id`, owner relationship/resource adaptations and company booking snapshots.
+- Company property moderation submission, company booking inbox/actions and settings UI.
+- Flutter contract/E2E verification and production-like schema/backup/rollback rehearsal.
+
+**Release status:** code and migrations exist only on the feature branch. CI applies migrations to ephemeral SQLite/MySQL databases only. Nothing has been merged to `main`, migrated on Staging/Production, or deployed. Do not expose company-owned listings or change existing Owner/Booking endpoints until the remaining schema/Auth/Flutter compatibility checks and tests are completed.
