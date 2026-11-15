@@ -5,12 +5,14 @@ use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\PermissionRegistrar;
 
 uses(LazilyRefreshDatabase::class);
 
 function createRentoCompanyForWorkspaceTest($test, string $slug): Company
 {
+    Auth::forgetGuards();
 
     $response = $test->withToken($test->platformToken)->postJson('/api/v1/admin/companies', [
         'name' => 'Company '.strtoupper(str_replace('-', ' ', $slug)),
@@ -52,6 +54,8 @@ it('does not promote legacy admin users to platform super admins automatically',
     ]);
 
     $token = $legacyAdmin->createToken('legacy-admin-token', ['*'])->plainTextToken;
+
+    Auth::forgetGuards();
 
     $this->withToken($token)
         ->getJson('/api/v1/admin/companies')
@@ -104,6 +108,8 @@ it('allows a company manager to create staff with permissions they are allowed t
         ->firstOrFail();
     $managerToken = $manager->createToken('company-manager-test', ['company-dashboard'])->plainTextToken;
 
+    Auth::forgetGuards();
+
     $this->withToken($managerToken)
         ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
             'full_name' => 'Sales Agent',
@@ -152,6 +158,8 @@ it('prevents staff from delegating a company permission they do not hold', funct
     $assistant = User::query()->where('email', 'assistant-manager@example.com')->firstOrFail();
     $assistantToken = $assistant->createToken('assistant-test', ['company-dashboard'])->plainTextToken;
 
+    Auth::forgetGuards();
+
     $this->withToken($assistantToken)
         ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
             'full_name' => 'Second Agent',
@@ -176,6 +184,14 @@ it('prevents one company from accessing another company staff list', function ()
         ->firstOrFail();
     $token = $firstManager->createToken('first-company-token', ['company-dashboard'])->plainTextToken;
 
+    expect($firstManager->platformMembership()->exists())->toBeFalse();
+    $this->assertDatabaseMissing('company_memberships', [
+        'company_id' => $secondCompany->id,
+        'user_id' => $firstManager->id,
+    ]);
+
+    Auth::forgetGuards();
+
     $this->withToken($token)
         ->getJson('/api/v1/company/workspaces/'.$secondCompany->slug.'/staff')
         ->assertForbidden();
@@ -193,11 +209,15 @@ it('keeps company dashboard accounts out of Flutter login and authenticates them
         ->where('email', 'mobile-isolation-realty-manager@example.com')
         ->firstOrFail();
 
+    Auth::forgetGuards();
+
     $this->postJson('/api/v1/auth/login', [
         'email' => $manager->email,
         'password' => 'CompanyManagerPass123',
     ])->assertForbidden()
         ->assertJsonPath('code', 'company_dashboard_only');
+
+    Auth::forgetGuards();
 
     $this->postJson('/api/v1/company/auth/login', [
         'email' => $manager->email,
