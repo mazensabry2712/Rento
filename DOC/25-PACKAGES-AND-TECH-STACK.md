@@ -1,6 +1,6 @@
 # RENTO — Packages & Technology Stack
 
-**Inventory date:** 2026-11-14  
+**Inventory date:** 2026-11-15  
 **Repository baseline:** `main @ e4f19450bf10abca54d03238b1df8b7f5b359e0f`
 
 > هذا الملف يفرق بين الاعتمادات المثبتة فعلًا والاقتراحات المستقبلية. تم فحص `composer.json` و`composer.lock` و`package.json` و`package-lock.json` على main. لا يعني اقتراح Package أنها مثبّتة أو معتمدة للتنفيذ.
@@ -86,7 +86,7 @@ These are important: do not install another package to duplicate working project
 
 | Package | Potential use | Recommended decision |
 |---|---|---|
-| `spatie/laravel-permission` | Granular roles and permissions | Defer. Current Admin role and middleware are implemented. Add only if moderator/support/finance roles need dynamic permissions. Current upstream compatibility guidance lists Laravel 12/13 on package 7.x–8.x with PHP 8.3+. |
+| `spatie/laravel-permission` | Granular platform/company roles and permissions with Teams | Recommended for the documented Company Workspace design in DOC/31; NOT installed. Target constraint to evaluate: `^8.0` for Laravel 12/13 and PHP 8.3+. Enable Teams and set `team_foreign_key=company_id` before the package migration. Installation remains blocked until Phase 0 audits User/Auth guards, global-vs-company context, cache reset and MySQL migration behavior. |
 | `spatie/laravel-activitylog` | Rich model-level activity history | Defer. The project has its own admin write activity log. Current v5.1.5 requires PHP 8.4+ and Laravel 12/13; do not install on a server whose PHP version is below 8.4. |
 | `spatie/laravel-medialibrary` | Centralized media collections/conversions | Optional later. Current 11.x supports Illuminate 12/13 and requires extensions such as exif and fileinfo; image conversions also need suitable image tooling. Current custom property/photo storage is already implemented. |
 | `barryvdh/laravel-dompdf` | PDF contracts/receipts | Candidate for Phase 2/3. Prove Arabic font rendering, RTL, pagination and signature layout before production use. |
@@ -100,6 +100,8 @@ These are important: do not install another package to duplicate working project
 ## 6. Package verification references
 
 - [Spatie Permission prerequisites](https://github.com/spatie/laravel-permission/blob/main/docs/prerequisites.md)
+- [Spatie Teams Permissions](https://spatie.be/docs/laravel-permission/v8/basic-usage/teams-permissions)
+- [RENTO Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md)
 - [Spatie Activitylog requirements](https://spatie.be/docs/laravel-activitylog/v5/requirements)
 - [Spatie Media Library requirements](https://github.com/spatie/laravel-medialibrary/blob/main/docs/requirements.md)
 - [Laravel Scout documentation](https://laravel.com/docs/13.x/scout)
