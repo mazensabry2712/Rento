@@ -9,9 +9,8 @@ use Spatie\Permission\PermissionRegistrar;
 
 uses(LazilyRefreshDatabase::class);
 
-function createRentoCompanyForWorkspaceTest(string $slug): Company
+function createRentoCompanyForWorkspaceTest($test, string $slug): Company
 {
-    $test = test();
 
     $response = $test->withToken($test->platformToken)->postJson('/api/v1/admin/companies', [
         'name' => 'Company '.strtoupper(str_replace('-', ' ', $slug)),
@@ -64,7 +63,7 @@ it('does not promote legacy admin users to platform super admins automatically',
 });
 
 it('allows the explicitly granted super admin to create a company and manager account', function (): void {
-    $company = createRentoCompanyForWorkspaceTest('north-star-realty');
+    $company = createRentoCompanyForWorkspaceTest($this, 'north-star-realty');
 
     $manager = User::query()
         ->where('email', 'north-star-realty-manager@example.com')
@@ -99,7 +98,7 @@ it('allows the explicitly granted super admin to create a company and manager ac
 });
 
 it('allows a company manager to create staff with permissions they are allowed to delegate', function (): void {
-    $company = createRentoCompanyForWorkspaceTest('blue-house-realty');
+    $company = createRentoCompanyForWorkspaceTest($this, 'blue-house-realty');
     $manager = User::query()
         ->where('email', 'blue-house-realty-manager@example.com')
         ->firstOrFail();
@@ -131,7 +130,7 @@ it('allows a company manager to create staff with permissions they are allowed t
 });
 
 it('prevents staff from delegating a company permission they do not hold', function (): void {
-    $company = createRentoCompanyForWorkspaceTest('limited-delegation-realty');
+    $company = createRentoCompanyForWorkspaceTest($this, 'limited-delegation-realty');
     $manager = User::query()
         ->where('email', 'limited-delegation-realty-manager@example.com')
         ->firstOrFail();
@@ -169,8 +168,8 @@ it('prevents staff from delegating a company permission they do not hold', funct
 });
 
 it('prevents one company from accessing another company staff list', function (): void {
-    $firstCompany = createRentoCompanyForWorkspaceTest('first-realty');
-    $secondCompany = createRentoCompanyForWorkspaceTest('second-realty');
+    $firstCompany = createRentoCompanyForWorkspaceTest($this, 'first-realty');
+    $secondCompany = createRentoCompanyForWorkspaceTest($this, 'second-realty');
 
     $firstManager = User::query()
         ->where('email', 'first-realty-manager@example.com')
@@ -189,7 +188,7 @@ it('prevents one company from accessing another company staff list', function ()
 });
 
 it('keeps company dashboard accounts out of Flutter login and authenticates them on the company route', function (): void {
-    $company = createRentoCompanyForWorkspaceTest('mobile-isolation-realty');
+    $company = createRentoCompanyForWorkspaceTest($this, 'mobile-isolation-realty');
     $manager = User::query()
         ->where('email', 'mobile-isolation-realty-manager@example.com')
         ->firstOrFail();
