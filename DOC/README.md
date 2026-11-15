@@ -14,7 +14,7 @@
 | [28 — Business Decisions](28-BUSINESS-DECISIONS.md) | القرارات المعتمدة والأسئلة التي تمنع تنفيذ بعض المزايا |
 | [29 — Definition of Done](29-DEFINITION-OF-DONE.md) | معايير الاستلام والاختبار والنشر |
 | [30 — Launch Readiness & Go/No-Go](30-LAUNCH-READINESS-AND-GO-NO-GO.md) | شروط الإطلاق التجاري والـ Go/No-Go والأدلة المطلوبة |
-| [31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md) | المواصفة التصميمية للشركات والـ Workspaces ومصفوفة الصلاحيات والتفويض والعزل والتوافق مع Flutter |
+| [31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md) | المواصفة ومصفوفة الصلاحيات وسجل تنفيذ أول Backend Foundation ومراحل الاستكمال |
 
 **ترتيب القراءة:** 23 → 24 → 25 → 26/27 → 28 → 29. وقبل أي تنفيذ لنظام الشركات، اقرأ DOC/31 واحسم Approval Checklist فيه.
 
@@ -22,13 +22,14 @@
 
 - Repository: `mazensabry2712/Rento`
 - Branch: `main`
-- Company-workspace design review code baseline: `1eeea3e36e47042858c977d51919e7a52f6f5f35` (subsequent commits for this task are documentation-only)
+- Main baseline: `45bf0ffbeb5de5f2e4a4fdad52ecc322da152da5`
+- Company Workspace implementation: `feature/company-workspaces-foundation` @ `b005ad55ae9114611a645243964b36f6153907c5` (Draft PR #26; not merged/deployed)
 - Backend: Laravel 13 / PHP `^8.3`
 - API: REST JSON under `/api/v1`
 - Admin: Laravel Blade + Vite + TypeScript under `/admin`
 - Client: Flutter app is an existing API consumer; maintain compatibility and do not rebuild it as part of the Backend/Admin plan.
 
-The master documents are the current source of truth for roadmap, implementation status, package inventory and open business decisions. The baseline includes the admin dashboard token-revocation fix, MySQL 8.4 CI, Node 24 actions and dependency security audits. Older phase notes below are retained as detailed history/reference and may contain historical snapshots.
+The master documents are the current source of truth for roadmap, implementation status, package inventory and open business decisions. Company Workspace has an initial Backend Foundation on Draft PR #26; see DOC/24 and DOC/31 for exact implemented scope and remaining work. The baseline includes the admin dashboard token-revocation fix, MySQL 8.4 CI, Node 24 actions and dependency security audits. Older phase notes below are retained as detailed history/reference and may contain historical snapshots.
 
 ## Existing product and contract documents
 
@@ -55,7 +56,7 @@ The master documents are the current source of truth for roadmap, implementation
 | [18 — Screen Field Mapping](18-SCREEN-FIELD-MAPPING.md) | مرجع الحقول بين Flutter وAPI وDB |
 | [21 — Admin Interface](21-ADMIN-INTERFACE.md) | تفاصيل واجهة الإدارة الحالية |
 | [22 — Brand Identity](22-BRAND-IDENTITY.md) | هوية RENTO |
-| [31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md) | تصميم Multi-Tenancy ومصفوفة صلاحيات المنصة والشركات، ولا يمثل تنفيذًا فعليًا |
+| [31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md) | Multi-Tenancy، صلاحيات المنصة والشركات، وما نُفذ فعليًا على فرع المراجعة |
 
 ## Postman
 

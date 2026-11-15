@@ -1,7 +1,8 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-15  
-**Code baseline reviewed for company-workspace design:** `main @ 1eeea3e36e47042858c977d51919e7a52f6f5f35` (subsequent commits for this task are documentation-only)  
+**Main baseline:** `main @ 45bf0ffbeb5de5f2e4a4fdad52ecc322da152da5`  
+**Company Workspace implementation branch:** `feature/company-workspaces-foundation @ b005ad55ae9114611a645243964b36f6153907c5` (Draft PR #26; not merged or deployed)  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -82,12 +83,12 @@
 | FIN-03 | Commission entries | Current Admin list is not a complete double-entry/settlement ledger |
 | ADMIN-13 | Roles inside Admin | Admin access is protected, but fine-grained moderator/support/finance roles are not enabled |
 | ANALYTICS-01 | Overview metrics | Current dashboard has operational counts/trends; it is not a full owner/business BI layer |
+| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Initial backend foundation on feature branch: Spatie Permission 8.5.0 Teams, company/platform memberships, company/audit tables, explicit Super Admin grant command, company-only authentication, platform company create/list/suspend APIs, staff create/list/permission delegation/suspend APIs. SQLite and MySQL 8.4 CI pass. | Still partial: company dashboard UI, full platform permission administration UI, invitation lifecycle, property/company ownership schema, company booking snapshot, settings, production-like/Flutter contract and E2E checks. Not merged to main or deployed. |
 
 ### Not started / decision required
 
 | ID | Priority | Feature | Backend deliverables | Admin deliverables / dependency |
 |---|---|---|---|---|
-| COMPANY-WORKSPACE-01 | P1 | Company Workspaces & delegated RBAC | Multi-tenant company records, memberships, Spatie Teams, scoped properties/bookings, invitation lifecycle, staff Roles/Permissions and audit isolation | Design specification documented in DOC/31; implementation not started. Requires product approval and Phase 0 schema/Auth/Flutter compatibility audit |
 | VIEWING-01 | P1 | Viewing appointments | Slots, requests, owner decision, conflict prevention, cancel/reschedule | Calendar and viewing queues; decide slot duration, limits and cancellation rules |
 | RENTAL-01 | P0 | Rental entity/lifecycle | Rental records and state transitions independent from Booking | Active/ended/late/cancelled rental queues; define when approved booking becomes rental |
 | CONTRACT-01 | P1 | Rental contracts | Contract templates, versions, parties, acceptance evidence | Contract review, versions and status; legal approval/e-signature requirements |
@@ -165,7 +166,7 @@
 | Date | Change |
 |---|---|
 | 2026-11-14 | Initial master tracker established against main commit c749a8e. PR #19 CI: 303 tests / 1,888 assertions. |
-| 2026-11-15 | Added COMPANY-WORKSPACE-01 as design documented / implementation not started; see DOC/31 and CW-OPEN approval gates. |
+| 2026-11-15 | DOC/31 core company-staff/delegation direction approved; first backend foundation implemented on feature branch `feature/company-workspaces-foundation`, Draft PR #26. CI run 43765606067 passed SQLite + MySQL 8.4: 311 tests / 1,940 assertions in each job, plus Composer/NPM audits, Pint and Vite build. No merge, production migration or deployment. |
 
 ## 5. Business launch blockers — evidence required
 
