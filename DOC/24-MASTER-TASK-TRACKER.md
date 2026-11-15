@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
-**Snapshot date:** 2026-11-14  
-**Baseline:** `main @ e4f19450bf10abca54d03238b1df8b7f5b359e0f` (PR #21 MySQL CI, PR #22 admin logout security, PR #23 dependency audits/Node 24 CI)  
+**Snapshot date:** 2026-11-15  
+**Code baseline reviewed for company-workspace design:** `main @ 1eeea3e36e47042858c977d51919e7a52f6f5f35` (subsequent commits for this task are documentation-only)  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -87,6 +87,7 @@
 
 | ID | Priority | Feature | Backend deliverables | Admin deliverables / dependency |
 |---|---|---|---|---|
+| COMPANY-WORKSPACE-01 | P1 | Company Workspaces & delegated RBAC | Multi-tenant company records, memberships, Spatie Teams, scoped properties/bookings, invitation lifecycle, staff Roles/Permissions and audit isolation | Design specification documented in DOC/31; implementation not started. Requires product approval and Phase 0 schema/Auth/Flutter compatibility audit |
 | VIEWING-01 | P1 | Viewing appointments | Slots, requests, owner decision, conflict prevention, cancel/reschedule | Calendar and viewing queues; decide slot duration, limits and cancellation rules |
 | RENTAL-01 | P0 | Rental entity/lifecycle | Rental records and state transitions independent from Booking | Active/ended/late/cancelled rental queues; define when approved booking becomes rental |
 | CONTRACT-01 | P1 | Rental contracts | Contract templates, versions, parties, acceptance evidence | Contract review, versions and status; legal approval/e-signature requirements |
@@ -141,6 +142,7 @@
 | DEC-13 | Map/Places provider, pricing and location privacy | MAP-02 |
 | DEC-14 | Referral rewards and subscription plan pricing | REFERRAL-01 / SUB-01 |
 | DEC-15 | AI provider, permitted data, cost limits and human review | AI-01..AI-05 |
+| DEC-17 | Company primary owner, property ownership schema, company booking snapshot, Business guard/session lifecycle and Flutter provider contract | COMPANY-WORKSPACE-01 |
 | DEC-16 | New markets, languages and currency requirements | I18N-01 / EXPAND-01 |
 
 ## 3. Launch-readiness checklist
@@ -163,6 +165,7 @@
 | Date | Change |
 |---|---|
 | 2026-11-14 | Initial master tracker established against main commit c749a8e. PR #19 CI: 303 tests / 1,888 assertions. |
+| 2026-11-15 | Added COMPANY-WORKSPACE-01 as design documented / implementation not started; see DOC/31 and CW-OPEN approval gates. |
 
 ## 5. Business launch blockers — evidence required
 
