@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\ChangePasswordController;
 use App\Http\Controllers\Api\V1\CompanyAuthController;
 use App\Http\Controllers\Api\V1\CompanyStaffController;
+use App\Http\Controllers\Api\V1\CompanyPropertyController;
 use App\Http\Controllers\Api\V1\PlatformCompanyController;
 use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\LookupController;
@@ -216,6 +217,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::delete('/{content}', 'destroy')->whereNumber('content')->name('destroy');
             });
         });
+
     Route::prefix('company')->name('company.')->group(function (): void {
         Route::post('/auth/login', [CompanyAuthController::class, 'login'])
             ->middleware('throttle:5,1')->name('auth.login');
@@ -227,14 +229,23 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::prefix('workspaces/{company}')
                 ->name('workspaces.')
                 ->middleware('company.workspace')
-                ->controller(CompanyStaffController::class)
                 ->group(function (): void {
-                    Route::get('/staff', 'index')->name('staff.index');
-                    Route::post('/staff', 'store')->middleware('throttle:10,1')->name('staff.store');
-                    Route::patch('/staff/{membership}/permissions', 'updatePermissions')
-                        ->whereNumber('membership')->name('staff.permissions.update');
-                    Route::patch('/staff/{membership}/status', 'updateStatus')
-                        ->whereNumber('membership')->name('staff.status.update');
+                    Route::controller(CompanyStaffController::class)->group(function (): void {
+                        Route::get('/staff', 'index')->name('staff.index');
+                        Route::post('/staff', 'store')->middleware('throttle:10,1')->name('staff.store');
+                        Route::patch('/staff/{membership}/permissions', 'updatePermissions')
+                            ->whereNumber('membership')->name('staff.permissions.update');
+                        Route::patch('/staff/{membership}/status', 'updateStatus')->whereNumber('membership')->name('staff.status.update');
+                    });
+
+                    Route::prefix('properties')->name('properties.')
+                        ->controller(CompanyPropertyController::class)
+                        ->group(function (): void {
+                            Route::get('/', 'index')->name('index');
+                            Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
+                            Route::get('/{property}', 'show')->whereNumber('property')->name('show');
+                            Route::post('/{property}/submit', 'submit')->whereNumber('property')->name('submit');
+                        });
                 });
         });
     });
