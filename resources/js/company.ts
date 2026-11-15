@@ -73,8 +73,9 @@ let currentCapabilities: Capabilities | null = null;
 let availablePermissions: string[] = [];
 let totalMemberships = 0;
 
-const root = document.querySelector<HTMLElement>('#company-app');
-if (!root) throw new Error('The company dashboard root was not found.');
+const rootElement = document.querySelector<HTMLElement>('#company-app');
+if (!rootElement) throw new Error('The company dashboard root was not found.');
+const root: HTMLElement = rootElement;
 
 function applicationBase(): string {
     const path = window.location.pathname;
