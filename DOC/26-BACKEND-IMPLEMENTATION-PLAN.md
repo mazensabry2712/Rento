@@ -1,6 +1,6 @@
 # RENTO — Backend API Implementation Plan
 
-**Baseline:** Laravel 13, API `/api/v1`, main code baseline `e4f19450bf10abca54d03238b1df8b7f5b359e0f`  
+**Baseline:** Laravel 13, API `/api/v1`, main code baseline `e7cec8c57c68861c624bfee949fdf6d98bc93fc7`  
 **Scope:** Backend API and supporting server-side operations. Flutter is an existing client and must remain compatible.
 
 ## 1. Current architecture
@@ -251,14 +251,14 @@ The verified workflow now:
 [Run #491](https://github.com/mazensabry2712/Rento/actions/runs/43644644251) passed the Composer audit (no security vulnerability advisories found) and NPM audit (0 vulnerabilities), in addition to SQLite and MySQL 8.4 test jobs.
 
 
-## 11. Company Workspaces — initial backend foundation implemented (feature branch only)
+## 11. Company Workspaces — initial backend foundation merged to main
 
 The business rules and full target design are documented in [DOC/31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md).
 
-**Implementation branch:** `feature/company-workspaces-foundation`  
-**Draft PR:** [#26](https://github.com/mazensabry2712/Rento/pull/26)  
-**Latest verified commit:** `554e8f0d85b28a9a799ce521f2e1e2b62d2db627`  
-**CI:** [Run 43766657073](https://github.com/mazensabry2712/Rento/actions/runs/43766657073) — SQLite and MySQL 8.4 jobs passed; 313 tests / 1,955 assertions in each suite; Composer audit, NPM audit, Pint and dashboard build passed.
+**Main merge commit:** `e7cec8c57c68861c624bfee949fdf6d98bc93fc7`  
+**PR:** [#26 — merged](https://github.com/mazensabry2712/Rento/pull/26)  
+**PR head tested:** `1c9407974e2c13d8fa303550de59ddab7ccb2d56`  
+**CI:** [Run 43766964797](https://github.com/mazensabry2712/Rento/actions/runs/43766964797) — SQLite and MySQL 8.4 jobs passed; 313 tests / 1,955 assertions in each suite; Composer audit, NPM audit, Pint and dashboard build passed.
 
 Implemented in this slice:
 - Spatie Laravel Permission 8.5.0 with Teams and `company_id` as the team key; platform scope ID `0` is reserved.
@@ -280,4 +280,4 @@ Still not implemented:
 - Company property moderation submission, company booking inbox/actions and settings UI.
 - Flutter contract/E2E verification and production-like schema/backup/rollback rehearsal.
 
-**Release status:** code and migrations exist only on the feature branch. CI applies migrations to ephemeral SQLite/MySQL databases only. Nothing has been merged to `main`, migrated on Staging/Production, or deployed. Do not expose company-owned listings or change existing Owner/Booking endpoints until the remaining schema/Auth/Flutter compatibility checks and tests are completed.
+**Release status:** code and migrations are merged to `main`. CI applies migrations to ephemeral SQLite/MySQL databases only. Nothing has been migrated on Staging/Production or deployed. Do not expose company-owned listings or change existing Owner/Booking endpoints until the remaining schema/Auth/Flutter compatibility checks and tests are completed.

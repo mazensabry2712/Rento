@@ -1,8 +1,7 @@
 # RENTO — Master Task Tracker
 
-**Snapshot date:** 2026-11-15  
-**Main baseline:** `main @ 45bf0ffbeb5de5f2e4a4fdad52ecc322da152da5`  
-**Company Workspace implementation branch:** `feature/company-workspaces-foundation @ 554e8f0d85b28a9a799ce521f2e1e2b62d2db627` (Draft PR #26; not merged or deployed)  
+**Snapshot date:** 2026-11-16  
+**Main implementation baseline:** `main @ e7cec8c57c68861c624bfee949fdf6d98bc93fc7` (PR #26 squash-merged; subsequent work continues directly on main)  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -83,7 +82,7 @@
 | FIN-03 | Commission entries | Current Admin list is not a complete double-entry/settlement ledger |
 | ADMIN-13 | Roles inside Admin | Admin access is protected, but fine-grained moderator/support/finance roles are not enabled |
 | ANALYTICS-01 | Overview metrics | Current dashboard has operational counts/trends; it is not a full owner/business BI layer |
-| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Initial backend + dashboard slice on feature branch: Spatie Permission 8.5.0 Teams; company/platform memberships and audit; explicit Super Admin grant; company login; platform company create/list/suspend API and UI; company staff list/create/delegate/suspend API and responsive UI. SQLite and MySQL 8.4 CI pass. | Still partial: central Super Admin staff-management UI/full permission administration, invitations and password lifecycle, property/company ownership schema, booking snapshot, settings, production-like/Flutter E2E checks. Not merged to main or deployed. |
+| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Initial backend + dashboard slice on main: Spatie Permission 8.5.0 Teams; company/platform memberships and audit; explicit Super Admin grant; company login; platform company create/list/suspend API and UI; company staff list/create/delegate/suspend API and responsive UI. SQLite and MySQL 8.4 CI pass. | Still partial: central Super Admin staff-management UI/full permission administration, invitations and password lifecycle, property/company ownership schema, booking snapshot, settings, production-like/Flutter E2E checks. Merged to main in PR #26; not deployed. |
 
 ### Not started / decision required
 
@@ -166,7 +165,7 @@
 | Date | Change |
 |---|---|
 | 2026-11-14 | Initial master tracker established against main commit c749a8e. PR #19 CI: 303 tests / 1,888 assertions. |
-| 2026-11-15 | DOC/31 core company-staff/delegation direction approved; first backend foundation implemented on feature branch `feature/company-workspaces-foundation`, Draft PR #26. CI run 43766657073 passed SQLite + MySQL 8.4: 313 tests / 1,955 assertions in each job, plus Composer/NPM audits, Pint and responsive dashboard Vite/TypeScript build. No merge, production migration or deployment. |
+| 2026-11-16 | PR #26 squash-merged to main as `e7cec8c57c68861c624bfee949fdf6d98bc93fc7`. PR-head CI run 43766964797 passed: SQLite + MySQL 8.4, 313 tests / 1,955 assertions per job, Composer/NPM audits, Pint and responsive dashboard Vite/TypeScript build. Main push CI was triggered separately. No production migration or deployment. |
 
 ## 5. Business launch blockers — evidence required
 

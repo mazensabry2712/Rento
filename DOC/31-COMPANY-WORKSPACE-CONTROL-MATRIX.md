@@ -2,13 +2,12 @@
 
 **Document:** 31 — Company Workspace Control Matrix  
 **Version:** 1.1 — Design specification + implementation checkpoint  
-**Prepared:** 2026-11-15  
+**Prepared:** 2026-11-16  
 **Repository:** mazensabry2712/Rento  
-**Main baseline reviewed:** 45bf0ffbeb5de5f2e4a4fdad52ecc322da152da5  
-**Implementation branch:** feature/company-workspaces-foundation @ 554e8f0d85b28a9a799ce521f2e1e2b62d2db627  
-**Status:** Initial backend foundation implemented on a draft feature branch; full Company Workspace product is still partial and not deployed.
+**Main implementation baseline:** e7cec8c57c68861c624bfee949fdf6d98bc93fc7 (PR #26 squash-merged)  
+**Status:** Initial backend and responsive dashboard foundation merged to main; full Company Workspace product remains partial and not deployed.
 
-> هذا المستند هو المواصفة ومعيار القبول. تم تنفيذ شريحة تأسيسية من Backend على فرع مستقل وPR #26؛ راجع قسم Implementation Checkpoint أسفل المستند. نجاح CI لا يعني أن التغييرات وصلت إلى main أو Staging أو Production.
+> هذا المستند هو المواصفة ومعيار القبول. تم دمج شريحة Backend والواجهة المتجاوبة إلى main عبر PR #26؛ راجع قسم Implementation Checkpoint أسفل المستند. نجاح CI لا يعني أن التغييرات وصلت إلى main أو Staging أو Production.
 
 ## 1. الهدف والنطاق
 
@@ -874,12 +873,13 @@ Delegable(actor, company) = EffectivePermissions(actor, company) ∩ DelegationC
 **الحالة الحالية: موافقة على متطلبات إدارة الشركات والموظفين واتجاه Single Database + Spatie Teams؛ بقية قرارات ملكية العقار/الحجز والجلسات/الخطط تظل مفتوحة.**
 لا يبدأ تعديل Property/Booking schema أو تفعيل إعلانات الشركات قبل إغلاق القرارات المفتوحة واختبارات التوافق مع Flutter والـ Staging.
 
-## 21A. Implementation checkpoint — 2026-11-15
+## 21A. Implementation checkpoint — 2026-11-16
 
-**Branch:** `feature/company-workspaces-foundation`  
-**Draft PR:** [#26](https://github.com/mazensabry2712/Rento/pull/26)  
-**Commit:** `554e8f0d85b28a9a799ce521f2e1e2b62d2db627`  
-**CI:** [Run 43766657073](https://github.com/mazensabry2712/Rento/actions/runs/43766657073) — both jobs passed. SQLite and MySQL 8.4: 313 tests / 1,955 assertions each. Composer audit, NPM audit, Pint and Vite/TypeScript build passed.
+**Branch:** `main`  
+**PR:** [#26 — merged](https://github.com/mazensabry2712/Rento/pull/26)  
+**Main merge commit:** `e7cec8c57c68861c624bfee949fdf6d98bc93fc7`  
+**PR head tested:** `1c9407974e2c13d8fa303550de59ddab7ccb2d56`  
+**CI:** [Run 43766964797](https://github.com/mazensabry2712/Rento/actions/runs/43766964797) — both jobs passed. SQLite and MySQL 8.4: 313 tests / 1,955 assertions each. Composer audit, NPM audit, Pint and Vite/TypeScript build passed.
 
 Implemented code in this slice:
 - Spatie Permission 8.5.0, Teams, reserved Platform team ID 0 and positive company IDs.
@@ -899,7 +899,7 @@ Not included in this slice:
 - Company property submission/moderation, company booking inbox/actions and settings UI.
 - Production schema inspection, migration rehearsal on a production-like copy, Flutter E2E and real Staging acceptance.
 
-**Important:** CI migrations ran only on ephemeral test databases. The PR is still draft, the code is not on main, and nothing was migrated or deployed to Production.
+**Important:** CI migrations ran only on ephemeral test databases. The code is on main, but nothing was migrated or deployed to Production.
 
 ## 22. Technical references
 

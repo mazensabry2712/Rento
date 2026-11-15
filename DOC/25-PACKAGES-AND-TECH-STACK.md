@@ -1,7 +1,7 @@
 # RENTO — Packages & Technology Stack
 
-**Inventory date:** 2026-11-15  
-**Repository baseline:** `main @ e4f19450bf10abca54d03238b1df8b7f5b359e0f`
+**Inventory date:** 2026-11-16  
+**Repository baseline:** `main @ e7cec8c57c68861c624bfee949fdf6d98bc93fc7`
 
 > هذا الملف يفرق بين الاعتمادات المثبتة فعلًا والاقتراحات المستقبلية. تم فحص `composer.json` و`composer.lock` و`package.json` و`package-lock.json` على main. لا يعني اقتراح Package أنها مثبّتة أو معتمدة للتنفيذ.
 
@@ -86,7 +86,7 @@ These are important: do not install another package to duplicate working project
 
 | Package | Potential use | Recommended decision |
 |---|---|---|
-| `spatie/laravel-permission` | Granular platform/company roles and permissions with Teams | Added to `composer.json`/`composer.lock` on `feature/company-workspaces-foundation` as `^8.0` (resolved `8.5.0`); Teams enabled with `team_foreign_key=company_id`. Composer install/audit and SQLite + MySQL migrations/tests passed in CI run 43766657073. Not yet merged to `main` or installed on production. |
+| `spatie/laravel-permission` | Granular platform/company roles and permissions with Teams | Added to `composer.json`/`composer.lock` on `main` by PR #26 as `^8.0` (resolved `8.5.0`); Teams enabled with `team_foreign_key=company_id`. Composer install/audit and SQLite + MySQL migrations/tests passed in CI run 43766964797. Merged to `main`; not yet installed or migrated on production. |
 | `spatie/laravel-activitylog` | Rich model-level activity history | Defer. The project has its own admin write activity log. Current v5.1.5 requires PHP 8.4+ and Laravel 12/13; do not install on a server whose PHP version is below 8.4. |
 | `spatie/laravel-medialibrary` | Centralized media collections/conversions | Optional later. Current 11.x supports Illuminate 12/13 and requires extensions such as exif and fileinfo; image conversions also need suitable image tooling. Current custom property/photo storage is already implemented. |
 | `barryvdh/laravel-dompdf` | PDF contracts/receipts | Candidate for Phase 2/3. Prove Arabic font rendering, RTL, pagination and signature layout before production use. |
