@@ -249,3 +249,17 @@ The verified workflow now:
 - Runs `npm audit --audit-level=high`.
 
 [Run #491](https://github.com/mazensabry2712/Rento/actions/runs/43644644251) passed the Composer audit (no security vulnerability advisories found) and NPM audit (0 vulnerabilities), in addition to SQLite and MySQL 8.4 test jobs.
+
+
+## 11. Company Workspaces — design only, not implemented
+
+The B2B Company Workspace and delegated-RBAC specification is documented in [DOC/31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md).
+
+Current scope:
+- Central Super Admin oversight of all companies and Workspaces.
+- Company-scoped memberships, staff, roles, properties, bookings, settings and audit.
+- Super Admin and authorized Company Managers can manage staff only within explicit delegation ceilings.
+- Single-database company_id scoping with Spatie Teams is the requested architecture direction.
+- Preserve the existing individual Owner/Student/Tenant/Broker API and Flutter contracts.
+
+**Implementation status:** Not started. Do not install Spatie, add migrations or change Owner/Booking endpoints until DOC/31 approval gates are closed and Phase 0 verifies the live schema, foreign keys, Admin Auth, Flutter data contract and rollback plan. Do not make company listing exposure live before Flutter compatibility tests pass.
