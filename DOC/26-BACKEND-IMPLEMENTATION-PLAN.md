@@ -319,3 +319,11 @@ The responsive Company Dashboard now exposes edit, image management, availabilit
 ## 14. Workspace endpoint capability metadata — 2026-11-16
 
 Company property and booking list endpoints include additive boolean capability metadata derived from the authenticated actor in the active company team. This lets the dashboard show/hide property and booking actions even when a staff member is not allowed to list other employees. The API remains authoritative; every write action independently verifies its exact permission and company scope. This metadata does not alter individual Flutter routes or response resources. Verify this follow-up on SQLite and MySQL before acceptance.
+
+
+## 15. Capability metadata CI acceptance — 2026-11-16
+
+- Main commit: `4e0afc512895d2bd234a5ce2f3cc432196694c85`.
+- [GitHub Actions run 43775285559](https://github.com/mazensabry2712/Rento/actions/runs/43775285559): SQLite and MySQL 8.4 both passed **327 tests / 2,067 assertions**.
+- Composer/NPM security audits, Pint and dashboard TypeScript/Vite build passed.
+- Permission-specific endpoint metadata and delegated-staff capability tests are accepted in CI. This is not equivalent to a real Flutter device test, Staging migration rehearsal or Production deployment.

@@ -82,7 +82,7 @@
 | FIN-03 | Commission entries | Current Admin list is not a complete double-entry/settlement ledger |
 | ADMIN-13 | Roles inside Admin | Admin access is protected, but fine-grained moderator/support/finance roles are not enabled |
 | ANALYTICS-01 | Overview metrics | Current dashboard has operational counts/trends; it is not a full owner/business BI layer |
-| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Foundation plus company property/booking operations are on main: scoped memberships/permissions; company property create/list/show/submit/update/archive/availability/photo upload/delete APIs; company booking list/show/approve/reject; responsive dashboard with permission-gated property edit/media/availability/archive actions; company identity in public property resources; suspended/soft-deleted company listings hidden from discovery. Backend API CI passed on SQLite/MySQL 8.4 at commit `20e1aca`; current dashboard + docs push awaits CI. | Still partial: central Super Admin staff-management UI, fine-grained global permission administration, employee invitations/activation/password lifecycle, company settings/audit UI, final property ownership XOR/transfer and booking company snapshot, Flutter contract/E2E tests, staging rehearsal, production release. Not deployed. |
+| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Foundation plus company property/booking operations are on main: scoped memberships/permissions; company property create/list/show/submit/update/archive/availability/photo upload/delete APIs; company booking list/show/approve/reject; responsive dashboard with permission-gated property edit/media/availability/archive actions; company identity in public property resources; suspended/soft-deleted company listings hidden from discovery; property/booking APIs expose boolean action capabilities so delegated staff do not need staff-list access to use their authorized screens. Full SQLite/MySQL 8.4 CI passed on main at commit `4e0afc5` (327 tests / 2,067 assertions per database). | Still partial: central Super Admin staff-management UI, fine-grained global permission administration, employee invitations/activation/password lifecycle, company settings/audit UI, final property ownership XOR/transfer and booking company snapshot, Flutter contract/E2E tests, staging rehearsal, production release. Not deployed. |
 
 ### Not started / decision required
 
@@ -279,3 +279,13 @@ No item above should be marked Done from a written plan alone. Required evidence
 - GitHub Actions: [run 43774846500](https://github.com/mazensabry2712/Rento/actions/runs/43774846500) — SQLite and MySQL 8.4 both passed.
 - Each database job: **322 tests passed / 2,026 assertions**. Pint, Composer audit, NPM audit and Vite/TypeScript build also passed.
 - A follow-up adds capability metadata to property/booking list responses so property/booking actions remain visible to delegated staff who do not have staff-list access. That follow-up requires its own CI run before acceptance.
+
+
+## 13. Latest capability metadata verification — 2026-11-16
+
+- Main head at verification: `4e0afc512895d2bd234a5ce2f3cc432196694c85`.
+- CI: [run 43775285559](https://github.com/mazensabry2712/Rento/actions/runs/43775285559) — SQLite and MySQL 8.4 both passed **327 tests / 2,067 assertions** each.
+- Composer audit, NPM audit, Pint and TypeScript/Vite build passed.
+- New permission metadata tests prove a staff member with only property-view permission does not receive create/update/delete/submit capabilities, and a staff member with only booking-view permission does not receive booking-response capability.
+- The same run also verifies the Admin activity search fixture after replacing a numeric query token with a unique text path token to avoid MySQL auto-increment ID collisions.
+- No Staging/Production migration or deployment was performed.
