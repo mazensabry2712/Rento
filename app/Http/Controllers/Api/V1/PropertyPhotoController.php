@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\Property;
 use App\Models\PropertyPhoto;
 use App\Models\User;
+use App\Services\Workspaces\PermissionTeamContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,6 +18,23 @@ class PropertyPhotoController extends Controller
     {
         $property = $request->user()->properties()->findOrFail($property);
         $propertyPhoto = $property->photos()->findOrFail($photo);
+
+        return $this->privatePhotoResponse($propertyPhoto);
+    }
+
+    public function company(Request $request, Company $company, int $property, int $photo): Response
+    {
+        $user = $request->user();
+        abort_unless(
+            app(PermissionTeamContext::class)->isPlatformSuperAdmin($user)
+                || $user->can('company.properties.view'),
+            403,
+        );
+
+        $companyProperty = Property::query()
+            ->where('company_id', $company->id)
+            ->findOrFail($property);
+        $propertyPhoto = $companyProperty->photos()->findOrFail($photo);
 
         return $this->privatePhotoResponse($propertyPhoto);
     }

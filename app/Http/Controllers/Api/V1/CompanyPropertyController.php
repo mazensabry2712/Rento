@@ -4,10 +4,14 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\CompanyStorePropertyRequest;
+use App\Http\Requests\Api\V1\CompanyUpdatePropertyAvailabilityRequest;
+use App\Http\Requests\Api\V1\CompanyUpdatePropertyRequest;
+use App\Http\Requests\Api\V1\CompanyUploadPropertyPhotosRequest;
 use App\Http\Resources\Api\V1\PropertyResource;
 use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\Property;
+use App\Models\PropertyPhoto;
 use App\Models\User;
 use App\Models\WorkspaceAuditLog;
 use App\Services\Workspaces\PermissionTeamContext;
@@ -15,7 +19,10 @@ use App\Support\PropertyDeposit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class CompanyPropertyController extends Controller
 {
@@ -29,7 +36,7 @@ class CompanyPropertyController extends Controller
 
         $properties = Property::query()
             ->where('company_id', $company->id)
-            ->with(['owner', 'photos', 'amenities'])
+            ->with(['owner', 'company', 'photos', 'amenities'])
             ->withApprovedBookingsCount()
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -123,7 +130,7 @@ class CompanyPropertyController extends Controller
             return $property;
         });
 
-        $property->refresh()->load(['owner', 'photos', 'amenities']);
+        $property->refresh()->load(['owner', 'company', 'photos', 'amenities']);
         $property->loadCount([
             'bookings as approved_bookings_count' => fn ($bookings) => $bookings
                 ->where('status', 'approved'),
@@ -149,7 +156,7 @@ class CompanyPropertyController extends Controller
 
         $property = Property::query()
             ->where('company_id', $company->id)
-            ->with(['owner', 'photos', 'amenities'])
+            ->with(['owner', 'company', 'photos', 'amenities'])
             ->withApprovedBookingsCount()
             ->findOrFail($property);
 
@@ -208,7 +215,7 @@ class CompanyPropertyController extends Controller
             'created_at' => now(),
         ]);
 
-        $property->load(['owner', 'photos', 'amenities']);
+        $property->load(['owner', 'company', 'photos', 'amenities']);
         $property->loadCount([
             'bookings as approved_bookings_count' => fn ($bookings) => $bookings
                 ->where('status', 'approved'),
@@ -226,6 +233,373 @@ class CompanyPropertyController extends Controller
                 'property' => new PropertyResource($property),
             ],
         ]);
+    }
+
+
+    public function update(CompanyUpdatePropertyRequest $request, Company $company, int $propertyId): JsonResponse
+    {
+        $actor = $request->user();
+        $this->ensurePermission($actor, 'company.properties.update');
+
+        $property = Property::query()
+            ->where('company_id', $company->id)
+            ->findOrFail($propertyId);
+        $validated = $request->validated();
+        $amenitiesWereSent = array_key_exists('amenities', $validated);
+        $depositWasSent = array_key_exists('deposit', $validated);
+        $deposit = $validated['deposit'] ?? null;
+        $amenityIds = $validated['amenities'] ?? [];
+        unset($validated['amenities'], $validated['deposit']);
+
+        DB::transaction(function () use (
+            $request,
+            $company,
+            $actor,
+            $property,
+            $validated,
+            $amenityIds,
+            $amenitiesWereSent,
+            $depositWasSent,
+            $deposit,
+        ): void {
+            Property::query()
+                ->where('company_id', $company->id)
+                ->whereKey($property->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $property->refresh();
+            $originalPropertyType = $property->property_type;
+            $property->fill($validated);
+
+            if ($depositWasSent) {
+                $property->fill(PropertyDeposit::toAttributes($deposit));
+            }
+
+            if ($property->property_type === 'tenant') {
+                $property->forceFill([
+                    'capacity' => null,
+                    'housing_type' => null,
+                ]);
+            }
+
+            $approvedBookingsCount = $property->bookings()
+                ->where('status', 'approved')
+                ->count();
+
+            if ($approvedBookingsCount > 0 && $property->property_type !== $originalPropertyType) {
+                throw ValidationException::withMessages([
+                    'property_type' => ['Property type cannot change while approved bookings exist.'],
+                ]);
+            }
+
+            if ($property->capacity !== null && (int) $property->capacity < $approvedBookingsCount) {
+                throw ValidationException::withMessages([
+                    'capacity' => ['Total capacity cannot be lower than the number of approved bookings.'],
+                ]);
+            }
+
+            if ($property->capacity !== null && (int) $property->capacity === $approvedBookingsCount) {
+                $property->forceFill(['availability_status' => 'rented']);
+            }
+
+            if ($property->submitted_at !== null) {
+                $property->forceFill([
+                    'status' => 'pending',
+                    'is_approved' => false,
+                    'submitted_at' => now(),
+                    'rejection_reason' => null,
+                    'cancellation_reason' => null,
+                    'cancelled_at' => null,
+                    'cancelled_by_user_id' => null,
+                    'reviewed_by_admin_id' => null,
+                    'reviewed_at' => null,
+                ]);
+            }
+
+            $property->save();
+
+            if ($amenitiesWereSent) {
+                $property->amenities()->sync($amenityIds);
+            }
+
+            WorkspaceAuditLog::query()->create([
+                'company_id' => $company->id,
+                'actor_user_id' => $actor->id,
+                'subject_user_id' => $property->user_id,
+                'event' => 'company.property_updated',
+                'metadata' => ['property_id' => $property->id, 'property_code' => $property->code],
+                'ip_address' => $request->ip(),
+                'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+        });
+
+        $property = Property::query()
+            ->where('company_id', $company->id)
+            ->with(['owner', 'company', 'photos', 'amenities'])
+            ->withApprovedBookingsCount()
+            ->findOrFail($propertyId);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم تحديث بيانات العقار.',
+            'data' => ['property' => new PropertyResource($property)],
+        ]);
+    }
+
+    public function uploadPhotos(CompanyUploadPropertyPhotosRequest $request, Company $company, int $propertyId): JsonResponse
+    {
+        $actor = $request->user();
+        $property = Property::query()
+            ->where('company_id', $company->id)
+            ->findOrFail($propertyId);
+        $validated = $request->validated();
+        $createdPhotos = [];
+        $storedPaths = [];
+        $existingPhotoCount = $property->photos()->count();
+        $incomingPhotoCount = count($request->file('photos', []));
+
+        if ($existingPhotoCount + $incomingPhotoCount > 30) {
+            throw ValidationException::withMessages([
+                'photos' => ['A property cannot have more than 30 photos in total.'],
+            ]);
+        }
+
+        try {
+            DB::transaction(function () use (
+                $request,
+                $company,
+                $actor,
+                $property,
+                $validated,
+                &$createdPhotos,
+                &$storedPaths,
+                $existingPhotoCount,
+            ): void {
+                Property::query()
+                    ->where('company_id', $company->id)
+                    ->whereKey($property->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                foreach ($request->file('photos', []) as $index => $photo) {
+                    $path = $photo->store('properties/'.$property->id, 'all_photos');
+
+                    if (! is_string($path)) {
+                        throw new \RuntimeException('A property photo could not be stored.');
+                    }
+
+                    $storedPaths[] = $path;
+                    $createdPhotos[] = $property->photos()->create([
+                        'category' => $validated['category'],
+                        'disk' => 'all_photos',
+                        'storage_path' => $path,
+                        'sort_order' => $existingPhotoCount + $index,
+                        'is_cover' => $existingPhotoCount === 0 && $index === 0,
+                    ]);
+                }
+
+                $this->sendSubmittedPropertyBackToReview($property);
+
+                WorkspaceAuditLog::query()->create([
+                    'company_id' => $company->id,
+                    'actor_user_id' => $actor->id,
+                    'subject_user_id' => $property->user_id,
+                    'event' => 'company.property_photos_uploaded',
+                    'metadata' => [
+                        'property_id' => $property->id,
+                        'photo_ids' => collect($createdPhotos)->pluck('id')->all(),
+                    ],
+                    'ip_address' => $request->ip(),
+                    'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
+                    'created_at' => now(),
+                ]);
+            });
+        } catch (Throwable $exception) {
+            foreach ($storedPaths as $storedPath) {
+                Storage::disk('all_photos')->delete($storedPath);
+            }
+
+            throw $exception;
+        }
+
+        $property->refresh();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم رفع صور العقار.',
+            'data' => [
+                'photos' => collect($createdPhotos)->map(fn (PropertyPhoto $photo): array => [
+                    'id' => $photo->id,
+                    'category' => $photo->category,
+                    'url' => route('api.v1.company.workspaces.properties.photos.show', [
+                        $company->slug,
+                        $property->id,
+                        $photo->id,
+                    ]),
+                    'sort_order' => $photo->sort_order,
+                    'is_cover' => $photo->is_cover,
+                ]),
+                'approval_status' => $property->approval_status,
+            ],
+        ], Response::HTTP_CREATED);
+    }
+
+    public function deletePhoto(Request $request, Company $company, int $propertyId, int $photoId): JsonResponse
+    {
+        $actor = $request->user();
+        $this->ensurePermission($actor, 'company.properties.update');
+
+        $property = Property::query()
+            ->where('company_id', $company->id)
+            ->findOrFail($propertyId);
+        $photo = $property->photos()->findOrFail($photoId);
+
+        $disk = $photo->disk;
+        $storagePath = $photo->storage_path;
+
+        DB::transaction(function () use ($request, $company, $actor, $property, $photo): void {
+            $photo->delete();
+            $this->sendSubmittedPropertyBackToReview($property);
+
+            WorkspaceAuditLog::query()->create([
+                'company_id' => $company->id,
+                'actor_user_id' => $actor->id,
+                'subject_user_id' => $property->user_id,
+                'event' => 'company.property_photo_deleted',
+                'metadata' => ['property_id' => $property->id, 'photo_id' => $photo->id],
+                'ip_address' => $request->ip(),
+                'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+        });
+
+        Storage::disk($disk)->delete($storagePath);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم حذف الصورة.',
+            'data' => ['approval_status' => $property->fresh()->approval_status],
+        ]);
+    }
+
+    public function updateAvailability(
+        CompanyUpdatePropertyAvailabilityRequest $request,
+        Company $company,
+        int $propertyId,
+    ): JsonResponse {
+        $actor = $request->user();
+        $this->ensurePermission($actor, 'company.properties.update');
+
+        $property = Property::query()
+            ->where('company_id', $company->id)
+            ->findOrFail($propertyId);
+
+        if (! $property->is_approved) {
+            return response()->json([
+                'success' => false,
+                'message' => 'لا يمكن تغيير التوافر قبل موافقة RENTO على العقار.',
+            ], Response::HTTP_CONFLICT);
+        }
+
+        $validated = $request->validated();
+
+        if ($validated['availability_status'] === 'available' && $property->capacity !== null) {
+            $approvedBookingsCount = $property->bookings()
+                ->where('status', 'approved')
+                ->count();
+
+            if ($approvedBookingsCount >= (int) $property->capacity) {
+                throw ValidationException::withMessages([
+                    'availability_status' => ['No available places remain in this property.'],
+                ]);
+            }
+        }
+
+        $property->update($validated);
+
+        WorkspaceAuditLog::query()->create([
+            'company_id' => $company->id,
+            'actor_user_id' => $actor->id,
+            'subject_user_id' => $property->user_id,
+            'event' => 'company.property_availability_updated',
+            'metadata' => [
+                'property_id' => $property->id,
+                'availability_status' => $property->availability_status,
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
+        ]);
+
+        $property->load(['owner', 'company', 'photos', 'amenities'])
+            ->loadCount([
+                'bookings as approved_bookings_count' => fn ($bookings) => $bookings
+                    ->where('status', 'approved'),
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم تحديث حالة توافر العقار.',
+            'data' => ['property' => new PropertyResource($property)],
+        ]);
+    }
+
+    public function destroy(Request $request, Company $company, int $propertyId): JsonResponse
+    {
+        $actor = $request->user();
+        $this->ensurePermission($actor, 'company.properties.delete');
+
+        $property = Property::query()
+            ->where('company_id', $company->id)
+            ->with('photos')
+            ->findOrFail($propertyId);
+
+        $photoFiles = $property->photos
+            ->map(fn (PropertyPhoto $photo): array => [$photo->disk, $photo->storage_path])
+            ->all();
+
+        DB::transaction(function () use ($request, $company, $actor, $property): void {
+            $property->delete();
+
+            WorkspaceAuditLog::query()->create([
+                'company_id' => $company->id,
+                'actor_user_id' => $actor->id,
+                'subject_user_id' => $property->user_id,
+                'event' => 'company.property_archived',
+                'metadata' => ['property_id' => $property->id, 'property_code' => $property->code],
+                'ip_address' => $request->ip(),
+                'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+        });
+
+        foreach ($photoFiles as [$disk, $path]) {
+            Storage::disk($disk)->delete($path);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم أرشفة العقار.',
+        ]);
+    }
+
+    private function sendSubmittedPropertyBackToReview(Property $property): void
+    {
+        if ($property->submitted_at !== null) {
+            $property->forceFill([
+                'status' => 'pending',
+                'is_approved' => false,
+                'submitted_at' => now(),
+                'rejection_reason' => null,
+                'cancellation_reason' => null,
+                'cancelled_at' => null,
+                'cancelled_by_user_id' => null,
+                'reviewed_by_admin_id' => null,
+                'reviewed_at' => null,
+            ])->save();
+        }
     }
 
     private function ensurePermission(User $user, string $permission): void

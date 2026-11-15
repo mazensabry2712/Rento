@@ -245,6 +245,15 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                             Route::get('/', 'index')->name('index');
                             Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
                             Route::get('/{property}', 'show')->whereNumber('property')->name('show');
+                            Route::patch('/{property}', 'update')->whereNumber('property')->name('update');
+                            Route::delete('/{property}', 'destroy')->whereNumber('property')->name('destroy');
+                            Route::post('/{property}/photos', 'uploadPhotos')->whereNumber('property')->name('photos.store');
+                            Route::get('/{property}/photos/{photo}', [PropertyPhotoController::class, 'company'])
+                                ->whereNumber('property')->whereNumber('photo')->name('photos.show');
+                            Route::delete('/{property}/photos/{photo}', 'deletePhoto')
+                                ->whereNumber('property')->whereNumber('photo')->name('photos.destroy');
+                            Route::patch('/{property}/availability', 'updateAvailability')
+                                ->whereNumber('property')->name('availability.update');
                             Route::post('/{property}/submit', 'submit')->whereNumber('property')->name('submit');
                         });
 

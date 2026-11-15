@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1;
 
 use App\Http\Requests\Api\V1\Concerns\ValidatesPropertyDeposit;
+use App\Models\Company;
 use App\Models\Property;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -79,10 +80,7 @@ class UpdatePropertyRequest extends FormRequest
             return null;
         }
 
-        return Property::query()
-            ->where('user_id', $this->user()->getKey())
-            ->whereKey((int) $propertyId)
-            ->value('governorate');
+        return $this->validationProperty()?->governorate;
     }
 
     private function effectivePropertyType(): ?string
@@ -99,9 +97,26 @@ class UpdatePropertyRequest extends FormRequest
             return null;
         }
 
-        return Property::query()
-            ->where('user_id', $this->user()->getKey())
-            ->whereKey((int) $propertyId)
-            ->value('property_type');
+        return $this->validationProperty()?->property_type;
+    }
+
+    private function validationProperty(): ?Property
+    {
+        $propertyId = $this->route('property');
+
+        if (! is_numeric($propertyId) || $this->user() === null) {
+            return null;
+        }
+
+        $query = Property::query()->whereKey((int) $propertyId);
+        $company = $this->route('company');
+
+        if ($company instanceof Company) {
+            $query->where('company_id', $company->id);
+        } else {
+            $query->where('user_id', $this->user()->getKey());
+        }
+
+        return $query->first();
     }
 }

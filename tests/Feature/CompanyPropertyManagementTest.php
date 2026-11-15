@@ -6,7 +6,9 @@ use App\Models\Property;
 use App\Models\User;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
 
@@ -228,5 +230,132 @@ it('hides company properties from other company workspaces', function (): void {
     $this->assertDatabaseHas('properties', [
         'id' => $propertyId,
         'company_id' => $firstCompany->id,
+    ]);
+});
+
+
+it('allows a company manager to update a property inside the active workspace', function (): void {
+    $company = createRentoCompanyForPropertyTest($this, 'company-property-update');
+    $manager = User::query()->where('email', 'company-property-update-manager@example.com')->firstOrFail();
+    $token = $manager->createToken('company-property-update-test', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+    $created = $this->withToken($token)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/properties', rentoCompanyPropertyPayload())
+        ->assertCreated();
+    $propertyId = $created->json('data.property.id');
+
+    Auth::forgetGuards();
+    $this->withToken($token)
+        ->patchJson('/api/v1/company/workspaces/'.$company->slug.'/properties/'.$propertyId, [
+            'title' => 'Updated company apartment',
+            'monthly_price' => 4600,
+            'notes' => 'Renovated before listing.',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.title', 'Updated company apartment')
+        ->assertJsonPath('data.property.monthly_price', 4600);
+
+    $this->assertDatabaseHas('properties', [
+        'id' => $propertyId,
+        'company_id' => $company->id,
+        'title' => 'Updated company apartment',
+        'monthly_price' => 4600,
+    ]);
+    $this->assertDatabaseHas('workspace_audit_logs', [
+        'company_id' => $company->id,
+        'event' => 'company.property_updated',
+    ]);
+});
+
+it('allows company staff with update permission to upload and delete private property photos', function (): void {
+    Storage::fake('all_photos');
+    $company = createRentoCompanyForPropertyTest($this, 'company-property-photos');
+    $manager = User::query()->where('email', 'company-property-photos-manager@example.com')->firstOrFail();
+    $managerToken = $manager->createToken('company-property-photos-manager', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Media Editor',
+            'email' => 'media-editor@example.com',
+            'password' => 'MediaEditorPass123',
+            'permissions' => ['company.properties.view', 'company.properties.create', 'company.properties.update'],
+        ])
+        ->assertCreated();
+
+    $staff = User::query()->where('email', 'media-editor@example.com')->firstOrFail();
+    $staffToken = $staff->createToken('company-property-photos-staff', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+    $created = $this->withToken($staffToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/properties', rentoCompanyPropertyPayload())
+        ->assertCreated();
+    $propertyId = $created->json('data.property.id');
+
+    $files = collect(range(1, 6))
+        ->map(fn (int $index) => UploadedFile::fake()->image('room-'.$index.'.jpg', 100, 100))
+        ->all();
+
+    Auth::forgetGuards();
+    $uploaded = $this->withToken($staffToken)
+        ->post('/api/v1/company/workspaces/'.$company->slug.'/properties/'.$propertyId.'/photos', [
+            'category' => 'bedroom',
+            'photos' => $files,
+        ])
+        ->assertCreated()
+        ->assertJsonCount(6, 'data.photos');
+
+    $photoId = $uploaded->json('data.photos.0.id');
+    $photo = \App\Models\PropertyPhoto::query()->findOrFail($photoId);
+    Storage::disk('all_photos')->assertExists($photo->storage_path);
+
+    Auth::forgetGuards();
+    $this->withToken($staffToken)
+        ->get(route('api.v1.company.workspaces.properties.photos.show', [
+            $company->slug,
+            $propertyId,
+            $photoId,
+        ]))
+        ->assertOk();
+
+    Auth::forgetGuards();
+    $this->withToken($staffToken)
+        ->deleteJson('/api/v1/company/workspaces/'.$company->slug.'/properties/'.$propertyId.'/photos/'.$photoId)
+        ->assertOk();
+
+    expect(\App\Models\PropertyPhoto::query()->whereKey($photoId)->exists())->toBeFalse();
+    Storage::disk('all_photos')->assertMissing($photo->storage_path);
+});
+
+it('allows a company manager to change approved property availability and archive a property', function (): void {
+    $company = createRentoCompanyForPropertyTest($this, 'company-property-availability');
+    $manager = User::query()->where('email', 'company-property-availability-manager@example.com')->firstOrFail();
+    $token = $manager->createToken('company-property-availability-test', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+    $created = $this->withToken($token)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/properties', rentoCompanyPropertyPayload())
+        ->assertCreated();
+    $propertyId = $created->json('data.property.id');
+    $property = Property::query()->findOrFail($propertyId);
+    $property->forceFill(['status' => 'approved', 'is_approved' => true])->save();
+
+    Auth::forgetGuards();
+    $this->withToken($token)
+        ->patchJson('/api/v1/company/workspaces/'.$company->slug.'/properties/'.$propertyId.'/availability', [
+            'availability_status' => 'rented',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.availability_status', 'rented');
+
+    Auth::forgetGuards();
+    $this->withToken($token)
+        ->deleteJson('/api/v1/company/workspaces/'.$company->slug.'/properties/'.$propertyId)
+        ->assertOk();
+
+    $this->assertSoftDeleted('properties', [
+        'id' => $propertyId,
+        'company_id' => $company->id,
     ]);
 });
