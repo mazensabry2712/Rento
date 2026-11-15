@@ -14,14 +14,15 @@
 | [28 — Business Decisions](28-BUSINESS-DECISIONS.md) | القرارات المعتمدة والأسئلة التي تمنع تنفيذ بعض المزايا |
 | [29 — Definition of Done](29-DEFINITION-OF-DONE.md) | معايير الاستلام والاختبار والنشر |
 | [30 — Launch Readiness & Go/No-Go](30-LAUNCH-READINESS-AND-GO-NO-GO.md) | شروط الإطلاق التجاري والـ Go/No-Go والأدلة المطلوبة |
+| [31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md) | المواصفة التصميمية للشركات والـ Workspaces ومصفوفة الصلاحيات والتفويض والعزل والتوافق مع Flutter |
 
-**ترتيب القراءة:** 23 → 24 → 25 → 26/27 → 28 → 29.
+**ترتيب القراءة:** 23 → 24 → 25 → 26/27 → 28 → 29. وقبل أي تنفيذ لنظام الشركات، اقرأ DOC/31 واحسم Approval Checklist فيه.
 
 ## Current repository baseline
 
 - Repository: `mazensabry2712/Rento`
 - Branch: `main`
-- Current code baseline used by the master docs: `e4f19450bf10abca54d03238b1df8b7f5b359e0f`
+- Company-workspace design review code baseline: `1eeea3e36e47042858c977d51919e7a52f6f5f35` (subsequent commits for this task are documentation-only)
 - Backend: Laravel 13 / PHP `^8.3`
 - API: REST JSON under `/api/v1`
 - Admin: Laravel Blade + Vite + TypeScript under `/admin`
@@ -54,6 +55,7 @@ The master documents are the current source of truth for roadmap, implementation
 | [18 — Screen Field Mapping](18-SCREEN-FIELD-MAPPING.md) | مرجع الحقول بين Flutter وAPI وDB |
 | [21 — Admin Interface](21-ADMIN-INTERFACE.md) | تفاصيل واجهة الإدارة الحالية |
 | [22 — Brand Identity](22-BRAND-IDENTITY.md) | هوية RENTO |
+| [31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md) | تصميم Multi-Tenancy ومصفوفة صلاحيات المنصة والشركات، ولا يمثل تنفيذًا فعليًا |
 
 ## Postman
 
@@ -78,4 +80,4 @@ The master documents are the current source of truth for roadmap, implementation
 
 ## How to keep the docs current
 
-At the start of a task, read DOC/23 and the relevant Tracker IDs. Before implementation, read related contract/design docs. At delivery, update DOC/09, DOC/18, DOC/21, DOC/28 and DOC/24 as applicable. Include PR/commit, CI, test count and staging evidence.
+At the start of a task, read DOC/23 and the relevant Tracker IDs. Before implementing company/workspace features, read DOC/31 and obtain approval for its open decisions. Before implementation, read related contract/design docs. At delivery, update DOC/09, DOC/18, DOC/21, DOC/28 and DOC/24 as applicable. Include PR/commit, CI, test count and staging evidence.
