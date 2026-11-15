@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Workspaces\PermissionTeamContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -97,7 +98,7 @@ class AdminAuthController extends Controller
         )->plainTextToken;
     }
 
-    public function show(Request $request): JsonResponse
+    public function show(Request $request, PermissionTeamContext $teamContext): JsonResponse
     {
         $user = $request->user('web');
 
@@ -109,6 +110,7 @@ class AdminAuthController extends Controller
                     'full_name' => $user->full_name,
                     'email' => $user->email,
                     'role' => $user->role->value,
+                    'is_platform_super_admin' => $teamContext->isPlatformSuperAdmin($user),
                 ],
             ],
         ]);

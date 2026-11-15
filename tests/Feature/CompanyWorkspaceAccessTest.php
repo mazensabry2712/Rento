@@ -226,3 +226,49 @@ it('keeps company dashboard accounts out of Flutter login and authenticates them
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.workspaces.0.slug', $company->slug);
 });
+
+
+it('serves a separate company dashboard shell without requiring an admin web session', function (): void {
+    $this->withoutVite();
+
+    $this->get('/company/login')
+        ->assertOk()
+        ->assertSee('company-app')
+        ->assertSee('RENTO | مساحة عمل الشركة');
+
+    $this->get('/company/test-company')
+        ->assertOk()
+        ->assertSee('company-app');
+});
+
+it('exposes only the current member permissions as delegation choices', function (): void {
+    $company = createRentoCompanyForWorkspaceTest($this, 'permission-limited-realty');
+    $manager = User::query()
+        ->where('email', 'permission-limited-realty-manager@example.com')
+        ->firstOrFail();
+    $managerToken = $manager->createToken('permission-manager-test', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'View Only Staff',
+            'email' => 'view-only-staff@example.com',
+            'password' => 'ViewOnlyStaffPass123',
+            'permissions' => ['company.staff.view'],
+        ])
+        ->assertCreated();
+
+    $staff = User::query()->where('email', 'view-only-staff@example.com')->firstOrFail();
+    $staffToken = $staff->createToken('view-only-staff-test', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+    $response = $this->withToken($staffToken)
+        ->getJson('/api/v1/company/workspaces/'.$company->slug.'/staff')
+        ->assertOk()
+        ->assertJsonPath('data.capabilities.staff_view', true)
+        ->assertJsonPath('data.capabilities.staff_create', false)
+        ->assertJsonPath('data.capabilities.permissions_delegate', false)
+        ->assertJsonPath('data.capabilities.staff_suspend', false);
+
+    expect($response->json('data.permissions_catalog'))->toBe(['company.staff.view']);
+});

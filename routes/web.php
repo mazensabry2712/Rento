@@ -7,6 +7,15 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('welcome'));
 
+Route::prefix('company')->name('company.')->group(function (): void {
+    Route::get('/', fn () => redirect()->route('company.login'));
+    Route::get('/login', fn () => view('company.app'))->name('login');
+    Route::get('/{company}/{path?}', fn () => view('company.app'))
+        ->where('company', '[A-Za-z0-9][A-Za-z0-9_-]*')
+        ->where('path', '.*')
+        ->name('workspace');
+});
+
 Route::get('/a/{id}', [DeepLinkController::class, 'property'])
     ->whereNumber('id')
     ->name('deep-link.property');

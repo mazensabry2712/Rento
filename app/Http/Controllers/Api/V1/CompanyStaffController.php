@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\WorkspaceAuditLog;
 use App\Services\Workspaces\CompanyRoleProvisioner;
 use App\Services\Workspaces\PermissionTeamContext;
+use App\Support\WorkspacePermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,12 +20,11 @@ class CompanyStaffController extends Controller
 {
     public function __construct(
         private readonly CompanyRoleProvisioner $roleProvisioner,
-        private readonly PermissionTeamContext $teamContext,
-    ) {}
-
-    public function index(Request $request, Company $company): JsonResponse
+        private readonly Permissi    public function index(Request $request, Company $company): JsonResponse
     {
-        $this->ensurePermission($request->user(), 'company.staff.view');
+        $actor = $request->user();
+        $isPlatformSuperAdmin = $this->teamContext->isPlatformSuperAdmin($actor);
+        $this->ensurePermission($actor, 'company.staff.view');
 
         $staff = CompanyMembership::query()
             ->with('user:id,full_name,email,phone,status')
@@ -44,16 +44,37 @@ class CompanyStaffController extends Controller
             ];
         });
 
+        $availablePermissions = $isPlatformSuperAdmin
+            ? WorkspacePermissions::COMPANY
+            : $actor->getAllPermissions()
+                ->pluck('name')
+                ->filter(fn (string $name): bool => str_starts_with($name, 'company.'))
+                ->values()
+                ->all();
+
         return response()->json([
             'success' => true,
             'data' => [
                 'staff' => $items,
+                'permissions_catalog' => array_values($availablePermissions),
+                'capabilities' => [
+                    'staff_view' => true,
+                    'staff_create' => $isPlatformSuperAdmin || $actor->can('company.staff.create'),
+                    'permissions_delegate' => $isPlatformSuperAdmin || $actor->can('company.staff.permissions.delegate'),
+                    'staff_suspend' => $isPlatformSuperAdmin || $actor->can('company.staff.suspend'),
+                    'is_platform_super_admin' => $isPlatformSuperAdmin,
+                ],
                 'meta' => [
                     'current_page' => $staff->currentPage(),
                     'last_page' => $staff->lastPage(),
                     'per_page' => $staff->perPage(),
                     'total' => $staff->total(),
                 ],
+            ],
+        ]);
+    }
+
+ ],
             ],
         ]);
     }
