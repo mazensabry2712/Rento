@@ -50,6 +50,13 @@ class CompanyPropertyController extends Controller
                     'name' => $company->name,
                     'slug' => $company->slug,
                 ],
+                'capabilities' => [
+                    'is_platform_super_admin' => $this->teamContext->isPlatformSuperAdmin($request->user()),
+                    'properties_create' => $this->hasPermission($request->user(), 'company.properties.create'),
+                    'properties_update' => $this->hasPermission($request->user(), 'company.properties.update'),
+                    'properties_delete' => $this->hasPermission($request->user(), 'company.properties.delete'),
+                    'properties_submit' => $this->hasPermission($request->user(), 'company.properties.submit'),
+                ],
             ])
             ->response();
     }
@@ -602,12 +609,14 @@ class CompanyPropertyController extends Controller
         }
     }
 
+    private function hasPermission(User $user, string $permission): bool
+    {
+        return $this->teamContext->isPlatformSuperAdmin($user)
+            || $user->can($permission);
+    }
+
     private function ensurePermission(User $user, string $permission): void
     {
-        if ($this->teamContext->isPlatformSuperAdmin($user)) {
-            return;
-        }
-
-        abort_unless($user->can($permission), Response::HTTP_FORBIDDEN);
+        abort_unless($this->hasPermission($user, $permission), Response::HTTP_FORBIDDEN);
     }
 }

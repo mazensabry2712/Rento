@@ -953,3 +953,6 @@ Still incomplete:
 
 
 **Property management follow-up:** Company API and responsive dashboard now support partial edits, archive, availability changes after moderation, categorized photo upload and photo deletion. The dashboard exposes actions only when the member has the corresponding delegated permission. The edit form currently covers title, monthly rent, deposit, rooms, bathrooms, district and notes. Photo upload follows the existing rules of 6–30 images per upload, max 30 images per property, and 5 MB per image. These changes do not complete the final company ownership/XOR/transfer model or Flutter/Staging/Production acceptance.
+
+
+**Permission-aware action metadata:** Property and booking list responses expose boolean action capabilities for the authenticated member. The Company Dashboard uses these flags to show the actions the member may perform without requiring `company.staff.view`. Each write endpoint still enforces its own permission and company isolation. This additive metadata is pending its own full CI verification.

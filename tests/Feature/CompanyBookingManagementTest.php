@@ -173,3 +173,30 @@ it('does not allow booking response when the staff permission is missing', funct
 
     expect($booking->fresh()->status)->toBe('pending');
 });
+
+it('returns booking response capability without requiring staff-list access', function (): void {
+    [$company, $manager] = createRentoBookingCompany($this, 'booking-capability-realty');
+    $property = createRentoCompanyBookingProperty($company, $manager);
+    $managerToken = $manager->createToken('booking-capability-manager', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Booking Viewer',
+            'email' => 'booking-viewer@example.com',
+            'password' => 'BookingViewerPass123',
+            'permissions' => ['company.bookings.view'],
+        ])
+        ->assertCreated();
+
+    $staff = User::query()->where('email', 'booking-viewer@example.com')->firstOrFail();
+    $staffToken = $staff->createToken('booking-capability-viewer', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+    $this->withToken($staffToken)
+        ->getJson('/api/v1/company/workspaces/'.$company->slug.'/bookings')
+        ->assertOk()
+        ->assertJsonPath('capabilities.is_platform_super_admin', false)
+        ->assertJsonPath('capabilities.bookings_respond', false);
+});
+

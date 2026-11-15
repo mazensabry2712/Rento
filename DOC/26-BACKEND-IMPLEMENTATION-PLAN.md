@@ -314,3 +314,8 @@ The company property API now supports:
 - `GET /api/v1/company/workspaces/{company}/properties/{property}/photos/{photo}`: private image response scoped to company property and guarded by company property-view permission or explicit Platform Super Admin.
 
 The responsive Company Dashboard now exposes edit, image management, availability and archive controls according to the current user's delegated permission catalog. The edit form is deliberately a safe subset of property fields; it does not replace the legacy Owner/Broker API. The final company ownership model remains partial: `properties.user_id` is still required and company listings are attached to the company's primary owner user, while `company_id` and `created_by_user_id` provide workspace and actor metadata. XOR/transfer and booking company snapshot decisions remain open. CI does not replace Flutter, Staging or Production verification.
+
+
+## 14. Workspace endpoint capability metadata — 2026-11-16
+
+Company property and booking list endpoints include additive boolean capability metadata derived from the authenticated actor in the active company team. This lets the dashboard show/hide property and booking actions even when a staff member is not allowed to list other employees. The API remains authoritative; every write action independently verifies its exact permission and company scope. This metadata does not alter individual Flutter routes or response resources. Verify this follow-up on SQLite and MySQL before acceptance.

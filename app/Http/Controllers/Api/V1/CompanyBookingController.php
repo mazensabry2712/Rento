@@ -56,6 +56,10 @@ class CompanyBookingController extends Controller
                     'name' => $company->name,
                     'slug' => $company->slug,
                 ],
+                'capabilities' => [
+                    'is_platform_super_admin' => $this->teamContext->isPlatformSuperAdmin($request->user()),
+                    'bookings_respond' => $this->hasPermission($request->user(), 'company.bookings.respond'),
+                ],
             ])
             ->response();
     }
@@ -179,12 +183,14 @@ class CompanyBookingController extends Controller
         ]);
     }
 
+    private function hasPermission(User $user, string $permission): bool
+    {
+        return $this->teamContext->isPlatformSuperAdmin($user)
+            || $user->can($permission);
+    }
+
     private function ensurePermission(User $user, string $permission): void
     {
-        if ($this->teamContext->isPlatformSuperAdmin($user)) {
-            return;
-        }
-
-        abort_unless($user->can($permission), Response::HTTP_FORBIDDEN);
+        abort_unless($this->hasPermission($user, $permission), Response::HTTP_FORBIDDEN);
     }
 }

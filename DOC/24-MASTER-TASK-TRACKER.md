@@ -272,3 +272,10 @@ No item above should be marked Done from a written plan alone. Required evidence
 - Photo deletion and edits send an already-submitted listing back to RENTO moderation.
 - Archive is a soft delete. Existing individual Owner routes and payloads were not changed.
 - CI must pass for this dashboard + docs push before acceptance. No staging/production migration or deployment has occurred.
+
+
+### CI result — Company property dashboard
+- Commit: `0d1ab975e1c10d10668b55a029859a763bdf1b02`.
+- GitHub Actions: [run 43774846500](https://github.com/mazensabry2712/Rento/actions/runs/43774846500) — SQLite and MySQL 8.4 both passed.
+- Each database job: **322 tests passed / 2,026 assertions**. Pint, Composer audit, NPM audit and Vite/TypeScript build also passed.
+- A follow-up adds capability metadata to property/booking list responses so property/booking actions remain visible to delegated staff who do not have staff-list access. That follow-up requires its own CI run before acceptance.

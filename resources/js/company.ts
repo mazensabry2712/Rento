@@ -99,6 +99,7 @@ interface Envelope<T> {
     message?: string;
     data: T;
     errors?: Record<string, string[]>;
+    capabilities?: Record<string, boolean>;
 }
 
 const tokenKey = 'rento_company_token';
@@ -127,6 +128,7 @@ let currentProperties: CompanyProperty[] = [];
 let currentBookings: CompanyBooking[] = [];
 let currentCapabilities: Capabilities | null = null;
 let availablePermissions: string[] = [];
+let endpointCapabilities: Record<string, boolean> = {};
 let totalMemberships = 0;
 
 const rootElement = document.querySelector<HTMLElement>('#company-app');
@@ -278,8 +280,24 @@ function permissionLabel(permission: string): string {
 }
 
 function canWorkspacePermission(permission: string): boolean {
-    return Boolean(currentCapabilities?.is_platform_super_admin)
-        || availablePermissions.includes(permission);
+    if (currentCapabilities?.is_platform_super_admin || endpointCapabilities.is_platform_super_admin) {
+        return true;
+    }
+
+    const capabilityKey: Record<string, string> = {
+        'company.properties.create': 'properties_create',
+        'company.properties.update': 'properties_update',
+        'company.properties.delete': 'properties_delete',
+        'company.properties.submit': 'properties_submit',
+        'company.bookings.respond': 'bookings_respond',
+    };
+    const key = capabilityKey[permission];
+
+    if (key && Object.prototype.hasOwnProperty.call(endpointCapabilities, key)) {
+        return endpointCapabilities[key] === true;
+    }
+
+    return availablePermissions.includes(permission);
 }
 
 function statusBadge(status: StaffMember['status']): string {
@@ -728,6 +746,8 @@ async function loadProperties(): Promise<void> {
         const response = await api<CompanyProperty[]>(
             '/api/v1/company/workspaces/' + encodeURIComponent(activeWorkspace.slug) + '/properties',
         );
+        endpointCapabilities = { ...endpointCapabilities, ...(response.capabilities ?? {}) };
+        if (createButton) createButton.hidden = !canWorkspacePermission('company.properties.create');
         currentProperties = response.data ?? [];
         const approved = currentProperties.filter(item => item.status === 'approved').length;
         const pending = currentProperties.filter(item => item.status === 'pending').length;
@@ -1108,9 +1128,11 @@ function bookingCard(booking: CompanyBooking): string {
         + '<div class="company-record-meta"><span>' + escapeHtml(tenant?.governorate ?? 'المحافظة غير مسجلة') + '</span>'
         + '<span>' + escapeHtml(tenant?.college ?? (tenant?.role === 'student' ? 'الكلية غير مسجلة' : 'مستأجر')) + '</span></div>'
         + (booking.notes ? '<p class="company-record-note">' + escapeHtml(booking.notes) + '</p>' : '')
-        + (booking.status === 'pending' ? '<div class="company-record-actions"><button type="button" class="company-button company-button-primary" data-booking-action="approve" data-booking-id="'
-            + booking.id + '">قبول الطلب</button><button type="button" class="company-button company-button-secondary" data-booking-action="reject" data-booking-id="'
-            + booking.id + '">رفض الطلب</button></div>' : '') + '</article>';
+        + (booking.status === 'pending' && canWorkspacePermission('company.bookings.respond')
+            ? '<div class="company-record-actions"><button type="button" class="company-button company-button-primary" data-booking-action="approve" data-booking-id="'
+                + booking.id + '">قبول الطلب</button><button type="button" class="company-button company-button-secondary" data-booking-action="reject" data-booking-id="'
+                + booking.id + '">رفض الطلب</button></div>'
+            : '') + '</article>';
 }
 
 async function loadBookings(): Promise<void> {
@@ -1125,6 +1147,7 @@ async function loadBookings(): Promise<void> {
         const response = await api<CompanyBooking[]>(
             '/api/v1/company/workspaces/' + encodeURIComponent(activeWorkspace.slug) + '/bookings',
         );
+        endpointCapabilities = { ...endpointCapabilities, ...(response.capabilities ?? {}) };
         currentBookings = response.data ?? [];
         const pending = currentBookings.filter(item => item.status === 'pending').length;
         const approved = currentBookings.filter(item => item.status === 'approved').length;

@@ -359,3 +359,35 @@ it('allows a company manager to change approved property availability and archiv
         'company_id' => $company->id,
     ]);
 });
+
+it('returns company property action capabilities for staff without staff-list permission', function (): void {
+    $company = createRentoCompanyForPropertyTest($this, 'property-capability-realty');
+    $manager = User::query()
+        ->where('email', 'property-capability-realty-manager@example.com')
+        ->firstOrFail();
+    $managerToken = $manager->createToken('property-capability-manager', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Property Viewer',
+            'email' => 'property-viewer@example.com',
+            'password' => 'PropertyViewerPass123',
+            'permissions' => ['company.properties.view'],
+        ])
+        ->assertCreated();
+
+    $staff = User::query()->where('email', 'property-viewer@example.com')->firstOrFail();
+    $staffToken = $staff->createToken('property-capability-viewer', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+    $this->withToken($staffToken)
+        ->getJson('/api/v1/company/workspaces/'.$company->slug.'/properties')
+        ->assertOk()
+        ->assertJsonPath('capabilities.is_platform_super_admin', false)
+        ->assertJsonPath('capabilities.properties_create', false)
+        ->assertJsonPath('capabilities.properties_update', false)
+        ->assertJsonPath('capabilities.properties_delete', false)
+        ->assertJsonPath('capabilities.properties_submit', false);
+});
+
