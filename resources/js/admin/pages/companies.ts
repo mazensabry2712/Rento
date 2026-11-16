@@ -24,7 +24,9 @@ interface CreateCompanyResponse {
     manager: { full_name: string; email: string };
 }
 
-type CompanyEnvelope = ApiEnvelope<CompanyPage>;
+interface CompanyEnvelope extends ApiEnvelope<CompanyPage> {
+    capabilities?: { companies_create: boolean; companies_suspend: boolean; is_platform_super_admin: boolean };
+}
 
 function esc(value: unknown): string {
     return escapeHtml(value ?? '—');
@@ -48,7 +50,7 @@ export function renderCompaniesPage(root: HTMLElement): void {
     const body = '<div class="admin-page-heading company-admin-heading">'
         + '<div><p class="admin-eyebrow">إدارة المنصة</p>'
         + '<p class="admin-description">إنشاء الشركات وإدارة مساحات العمل ومديريها.</p></div>'
-        + '<button class="admin-button admin-button-primary" type="button" data-create-company>+ إنشاء شركة</button></div>'
+        + '<button id="create-company-button" class="admin-button admin-button-primary" type="button" data-create-company>+ إنشاء شركة</button></div>'
         + '<div id="company-admin-notice" class="admin-toast" role="status" hidden></div>'
         + '<section class="admin-card"><div class="company-admin-card-heading"><div><h2>الشركات المسجلة</h2>'
         + '<p>كل شركة لها مساحة عمل وموظفون وصلاحيات منفصلة.</p></div>'
@@ -85,6 +87,9 @@ export function renderCompaniesPage(root: HTMLElement): void {
                 '/api/v1/admin/companies?page=' + page,
             );
             const payload = response.data;
+            const capabilities = response.capabilities ?? { companies_create: false, companies_suspend: false, is_platform_super_admin: false };
+            const createButton = root.querySelector<HTMLButtonElement>('#create-company-button');
+            if (createButton) createButton.hidden = !capabilities.companies_create;
             const companies = Array.isArray(payload?.data) ? payload.data : [];
             const active = companies.filter(company => company.status === 'active').length;
             const suspended = companies.filter(company => company.status === 'suspended').length;
@@ -114,9 +119,11 @@ export function renderCompaniesPage(root: HTMLElement): void {
                             ? '<a class="admin-button admin-button-small" href="' + esc('/company/login?workspace=' + encodeURIComponent(company.slug))
                                 + '" target="_blank" rel="noopener noreferrer">دخول مساحة العمل</a> '
                             : '<button class="admin-button admin-button-small" type="button" disabled>المساحة موقوفة</button> ')
-                        + '<button class="admin-button admin-button-small" type="button" data-company-status="'
-                        + esc(company.slug) + '" data-next-status="' + (company.status === 'active' ? 'suspended' : 'active')
-                        + '">' + (company.status === 'active' ? 'إيقاف' : 'إعادة التفعيل') + '</button></td>'
+                        + (capabilities.companies_suspend
+                            ? '<button class="admin-button admin-button-small" type="button" data-company-status="'
+                                + esc(company.slug) + '" data-next-status="' + (company.status === 'active' ? 'suspended' : 'active')
+                                + '">' + (company.status === 'active' ? 'إيقاف' : 'إعادة التفعيل') + '</button>'
+                            : '') + '</td>'
                         + '</tr>').join('') + '</tbody></table></div>';
             }
 
