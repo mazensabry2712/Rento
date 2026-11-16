@@ -6,10 +6,10 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\CompanyMembership;
 use App\Models\User;
+use App\Services\Workspaces\PermissionTeamContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use App\Services\Workspaces\PermissionTeamContext;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 
