@@ -93,8 +93,21 @@ class CompanyStaffController extends Controller
         $actor = $request->user();
         $this->ensurePermission($actor, 'company.staff.create');
 
+        foreach (['full_name', 'email', 'phone', 'job_title'] as $field) {
+            if (! is_string($request->input($field))) {
+                continue;
+            }
+
+            $value = trim($request->input($field));
+            if ($field === 'email') {
+                $value = mb_strtolower($value);
+            }
+
+            $request->merge([$field => $value]);
+        }
+
         $validated = $request->validate([
-            'full_name' => ['required', 'string', 'max:255'],
+            'full_name' => ['required', 'string', 'min:2', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:12', 'max:255'],
             'phone' => ['nullable', 'string', 'max:32'],
