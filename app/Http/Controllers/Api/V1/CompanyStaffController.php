@@ -16,6 +16,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\PermissionRegistrar;
+use Throwable;
 
 class CompanyStaffController extends Controller
 {
@@ -170,7 +172,6 @@ class CompanyStaffController extends Controller
     public function updatePermissions(Request $request, Company $company, int $membership): JsonResponse
     {
         $actor = $request->user();
-        $this->ensurePermission($actor, 'company.staff.permissions.delegate');
 
         $validated = $request->validate([
             'permissions' => ['present', 'array', 'max:100'],
@@ -178,35 +179,56 @@ class CompanyStaffController extends Controller
         ]);
 
         $permissions = array_values(array_unique($validated['permissions']));
-        $this->ensureCanDelegate($actor, $permissions, $company);
 
-        $target = CompanyMembership::query()
-            ->with('user')
-            ->where('company_id', $company->id)
-            ->whereKey($membership)
-            ->firstOrFail();
+        try {
+            DB::transaction(function () use (
+                $request,
+                $company,
+                $membership,
+                $actor,
+                $permissions,
+            ): void {
+                $target = CompanyMembership::query()
+                    ->with('user')
+                    ->where('company_id', $company->id)
+                    ->whereKey($membership)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-        abort_if($target->user_id === $actor->id, 403);
-        abort_if(
-            $this->teamContext->runInCompany(
-                $company->id,
-                fn (): bool => $target->user->hasRole('company_manager'),
-                $target->user,
-            ),
-            403,
-        );
+                abort_if($target->user_id === $actor->id, 403);
+                abort_if(
+                    $this->teamContext->runInCompany(
+                        $company->id,
+                        fn (): bool => $target->user->hasRole('company_manager'),
+                        $target->user,
+                    ),
+                    403,
+                );
 
-        $this->roleProvisioner->provision($company);
+                // Re-check the actor's authority inside the same transaction as
+                // the permission change and its audit entry.
+                $this->ensurePermission($actor, 'company.staff.permissions.delegate');
+                $this->ensureCanDelegate($actor, $permissions, $company);
 
-        $this->teamContext->runInCompany(
-            $company->id,
-            fn () => $target->user->syncPermissions($permissions),
-            $target->user,
-        );
+                $this->roleProvisioner->provision($company);
 
-        $this->audit($request, $company, $actor, $target->user, 'company.staff_permissions_updated', [
-            'permissions' => $permissions,
-        ]);
+                $this->teamContext->runInCompany(
+                    $company->id,
+                    fn () => $target->user->syncPermissions($permissions),
+                    $target->user,
+                );
+
+                $this->audit($request, $company, $actor, $target->user, 'company.staff_permissions_updated', [
+                    'permissions' => $permissions,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            // syncPermissions may flush Spatie's in-memory cache before a later
+            // audit/DB failure rolls back the transaction.
+            app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+            throw $exception;
+        }
 
         return response()->json([
             'success' => true,
