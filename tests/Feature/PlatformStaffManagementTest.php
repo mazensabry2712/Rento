@@ -280,11 +280,22 @@ it('revokes old platform tokens and web sessions permanently across suspension a
 
     Auth::forgetGuards();
 
-    $this->withToken($this->superAdminToken)
+    // Keep the staff browser session alive for the revocation assertion below,
+    // but make this administrative API call stateless so Sanctum uses the
+    // explicit Super Admin bearer token instead of the logged-in staff session.
+    $this->withServerVariables([
+        'HTTP_HOST' => 'api-token-client.test',
+        'SERVER_NAME' => 'api-token-client.test',
+    ])->withToken($this->superAdminToken)
         ->patchJson('/api/v1/admin/platform-staff/'.$membership->id.'/status', [
             'status' => 'suspended',
         ])
         ->assertOk();
+
+    $this->withServerVariables([
+        'HTTP_HOST' => 'localhost',
+        'SERVER_NAME' => 'localhost',
+    ]);
 
     expect($membership->fresh()->access_version)->toBe(2);
 
