@@ -22,6 +22,7 @@ class CompanyMembership extends Model
         return [
             'joined_at' => 'datetime',
             'last_accessed_at' => 'datetime',
+            'access_version' => 'integer',
         ];
     }
 
