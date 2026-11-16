@@ -1,6 +1,8 @@
 # 9. REST API Contract — Flutter ↔ Backend
 
-> هذا هو العقد المستهدف للشاشات المرسلة، وليس ادعاءً بأن كل Endpoint منفذ بالفعل. Prefix: /api/v1.
+ > هذا هو عقد Flutter العام للشاشات المرسلة، وليس ادعاءً بأن كل Endpoint منفذ بالفعل. Prefix: /api/v1.
+>
+> مسارات Company Dashboard وPlatform Console داخلية ومحمية ومفصولة عن عقد Flutter العام؛ لا تضفها إلى عميل Flutter باعتبارها مسارات عامة. راجع DOC/21 وDOC/31 لمصادقة Business/Platform Membership ومصفوفة الصلاحيات.
 
 ## Response convention
 Success: success=true، message، data.
