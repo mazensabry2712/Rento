@@ -68,32 +68,6 @@ class CompanyPropertyController extends Controller
         $actor = $request->user();
         $this->ensurePermission($actor, 'company.properties.create');
 
-        $primaryOwnerId = $company->primary_owner_user_id;
-
-        if ($primaryOwnerId === null) {
-            $primaryOwnerId = CompanyMembership::query()
-                ->where('company_id', $company->id)
-                ->orderBy('id')
-                ->value('user_id');
-
-            if ($primaryOwnerId !== null) {
-                DB::table('companies')
-                    ->where('id', $company->id)
-                    ->whereNull('primary_owner_user_id')
-                    ->update(['primary_owner_user_id' => $primaryOwnerId]);
-            }
-        }
-
-        $primaryOwner = $primaryOwnerId === null
-            ? null
-            : User::query()->find($primaryOwnerId);
-
-        abort_unless(
-            $primaryOwner instanceof User,
-            Response::HTTP_CONFLICT,
-            'The company primary account has not been configured.',
-        );
-
         $validated = $request->validated();
         $amenityIds = $validated['amenities'] ?? [];
         $deposit = $validated['deposit'] ?? null;
@@ -102,7 +76,6 @@ class CompanyPropertyController extends Controller
         $property = DB::transaction(function () use (
             $company,
             $actor,
-            $primaryOwner,
             $validated,
             $amenityIds,
             $deposit,
@@ -110,6 +83,35 @@ class CompanyPropertyController extends Controller
         ): Property {
             $this->mutationGuard->lockActiveWorkspace($company, $actor);
             $this->ensurePermission($actor, 'company.properties.create');
+
+            $lockedCompany = Company::query()
+                ->whereKey($company->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $primaryOwnerId = $lockedCompany->primary_owner_user_id;
+
+            if ($primaryOwnerId === null) {
+                $primaryOwnerId = CompanyMembership::query()
+                    ->where('company_id', $lockedCompany->id)
+                    ->where('status', 'active')
+                    ->orderBy('id')
+                    ->value('user_id');
+
+                if ($primaryOwnerId !== null) {
+                    $lockedCompany->forceFill(['primary_owner_user_id' => $primaryOwnerId])->save();
+                }
+            }
+
+            $primaryOwner = $primaryOwnerId === null
+                ? null
+                : User::query()->find($primaryOwnerId);
+
+            abort_unless(
+                $primaryOwner instanceof User,
+                Response::HTTP_CONFLICT,
+                'The company primary account has not been configured.',
+            );
 
             $property = $primaryOwner->properties()->create(array_merge(
                 $validated,
@@ -481,17 +483,29 @@ class CompanyPropertyController extends Controller
         $actor = $request->user();
         $this->ensurePermission($actor, 'company.properties.update');
 
-        $property = Property::query()
-            ->where('company_id', $company->id)
-            ->findOrFail($propertyId);
-        $photo = $property->photos()->findOrFail($photoId);
-
-        $disk = $photo->disk;
-        $storagePath = $photo->storage_path;
-
-        DB::transaction(function () use ($request, $company, $actor, $property, $photo): void {
+        [$disk, $storagePath] = DB::transaction(function () use (
+            $request,
+            $company,
+            $actor,
+            $propertyId,
+            $photoId,
+        ): array {
             $this->mutationGuard->lockActiveWorkspace($company, $actor);
             $this->ensurePermission($actor, 'company.properties.update');
+
+            $property = Property::query()
+                ->where('company_id', $company->id)
+                ->whereKey($propertyId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $photo = $property->photos()
+                ->whereKey($photoId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $disk = $photo->disk;
+            $storagePath = $photo->storage_path;
 
             $photo->delete();
             $this->sendSubmittedPropertyBackToReview($property);
@@ -506,14 +520,20 @@ class CompanyPropertyController extends Controller
                 'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
                 'created_at' => now(),
             ]);
+
+            return [$disk, $storagePath];
         });
 
         Storage::disk($disk)->delete($storagePath);
 
+        $property = Property::query()
+            ->where('company_id', $company->id)
+            ->findOrFail($propertyId);
+
         return response()->json([
             'success' => true,
             'message' => 'تم حذف الصورة.',
-            'data' => ['approval_status' => $property->fresh()->approval_status],
+            'data' => ['approval_status' => $property->approval_status],
         ]);
     }
 
@@ -602,18 +622,20 @@ class CompanyPropertyController extends Controller
         $actor = $request->user();
         $this->ensurePermission($actor, 'company.properties.delete');
 
-        $property = Property::query()
-            ->where('company_id', $company->id)
-            ->with('photos')
-            ->findOrFail($propertyId);
-
-        $photoFiles = $property->photos
-            ->map(fn (PropertyPhoto $photo): array => [$photo->disk, $photo->storage_path])
-            ->all();
-
-        DB::transaction(function () use ($request, $company, $actor, $property): void {
+        $photoFiles = DB::transaction(function () use ($request, $company, $actor, $propertyId): array {
             $this->mutationGuard->lockActiveWorkspace($company, $actor);
             $this->ensurePermission($actor, 'company.properties.delete');
+
+            $property = Property::query()
+                ->where('company_id', $company->id)
+                ->with('photos')
+                ->whereKey($propertyId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $photoFiles = $property->photos
+                ->map(fn (PropertyPhoto $photo): array => [$photo->disk, $photo->storage_path])
+                ->all();
 
             $property->delete();
 
@@ -627,6 +649,8 @@ class CompanyPropertyController extends Controller
                 'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
                 'created_at' => now(),
             ]);
+
+            return $photoFiles;
         });
 
         foreach ($photoFiles as [$disk, $path]) {
