@@ -72,6 +72,24 @@ it('creates a platform staff account with a limited platform role and no company
     $this->assertDatabaseMissing('company_memberships', ['user_id' => $staff->id]);
 });
 
+it('requires the platform dashboard ability even when the user has a platform role', function (): void {
+    $staff = createPlatformStaffForTest($this, 'platform-ability@example.com');
+    $wrongToken = $staff->createToken('unrelated-token', ['some-other-ability'])->plainTextToken;
+    $rightToken = $staff->createToken('platform-dashboard-token', ['platform-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+
+    $this->withToken($wrongToken)
+        ->getJson('/api/v1/admin/companies')
+        ->assertForbidden();
+
+    Auth::forgetGuards();
+
+    $this->withToken($rightToken)
+        ->getJson('/api/v1/admin/companies')
+        ->assertOk();
+});
+
 it('allows a platform viewer to list companies but denies company creation and platform staff management', function (): void {
     $staff = createPlatformStaffForTest($this, 'platform-viewer-api@example.com');
     $token = $staff->createToken('platform-viewer-api', ['*'])->plainTextToken;
