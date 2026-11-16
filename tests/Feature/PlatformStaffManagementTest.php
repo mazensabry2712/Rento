@@ -292,11 +292,6 @@ it('revokes old platform tokens and web sessions permanently across suspension a
         ])
         ->assertOk();
 
-    $this->withServerVariables([
-        'HTTP_HOST' => 'localhost',
-        'SERVER_NAME' => 'localhost',
-    ]);
-
     expect($membership->fresh()->access_version)->toBe(2);
 
     Auth::forgetGuards();
@@ -306,6 +301,11 @@ it('revokes old platform tokens and web sessions permanently across suspension a
             'status' => 'active',
         ])
         ->assertOk();
+
+    $this->withServerVariables([
+        'HTTP_HOST' => 'localhost',
+        'SERVER_NAME' => 'localhost',
+    ]);
 
     expect($membership->fresh()->access_version)->toBe(3);
 
