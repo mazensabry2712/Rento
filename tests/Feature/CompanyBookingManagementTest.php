@@ -298,6 +298,15 @@ it('requires the explicit tenant contact permission even for the company manager
 
     Auth::forgetGuards();
 
+    $staffResponse = $this->withToken($token)
+        ->getJson('/api/v1/company/workspaces/'.$company->slug.'/staff')
+        ->assertOk();
+
+    expect($staffResponse->json('data.permissions_catalog'))
+        ->not->toContain('company.bookings.view_tenant_contact');
+
+    Auth::forgetGuards();
+
     $this->withToken($token)
         ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
             'full_name' => 'Contact Permission Escalation',
