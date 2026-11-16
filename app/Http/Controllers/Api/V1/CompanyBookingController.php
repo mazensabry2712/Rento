@@ -187,8 +187,7 @@ class CompanyBookingController extends Controller
     private function canViewTenantContact(User $user): bool
     {
         return $this->teamContext->isPlatformSuperAdmin($user)
-            || $user->can('company.bookings.view_tenant_contact')
-;
+            || $user->can('company.bookings.view_tenant_contact');
     }
 
     private function hasPermission(User $user, string $permission): bool
