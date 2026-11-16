@@ -21,6 +21,12 @@ class CompanyAuthController extends Controller
 
     public function login(Request $request): JsonResponse
     {
+        foreach (['email', 'workspace_slug'] as $field) {
+            if (is_string($request->input($field))) {
+                $request->merge([$field => mb_strtolower(trim($request->input($field)))]);
+            }
+        }
+
         $validated = $request->validate([
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'max:255'],
