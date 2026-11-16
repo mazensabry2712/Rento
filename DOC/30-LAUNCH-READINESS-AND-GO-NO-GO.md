@@ -1,7 +1,7 @@
 # RENTO — Launch Readiness & Go/No-Go Assessment
 
 **Assessment date:** 2026-11-16  
-**Reviewed code baseline:** `6074435d8959104e59ca0281766902904ccb9288`  
+**Reviewed code baseline:** `9370d90afc000cb7ea80cb2c71cfa5fbdd4ee48a`  
 **Scope:** Backend API + Admin Dashboard + business operations. Flutter is an existing client and must be protected from breaking API changes.
 
 > **Decision today: NO-GO for broad commercial launch.** A controlled, limited pilot may be considered only after the P0 gates below have named owners and sufficient evidence. This is an engineering/business readiness assessment, not legal, tax, investment or financial advice.
