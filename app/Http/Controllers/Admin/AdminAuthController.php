@@ -115,9 +115,13 @@ class AdminAuthController extends Controller
 
     private function createDashboardToken(User $user, int $lifetimeDays): string
     {
+        $abilities = $user->role === UserRole::Business
+            ? ['platform-dashboard']
+            : ['*'];
+
         return $user->createToken(
             'rento-admin-dashboard',
-            ['*'],
+            $abilities,
             now()->addDays($lifetimeDays),
         )->plainTextToken;
     }
