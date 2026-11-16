@@ -190,45 +190,58 @@ class CompanyPropertyController extends Controller
         $actor = $request->user();
         $this->ensurePermission($actor, 'company.properties.submit');
 
-        $property = Property::query()
-            ->where('company_id', $company->id)
-            ->findOrFail($property);
+        $result = DB::transaction(function () use ($request, $company, $actor, $property): Property|JsonResponse {
+            $this->mutationGuard->lockActiveWorkspace($company, $actor);
+            $this->ensurePermission($actor, 'company.properties.submit');
 
-        if ($property->status === 'pending' && $property->submitted_at !== null) {
-            return response()->json([
-                'success' => false,
-                'message' => 'هذا العقار قيد المراجعة بالفعل.',
-            ], Response::HTTP_CONFLICT);
+            $record = Property::query()
+                ->where('company_id', $company->id)
+                ->whereKey($property)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($record->status === 'pending' && $record->submitted_at !== null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'هذا العقار قيد المراجعة بالفعل.',
+                ], Response::HTTP_CONFLICT);
+            }
+
+            $record->forceFill([
+                'status' => 'pending',
+                'is_approved' => false,
+                'submitted_at' => now(),
+                'rejection_reason' => null,
+                'cancellation_reason' => null,
+                'cancelled_at' => null,
+                'cancelled_by_user_id' => null,
+                'reviewed_by_admin_id' => null,
+                'reviewed_at' => null,
+            ])->save();
+
+            WorkspaceAuditLog::query()->create([
+                'company_id' => $company->id,
+                'actor_user_id' => $actor->id,
+                'subject_user_id' => $record->user_id,
+                'event' => 'company.property_submitted',
+                'metadata' => [
+                    'property_id' => $record->id,
+                    'property_code' => $record->code,
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+
+            return $record;
+        });
+
+        if ($result instanceof JsonResponse) {
+            return $result;
         }
 
-        $property->forceFill([
-            'status' => 'pending',
-            'is_approved' => false,
-            'submitted_at' => now(),
-            'rejection_reason' => null,
-            'cancellation_reason' => null,
-            'cancelled_at' => null,
-            'cancelled_by_user_id' => null,
-            'reviewed_by_admin_id' => null,
-            'reviewed_at' => null,
-        ])->save();
-
-        WorkspaceAuditLog::query()->create([
-            'company_id' => $company->id,
-            'actor_user_id' => $actor->id,
-            'subject_user_id' => $property->user_id,
-            'event' => 'company.property_submitted',
-            'metadata' => [
-                'property_id' => $property->id,
-                'property_code' => $property->code,
-            ],
-            'ip_address' => $request->ip(),
-            'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
-            'created_at' => now(),
-        ]);
-
-        $property->load(['owner', 'company', 'photos', 'amenities']);
-        $property->loadCount([
+        $result->load(['owner', 'company', 'photos', 'amenities']);
+        $result->loadCount([
             'bookings as approved_bookings_count' => fn ($bookings) => $bookings
                 ->where('status', 'approved'),
         ]);
@@ -242,11 +255,10 @@ class CompanyPropertyController extends Controller
                     'name' => $company->name,
                     'slug' => $company->slug,
                 ],
-                'property' => new PropertyResource($property),
+                'property' => new PropertyResource($result),
             ],
         ]);
     }
-
 
     public function update(CompanyUpdatePropertyRequest $request, Company $company, int $propertyId): JsonResponse
     {
@@ -512,49 +524,67 @@ class CompanyPropertyController extends Controller
     ): JsonResponse {
         $actor = $request->user();
         $this->ensurePermission($actor, 'company.properties.update');
-
-        $property = Property::query()
-            ->where('company_id', $company->id)
-            ->findOrFail($propertyId);
-
-        if (! $property->is_approved) {
-            return response()->json([
-                'success' => false,
-                'message' => 'لا يمكن تغيير التوافر قبل موافقة RENTO على العقار.',
-            ], Response::HTTP_CONFLICT);
-        }
-
         $validated = $request->validated();
 
-        if ($validated['availability_status'] === 'available' && $property->capacity !== null) {
-            $approvedBookingsCount = $property->bookings()
-                ->where('status', 'approved')
-                ->count();
+        $result = DB::transaction(function () use (
+            $request,
+            $company,
+            $actor,
+            $propertyId,
+            $validated,
+        ): Property|JsonResponse {
+            $this->mutationGuard->lockActiveWorkspace($company, $actor);
+            $this->ensurePermission($actor, 'company.properties.update');
 
-            if ($approvedBookingsCount >= (int) $property->capacity) {
-                throw ValidationException::withMessages([
-                    'availability_status' => ['No available places remain in this property.'],
-                ]);
+            $property = Property::query()
+                ->where('company_id', $company->id)
+                ->whereKey($propertyId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $property->is_approved) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'لا يمكن تغيير التوافر قبل موافقة RENTO على العقار.',
+                ], Response::HTTP_CONFLICT);
             }
+
+            if ($validated['availability_status'] === 'available' && $property->capacity !== null) {
+                $approvedBookingsCount = $property->bookings()
+                    ->where('status', 'approved')
+                    ->count();
+
+                if ($approvedBookingsCount >= (int) $property->capacity) {
+                    throw ValidationException::withMessages([
+                        'availability_status' => ['No available places remain in this property.'],
+                    ]);
+                }
+            }
+
+            $property->update($validated);
+
+            WorkspaceAuditLog::query()->create([
+                'company_id' => $company->id,
+                'actor_user_id' => $actor->id,
+                'subject_user_id' => $property->user_id,
+                'event' => 'company.property_availability_updated',
+                'metadata' => [
+                    'property_id' => $property->id,
+                    'availability_status' => $property->availability_status,
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+
+            return $property;
+        });
+
+        if ($result instanceof JsonResponse) {
+            return $result;
         }
 
-        $property->update($validated);
-
-        WorkspaceAuditLog::query()->create([
-            'company_id' => $company->id,
-            'actor_user_id' => $actor->id,
-            'subject_user_id' => $property->user_id,
-            'event' => 'company.property_availability_updated',
-            'metadata' => [
-                'property_id' => $property->id,
-                'availability_status' => $property->availability_status,
-            ],
-            'ip_address' => $request->ip(),
-            'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
-            'created_at' => now(),
-        ]);
-
-        $property->load(['owner', 'company', 'photos', 'amenities'])
+        $result->load(['owner', 'company', 'photos', 'amenities'])
             ->loadCount([
                 'bookings as approved_bookings_count' => fn ($bookings) => $bookings
                     ->where('status', 'approved'),
@@ -563,7 +593,7 @@ class CompanyPropertyController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'تم تحديث حالة توافر العقار.',
-            'data' => ['property' => new PropertyResource($property)],
+            'data' => ['property' => new PropertyResource($result)],
         ]);
     }
 
