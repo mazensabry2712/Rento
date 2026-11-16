@@ -336,4 +336,16 @@ it('does not expose internal company settings to platform staff company listings
         ->assertJsonMissingPath('data.data.0.settings')
         ->assertDontSee('must-not-leak')
         ->assertDontSee('sensitive company-only notes');
+
+    Auth::forgetGuards();
+
+    $this->withToken($this->superAdminToken)
+        ->patchJson('/api/v1/admin/companies/'.$company->slug.'/status', [
+            'status' => 'suspended',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.company.status', 'suspended')
+        ->assertJsonMissingPath('data.company.settings')
+        ->assertDontSee('must-not-leak')
+        ->assertDontSee('sensitive company-only notes');
 });
