@@ -20,6 +20,8 @@ use App\Http\Controllers\Api\V1\CompanyBookingController;
 use App\Http\Controllers\Api\V1\CompanySettingsController;
 use App\Http\Controllers\Api\V1\CompanyAuditController;
 use App\Http\Controllers\Api\V1\PlatformCompanyController;
+use App\Http\Controllers\Api\V1\PlatformStaffController;
+use App\Http\Controllers\Api\V1\PlatformAuditController;
 use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -274,6 +276,21 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 });
         });
     });
+
+    Route::middleware(['auth:sanctum', 'account.approved', 'platform.permission:platform.permissions.manage'])
+        ->prefix('admin/platform-staff')->name('admin.platform-staff.')
+        ->controller(PlatformStaffController::class)
+        ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('throttle:5,1')->name('store');
+            Route::patch('/{membership}/role', 'updateRole')->whereNumber('membership')->name('role.update');
+            Route::patch('/{membership}/status', 'updateStatus')->whereNumber('membership')->name('status.update');
+        });
+
+    Route::middleware(['auth:sanctum', 'account.approved'])
+        ->get('/admin/platform-audit', [PlatformAuditController::class, 'index'])
+        ->middleware('platform.permission:platform.audit.view')
+        ->name('admin.platform-audit.index');
 
     Route::middleware(['auth:sanctum', 'account.approved'])
         ->prefix('admin/companies')->name('admin.companies.')
