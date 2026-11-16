@@ -566,6 +566,8 @@ it('requires a fresh company dashboard token after staff membership is reactivat
     $this->withToken($managerToken)->patchJson('/api/v1/company/workspaces/'.$company->slug.'/staff/'.$membership->id.'/status', ['status' => 'active'])->assertOk();
     expect($membership->fresh()->access_version)->toBe(3);
     Auth::forgetGuards();
+    $this->withToken($oldToken)->getJson('/api/v1/company/workspaces')->assertOk()->assertJsonCount(0, 'data.workspaces');
+    Auth::forgetGuards();
     $this->withToken($oldToken)->getJson('/api/v1/company/workspaces/'.$company->slug.'/staff')->assertForbidden();
     Auth::forgetGuards();
     $newLogin = $this->postJson('/api/v1/company/auth/login', ['email' => $staff->email, 'password' => 'TestCompanyPassword123', 'workspace_slug' => $company->slug])->assertOk();
