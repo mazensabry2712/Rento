@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Models\Company;
+use App\Models\CompanyMembership;
 use App\Models\Property;
 use App\Models\User;
 use Database\Seeders\PermissionCatalogSeeder;
@@ -9,6 +10,22 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+
+function createRentoPropertyAccessTokenForTest(User $user, string $name): string
+{
+    $abilities = [
+        'company-dashboard',
+        ...CompanyMembership::query()
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->get()
+            ->map(fn (CompanyMembership $membership): string => 'company-membership-version:'
+                .$membership->id.':'.$membership->access_version)
+            ->all(),
+    ];
+
+    return $user->createToken($name, $abilities)->plainTextToken;
+}
 
 uses(LazilyRefreshDatabase::class);
 
@@ -73,7 +90,7 @@ it('allows a company manager to create, list, view and submit a company property
     $manager = User::query()
         ->where('email', 'company-property-realty-manager@example.com')
         ->firstOrFail();
-    $managerToken = $manager->createToken('company-manager-property-test', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoPropertyAccessTokenForTest($manager, 'company-manager-property-test');
 
     Auth::forgetGuards();
 
@@ -142,7 +159,7 @@ it('allows delegated staff to create company properties', function (): void {
     $manager = User::query()
         ->where('email', 'delegated-property-realty-manager@example.com')
         ->firstOrFail();
-    $managerToken = $manager->createToken('company-manager-staff-test', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoPropertyAccessTokenForTest($manager, 'company-manager-staff-test');
 
     Auth::forgetGuards();
 
@@ -159,7 +176,7 @@ it('allows delegated staff to create company properties', function (): void {
         ->assertCreated();
 
     $staff = User::query()->where('email', 'property-staff@example.com')->firstOrFail();
-    $staffToken = $staff->createToken('company-staff-property-test', ['company-dashboard'])->plainTextToken;
+    $staffToken = createRentoPropertyAccessTokenForTest($staff, 'company-staff-property-test');
 
     Auth::forgetGuards();
 
@@ -180,7 +197,7 @@ it('denies staff from creating company properties when create permission is not 
     $manager = User::query()
         ->where('email', 'restricted-property-realty-manager@example.com')
         ->firstOrFail();
-    $managerToken = $manager->createToken('company-manager-restricted-test', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoPropertyAccessTokenForTest($manager, 'company-manager-restricted-test');
 
     Auth::forgetGuards();
 
@@ -194,7 +211,7 @@ it('denies staff from creating company properties when create permission is not 
         ->assertCreated();
 
     $staff = User::query()->where('email', 'read-only-staff@example.com')->firstOrFail();
-    $staffToken = $staff->createToken('company-staff-read-only-test', ['company-dashboard'])->plainTextToken;
+    $staffToken = createRentoPropertyAccessTokenForTest($staff, 'company-staff-read-only-test');
 
     Auth::forgetGuards();
 
@@ -215,8 +232,8 @@ it('hides company properties from other company workspaces', function (): void {
     $firstManager = User::query()->where('email', 'first-property-realty-manager@example.com')->firstOrFail();
     $secondManager = User::query()->where('email', 'second-property-realty-manager@example.com')->firstOrFail();
 
-    $firstToken = $firstManager->createToken('first-company-property-test', ['company-dashboard'])->plainTextToken;
-    $secondToken = $secondManager->createToken('second-company-property-test', ['company-dashboard'])->plainTextToken;
+    $firstToken = createRentoPropertyAccessTokenForTest($firstManager, 'first-company-property-test');
+    $secondToken = createRentoPropertyAccessTokenForTest($secondManager, 'second-company-property-test');
 
     Auth::forgetGuards();
 
@@ -242,7 +259,7 @@ it('hides company properties from other company workspaces', function (): void {
 it('allows a company manager to update a property inside the active workspace', function (): void {
     $company = createRentoCompanyForPropertyTest($this, 'company-property-update');
     $manager = User::query()->where('email', 'company-property-update-manager@example.com')->firstOrFail();
-    $token = $manager->createToken('company-property-update-test', ['company-dashboard'])->plainTextToken;
+    $token = createRentoPropertyAccessTokenForTest($manager, 'company-property-update-test');
 
     Auth::forgetGuards();
     $created = $this->withToken($token)
@@ -277,7 +294,7 @@ it('allows company staff with update permission to upload and delete private pro
     Storage::fake('all_photos');
     $company = createRentoCompanyForPropertyTest($this, 'company-property-photos');
     $manager = User::query()->where('email', 'company-property-photos-manager@example.com')->firstOrFail();
-    $managerToken = $manager->createToken('company-property-photos-manager', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoPropertyAccessTokenForTest($manager, 'company-property-photos-manager');
 
     Auth::forgetGuards();
     $this->withToken($managerToken)
@@ -290,7 +307,7 @@ it('allows company staff with update permission to upload and delete private pro
         ->assertCreated();
 
     $staff = User::query()->where('email', 'media-editor@example.com')->firstOrFail();
-    $staffToken = $staff->createToken('company-property-photos-staff', ['company-dashboard'])->plainTextToken;
+    $staffToken = createRentoPropertyAccessTokenForTest($staff, 'company-property-photos-staff');
 
     Auth::forgetGuards();
     $created = $this->withToken($staffToken)
@@ -336,7 +353,7 @@ it('allows company staff with update permission to upload and delete private pro
 it('allows a company manager to change approved property availability and archive a property', function (): void {
     $company = createRentoCompanyForPropertyTest($this, 'company-property-availability');
     $manager = User::query()->where('email', 'company-property-availability-manager@example.com')->firstOrFail();
-    $token = $manager->createToken('company-property-availability-test', ['company-dashboard'])->plainTextToken;
+    $token = createRentoPropertyAccessTokenForTest($manager, 'company-property-availability-test');
 
     Auth::forgetGuards();
     $created = $this->withToken($token)
@@ -370,7 +387,7 @@ it('returns company property action capabilities for staff without staff-list pe
     $manager = User::query()
         ->where('email', 'property-capability-realty-manager@example.com')
         ->firstOrFail();
-    $managerToken = $manager->createToken('property-capability-manager', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoPropertyAccessTokenForTest($manager, 'property-capability-manager');
 
     Auth::forgetGuards();
     $this->withToken($managerToken)
@@ -383,7 +400,7 @@ it('returns company property action capabilities for staff without staff-list pe
         ->assertCreated();
 
     $staff = User::query()->where('email', 'property-viewer@example.com')->firstOrFail();
-    $staffToken = $staff->createToken('property-capability-viewer', ['company-dashboard'])->plainTextToken;
+    $staffToken = createRentoPropertyAccessTokenForTest($staff, 'property-capability-viewer');
 
     Auth::forgetGuards();
     $this->withToken($staffToken)
