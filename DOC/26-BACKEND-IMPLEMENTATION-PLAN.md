@@ -1,6 +1,6 @@
 # RENTO — Backend API Implementation Plan
 
-**Reviewed code baseline:** Laravel 13, API `/api/v1`, `main @ 9bfee282dce87442e20e3180de267aa5475dee45`  
+**Reviewed code baseline:** Laravel 13, API `/api/v1`, `main @ 22c52215310dee1fb56cc43514ed677dd2613872`  
 **Scope:** Backend API and supporting server-side operations. Flutter is an existing client and must remain compatible.
 
 ## 1. Current architecture
@@ -338,7 +338,7 @@ Current implementation extends the PR #26 foundation with:
 - Central company list/create/status lifecycle and a separate Platform Staff administration flow.
 - Three fixed Platform Staff roles: Company Viewer, Company Operator and Platform Auditor. They are separate from legacy operational `role:admin`; no generic Platform Role Builder or granular legacy Admin moderator roles exist yet.
 - Platform Staff login, membership status/version checks, scoped Sanctum tokens and restrictions from ordinary Admin pages and Flutter public login.
-- Company Staff creation, role/permission delegation bounded by the actor's current permissions, employee status changes and membership access-version checks. Updating an employee's permissions locks the target membership and writes the permission change plus its audit event atomically.
+- Company Staff creation, role/permission delegation bounded by the actor's current permissions, employee status changes and membership access-version checks. Updating an employee's permissions locks the target membership and writes the permission change plus its audit event atomically. Company suspend/reactivate also increments all membership access versions transactionally; Company login locks Company rows before Membership rows to prevent stale-token issuance during the status transition.
 - Company property lifecycle/media APIs and dashboard controls, central moderation boundary, company booking inbox/response controls and separate tenant-contact permission.
 - Company settings limited to company name/public contact email/phone, and sanitized Company/Platform audit endpoints and dashboard views.
 - Company and Platform token versions invalidate old credentials after suspension/reactivation; staff must log in again.
