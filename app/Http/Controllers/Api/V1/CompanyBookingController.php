@@ -57,9 +57,9 @@ class CompanyBookingController extends Controller
                     'slug' => $company->slug,
                 ],
                 'capabilities' => [
-                    'is_platform_super_admin' => $this->teamContext->isPlatformSuperAdmin($request->user()),
+                    'is_platform_super_admin' => $request->attributes->get('companyWorkspaceIsPlatformSuperAdmin') === true,
                     'bookings_respond' => $this->hasPermission($request->user(), 'company.bookings.respond'),
-                    'bookings_view_tenant_contact' => $this->canViewTenantContact($request->user()),
+                    'bookings_view_tenant_contact' => $this->canViewTenantContact($request, $request->user()),
                 ],
             ])
             ->response();
@@ -184,9 +184,9 @@ class CompanyBookingController extends Controller
         ]);
     }
 
-    private function canViewTenantContact(User $user): bool
+    private function canViewTenantContact(Request $request, User $user): bool
     {
-        return $this->teamContext->isPlatformSuperAdmin($user)
+        return $request->attributes->get('companyWorkspaceIsPlatformSuperAdmin') === true
             || $user->can('company.bookings.view_tenant_contact');
     }
 
