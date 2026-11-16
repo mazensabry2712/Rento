@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\WorkspaceAuditLog;
 use App\Services\Workspaces\PermissionTeamContext;
 use App\Services\Workspaces\PlatformRoleProvisioner;
+use App\Services\Workspaces\PlatformWorkspaceMutationGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ class PlatformStaffController extends Controller
     public function __construct(
         private readonly PermissionTeamContext $teamContext,
         private readonly PlatformRoleProvisioner $roleProvisioner,
+        private readonly PlatformWorkspaceMutationGuard $mutationGuard,
     ) {}
 
     public function index(): JsonResponse
@@ -81,9 +83,10 @@ class PlatformStaffController extends Controller
             'role_key' => ['required', Rule::in(array_keys($this->roleProvisioner->definitions()))],
         ]);
 
-        $role = $this->roleProvisioner->provision($validated['role_key']);
+        $membership = DB::transaction(function () use ($validated, $request): PlatformMembership {
+            $this->mutationGuard->ensurePermission($request->user(), 'platform.permissions.manage');
+            $role = $this->roleProvisioner->provision($validated['role_key']);
 
-        $membership = DB::transaction(function () use ($validated, $role, $request): PlatformMembership {
             $staff = User::query()->create([
                 'full_name' => trim($validated['full_name']),
                 'email' => mb_strtolower(trim($validated['email'])),
@@ -131,9 +134,10 @@ class PlatformStaffController extends Controller
             'role_key' => ['required', Rule::in(array_keys($this->roleProvisioner->definitions()))],
         ]);
 
-        $role = $this->roleProvisioner->provision($validated['role_key']);
+        DB::transaction(function () use ($membership, $validated, $request): void {
+            $this->mutationGuard->ensurePermission($request->user(), 'platform.permissions.manage');
+            $role = $this->roleProvisioner->provision($validated['role_key']);
 
-        DB::transaction(function () use ($membership, $role, $validated, $request): void {
             $this->teamContext->runInPlatform(
                 fn () => $membership->user->syncRoles([$role]),
                 $membership->user,
@@ -170,6 +174,8 @@ class PlatformStaffController extends Controller
         }
 
         DB::transaction(function () use ($membership, $validated, $request): void {
+            $this->mutationGuard->ensurePermission($request->user(), 'platform.permissions.manage');
+
             $lockedMembership = PlatformMembership::query()
                 ->with('user')
                 ->whereKey($membership->getKey())
