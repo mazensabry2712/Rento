@@ -90,9 +90,12 @@ export async function adminApiRequest<T>(path: string, options: RequestInit = {}
         headers.set('Content-Type', 'application/json');
     }
 
+    // Admin API endpoints require the scoped Sanctum bearer token. Do not
+    // send the separate web-session cookie: Sanctum checks configured guards
+    // before bearer tokens, and a web identity must never shadow this token.
     const response = await fetch(appPath(path), {
         ...options,
-        credentials: 'same-origin',
+        credentials: 'omit',
         headers,
     });
 
