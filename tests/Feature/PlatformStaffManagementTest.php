@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Models\Company;
 use App\Models\PlatformMembership;
 use App\Models\User;
 use App\Models\WorkspaceAuditLog;
@@ -307,4 +308,32 @@ it('normalizes platform staff names and emails before validation', function (): 
         ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('email');
+});
+
+
+it('does not expose internal company settings to platform staff company listings or status updates', function (): void {
+    $auditor = createPlatformStaffForTest($this, 'platform-company-settings-auditor@example.com', 'company_viewer');
+    $company = Company::query()->create([
+        'name' => 'Private Settings Realty',
+        'slug' => 'private-settings-realty',
+        'contact_email' => 'office@private-settings.example',
+        'contact_phone' => '01012345678',
+        'status' => 'active',
+        'settings' => [
+            'billing_secret' => 'must-not-leak',
+            'internal_notes' => 'sensitive company-only notes',
+        ],
+    ]);
+    $token = $auditor->createToken('company-settings-auditor', ['platform-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/companies')
+        ->assertOk()
+        ->assertJsonPath('data.data.0.slug', 'private-settings-realty')
+        ->assertJsonPath('data.data.0.memberships_count', 0)
+        ->assertJsonMissingPath('data.data.0.settings')
+        ->assertDontSee('must-not-leak')
+        ->assertDontSee('sensitive company-only notes');
 });
