@@ -1,0 +1,229 @@
+<?php
+
+use App\Enums\UserRole;
+use App\Models\PlatformMembership;
+use App\Models\User;
+use App\Models\WorkspaceAuditLog;
+use Database\Seeders\PermissionCatalogSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Spatie\Permission\PermissionRegistrar;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    $this->seed(PermissionCatalogSeeder::class);
+
+    $this->superAdmin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'status' => 'approved',
+    ]);
+
+    $this->artisan('rento:grant-super-admin', [
+        'email' => $this->superAdmin->email,
+    ])->assertExitCode(0);
+
+    $this->superAdmin = $this->superAdmin->fresh();
+    $this->superAdminToken = $this->superAdmin
+        ->createToken('platform-staff-management', ['*'])
+        ->plainTextToken;
+});
+
+function createPlatformStaffForTest($test, string $email, string $roleKey = 'company_viewer'): User
+{
+    Auth::forgetGuards();
+
+    $test->withToken($test->superAdminToken)
+        ->postJson('/api/v1/admin/platform-staff', [
+            'full_name' => 'Platform Staff',
+            'email' => $email,
+            'password' => 'PlatformStaffPass123',
+            'role_key' => $roleKey,
+        ])
+        ->assertCreated();
+
+    return User::query()->where('email', $email)->firstOrFail();
+}
+
+it('creates a platform staff account with a limited platform role and no company membership', function (): void {
+    $staff = createPlatformStaffForTest($this, 'platform-viewer@example.com');
+
+    $membership = PlatformMembership::query()
+        ->where('user_id', $staff->id)
+        ->firstOrFail();
+
+    expect($staff->role)->toBe(UserRole::Business)
+        ->and($membership->status)->toBe('active');
+
+    $registrar = app(PermissionRegistrar::class);
+    $previousTeamId = $registrar->getPermissionsTeamId();
+    $registrar->setPermissionsTeamId(0);
+
+    try {
+        expect($staff->hasRole('platform_company_viewer'))->toBeTrue()
+            ->and($staff->hasPermissionTo('platform.companies.view'))->toBeTrue()
+            ->and($staff->hasPermissionTo('platform.companies.create'))->toBeFalse()
+            ->and($staff->hasPermissionTo('platform.permissions.manage'))->toBeFalse();
+    } finally {
+        $registrar->setPermissionsTeamId($previousTeamId);
+    }
+
+    $this->assertDatabaseMissing('company_memberships', ['user_id' => $staff->id]);
+});
+
+it('allows a platform viewer to list companies but denies company creation and platform staff management', function (): void {
+    $staff = createPlatformStaffForTest($this, 'platform-viewer-api@example.com');
+    $token = $staff->createToken('platform-viewer-api', ['*'])->plainTextToken;
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/companies')
+        ->assertOk()
+        ->assertJsonPath('capabilities.companies_create', false)
+        ->assertJsonPath('capabilities.companies_suspend', false);
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->postJson('/api/v1/admin/companies', [
+            'name' => 'Unauthorized Company',
+            'slug' => 'unauthorized-company',
+            'manager' => [
+                'full_name' => 'Manager',
+                'email' => 'unauthorized-manager@example.com',
+                'password' => 'UnauthorizedManager123',
+            ],
+        ])
+        ->assertForbidden();
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->postJson('/api/v1/admin/platform-staff', [
+            'full_name' => 'Escalation Attempt',
+            'email' => 'escalation-attempt@example.com',
+            'password' => 'EscalationAttempt123',
+            'role_key' => 'company_operator',
+        ])
+        ->assertForbidden();
+
+    $this->assertDatabaseMissing('users', ['email' => 'escalation-attempt@example.com']);
+});
+
+it('allows platform operators to create companies without granting them staff-management permission', function (): void {
+    $operator = createPlatformStaffForTest($this, 'platform-operator@example.com', 'company_operator');
+    $token = $operator->createToken('platform-operator-api', ['*'])->plainTextToken;
+
+    Auth::forgetGuards();
+
+    $response = $this->withToken($token)
+        ->postJson('/api/v1/admin/companies', [
+            'name' => 'Operator Managed Realty',
+            'slug' => 'operator-managed-realty',
+            'manager' => [
+                'full_name' => 'Company Manager',
+                'email' => 'operator-company-manager@example.com',
+                'password' => 'OperatorCompanyManager123',
+            ],
+        ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('data.company.slug', 'operator-managed-realty');
+
+    $this->assertDatabaseHas('companies', ['slug' => 'operator-managed-realty']);
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/platform-staff')
+        ->assertForbidden();
+});
+
+it('allows a platform auditor to read sanitized central audit logs only', function (): void {
+    $auditor = createPlatformStaffForTest($this, 'platform-auditor@example.com', 'auditor');
+    $token = $auditor->createToken('platform-auditor-api', ['*'])->plainTextToken;
+
+    WorkspaceAuditLog::query()->create([
+        'company_id' => null,
+        'actor_user_id' => $this->superAdmin->id,
+        'subject_user_id' => $auditor->id,
+        'event' => 'platform.staff_created',
+        'metadata' => [
+            'role_key' => 'auditor',
+            'manager_email' => 'private@example.com',
+        ],
+        'ip_address' => '203.0.113.20',
+        'user_agent' => 'private-user-agent',
+        'created_at' => now(),
+    ]);
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/platform-audit')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.event', 'platform.staff_created')
+        ->assertJsonPath('data.items.0.metadata.role_key', 'auditor')
+        ->assertJsonMissingPath('data.items.0.metadata.manager_email')
+        ->assertJsonMissingPath('data.items.0.ip_address')
+        ->assertJsonMissingPath('data.items.0.user_agent');
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/companies')
+        ->assertOk();
+});
+
+it('authenticates platform staff into a scoped admin workspace and denies ordinary admin pages', function (): void {
+    $staff = createPlatformStaffForTest($this, 'platform-login@example.com');
+
+    $this->postJson('/admin/session', [
+        'email' => $staff->email,
+        'password' => 'PlatformStaffPass123',
+    ])
+        ->assertOk()
+        ->assertJsonPath('data.redirect_to', '/admin/companies');
+
+    $this->assertAuthenticatedAs($staff, 'web');
+
+    $this->get('/admin/companies')->assertOk();
+    $this->get('/admin/users')->assertForbidden();
+    $this->getJson('/admin/session/me')
+        ->assertOk()
+        ->assertJsonPath('data.user.role', 'business')
+        ->assertJsonPath('data.user.can_access_platform', true)
+        ->assertJsonPath('data.user.can_manage_platform_staff', false);
+});
+
+it('revokes platform access immediately when a staff membership is suspended', function (): void {
+    $staff = createPlatformStaffForTest($this, 'platform-suspended@example.com');
+    $membership = PlatformMembership::query()->where('user_id', $staff->id)->firstOrFail();
+    $token = $staff->createToken('platform-suspended-api', ['*'])->plainTextToken;
+
+    Auth::forgetGuards();
+
+    $this->withToken($this->superAdminToken)
+        ->patchJson('/api/v1/admin/platform-staff/'.$membership->id.'/status', [
+            'status' => 'suspended',
+        ])
+        ->assertOk();
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/companies')
+        ->assertForbidden();
+
+    $this->postJson('/admin/session', [
+        'email' => $staff->email,
+        'password' => 'PlatformStaffPass123',
+    ])->assertUnprocessable();
+
+    $this->assertDatabaseHas('platform_memberships', [
+        'id' => $membership->id,
+        'status' => 'suspended',
+        'revoked_by_user_id' => $this->superAdmin->id,
+    ]);
+});
