@@ -106,7 +106,10 @@ it('allows a company manager to create, list, view and submit a company property
         ->getJson('/api/v1/company/workspaces/'.$company->slug.'/properties/'.$propertyId)
         ->assertOk()
         ->assertJsonPath('data.company.id', $company->id)
-        ->assertJsonPath('data.property.id', $propertyId);
+        ->assertJsonPath('data.property.id', $propertyId)
+        ->assertJsonPath('data.property.location_visible', true)
+        ->assertJsonPath('data.property.latitude', 27.18096)
+        ->assertJsonPath('data.property.longitude', 31.18368);
 
     Auth::forgetGuards();
 
@@ -160,9 +163,11 @@ it('allows delegated staff to create company properties', function (): void {
 
     Auth::forgetGuards();
 
-    $this->withToken($staffToken)
+    $created = $this->withToken($staffToken)
         ->postJson('/api/v1/company/workspaces/'.$company->slug.'/properties', rentoCompanyPropertyPayload())
-        ->assertCreated();
+        ->assertCreated()
+        ->assertJsonPath('data.property.location_visible', true)
+        ->assertJsonPath('data.property.latitude', 27.18096);
 
     $this->assertDatabaseHas('properties', [
         'company_id' => $company->id,
