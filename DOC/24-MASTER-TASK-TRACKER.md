@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-16  
-**Main implementation baseline:** `main @ 20e1aca1d489bf26c1ba1b744ab6bd8baa74ecfa` (PR #26 plus follow-up company property/booking work; all ongoing work continues directly on main)  
+**Main code implementation baseline:** `main @ 6074435d8959104e59ca0281766902904ccb9288` (reviewed code state before the documentation refresh; all implementation remains directly on `main`)  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -23,8 +23,8 @@
 
 | ID | Area | Implemented scope |
 |---|---|---|
-| CI-01 | Database CI | SQLite + MySQL 8.4 migrations and full Pest suite; Pint and Vite/TypeScript build |
-| CI-02 | Dependency security | `composer audit --locked` and `npm audit --audit-level=high` in CI; no advisories/high vulnerabilities in last verified run | 
+| CI-01 | Database CI | Workflow includes SQLite and MySQL 8.4 migrations/full Pest suite; historical CI passed at earlier company-workspace baselines. Latest run `43875465186` and retry failed before runner allocation (`runner_id=0`, no steps), so the current head has no latest CI result. |
+| CI-02 | Dependency security | Composer and NPM audit steps are configured; last successful audit evidence is from an earlier baseline. Re-run both audits on current main before release. |
 | AUTH-01 | Authentication | Register/Login/Logout/Me with Sanctum, role-aware validation |
 | AUTH-02 | Accounts | Account approval/block status, protected admin moderation |
 | AUTH-03 | Password | OTP password reset and authenticated password change |
@@ -60,7 +60,7 @@
 | ADMIN-12 | CMS | Ads/legal tips management, scheduling and localization |
 | ADMIN-SEC-01 | Admin security | Web logout also revokes leftover `rento-admin-dashboard` tokens; unrelated personal API tokens remain valid |
 
-**Verification evidence:** PR #19 was merged into the baseline commit above. Its GitHub Actions run passed with 303 tests and 1,888 assertions, including Pint, dashboard TypeScript build and test migrations: [CI run 43641134148](https://github.com/mazensabry2712/Rento/actions/runs/43641134148). This is CI evidence, not a claim that every real integration/device/production journey was tested.
+**Verification evidence:** Historical CI runs passed earlier snapshots (including SQLite/MySQL 8.4, Pint and dashboard build), but they do not verify the latest Company/Platform hardening commits. Latest owner-provided local result on `8f7c54f`: 349 tests / 2,295 assertions passed on SQLite; the rollback-safe migration/test commit came afterward and requires a fresh local run. Current GitHub Actions run `43875465186` and its retry did not allocate a Runner (`runner_id=0`, `steps=[]`), so neither SQLite CI nor MySQL 8.4 CI actually executed for that head.
 
 ### Partial — operational check pending
 
@@ -80,9 +80,9 @@
 |---|---|---|
 | FIN-02 | Deposit | Fixed EGP amount and optional terms are stored and snapshotted in bookings; no electronic collection/refund lifecycle |
 | FIN-03 | Commission entries | Current Admin list is not a complete double-entry/settlement ledger |
-| ADMIN-13 | Roles inside Admin | Admin access is protected, but fine-grained moderator/support/finance roles are not enabled |
+| ADMIN-13 | Fine-grained roles inside legacy Admin | Existing operational Admin pages still use `role:admin`; separate Platform Staff roles now exist for the central company console (Viewer, Operator, Auditor), but a general role builder and granular moderation/support/finance roles are not implemented. |
 | ANALYTICS-01 | Overview metrics | Current dashboard has operational counts/trends; it is not a full owner/business BI layer |
-| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Foundation plus company property/booking operations are on main: scoped memberships/permissions; company property create/list/show/submit/update/archive/availability/photo upload/delete APIs; company booking list/show/approve/reject; responsive dashboard with permission-gated property edit/media/availability/archive actions; company identity in public property resources; suspended/soft-deleted company listings hidden from discovery; property/booking APIs expose boolean action capabilities so delegated staff do not need staff-list access to use their authorized screens. Full SQLite/MySQL 8.4 CI passed on main at commit `4e0afc5` (327 tests / 2,067 assertions per database). | Still partial: central Super Admin staff-management UI, fine-grained global permission administration, employee invitations/activation/password lifecycle, company settings/audit UI, final property ownership XOR/transfer and booking company snapshot, Flutter contract/E2E tests, staging rehearsal, production release. Not deployed. |
+| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Main now includes central company create/list/status controls; limited Platform Staff management; Company Staff create/list/permission delegation/status; membership-scoped token revocation; Company Property CRUD/media/submission/moderation boundary; Company Booking inbox/response/contact privacy; Company Settings (name/contact only); Company and Platform audit feeds; capability-gated responsive dashboards; and tests for cross-company access and permission escalation. | **Partial — release gates pending:** no generic custom Platform Role Builder, invitation/forced-password lifecycle, mandatory MFA, Primary Owner transfer, ownership-transfer workflow, or booking company snapshot. Local SQLite full suite passed 349 tests / 2,295 assertions on `8f7c54f` before the latest rollback-safety migration/test commits; re-run on latest main. MySQL 8.4, Flutter E2E, Staging rehearsal and Production release are not verified. |
 
 ### Not started / decision required
 
@@ -166,6 +166,7 @@
 |---|---|
 | 2026-11-14 | Initial master tracker established against main commit c749a8e. PR #19 CI: 303 tests / 1,888 assertions. |
 | 2026-11-16 | PR #26 squash-merged to main as `e7cec8c57c68861c624bfee949fdf6d98bc93fc7`. PR-head CI run 43766964797 passed: SQLite + MySQL 8.4, 313 tests / 1,955 assertions per job, Composer/NPM audits, Pint and responsive dashboard Vite/TypeScript build. Main push CI was triggered separately. No production migration or deployment. |
+| 2026-11-16 | Platform/Company hardening on main: fixed platform staff access guard tests; added Platform and Company membership access-version revocation checks, staff/company privacy boundaries and audit/settings UI; local SQLite full suite 349 / 2,295 passed at `8f7c54f`. After that run, the Tenant Contact backfill rollback was made provenance-aware and a rollback regression test was added (`afc781c` / `6074435`); latest tests must be rerun. CI retry `43875465186` still failed before runner allocation. DOC/31 v2.4 and companion docs refreshed; no Production migration/deploy. |
 
 ## 5. Business launch blockers — evidence required
 
@@ -289,3 +290,16 @@ No item above should be marked Done from a written plan alone. Required evidence
 - New permission metadata tests prove a staff member with only property-view permission does not receive create/update/delete/submit capabilities, and a staff member with only booking-view permission does not receive booking-response capability.
 - The same run also verifies the Admin activity search fixture after replacing a numeric query token with a unique text path token to avoid MySQL auto-increment ID collisions.
 - No Staging/Production migration or deployment was performed.
+
+
+## 14. Platform & Company control hardening — 2026-11-16
+
+- Reviewed code baseline: `6074435d8959104e59ca0281766902904ccb9288`; all changes continue directly on `main`.
+- Implemented MVP scope: central company management, three fixed Platform Staff roles, Platform Staff lifecycle, Company Staff delegation/status controls, membership version-bound tokens, Company Property and Booking workflows, tenant-contact permission isolation, company settings/audit, central platform audit, and capability-aware dashboards.
+- The role model is intentionally bounded: there are no user-built Platform Roles, no broad Support/Finance/Property Moderator modules, and no employee invitation/forced-password-reset flow.
+- The latest locally supplied full SQLite result before the last two migration-focused commits was **349 passed / 2,295 assertions** at `8f7c54f`. The targeted Admin/Platform Staff suite was **25 passed / 197 assertions** at the same commit.
+- The later backfill migration now tracks only assignments it creates so rollback will not remove pre-existing manual grants. A regression test covers preserving prior grants and removing only backfilled grants. These latest edits require a fresh full test run.
+- GitHub Actions workflow defines MySQL 8.4, but both jobs in run `43875465186` and the retry terminated with `runner_id=0` and no steps. No current MySQL pass is claimed.
+- `composer validate`, `composer audit --locked` and `npm run build` passed at an earlier baseline `5942fec`; repeat against latest main.
+- Production baseline remains `5e54049fc92ce52140c5ba58faf04344a12ab0f7` as last known in this review. No new migration, deploy or live mutation was run.
+- Remaining release gates: rerun local complete suite after latest commits; obtain an actual MySQL 8.4 run; verify Composer/NPM audits, Pint and Vite build on the same SHA; rehearse all three migrations on a MySQL copy; verify Flutter contract on the actual client; execute browser E2E on Staging; create/restore backup and test rollback; then obtain a written Go/No-Go before Production.
