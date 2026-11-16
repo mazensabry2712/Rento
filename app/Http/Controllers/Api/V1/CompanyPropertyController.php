@@ -15,6 +15,7 @@ use App\Models\PropertyPhoto;
 use App\Models\User;
 use App\Models\WorkspaceAuditLog;
 use App\Services\Workspaces\PermissionTeamContext;
+use App\Services\Workspaces\CompanyWorkspaceMutationGuard;
 use App\Support\PropertyDeposit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,6 +29,7 @@ class CompanyPropertyController extends Controller
 {
     public function __construct(
         private readonly PermissionTeamContext $teamContext,
+        private readonly CompanyWorkspaceMutationGuard $mutationGuard,
     ) {}
 
     public function index(Request $request, Company $company): JsonResponse
@@ -106,6 +108,9 @@ class CompanyPropertyController extends Controller
             $deposit,
             $request,
         ): Property {
+            $this->mutationGuard->lockActiveWorkspace($company, $actor);
+            $this->ensurePermission($actor, 'company.properties.create');
+
             $property = $primaryOwner->properties()->create(array_merge(
                 $validated,
                 PropertyDeposit::toAttributes($deposit),
@@ -269,6 +274,9 @@ class CompanyPropertyController extends Controller
             $depositWasSent,
             $deposit,
         ): void {
+            $this->mutationGuard->lockActiveWorkspace($company, $actor);
+            $this->ensurePermission($actor, 'company.properties.update');
+
             Property::query()
                 ->where('company_id', $company->id)
                 ->whereKey($property->getKey())
@@ -384,6 +392,9 @@ class CompanyPropertyController extends Controller
                 &$storedPaths,
                 $existingPhotoCount,
             ): void {
+                $this->mutationGuard->lockActiveWorkspace($company, $actor);
+                $this->ensurePermission($actor, 'company.properties.update');
+
                 Property::query()
                     ->where('company_id', $company->id)
                     ->whereKey($property->id)
@@ -467,6 +478,9 @@ class CompanyPropertyController extends Controller
         $storagePath = $photo->storage_path;
 
         DB::transaction(function () use ($request, $company, $actor, $property, $photo): void {
+            $this->mutationGuard->lockActiveWorkspace($company, $actor);
+            $this->ensurePermission($actor, 'company.properties.update');
+
             $photo->delete();
             $this->sendSubmittedPropertyBackToReview($property);
 
@@ -568,6 +582,9 @@ class CompanyPropertyController extends Controller
             ->all();
 
         DB::transaction(function () use ($request, $company, $actor, $property): void {
+            $this->mutationGuard->lockActiveWorkspace($company, $actor);
+            $this->ensurePermission($actor, 'company.properties.delete');
+
             $property->delete();
 
             WorkspaceAuditLog::query()->create([
