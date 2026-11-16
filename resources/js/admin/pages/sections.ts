@@ -2,6 +2,8 @@ import { renderAdminLayout } from '../layout';
 import { adminApiRequest, appPath, escapeHtml } from '../utils';
 import { renderFirebasePage } from './firebase';
 import { renderCompaniesPage } from './companies';
+import { renderPlatformStaffPage } from './platform-staff';
+import { renderPlatformAuditPage } from './platform-audit';
 
 type R = Record<string, any>;
 const role: R = { student: 'طالب', tenant: 'مستأجر', owner: 'مالك', broker: 'سمسار' };
@@ -226,6 +228,8 @@ export function renderSectionPage(root: HTMLElement, path: string): void {
         activity: ['سجل نشاط الإدارة', 'مراجعة عمليات المشرفين الناجحة.', 'activity'],
     };
     if (key === 'companies') return renderCompaniesPage(root);
+    if (key === 'platform-staff') return renderPlatformStaffPage(root);
+    if (key === 'platform-audit') return renderPlatformAuditPage(root);
     if (key === 'commissions') return commissions(root);
     if (key === 'content') return contentManager(root);
     if (key === 'amenities') return amenitiesPage(root);
