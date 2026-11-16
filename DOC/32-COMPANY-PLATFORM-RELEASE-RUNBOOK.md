@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-16  
 **Scope:** Company Workspace, Platform Staff, delegated permissions, access-version migrations and dashboard release  
-**Current reviewed code commit:** `9bfee282dce87442e20e3180de267aa5475dee45`  
+**Current reviewed code commit:** `22c52215310dee1fb56cc43514ed677dd2613872`  
 **Release decision:** **NO-GO for Production until every required gate in this runbook has evidence.**
 
 > This runbook is operational guidance, not a record that Staging or Production actions have been performed. No Production migration, deployment, backup/restore or rollback drill has been executed as part of this review.
@@ -19,7 +19,7 @@
   2. `2026_11_16_120002_add_platform_membership_access_version`
   3. `2026_11_16_120003_add_company_membership_access_version`
 - The access-version migrations default existing memberships to version `1`. Existing Platform/Company dashboard tokens do not contain the corresponding version abilities, so staff must sign in again after migration to receive current tokens.
-- The contact-permission backfill tracks only role grants it creates. Its rollback removes those tracked grants and preserves grants that already existed before the migration. Company staff permission changes are transactionally coupled to their audit event.
+- The contact-permission backfill tracks only role grants it creates. Its rollback removes those tracked grants and preserves grants that already existed before the migration. Company staff permission changes are transactionally coupled to their audit event. Suspending/reactivating a company increments all of that company's membership access versions; old tokens remain invalid for that company after reactivation, while unrelated active company memberships are not invalidated. Login locks Company rows before Membership rows to serialize against this transition.
 - The company and platform dashboards send their protected API requests with Bearer credentials only; login/logout and web-session refresh remain on their intended web-session routes.
 - The latest known Production code baseline is `5e54049fc92ce52140c5ba58faf04344a12ab0f7`. The reviewed `main` is substantially ahead. Confirm the actual deployed SHA before planning any rollback.
 
@@ -106,11 +106,13 @@ Do not run `migrate:fresh`, `migrate:refresh`, `db:wipe` or seeders against a da
 
 - [ ] Confirm all expected `company_manager` roles exist and have the intended tenant-contact permission after the backfill.
 - [ ] Confirm a manager role that had a manual tenant-contact grant before backfill retains it after a rollback rehearsal on a disposable copy.
+- [ ] Run the tenant-contact backfill `down()` on a disposable SQLite DB in the automated regression suite and on an isolated disposable MySQL DB during the manual migration rehearsal. Do not run migration `down()` inside the MySQL `RefreshDatabase` PHPUnit transaction.
 - [ ] Confirm the backfill tracking table `company_manager_tenant_contact_permission_backfills` contains only roles granted by the migration.
 - [ ] Confirm every existing Platform Membership has `access_version = 1`.
 - [ ] Confirm every existing Company Membership has `access_version = 1`.
 - [ ] Confirm there are no unexpected membership rows, duplicate roles or permission leaks between Team IDs.
 - [ ] Confirm old Platform/Company tokens are rejected and a fresh login creates tokens with the current membership-version ability.
+- [ ] Suspend/reactivate a company and confirm every membership version for that company increments; old tokens stay invalid for that company after reactivation, while another active company membership in the same token remains accessible.
 - [ ] Record the number of affected company-manager roles and memberships. Do not expose passwords or raw tokens in evidence.
 
 ## 5. Staging browser and API acceptance
