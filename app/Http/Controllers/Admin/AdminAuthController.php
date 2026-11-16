@@ -73,6 +73,20 @@ class AdminAuthController extends Controller
         }
 
         $request->session()->regenerate();
+
+        if ($user->role === UserRole::Business) {
+            $membership = $user->platformMembership()
+                ->where('status', 'active')
+                ->firstOrFail();
+
+            $request->session()->put(
+                'platform_membership_access_version',
+                (int) $membership->access_version,
+            );
+        } else {
+            $request->session()->forget('platform_membership_access_version');
+        }
+
         $user->forceFill(['last_login_at' => now()])->save();
 
         $token = $this->createDashboardToken(
@@ -115,9 +129,18 @@ class AdminAuthController extends Controller
 
     private function createDashboardToken(User $user, int $lifetimeDays): string
     {
-        $abilities = $user->role === UserRole::Business
-            ? ['platform-dashboard']
-            : ['*'];
+        $abilities = ['*'];
+
+        if ($user->role === UserRole::Business) {
+            $membership = $user->platformMembership()
+                ->where('status', 'active')
+                ->firstOrFail();
+
+            $abilities = [
+                'platform-dashboard',
+                'platform-membership-version:'.$membership->access_version,
+            ];
+        }
 
         return $user->createToken(
             'rento-admin-dashboard',
