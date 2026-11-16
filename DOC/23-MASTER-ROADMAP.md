@@ -1,12 +1,14 @@
 # RENTO — Master Product & Engineering Roadmap
 
 **Document version:** 1.0  
-**Prepared:** 2026-11-14  
+**Prepared:** 2026-11-16  
 **Repository:** `mazensabry2712/Rento`  
 **Baseline branch:** `main`  
-**Baseline commit:** `c749a8e9ac3fa2dccc0b3d95e86a271ed2b447bf`
+**Reviewed code baseline:** `9bfee282dce87442e20e3180de267aa5475dee45`
 
 > هذه هي خارطة التنفيذ الرئيسية الحالية. وجود Feature في الخطة لا يعني أنها منفذة. الحالة الفعلية موثقة في [Master Task Tracker](24-MASTER-TASK-TRACKER.md)، والاعتمادات في [Packages & Tech Stack](25-PACKAGES-AND-TECH-STACK.md).
+>
+> Company Workspaces وPlatform Staff لهما MVP منفذ على `main` ضمن النطاق المحدد في DOC/31 وDOC/24. هذا لا يعني اكتمال invitations أو custom role builder أو ownership transfer أو خطط/فوترة الشركات، ولا يعني اجتياز MySQL/Staging/Flutter/Production gates. راجع [DOC/32 — Release Runbook](32-COMPANY-PLATFORM-RELEASE-RUNBOOK.md).
 
 ## 1. Product direction
 
