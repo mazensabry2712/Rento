@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 use Spatie\Permission\PermissionRegistrar;
 use Throwable;
 
@@ -121,6 +122,10 @@ class CompanyStaffController extends Controller
         $this->ensureCanDelegate($actor, $permissions, $company);
 
         $membership = DB::transaction(function () use ($validated, $permissions, $company, $actor, $request): CompanyMembership {
+            $this->ensureActorMembershipIsCurrent($actor, $company);
+            $this->ensurePermission($actor, 'company.staff.create');
+            $this->ensureCanDelegate($actor, $permissions, $company);
+
             $staffUser = User::query()->create([
                 'full_name' => trim($validated['full_name']),
                 'email' => mb_strtolower(trim($validated['email'])),
@@ -188,6 +193,8 @@ class CompanyStaffController extends Controller
                 $actor,
                 $permissions,
             ): void {
+                $this->ensureActorMembershipIsCurrent($actor, $company);
+
                 $target = CompanyMembership::query()
                     ->with('user')
                     ->where('company_id', $company->id)
@@ -240,54 +247,103 @@ class CompanyStaffController extends Controller
     public function updateStatus(Request $request, Company $company, int $membership): JsonResponse
     {
         $actor = $request->user();
-        $this->ensurePermission($actor, 'company.staff.suspend');
 
         $validated = $request->validate([
             'status' => ['required', 'in:active,suspended'],
         ]);
 
-        $target = CompanyMembership::query()
-            ->with('user')
-            ->where('company_id', $company->id)
-            ->whereKey($membership)
-            ->firstOrFail();
+        $updatedMembership = DB::transaction(function () use (
+            $request,
+            $company,
+            $actor,
+            $membership,
+            $validated,
+        ): CompanyMembership {
+            $this->ensureActorMembershipIsCurrent($actor, $company);
+            $this->ensurePermission($actor, 'company.staff.suspend');
 
-        abort_if($target->user_id === $actor->id, 403);
-        abort_if(
-            $this->teamContext->runInCompany(
-                $company->id,
-                fn (): bool => $target->user->hasRole('company_manager'),
-                $target->user,
-            ),
-            403,
-        );
-
-        DB::transaction(function () use ($request, $company, $actor, $target, $validated): void {
-            $lockedMembership = CompanyMembership::query()
+            $target = CompanyMembership::query()
+                ->with('user')
                 ->where('company_id', $company->id)
-                ->whereKey($target->getKey())
+                ->whereKey($membership)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $statusChanged = $lockedMembership->status !== $validated['status'];
+            abort_if($target->user_id === $actor->id, 403);
+            abort_if(
+                $this->teamContext->runInCompany(
+                    $company->id,
+                    fn (): bool => $target->user->hasRole('company_manager'),
+                    $target->user,
+                ),
+                403,
+            );
 
-            $lockedMembership->forceFill([
+            $statusChanged = $target->status !== $validated['status'];
+
+            $target->forceFill([
                 'status' => $validated['status'],
-                'access_version' => (int) $lockedMembership->access_version + ($statusChanged ? 1 : 0),
+                'access_version' => (int) $target->access_version + ($statusChanged ? 1 : 0),
             ])->save();
 
             $this->audit($request, $company, $actor, $target->user, 'company.staff_status_changed', [
-                'status' => $lockedMembership->status,
-                'access_version' => $lockedMembership->access_version,
+                'status' => $target->status,
+                'access_version' => $target->access_version,
             ]);
+
+            return $target->fresh()->load('user:id,full_name,email,phone,status');
         });
 
         return response()->json([
             'success' => true,
             'message' => 'تم تحديث حالة وصول الموظف.',
-            'data' => ['membership' => $target->fresh()->load('user:id,full_name,email,phone,status')],
+            'data' => ['membership' => $updatedMembership],
         ]);
     }
+
+    private function ensureActorMembershipIsCurrent(User $actor, Company $company): void
+    {
+        abort_unless(
+            User::query()->whereKey($actor->id)->where('status', 'approved')->exists(),
+            403,
+        );
+
+        if ($this->teamContext->isPlatformSuperAdmin($actor)) {
+            return;
+        }
+
+        // Keep the same lock order as company suspension and login:
+        // company row first, then membership rows.
+        $lockedCompany = Company::query()
+            ->whereKey($company->id)
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->first();
+
+        abort_unless($lockedCompany instanceof Company, 403);
+
+        $membership = CompanyMembership::query()
+            ->where('company_id', $company->id)
+            ->where('user_id', $actor->id)
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->first();
+
+        $token = $actor->currentAccessToken();
+        $membershipAbility = $membership instanceof CompanyMembership
+            ? 'company-membership-version:'.$membership->id.':'.$membership->access_version
+            : null;
+
+        abort_unless(
+            $membership instanceof CompanyMembership
+                && $token instanceof PersonalAccessToken
+                && in_array('company-dashboard', $token->abilities, true)
+                && $membershipAbility !== null
+                && in_array($membershipAbility, $token->abilities, true),
+            403,
+        );
+    }
+
 
     private function ensurePermission(User $user, string $permission): void
     {
