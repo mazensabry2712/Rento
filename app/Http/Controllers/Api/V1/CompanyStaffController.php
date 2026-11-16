@@ -48,18 +48,15 @@ class CompanyStaffController extends Controller
             ];
         });
 
-        $isCompanyManager = $actor->hasRole('company_manager');
-
         $availablePermissions = $isPlatformSuperAdmin
             ? WorkspacePermissions::COMPANY
-            : array_values(array_unique([
-                ...$actor->getAllPermissions()
+            : array_values(array_unique(
+                $actor->getAllPermissions()
                     ->pluck('name')
                     ->filter(fn (string $name): bool => str_starts_with($name, 'company.'))
                     ->values()
                     ->all(),
-                ...($isCompanyManager ? ['company.bookings.view_tenant_contact'] : []),
-            ]));
+            ));
 
         return response()->json([
             'success' => true,
