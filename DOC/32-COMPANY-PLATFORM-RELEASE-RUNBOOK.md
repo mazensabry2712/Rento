@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-16  
 **Scope:** Company Workspace, Platform Staff, delegated permissions, access-version migrations and dashboard release  
-**Current reviewed code commit:** `9370d90afc000cb7ea80cb2c71cfa5fbdd4ee48a`  
+**Current reviewed code commit:** `9bfee282dce87442e20e3180de267aa5475dee45`  
 **Release decision:** **NO-GO for Production until every required gate in this runbook has evidence.**
 
 > This runbook is operational guidance, not a record that Staging or Production actions have been performed. No Production migration, deployment, backup/restore or rollback drill has been executed as part of this review.
@@ -19,7 +19,7 @@
   2. `2026_11_16_120002_add_platform_membership_access_version`
   3. `2026_11_16_120003_add_company_membership_access_version`
 - The access-version migrations default existing memberships to version `1`. Existing Platform/Company dashboard tokens do not contain the corresponding version abilities, so staff must sign in again after migration to receive current tokens.
-- The contact-permission backfill tracks only role grants it creates. Its rollback removes those tracked grants and preserves grants that already existed before the migration.
+- The contact-permission backfill tracks only role grants it creates. Its rollback removes those tracked grants and preserves grants that already existed before the migration. Company staff permission changes are transactionally coupled to their audit event.
 - The company and platform dashboards send their protected API requests with Bearer credentials only; login/logout and web-session refresh remain on their intended web-session routes.
 - The latest known Production code baseline is `5e54049fc92ce52140c5ba58faf04344a12ab0f7`. The reviewed `main` is substantially ahead. Confirm the actual deployed SHA before planning any rollback.
 
