@@ -35,10 +35,12 @@ class EnsureAdminWebAccess
             return $next($request);
         }
 
-        $isPlatformStaff = $user->role === UserRole::Business
-            && $user->platformMembership()
-                ->where('status', 'active')
-                ->exists();
+        $platformMembership = $user->role === UserRole::Business
+            ? $user->platformMembership()->where('status', 'active')->first()
+            : null;
+        $isPlatformStaff = $platformMembership !== null
+            && (int) $request->session()->get('platform_membership_access_version', 0)
+                === (int) $platformMembership->access_version;
 
         if (! $isPlatformStaff) {
             $guard->logout();
