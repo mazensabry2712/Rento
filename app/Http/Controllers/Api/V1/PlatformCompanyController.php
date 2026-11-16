@@ -22,16 +22,24 @@ class PlatformCompanyController extends Controller
         private readonly PermissionTeamContext $teamContext,
     ) {}
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $companies = Company::query()
             ->withCount('memberships')
             ->latest('id')
             ->paginate(25);
 
+        $actor = $request->user();
+        $isSuperAdmin = $this->teamContext->isPlatformSuperAdmin($actor);
+
         return response()->json([
             'success' => true,
             'data' => $companies,
+            'capabilities' => [
+                'companies_create' => $isSuperAdmin || $actor->can('platform.companies.create'),
+                'companies_suspend' => $isSuperAdmin || $actor->can('platform.companies.suspend'),
+                'is_platform_super_admin' => $isSuperAdmin,
+            ],
         ]);
     }
 
