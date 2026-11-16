@@ -1,10 +1,10 @@
 # RENTO — Company Workspace Control Matrix
 
 **Document:** DOC/31 — Company Workspace, Multi-Tenancy & Permission Control Matrix  
-**Version:** 2.2 — Implementation Snapshot / Approval Draft  
+**Version:** 2.3 — Implementation Snapshot / Approval Draft  
 **Prepared:** 2026-11-16  
 **Repository:** mazensabry2712/Rento  
-**Reviewed main baseline:** 955c5b7126575b3a5c968e16ec5b1b4acb3b2480  
+**Reviewed main baseline:** 7ea5cda1cee2e4c43583891d22e4257d6d5fa4b7  
 **Status:** Implementation snapshot updated; design Open Decisions remain pending product-owner approval
 
 > **مهم:** المستند يوثق التصميم والتنفيذ الموجودين على main، لكنه لا يُعد موافقة على القرارات المفتوحة أو تصريحًا بتشغيل Migration أو تغيير Production. أي Schema change أو نقل ملكية أو توسيع صلاحيات يتطلب اختبارات ومراجعة Staging وRollback.
@@ -947,6 +947,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 - Company Audit API بفلترة وصفحات، وواجهة تعرض البيانات المنقحة ضمن Company ID الحالي.
 - Platform staff management API وواجهة مركزية، مع أدوار جاهزة محدودة: Company Viewer وCompany Operator وPlatform Auditor.
 - PlatformMembership access_version مع Migration إضافية؛ Platform Tokens تحمل Ability مرتبطة بإصدار العضوية، وWeb Session يخزن الإصدار الحالي. كل تغيير فعلي لحالة العضوية يزيد الإصدار، وتعليق الموظف يلغي توكن لوحة المنصة. بعد إعادة التفعيل لا تعمل التوكنات أو الجلسات القديمة؛ يلزم تسجيل دخول جديد.
+- CompanyMembership access_version مع Migration إضافية لكل مساحة عمل؛ توكن الشركة يحمل إصدار كل عضوية نشطة، وMiddleware يراجع الإصدار عند كل دخول Workspace. تغيير حالة موظف الشركة يبطل إصدار التوكن الخاص بهذه العضوية؛ بعد إعادة التفعيل لا يرجع التوكن القديم ولا تظهر المساحة في workspaces إلا بعد تسجيل دخول جديد. باقي مساحات الشركة الأخرى في نفس التوكن لا تتأثر.
 - موظفو المنصة يُنشأون كحسابات Business مستقلة بعضوية Platform Membership، وتسجيل دخولهم إلى واجهة مركزية محدودة؛ لا يحصلون على role:admin ولا على صفحات إدارة مستخدمي/عقارات/حجوزات التطبيق، ومسار Flutter login يرفضهم ولا يصدر لهم Mobile Token.
 - إدارة موظفي المنصة والأدوار وإيقاف الوصول محصورة في Super Admin؛ الأدوار الجاهزة لا تحمل Permission إدارة الأدوار.
 - Platform Audit API وواجهة عرض مركزية تعرض بيانات تشغيلية منقحة ولا تعرض IP أو User-Agent أو البريد/الهاتف من Metadata.
@@ -980,9 +981,9 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 
 - آخر Production code baseline المعروف: 5e54049fc92ce52140c5ba58faf04344a12ab0f7. التغييرات المدرجة في هذا Snapshot أُضيفت على main بعد ذلك، ولم يتم نشرها إلى Production.
 - كان هناك CI ناجح سابقًا على Production code baseline، لكنه لا يثبت سلامة commits الجديدة.
-- Run الحالي للتغييرات على main: [Run 43870441702](https://github.com/mazensabry2712/Rento/actions/runs/43870441702)، حتى المحاولة الثانية. انتهت وظيفتا SQLite وMySQL قبل تخصيص Runner (`runner_id=0` و`steps=[]`)؛ لا توجد Logs أو Steps لاستخراج نتيجة اختبار فعلية. لذلك لا يمكن تصنيف اختبارات هذه الدفعة Passed أو Failed من نتيجة الاختبار نفسها.
+- Run الحالي للتغييرات على main: [Run 43871465679](https://github.com/mazensabry2712/Rento/actions/runs/43871465679)، المحاولة الأولى. انتهت وظيفتا SQLite وMySQL قبل تخصيص Runner (`runner_id=0` و`steps=[]`)؛ لا توجد Logs أو Steps لاستخراج نتيجة اختبار فعلية. لذلك لا يمكن تصنيف اختبارات هذه الدفعة Passed أو Failed من نتيجة الاختبار نفسها.
 - لا يوجد إثبات حتى الآن بأن اختبارات الدفعة الجديدة أو TypeScript/Vite build قد نجحت.
-- Migration إضافية ثانية تضيف `platform_memberships.access_version`؛ بعد نشرها ستحتاج جلسات موظفي المنصة الحالية إلى تسجيل دخول جديد مرة واحدة، ويجب اختبار هذا السلوك على Staging.
+- Migration إضافيتان تضيفان `platform_memberships.access_version` و`company_memberships.access_version`؛ بعد نشرهما سيحتاج موظفو المنصة وموظفو الشركات إلى تسجيل دخول جديد مرة واحدة. يجب اختبار الترحيل وتأثيره على الجلسات الحالية على Staging.
 - لم يتم تنفيذ Production Migration أو Production Deployment لأي من التغييرات الجديدة.
 - لا تعتبر CI migrations على قواعد مؤقتة دليلًا على سلامة Production Schema؛ يلزم Staging rehearsal وBackup وRollback موثق قبل أي نشر.
 
