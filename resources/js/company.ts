@@ -128,6 +128,7 @@ let currentStaff: StaffMember[] = [];
 let currentProperties: CompanyProperty[] = [];
 let currentBookings: CompanyBooking[] = [];
 let currentCapabilities: Capabilities | null = null;
+let auditPage = 1;
 let availablePermissions: string[] = [];
 let endpointCapabilities: Record<string, boolean> = {};
 let totalMemberships = 0;
@@ -423,7 +424,8 @@ function renderWorkspace(workspace: Workspace): void {
         + '<div class="company-heading-actions"><button class="company-button company-button-secondary" data-action="reload-audit">تحديث</button></div></div>'
         + '<section class="company-panel"><div class="company-panel-heading"><div><h3>آخر الأنشطة</h3>'
         + '<p>يتم إخفاء عناوين الاتصال والبيانات الخاصة من سجل العرض.</p></div><span id="audit-count" class="company-panel-count">—</span></div>'
-        + '<div id="company-audit-list" class="company-record-list"><div class="company-loading">جارٍ تحميل سجل النشاط...</div></div></section></section>'
+        + '<div id="company-audit-list" class="company-record-list"><div class="company-loading">جارٍ تحميل سجل النشاط...</div></div>'
+        + '<div id="company-audit-pager" class="company-heading-actions"></div></section></section>'
         + '</section><footer class="company-footer"><span>RENTO</span><span>مساحة عمل الشركات</span></footer></main></div>';
 
     void navigateToPage('staff');
@@ -644,6 +646,16 @@ root.addEventListener('click', async event => {
         return;
     }
 
+    const auditPageButton = target.closest<HTMLButtonElement>('[data-audit-page]');
+    if (auditPageButton && !auditPageButton.disabled) {
+        const nextPage = Number(auditPageButton.dataset.auditPage);
+        if (Number.isInteger(nextPage) && nextPage > 0) {
+            auditPage = nextPage;
+            await loadAudit();
+        }
+        return;
+    }
+
     const propertyActionElement = target.closest<HTMLElement>('[data-property-action]');
     const propertyActionId = Number(propertyActionElement?.dataset.propertyId);
     const propertyAction = propertyActionElement?.dataset.propertyAction;
@@ -861,23 +873,37 @@ function auditCard(entry: CompanyAuditEntry): string {
 async function loadAudit(): Promise<void> {
     const list = root.querySelector<HTMLElement>('#company-audit-list');
     const count = root.querySelector<HTMLElement>('#audit-count');
-    if (!list || !count) return;
+    const pager = root.querySelector<HTMLElement>('#company-audit-pager');
+    if (!list || !count || !pager) return;
     list.innerHTML = '<div class="company-loading">جارٍ تحميل سجل النشاط...</div>';
 
     try {
-        const response = await api<{ items: CompanyAuditEntry[]; meta: { total: number } }>(
-            companyWorkspaceEndpoint('audit'),
-        );
+        const response = await api<{
+            items: CompanyAuditEntry[];
+            meta: { total: number; current_page: number; last_page: number };
+        }>(companyWorkspaceEndpoint('audit?page=' + auditPage));
         const entries = response.data.items ?? [];
-        count.textContent = String(response.data.meta?.total ?? entries.length);
+        const meta = response.data.meta;
+        auditPage = meta?.current_page ?? auditPage;
+        count.textContent = String(meta?.total ?? entries.length);
         list.innerHTML = entries.length
             ? entries.map(auditCard).join('')
             : '<div class="company-empty">لا توجد أنشطة مسجلة لهذه الشركة.</div>';
+
+        const lastPage = Math.max(1, Number(meta?.last_page ?? 1));
+        pager.innerHTML = (lastPage > 1
+            ? '<span class="company-inline-note">صفحة ' + auditPage + ' من ' + lastPage + '</span>'
+                + '<button class="company-button company-button-secondary" type="button" data-audit-page="'
+                + Math.max(1, auditPage - 1) + '" ' + (auditPage <= 1 ? 'disabled' : '') + '>السابق</button>'
+                + '<button class="company-button company-button-secondary" type="button" data-audit-page="'
+                + Math.min(lastPage, auditPage + 1) + '" ' + (auditPage >= lastPage ? 'disabled' : '') + '>التالي</button>'
+            : '');
     } catch (error) {
         list.innerHTML = '<div class="company-empty company-error">'
             + escapeHtml(error instanceof Error ? error.message : 'تعذر تحميل سجل النشاط.')
             + '<p>تأكد من امتلاك صلاحية عرض سجل نشاط الشركة.</p></div>';
         count.textContent = '—';
+        pager.innerHTML = '';
     }
 }
 
