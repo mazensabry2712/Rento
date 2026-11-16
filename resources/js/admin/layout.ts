@@ -6,6 +6,9 @@ interface AdminUser {
     email: string;
     role: string;
     is_platform_super_admin: boolean;
+    can_access_platform: boolean;
+    can_manage_platform_staff: boolean;
+    can_view_platform_audit: boolean;
 }
 
 interface NavigationItem {
@@ -13,11 +16,15 @@ interface NavigationItem {
     path: string;
     icon: string;
     platformOnly?: boolean;
+    superAdminOnly?: boolean;
+    platformAuditOnly?: boolean;
 }
 
 const navigation: NavigationItem[] = [
     { label: 'الرئيسية', path: '/admin', icon: 'dashboard' },
     { label: 'الشركات', path: '/admin/companies', icon: 'building', platformOnly: true },
+    { label: 'موظفو المنصة', path: '/admin/platform-staff', icon: 'users', superAdminOnly: true },
+    { label: 'سجل المنصة', path: '/admin/platform-audit', icon: 'activity', platformAuditOnly: true },
     { label: 'طلبات التسجيل', path: '/admin/users', icon: 'users' },
     { label: 'العقارات', path: '/admin/properties', icon: 'home' },
     { label: 'الحجوزات', path: '/admin/bookings', icon: 'calendar' },
@@ -66,9 +73,15 @@ export function renderAdminLayout(root: HTMLElement, title: string, content: str
     const currentPath = adminRoutePath();
     const links = navigation.map((item) => {
         const active = item.path === '/admin' ? currentPath === '/admin' : currentPath.startsWith(item.path);
+        const visibilityAttribute = item.superAdminOnly
+            ? ' data-platform-super-only hidden'
+            : item.platformAuditOnly
+                ? ' data-platform-audit-only hidden'
+                : item.platformOnly
+                    ? ' data-platform-only hidden'
+                    : ' data-admin-only hidden';
         return '<a href="' + appPath(item.path) + '" class="nav-link' + (active ? ' nav-link-active' : '') + '"'
-            + (active ? ' aria-current="page"' : '')
-            + (item.platformOnly ? ' data-platform-only hidden' : '') + '>'
+            + (active ? ' aria-current="page"' : '') + visibilityAttribute + '>'
             + '<span class="nav-icon">' + renderIcon(item.icon) + '</span>'
             + '<span>' + escapeHtml(item.label) + '</span>'
             + (active ? '<span class="nav-active-mark" aria-hidden="true"></span>' : '') + '</a>';
@@ -124,8 +137,18 @@ async function loadAdminUser(root: HTMLElement): Promise<void> {
         const response = await requestJson<ApiEnvelope<{ user: AdminUser }>>('/admin/session/me');
         const user = response.data.user;
         const name = root.querySelector<HTMLElement>('[data-admin-name]');
-        const platformLink = root.querySelector<HTMLElement>('[data-platform-only]');
-        if (platformLink) platformLink.hidden = !user.is_platform_super_admin;
+        root.querySelectorAll<HTMLElement>('[data-admin-only]').forEach(link => {
+            link.hidden = user.role !== 'admin';
+        });
+        root.querySelectorAll<HTMLElement>('[data-platform-only]').forEach(link => {
+            link.hidden = !user.can_access_platform;
+        });
+        root.querySelectorAll<HTMLElement>('[data-platform-super-only]').forEach(link => {
+            link.hidden = !user.can_manage_platform_staff;
+        });
+        root.querySelectorAll<HTMLElement>('[data-platform-audit-only]').forEach(link => {
+            link.hidden = !user.can_view_platform_audit;
+        });
         const initials = getInitials(user.full_name);
         if (name) name.textContent = user.full_name;
         root.querySelectorAll<HTMLElement>('[data-admin-avatar], [data-admin-top-avatar]').forEach((element) => {
