@@ -48,6 +48,7 @@ class EnsureCompanyWorkspaceAccess
         }
 
         $request->attributes->set('companyWorkspace', $company);
+        $request->attributes->set('companyWorkspaceIsPlatformSuperAdmin', $isPlatformSuperAdmin);
 
         return $this->teamContext->runInCompany(
             (int) $company->id,
