@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-16  
-**Main code implementation baseline:** `main @ 6074435d8959104e59ca0281766902904ccb9288` (reviewed code state before the documentation refresh; all implementation remains directly on `main`)  
+**Main code implementation baseline:** `main @ 9370d90afc000cb7ea80cb2c71cfa5fbdd4ee48a` (latest reviewed code state before this tracker refresh; all implementation remains directly on `main`)  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -297,9 +297,10 @@ No item above should be marked Done from a written plan alone. Required evidence
 - Reviewed code baseline: `6074435d8959104e59ca0281766902904ccb9288`; all changes continue directly on `main`.
 - Implemented MVP scope: central company management, three fixed Platform Staff roles, Platform Staff lifecycle, Company Staff delegation/status controls, membership version-bound tokens, Company Property and Booking workflows, tenant-contact permission isolation, company settings/audit, central platform audit, and capability-aware dashboards.
 - The role model is intentionally bounded: there are no user-built Platform Roles, no broad Support/Finance/Property Moderator modules, and no employee invitation/forced-password-reset flow.
+- Protected Admin/Company dashboard API calls send their scoped Bearer tokens only and omit browser web-session cookies; web login/session refresh/logout routes remain on the web-session + CSRF flow.
 - The latest locally supplied full SQLite result before the last two migration-focused commits was **349 passed / 2,295 assertions** at `8f7c54f`. The targeted Admin/Platform Staff suite was **25 passed / 197 assertions** at the same commit.
 - The later backfill migration now tracks only assignments it creates so rollback will not remove pre-existing manual grants. A regression test covers preserving prior grants and removing only backfilled grants. These latest edits require a fresh full test run.
 - GitHub Actions workflow defines MySQL 8.4, but both jobs in run `43875465186` and the retry terminated with `runner_id=0` and no steps. No current MySQL pass is claimed.
 - `composer validate`, `composer audit --locked` and `npm run build` passed at an earlier baseline `5942fec`; repeat against latest main.
 - Production baseline remains `5e54049fc92ce52140c5ba58faf04344a12ab0f7` as last known in this review. No new migration, deploy or live mutation was run.
-- Remaining release gates: rerun local complete suite after latest commits; obtain an actual MySQL 8.4 run; verify Composer/NPM audits, Pint and Vite build on the same SHA; rehearse all three migrations on a MySQL copy; verify Flutter contract on the actual client; execute browser E2E on Staging; create/restore backup and test rollback; then obtain a written Go/No-Go before Production.
+- Remaining release gates: rerun local complete suite after latest commits; obtain an actual MySQL 8.4 run; verify Composer/NPM audits, Pint and Vite build on the same SHA; rehearse all three migrations on a MySQL copy; verify Flutter contract on the actual client; execute browser E2E on Staging; create/restore backup and test rollback; then obtain a written Go/No-Go before Production. Detailed commands and acceptance criteria: [DOC/32 — Company & Platform Release Runbook](32-COMPANY-PLATFORM-RELEASE-RUNBOOK.md).
