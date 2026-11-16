@@ -4,7 +4,7 @@
 **Version:** 2.4 — Implementation & Verification Snapshot  
 **Prepared:** 2026-11-16  
 **Repository:** mazensabry2712/Rento  
-**Reviewed code baseline:** 9370d90afc000cb7ea80cb2c71cfa5fbdd4ee48a  
+**Reviewed code baseline:** 9bfee282dce87442e20e3180de267aa5475dee45  
 **Status:** Company/Platform control implementation recorded on main; local SQLite suite passed on the prior code baseline; rollback-safety changes await local rerun; MySQL, Staging, Flutter contract and Production release gates remain open
 
 > **مهم:** المستند يوثق التصميم والتنفيذ الموجودين على main، لكنه لا يُعد موافقة على القرارات المفتوحة أو تصريحًا بتشغيل Migration أو تغيير Production. أي Schema change أو نقل ملكية أو توسيع صلاحيات يتطلب اختبارات ومراجعة Staging وRollback.
@@ -949,6 +949,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 - PlatformMembership access_version مع Migration إضافية؛ Platform Tokens تحمل Ability مرتبطة بإصدار العضوية، وWeb Session يخزن الإصدار الحالي. كل تغيير فعلي لحالة العضوية يزيد الإصدار، وتعليق الموظف يلغي توكن لوحة المنصة. بعد إعادة التفعيل لا تعمل التوكنات أو الجلسات القديمة؛ يلزم تسجيل دخول جديد.
 - CompanyMembership access_version مع Migration إضافية لكل مساحة عمل؛ توكن الشركة يحمل إصدار كل عضوية نشطة، وMiddleware يراجع الإصدار عند كل دخول Workspace. تغيير حالة موظف الشركة يبطل إصدار التوكن الخاص بهذه العضوية؛ بعد إعادة التفعيل لا يرجع التوكن القديم ولا تظهر المساحة في workspaces إلا بعد تسجيل دخول جديد. باقي مساحات الشركة الأخرى في نفس التوكن لا تتأثر.
 - Protected Admin/Company dashboard API calls send the scoped Bearer token only and omit web-session cookies; web-session login/refresh/logout remain separate and continue using CSRF protection.
+- Company Staff permission updates lock the target membership, recheck delegation authority, and save permission changes plus audit records in one transaction. Tests cover accepted changes and permission escalation rejection.
 - موظفو المنصة يُنشأون كحسابات Business مستقلة بعضوية Platform Membership، وتسجيل دخولهم إلى واجهة مركزية محدودة؛ لا يحصلون على role:admin ولا على صفحات إدارة مستخدمي/عقارات/حجوزات التطبيق، ومسار Flutter login يرفضهم ولا يصدر لهم Mobile Token.
 - إدارة موظفي المنصة والأدوار وإيقاف الوصول محصورة في Super Admin؛ الأدوار الجاهزة لا تحمل Permission إدارة الأدوار.
 - Platform Audit API وواجهة عرض مركزية تعرض بيانات تشغيلية منقحة ولا تعرض IP أو User-Agent أو البريد/الهاتف من Metadata.
