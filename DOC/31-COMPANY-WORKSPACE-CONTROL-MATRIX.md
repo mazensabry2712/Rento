@@ -4,7 +4,7 @@
 **Version:** 2.1 — Implementation Snapshot / Approval Draft  
 **Prepared:** 2026-11-16  
 **Repository:** mazensabry2712/Rento  
-**Reviewed main baseline:** 716deb5a80306096a7ee21655f9b550f89a7b434  
+**Reviewed main baseline:** 82a1694aadbef887b7df2ec71aabb69424d9eb6b  
 **Status:** Implementation snapshot updated; design Open Decisions remain pending product-owner approval
 
 > **مهم:** المستند يوثق التصميم والتنفيذ الموجودين على main، لكنه لا يُعد موافقة على القرارات المفتوحة أو تصريحًا بتشغيل Migration أو تغيير Production. أي Schema change أو نقل ملكية أو توسيع صلاحيات يتطلب اختبارات ومراجعة Staging وRollback.
@@ -958,7 +958,6 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 - أدوار Platform Support وProperty Moderator وFinance وصلاحيات موديولاتهم؛ الأدوار الحالية تقتصر على الصلاحيات التي لها API فعلية.
 - Custom Platform Role Builder؛ الموجود حاليًا ثلاثة أدوار جاهزة، ولا يمكن إنشاء مجموعة صلاحيات جديدة من الواجهة.
 - توسيع Company Settings إلى إعدادات business-specific إضافية؛ واجهة الإعدادات الحالية تقتصر على الاسم والبريد والهاتف.
-- إكمال Pagination controls في واجهة Company Audit؛ الـ API يدعم الصفحات، والواجهة الحالية تعرض الصفحة الأولى فقط.
 - Invitations وEmail Verification/Activation وForce Password Reset؛ إنشاء الموظف بكلمة مرور مباشرة ما زال هو المسار الحالي، دون تغيير.
 - Password Recovery UI مخصصة لموظفي المنصة/الشركات، والتحقق من إعدادات البريد الفعلية.
 - MFA لـ Super Admin مع Recovery/Break-glass plan.
@@ -972,7 +971,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 
 - آخر Production code baseline المعروف: 5e54049fc92ce52140c5ba58faf04344a12ab0f7. التغييرات المدرجة في هذا Snapshot أُضيفت على main بعد ذلك، ولم يتم نشرها إلى Production.
 - كان هناك CI ناجح سابقًا على Production code baseline، لكنه لا يثبت سلامة commits الجديدة.
-- Run الحالي للتغييرات على main: [Run 43861221483](https://github.com/mazensabry2712/Rento/actions/runs/43861221483). فشل GitHub Actions في محاولتين؛ وظيفتا SQLite وMySQL انتهتا دون Runner/Steps قابلة للعرض، وسجلات التنفيذ غير متاحة (BlobNotFound). لذلك لا يمكن تصنيف اختبارات هذه الدفعة Passed أو Failed من نتيجة الاختبار نفسها.
+- Run الحالي للتغييرات على main: [Run 43861725371](https://github.com/mazensabry2712/Rento/actions/runs/43861725371). فشل GitHub Actions؛ وظيفتا SQLite وMySQL انتهتا دون Runner/Steps قابلة للعرض، وسجلات التنفيذ غير متاحة. لذلك لا يمكن تصنيف اختبارات هذه الدفعة Passed أو Failed من نتيجة الاختبار نفسها.
 - لا يوجد إثبات حتى الآن بأن اختبارات الدفعة الجديدة أو TypeScript/Vite build قد نجحت.
 - لم يتم تنفيذ Production Migration أو Production Deployment لأي من التغييرات الجديدة.
 - لا تعتبر CI migrations على قواعد مؤقتة دليلًا على سلامة Production Schema؛ يلزم Staging rehearsal وBackup وRollback موثق قبل أي نشر.
