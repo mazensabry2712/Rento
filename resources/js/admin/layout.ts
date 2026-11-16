@@ -137,6 +137,9 @@ async function loadAdminUser(root: HTMLElement): Promise<void> {
         const response = await requestJson<ApiEnvelope<{ user: AdminUser }>>('/admin/session/me');
         const user = response.data.user;
         const name = root.querySelector<HTMLElement>('[data-admin-name]');
+        const role = root.querySelector<HTMLElement>('[data-admin-role]');
+        if (name) name.textContent = user.full_name;
+        if (role) role.textContent = user.role === 'business' ? 'موظف المنصة' : 'مدير النظام';
         root.querySelectorAll<HTMLElement>('[data-admin-only]').forEach(link => {
             link.hidden = user.role !== 'admin';
         });
@@ -150,7 +153,6 @@ async function loadAdminUser(root: HTMLElement): Promise<void> {
             link.hidden = !user.can_view_platform_audit;
         });
         const initials = getInitials(user.full_name);
-        if (name) name.textContent = user.full_name;
         root.querySelectorAll<HTMLElement>('[data-admin-avatar], [data-admin-top-avatar]').forEach((element) => {
             element.textContent = initials;
         });
