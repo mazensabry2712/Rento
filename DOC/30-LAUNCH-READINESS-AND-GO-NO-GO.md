@@ -200,3 +200,4 @@ Do not invent numeric targets after seeing the results. Product owner should app
 - [Packages & Tech Stack](25-PACKAGES-AND-TECH-STACK.md)
 - [Business Decisions](28-BUSINESS-DECISIONS.md)
 - [Definition of Done](29-DEFINITION-OF-DONE.md)
+- [Company & Platform Release Runbook](32-COMPANY-PLATFORM-RELEASE-RUNBOOK.md)
