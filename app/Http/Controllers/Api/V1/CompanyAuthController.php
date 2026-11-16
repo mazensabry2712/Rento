@@ -87,9 +87,17 @@ class CompanyAuthController extends Controller
             ]);
         }
 
+        $abilities = [
+            'company-dashboard',
+            ...$memberships->map(
+                fn (CompanyMembership $membership): string => 'company-membership-version:'
+                    .$membership->id.':'.$membership->access_version,
+            )->all(),
+        ];
+
         $token = $user->createToken(
             'rento-company-dashboard',
-            ['company-dashboard'],
+            $abilities,
             now()->addDays(7),
         );
 
@@ -126,14 +134,27 @@ class CompanyAuthController extends Controller
             ->whereHas('company', fn ($query) => $query->where('status', 'active'))
             ->get();
 
+        $token = $user->currentAccessToken();
+
+        $workspaces = $memberships->filter(function (CompanyMembership $membership) use ($token): bool {
+            if (! $token instanceof PersonalAccessToken) {
+                return false;
+            }
+
+            $ability = 'company-membership-version:'.$membership->id.':'.$membership->access_version;
+
+            return in_array('company-dashboard', $token->abilities, true)
+                && in_array($ability, $token->abilities, true);
+        })->values();
+
         return response()->json([
             'success' => true,
             'data' => [
-                'workspaces' => $memberships->map(
+                'workspaces' => $workspaces->map(
                     fn (CompanyMembership $membership): array => $this->presentWorkspace($membership, $user),
                 )->values(),
             ],
-        ]);
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     /**
