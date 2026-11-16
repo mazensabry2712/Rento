@@ -6,12 +6,12 @@ use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\Property;
 use App\Models\User;
-use Spatie\Permission\Models\Role;
 use App\Services\Workspaces\PermissionTeamContext;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 function createRentoBookingAccessTokenForTest(User $user, string $name): string
@@ -221,8 +221,6 @@ it('returns booking response capability without requiring staff-list access', fu
         ->assertJsonPath('capabilities.bookings_respond', false);
 });
 
-
-
 it('protects tenant phone numbers in company bookings with a dedicated permission', function (): void {
     [$company, $manager] = createRentoBookingCompany($this, 'private-booking-contact-realty');
 
@@ -293,7 +291,6 @@ it('protects tenant phone numbers in company bookings with a dedicated permissio
         ->assertJsonPath('capabilities.bookings_view_tenant_contact', true);
 });
 
-
 it('requires the explicit tenant contact permission even for the company manager role', function (): void {
     [$company, $manager] = createRentoBookingCompany($this, 'manager-contact-revocation');
     $property = createRentoCompanyBookingProperty($company, $manager);
@@ -344,7 +341,6 @@ it('requires the explicit tenant contact permission even for the company manager
         ->assertJsonPath('capabilities.bookings_view_tenant_contact', false);
 });
 
-
 it('backfills tenant contact permission for existing company manager roles', function (): void {
     [$company, $manager] = createRentoBookingCompany($this, 'legacy-manager-contact-backfill');
     $property = createRentoCompanyBookingProperty($company, $manager);
@@ -378,7 +374,6 @@ it('backfills tenant contact permission for existing company manager roles', fun
         ->assertJsonPath('data.0.tenant.phone', '01011223344')
         ->assertJsonPath('capabilities.bookings_view_tenant_contact', true);
 });
-
 
 it('rolls back only tenant contact grants introduced by the manager backfill', function (): void {
     // The test executes a migration down() that drops a table. MySQL DDL commits
@@ -430,7 +425,6 @@ it('rolls back only tenant contact grants introduced by the manager backfill', f
     expect($preGrantedPermissionRemains)->toBeTrue()
         ->and($backfilledPermissionWasRemoved)->toBeFalse();
 });
-
 
 it('retains central super admin tenant contact access inside a company workspace', function (): void {
     [$company, $manager] = createRentoBookingCompany($this, 'central-admin-booking-access');

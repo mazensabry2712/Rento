@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\Property;
+use App\Models\PropertyPhoto;
 use App\Models\User;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -255,7 +256,6 @@ it('hides company properties from other company workspaces', function (): void {
     ]);
 });
 
-
 it('allows a company manager to update a property inside the active workspace', function (): void {
     $company = createRentoCompanyForPropertyTest($this, 'company-property-update');
     $manager = User::query()->where('email', 'company-property-update-manager@example.com')->firstOrFail();
@@ -329,7 +329,7 @@ it('allows company staff with update permission to upload and delete private pro
         ->assertJsonCount(6, 'data.photos');
 
     $photoId = $uploaded->json('data.photos.0.id');
-    $photo = \App\Models\PropertyPhoto::query()->findOrFail($photoId);
+    $photo = PropertyPhoto::query()->findOrFail($photoId);
     Storage::disk('all_photos')->assertExists($photo->storage_path);
 
     Auth::forgetGuards();
@@ -346,7 +346,7 @@ it('allows company staff with update permission to upload and delete private pro
         ->deleteJson('/api/v1/company/workspaces/'.$company->slug.'/properties/'.$propertyId.'/photos/'.$photoId)
         ->assertOk();
 
-    expect(\App\Models\PropertyPhoto::query()->whereKey($photoId)->exists())->toBeFalse();
+    expect(PropertyPhoto::query()->whereKey($photoId)->exists())->toBeFalse();
     Storage::disk('all_photos')->assertMissing($photo->storage_path);
 });
 
@@ -412,4 +412,3 @@ it('returns company property action capabilities for staff without staff-list pe
         ->assertJsonPath('capabilities.properties_delete', false)
         ->assertJsonPath('capabilities.properties_submit', false);
 });
-

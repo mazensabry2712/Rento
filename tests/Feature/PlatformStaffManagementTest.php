@@ -344,8 +344,6 @@ it('revokes old platform tokens and web sessions permanently across suspension a
     expect($oldDashboardToken->fresh())->toBeNull();
 });
 
-
-
 it('normalizes platform staff names and emails before validation', function (): void {
     createPlatformStaffForTest($this, 'normalized-platform-staff@example.com');
 
@@ -373,7 +371,6 @@ it('normalizes platform staff names and emails before validation', function (): 
         ->assertUnprocessable()
         ->assertJsonValidationErrors('email');
 });
-
 
 it('does not expose internal company settings to platform staff company listings or status updates', function (): void {
     $auditor = createPlatformStaffForTest($this, 'platform-company-settings-auditor@example.com', 'company_viewer');
@@ -413,7 +410,6 @@ it('does not expose internal company settings to platform staff company listings
         ->assertDontSee('must-not-leak')
         ->assertDontSee('sensitive company-only notes');
 });
-
 
 it('normalizes company and manager details before platform company creation validation', function (): void {
     $operator = createPlatformStaffForTest($this, 'platform-normalized-company-operator@example.com', 'company_operator');

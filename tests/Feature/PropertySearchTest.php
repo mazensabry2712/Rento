@@ -70,7 +70,6 @@ it('shows the owner name in public search results without exposing contact or id
         ->assertJsonMissingPath('data.0.cancellation_reason');
 });
 
-
 it('shows company identity on company listings without exposing staff contact details', function () {
     $company = Company::query()->create([
         'name' => 'Al Noor Real Estate',

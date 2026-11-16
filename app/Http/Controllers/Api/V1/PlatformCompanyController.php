@@ -227,7 +227,7 @@ class PlatformCompanyController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'تم تحديث حالة الشركة.', 
+            'message' => 'تم تحديث حالة الشركة.',
             'data' => [
                 'company' => [
                     'id' => $updatedCompany->id,

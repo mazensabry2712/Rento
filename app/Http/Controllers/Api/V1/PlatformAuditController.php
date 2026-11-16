@@ -31,7 +31,7 @@ class PlatformAuditController extends Controller
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date'],
         ]);
- 
+
         if (isset($validated['from'], $validated['to'])
             && Carbon::parse($validated['to'])->lt(Carbon::parse($validated['from']))) {
             throw ValidationException::withMessages([
@@ -106,7 +106,7 @@ class PlatformAuditController extends Controller
      * Expose only operational metadata. Never return IPs, user agents, emails,
      * phone numbers, credentials, or arbitrary stored metadata.
      *
-     * @param array<string, mixed> $metadata
+     * @param  array<string, mixed>  $metadata
      * @return array<string, mixed>
      */
     private function safeMetadata(array $metadata): array

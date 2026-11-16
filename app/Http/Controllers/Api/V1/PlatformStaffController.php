@@ -272,7 +272,7 @@ class PlatformStaffController extends Controller
     }
 
     /**
-     * @param array<string, mixed> $metadata
+     * @param  array<string, mixed>  $metadata
      */
     private function writeAudit(
         Request $request,

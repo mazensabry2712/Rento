@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Company;
-use App\Models\User;
 use App\Models\WorkspaceAuditLog;
 use App\Services\Workspaces\PermissionTeamContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,7 +31,7 @@ class CompanyAuditController extends Controller
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date'],
         ]);
- 
+
         if (isset($validated['from'], $validated['to'])
             && Carbon::parse($validated['to'])->lt(Carbon::parse($validated['from']))) {
             throw ValidationException::withMessages([
@@ -100,7 +99,7 @@ class CompanyAuditController extends Controller
      * Only expose operational identifiers and controlled permission labels.
      * Network metadata and arbitrary metadata values stay private.
      *
-     * @param array<string, mixed> $metadata
+     * @param  array<string, mixed>  $metadata
      * @return array<string, mixed>
      */
     private function safeMetadata(array $metadata): array

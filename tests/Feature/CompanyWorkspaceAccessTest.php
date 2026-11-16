@@ -4,10 +4,13 @@ use App\Enums\UserRole;
 use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\User;
+use App\Models\WorkspaceAuditLog;
+use App\Services\Workspaces\CompanyRoleProvisioner;
 use App\Services\Workspaces\PermissionTeamContext;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Sanctum\PersonalAccessToken;
 use Spatie\Permission\PermissionRegistrar;
 
 function createRentoWorkspaceAccessTokenForTest(User $user, string $name): string
@@ -267,7 +270,6 @@ it('rejects a requested workspace the company account does not belong to before 
     ]);
 });
 
-
 it('serves a separate company dashboard shell without requiring an admin web session', function (): void {
     $this->withoutVite();
 
@@ -313,7 +315,6 @@ it('exposes only the current member permissions as delegation choices', function
     expect($response->json('data.permissions_catalog'))->toBe(['company.staff.view']);
 });
 
-
 it('updates delegated staff permissions and writes the audit entry in the same operation', function (): void {
     $company = createRentoCompanyForWorkspaceTest($this, 'atomic-permission-update');
     $manager = User::query()
@@ -355,7 +356,7 @@ it('updates delegated staff permissions and writes the audit entry in the same o
 
     expect($directPermissions)->toBe(['company.properties.view']);
 
-    $audit = \App\Models\WorkspaceAuditLog::query()
+    $audit = WorkspaceAuditLog::query()
         ->where('company_id', $company->id)
         ->where('subject_user_id', $staff->id)
         ->where('event', 'company.staff_permissions_updated')
@@ -424,7 +425,6 @@ it('prevents a delegated manager from escalating staff permissions through the u
     expect($directPermissions)->toBe(['company.properties.view']);
 });
 
-
 it('allows company managers to read and update allowlisted workspace settings with an audit entry', function (): void {
     $company = createRentoCompanyForWorkspaceTest($this, 'company-settings-realty');
     $manager = User::query()->where('email', 'company-settings-realty-manager@example.com')->firstOrFail();
@@ -469,7 +469,7 @@ it('allows company managers to read and update allowlisted workspace settings wi
         'name' => 'Updated Company Name',
     ]);
 
-    $log = \App\Models\WorkspaceAuditLog::query()
+    $log = WorkspaceAuditLog::query()
         ->where('company_id', $company->id)
         ->where('event', 'company.settings_updated')
         ->latest('id')
@@ -520,7 +520,7 @@ it('scopes company audit logs to the current workspace and omits private network
     $manager = User::query()->where('email', 'company-audit-feed-manager@example.com')->firstOrFail();
     $token = createRentoWorkspaceAccessTokenForTest($manager, 'company-audit-feed-manager');
 
-    \App\Models\WorkspaceAuditLog::query()->create([
+    WorkspaceAuditLog::query()->create([
         'company_id' => $company->id,
         'actor_user_id' => $manager->id,
         'event' => 'company.staff_created',
@@ -545,7 +545,6 @@ it('scopes company audit logs to the current workspace and omits private network
 
     expect($response->json('data.items.0.metadata.permissions'))->toBe(['company.staff.view']);
 });
-
 
 it('returns only delegated workspace page capabilities for company staff', function (): void {
     $company = createRentoCompanyForWorkspaceTest($this, 'workspace-capability-scope');
@@ -608,7 +607,6 @@ it('returns only delegated workspace page capabilities for company staff', funct
         ->assertJsonPath('data.workspaces.0.capabilities.audit_view', true);
 });
 
-
 it('normalizes company staff names and emails before validation', function (): void {
     $company = createRentoCompanyForWorkspaceTest($this, 'normalized-company-staff');
     $manager = User::query()
@@ -655,7 +653,6 @@ it('normalizes company staff names and emails before validation', function (): v
     ]);
 });
 
-
 it('invalidates only the suspended company membership token across reactivation', function (): void {
     $company = createRentoCompanyForWorkspaceTest($this, 'company-token-invalidation');
     $manager = User::query()
@@ -672,8 +669,8 @@ it('invalidates only the suspended company membership token across reactivation'
         'joined_at' => now(),
     ]);
 
-    app(\App\Services\Workspaces\CompanyRoleProvisioner::class)->provision($secondCompany);
-    app(\App\Services\Workspaces\PermissionTeamContext::class)->runInCompany(
+    app(CompanyRoleProvisioner::class)->provision($secondCompany);
+    app(PermissionTeamContext::class)->runInCompany(
         $secondCompany->id,
         function () use ($manager): void {
             $manager->assignRole('company_staff');
@@ -690,7 +687,7 @@ it('invalidates only the suspended company membership token across reactivation'
     ])->assertOk();
 
     $oldToken = $login->json('data.token');
-    $oldAbilities = \Laravel\Sanctum\PersonalAccessToken::findToken($oldToken)->abilities;
+    $oldAbilities = PersonalAccessToken::findToken($oldToken)->abilities;
 
     expect($oldAbilities)->toContain('company-membership-version:'.$secondMembership->id.':1');
 
@@ -705,7 +702,7 @@ it('invalidates only the suspended company membership token across reactivation'
 
     Auth::forgetGuards();
 
-    $existingTokenCount = \Laravel\Sanctum\PersonalAccessToken::query()
+    $existingTokenCount = PersonalAccessToken::query()
         ->where('tokenable_id', $manager->id)
         ->count();
 
@@ -716,7 +713,7 @@ it('invalidates only the suspended company membership token across reactivation'
     ])->assertUnprocessable()
         ->assertJsonValidationErrors('workspace_slug');
 
-    expect(\Laravel\Sanctum\PersonalAccessToken::query()
+    expect(PersonalAccessToken::query()
         ->where('tokenable_id', $manager->id)
         ->count())->toBe($existingTokenCount);
 
@@ -751,7 +748,7 @@ it('invalidates only the suspended company membership token across reactivation'
         'workspace_slug' => $company->slug,
     ])->assertOk();
 
-    $newToken = \Laravel\Sanctum\PersonalAccessToken::findToken($newLogin->json('data.token'));
+    $newToken = PersonalAccessToken::findToken($newLogin->json('data.token'));
 
     expect($newToken)->not->toBeNull()
         ->and($newToken->abilities)->toContain('company-membership-version:'
@@ -763,7 +760,6 @@ it('invalidates only the suspended company membership token across reactivation'
         ->getJson('/api/v1/company/workspaces/'.$company->slug.'/staff')
         ->assertOk();
 });
-
 
 it('requires a fresh company dashboard token after staff membership is reactivated', function (): void {
     $company = createRentoCompanyForWorkspaceTest($this, 'company-access-version-check');

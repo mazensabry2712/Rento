@@ -6,8 +6,8 @@ use App\Enums\UserRole;
 use App\Models\User;
 use App\Services\Workspaces\PermissionTeamContext;
 use Closure;
-use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsurePlatformPermission

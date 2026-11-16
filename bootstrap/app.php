@@ -2,9 +2,9 @@
 
 use App\Http\Middleware\EnsureAdminWebAccess;
 use App\Http\Middleware\EnsureApprovedUser;
-use App\Http\Middleware\EnsureUserHasRole;
-use App\Http\Middleware\EnsurePlatformPermission;
 use App\Http\Middleware\EnsureCompanyWorkspaceAccess;
+use App\Http\Middleware\EnsurePlatformPermission;
+use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\LogAdminActivity;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
