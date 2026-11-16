@@ -28,8 +28,15 @@ class PlatformAuditController extends Controller
             'event' => ['sometimes', 'string', 'max:120', 'regex:/\\A(?:company|platform)\\.[a-z0-9_.]+\\z/'],
             'company_id' => ['sometimes', 'integer', 'min:1'],
             'from' => ['sometimes', 'date'],
-            'to' => ['sometimes', 'date', 'after_or_equal:from'],
+            'to' => ['sometimes', 'date'],
         ]);
+ 
+        if (isset($validated['from'], $validated['to'])
+            && Carbon::parse($validated['to'])->lt(Carbon::parse($validated['from']))) {
+            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                'to' => ['The end date must be on or after the start date.'],
+            ]);
+        }
 
         $logs = WorkspaceAuditLog::query()
             ->with([
