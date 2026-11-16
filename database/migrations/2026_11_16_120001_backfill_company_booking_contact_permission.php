@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\PermissionRegistrar;
 
 return new class extends Migration
 {
@@ -48,6 +49,8 @@ return new class extends Migration
                     DB::table('role_has_permissions')->insertOrIgnore($assignments);
                 }
             });
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
     public function down(): void
@@ -76,5 +79,6 @@ return new class extends Migration
         }
 
         // Keep the permission row: direct assignments or other roles may use it.
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 };
