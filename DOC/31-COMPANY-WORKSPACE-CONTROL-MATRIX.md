@@ -971,7 +971,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 
 - آخر Production code baseline المعروف: 5e54049fc92ce52140c5ba58faf04344a12ab0f7. التغييرات المدرجة في هذا Snapshot أُضيفت على main بعد ذلك، ولم يتم نشرها إلى Production.
 - كان هناك CI ناجح سابقًا على Production code baseline، لكنه لا يثبت سلامة commits الجديدة.
-- Run الحالي للتغييرات على main: [Run 43862347118](https://github.com/mazensabry2712/Rento/actions/runs/43862347118). فشل GitHub Actions؛ وظيفتا SQLite وMySQL انتهتا دون Runner/Steps قابلة للعرض، وسجلات التنفيذ غير متاحة. لذلك لا يمكن تصنيف اختبارات هذه الدفعة Passed أو Failed من نتيجة الاختبار نفسها.
+- Run الحالي للتغييرات على main: [Run 43862432690](https://github.com/mazensabry2712/Rento/actions/runs/43862432690)، حتى المحاولة الثانية. فشل GitHub Actions قبل تخصيص Runner؛ وظيفتا SQLite وMySQL لا تحتويان Steps قابلة للعرض، وسجلات التنفيذ غير متاحة. لذلك لا يمكن تصنيف اختبارات هذه الدفعة Passed أو Failed من نتيجة الاختبار نفسها.
 - لا يوجد إثبات حتى الآن بأن اختبارات الدفعة الجديدة أو TypeScript/Vite build قد نجحت.
 - لم يتم تنفيذ Production Migration أو Production Deployment لأي من التغييرات الجديدة.
 - لا تعتبر CI migrations على قواعد مؤقتة دليلًا على سلامة Production Schema؛ يلزم Staging rehearsal وBackup وRollback موثق قبل أي نشر.
