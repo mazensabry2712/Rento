@@ -7,6 +7,7 @@ use App\Models\WorkspaceAuditLog;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Sanctum\PersonalAccessToken;
 use Spatie\Permission\PermissionRegistrar;
 
 uses(RefreshDatabase::class);
@@ -176,10 +177,10 @@ it('allows a platform auditor to read sanitized central audit logs only', functi
         ->assertOk();
 });
 
-it('authenticates platform staff into a scoped admin workspace and denies ordinary admin pages', function (): void {
+it('authenticates platform staff with a scoped token into their workspace and denies ordinary admin pages', function (): void {
     $staff = createPlatformStaffForTest($this, 'platform-login@example.com');
 
-    $this->postJson('/admin/session', [
+    $response = $this->postJson('/admin/session', [
         'email' => $staff->email,
         'password' => 'PlatformStaffPass123',
     ])
@@ -187,6 +188,10 @@ it('authenticates platform staff into a scoped admin workspace and denies ordina
         ->assertJsonPath('data.redirect_to', '/admin/companies');
 
     $this->assertAuthenticatedAs($staff, 'web');
+
+    $token = PersonalAccessToken::findToken($response->json('data.token'));
+    expect($token)->not->toBeNull()
+        ->and($token->abilities)->toBe(['platform-dashboard']);
 
     $this->get('/admin/companies')->assertOk();
     $this->get('/admin/users')->assertForbidden();
