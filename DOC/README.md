@@ -15,6 +15,7 @@
 | [29 — Definition of Done](29-DEFINITION-OF-DONE.md) | معايير الاستلام والاختبار والنشر |
 | [30 — Launch Readiness & Go/No-Go](30-LAUNCH-READINESS-AND-GO-NO-GO.md) | شروط الإطلاق التجاري والـ Go/No-Go والأدلة المطلوبة |
 | [31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md) | المواصفة ومصفوفة الصلاحيات وسجل تنفيذ أول Backend Foundation ومراحل الاستكمال |
+| [32 — Company & Platform Release Runbook](32-COMPANY-PLATFORM-RELEASE-RUNBOOK.md) | أوامر التحقق المحلي وMySQL، بروفة Staging، اختبارات الأدوار، النسخ الاحتياطي وخطة Rollback وبوابات Go/No-Go |
 
 **ترتيب القراءة:** 23 → 24 → 25 → 26/27 → 28 → 29. وقبل أي تنفيذ لنظام الشركات، اقرأ DOC/31 واحسم Approval Checklist فيه.
 
