@@ -1143,7 +1143,8 @@ function bookingCard(booking: CompanyBooking): string {
     const property = booking.property;
     return '<article class="company-record-card"><div class="company-record-main"><div class="company-record-avatar">⌂</div>'
         + '<div class="company-record-copy"><strong>' + escapeHtml(tenant?.full_name ?? 'مستخدم') + '</strong>'
-        + '<span>' + escapeHtml(tenant?.phone ?? 'لا يوجد رقم هاتف') + '</span><small>'
+        + '<span>' + escapeHtml(tenant?.phone ?? (endpointCapabilities.bookings_view_tenant_contact
+            ? 'لا يوجد رقم هاتف مسجل' : 'بيانات التواصل غير متاحة')) + '</span><small>'
         + escapeHtml((property?.title ?? 'عقار') + ' · ' + (property?.code ?? '')) + '</small></div>'
         + '<span class="company-badge ' + (booking.status === 'approved' ? 'company-badge-success' : 'company-badge-muted') + '">'
         + escapeHtml(bookingStatusLabel(booking.status)) + '</span></div>'

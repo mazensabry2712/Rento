@@ -14,6 +14,7 @@ use App\Support\WorkspacePermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CompanyStaffController extends Controller
@@ -47,13 +48,18 @@ class CompanyStaffController extends Controller
             ];
         });
 
+        $isCompanyManager = $actor->hasRole('company_manager');
+
         $availablePermissions = $isPlatformSuperAdmin
             ? WorkspacePermissions::COMPANY
-            : $actor->getAllPermissions()
-                ->pluck('name')
-                ->filter(fn (string $name): bool => str_starts_with($name, 'company.'))
-                ->values()
-                ->all();
+            : array_values(array_unique([
+                ...$actor->getAllPermissions()
+                    ->pluck('name')
+                    ->filter(fn (string $name): bool => str_starts_with($name, 'company.'))
+                    ->values()
+                    ->all(),
+                ...($isCompanyManager ? ['company.bookings.view_tenant_contact'] : []),
+            ]));
 
         return response()->json([
             'success' => true,
@@ -89,11 +95,11 @@ class CompanyStaffController extends Controller
             'phone' => ['nullable', 'string', 'max:32'],
             'job_title' => ['nullable', 'string', 'max:120'],
             'permissions' => ['sometimes', 'array', 'max:100'],
-            'permissions.*' => ['string', 'distinct', 'starts_with:company.', 'exists:permissions,name'],
+            'permissions.*' => ['string', 'distinct', Rule::in(WorkspacePermissions::COMPANY)],
         ]);
 
         $permissions = array_values(array_unique($validated['permissions'] ?? []));
-        $this->ensureCanDelegate($actor, $permissions);
+        $this->ensureCanDelegate($actor, $permissions, $company);
 
         $membership = DB::transaction(function () use ($validated, $permissions, $company, $actor, $request): CompanyMembership {
             $staffUser = User::query()->create([
@@ -151,11 +157,11 @@ class CompanyStaffController extends Controller
 
         $validated = $request->validate([
             'permissions' => ['present', 'array', 'max:100'],
-            'permissions.*' => ['string', 'distinct', 'starts_with:company.', 'exists:permissions,name'],
+            'permissions.*' => ['string', 'distinct', Rule::in(WorkspacePermissions::COMPANY)],
         ]);
 
         $permissions = array_values(array_unique($validated['permissions']));
-        $this->ensureCanDelegate($actor, $permissions);
+        $this->ensureCanDelegate($actor, $permissions, $company);
 
         $target = CompanyMembership::query()
             ->with('user')
@@ -172,6 +178,8 @@ class CompanyStaffController extends Controller
             ),
             403,
         );
+
+        $this->roleProvisioner->provision($company);
 
         $this->teamContext->runInCompany(
             $company->id,
@@ -238,7 +246,7 @@ class CompanyStaffController extends Controller
     }
 
     /** @param list<string> $permissions */
-    private function ensureCanDelegate(User $actor, array $permissions): void
+    private function ensureCanDelegate(User $actor, array $permissions, Company $company): void
     {
         if ($permissions === [] || $this->teamContext->isPlatformSuperAdmin($actor)) {
             return;
@@ -247,7 +255,17 @@ class CompanyStaffController extends Controller
         abort_unless($actor->can('company.staff.permissions.delegate'), 403);
 
         foreach ($permissions as $permission) {
-            if (! $actor->can($permission)) {
+            $canDelegate = $actor->can($permission)
+                || (
+                    $permission === 'company.bookings.view_tenant_contact'
+                    && $this->teamContext->runInCompany(
+                        $company->id,
+                        fn (): bool => $actor->hasRole('company_manager'),
+                        $actor,
+                    )
+                );
+
+            if (! $canDelegate) {
                 throw ValidationException::withMessages([
                     'permissions' => ['لا يمكنك تفويض صلاحية غير ممنوحة لك.'],
                 ]);

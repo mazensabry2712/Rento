@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Api\V1\OwnerBookingResource;
+use App\Http\Resources\Api\V1\CompanyBookingResource;
 use App\Models\Booking;
 use App\Models\Company;
 use App\Models\User;
@@ -48,7 +48,7 @@ class CompanyBookingController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return OwnerBookingResource::collection($bookings)
+        return CompanyBookingResource::collection($bookings)
             ->additional([
                 'success' => true,
                 'company' => [
@@ -59,6 +59,7 @@ class CompanyBookingController extends Controller
                 'capabilities' => [
                     'is_platform_super_admin' => $this->teamContext->isPlatformSuperAdmin($request->user()),
                     'bookings_respond' => $this->hasPermission($request->user(), 'company.bookings.respond'),
+                    'bookings_view_tenant_contact' => $this->canViewTenantContact($request->user()),
                 ],
             ])
             ->response();
@@ -81,7 +82,7 @@ class CompanyBookingController extends Controller
                     'name' => $company->name,
                     'slug' => $company->slug,
                 ],
-                'booking' => new OwnerBookingResource($booking),
+                'booking' => new CompanyBookingResource($booking),
             ],
         ]);
     }
@@ -178,9 +179,16 @@ class CompanyBookingController extends Controller
                 ? 'Booking request approved successfully.'
                 : 'Booking request rejected successfully.',
             'data' => [
-                'booking' => new OwnerBookingResource($booking),
+                'booking' => new CompanyBookingResource($booking),
             ],
         ]);
+    }
+
+    private function canViewTenantContact(User $user): bool
+    {
+        return $this->teamContext->isPlatformSuperAdmin($user)
+            || $user->can('company.bookings.view_tenant_contact')
+            || $user->hasRole('company_manager');
     }
 
     private function hasPermission(User $user, string $permission): bool

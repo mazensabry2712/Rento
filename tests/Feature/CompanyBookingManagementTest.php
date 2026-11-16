@@ -200,3 +200,74 @@ it('returns booking response capability without requiring staff-list access', fu
         ->assertJsonPath('capabilities.bookings_respond', false);
 });
 
+
+
+it('protects tenant phone numbers in company bookings with a dedicated permission', function (): void {
+    [$company, $manager] = createRentoBookingCompany($this, 'private-booking-contact-realty');
+
+    $property = createRentoCompanyBookingProperty($company, $manager);
+    $tenant = User::factory()->create([
+        'role' => UserRole::Tenant,
+        'status' => 'approved',
+        'phone' => '01012345678',
+    ]);
+    $booking = createRentoPendingBooking($property, $tenant);
+    $managerToken = $manager->createToken('private-booking-contact-manager', ['company-dashboard'])->plainTextToken;
+    $endpoint = '/api/v1/company/workspaces/'.$company->slug.'/bookings';
+
+    Auth::forgetGuards();
+
+    $this->withToken($managerToken)
+        ->getJson($endpoint)
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $booking->id)
+        ->assertJsonPath('data.0.tenant.phone', '01012345678')
+        ->assertJsonPath('capabilities.bookings_view_tenant_contact', true);
+
+    Auth::forgetGuards();
+
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Booking Read Only',
+            'email' => 'private-booking-read-only@example.com',
+            'password' => 'PrivateBookingReadOnly123',
+            'permissions' => ['company.bookings.view'],
+        ])
+        ->assertCreated();
+
+    $readOnly = User::query()->where('email', 'private-booking-read-only@example.com')->firstOrFail();
+    $readOnlyToken = $readOnly->createToken('private-booking-read-only', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+
+    $this->withToken($readOnlyToken)
+        ->getJson($endpoint)
+        ->assertOk()
+        ->assertJsonPath('data.0.tenant.phone', null)
+        ->assertJsonPath('capabilities.bookings_view_tenant_contact', false);
+
+    Auth::forgetGuards();
+
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Booking Contact Staff',
+            'email' => 'private-booking-contact@example.com',
+            'password' => 'PrivateBookingContact123',
+            'permissions' => [
+                'company.bookings.view',
+                'company.bookings.view_tenant_contact',
+            ],
+        ])
+        ->assertCreated();
+
+    $contactStaff = User::query()->where('email', 'private-booking-contact@example.com')->firstOrFail();
+    $contactToken = $contactStaff->createToken('private-booking-contact', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+
+    $this->withToken($contactToken)
+        ->getJson($endpoint)
+        ->assertOk()
+        ->assertJsonPath('data.0.tenant.phone', '01012345678')
+        ->assertJsonPath('capabilities.bookings_view_tenant_contact', true);
+});

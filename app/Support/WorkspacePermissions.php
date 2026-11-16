@@ -25,6 +25,7 @@ final class WorkspacePermissions
         'company.properties.delete',
         'company.properties.submit',
         'company.bookings.view',
+        'company.bookings.view_tenant_contact',
         'company.bookings.respond',
         'company.settings.view',
         'company.settings.update',
