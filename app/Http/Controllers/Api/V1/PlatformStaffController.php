@@ -170,19 +170,31 @@ class PlatformStaffController extends Controller
         }
 
         DB::transaction(function () use ($membership, $validated, $request): void {
+            $statusChanged = $membership->status !== $validated['status'];
+
             $membership->forceFill([
                 'status' => $validated['status'],
+                'access_version' => (int) $membership->access_version + ($statusChanged ? 1 : 0),
                 'revoked_by_user_id' => $validated['status'] === 'suspended'
                     ? $request->user()->id
                     : null,
                 'revoked_at' => $validated['status'] === 'suspended' ? now() : null,
             ])->save();
 
+            if ($validated['status'] === 'suspended') {
+                $membership->user->tokens()
+                    ->where('name', 'rento-admin-dashboard')
+                    ->delete();
+            }
+
             $this->writeAudit(
                 $request,
                 $membership->user,
                 'platform.staff_status_changed',
-                ['status' => $validated['status']],
+                [
+                    'status' => $validated['status'],
+                    'access_version' => $membership->access_version,
+                ],
             );
         });
 
