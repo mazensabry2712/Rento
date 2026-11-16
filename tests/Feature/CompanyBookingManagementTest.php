@@ -379,6 +379,50 @@ it('backfills tenant contact permission for existing company manager roles', fun
 });
 
 
+it('rolls back only tenant contact grants introduced by the manager backfill', function (): void {
+    [$preGrantedCompany, $preGrantedManager] = createRentoBookingCompany($this, 'pre-granted-contact-company');
+    [$backfillCompany, $backfillManager] = createRentoBookingCompany($this, 'backfilled-contact-company');
+
+    app(PermissionTeamContext::class)->runInCompany($backfillCompany->id, function () use ($backfillCompany): void {
+        Role::query()
+            ->where('name', 'company_manager')
+            ->where('company_id', $backfillCompany->id)
+            ->firstOrFail()
+            ->revokePermissionTo('company.bookings.view_tenant_contact');
+    }, $backfillManager);
+
+    $migration = require database_path(
+        'migrations/2026_11_16_120001_backfill_company_booking_contact_permission.php',
+    );
+
+    $migration->up();
+    $migration->down();
+
+    $preGrantedPermissionRemains = app(PermissionTeamContext::class)->runInCompany(
+        $preGrantedCompany->id,
+        fn (): bool => Role::query()
+            ->where('name', 'company_manager')
+            ->where('company_id', $preGrantedCompany->id)
+            ->firstOrFail()
+            ->hasPermissionTo('company.bookings.view_tenant_contact'),
+        $preGrantedManager,
+    );
+
+    $backfilledPermissionWasRemoved = app(PermissionTeamContext::class)->runInCompany(
+        $backfillCompany->id,
+        fn (): bool => Role::query()
+            ->where('name', 'company_manager')
+            ->where('company_id', $backfillCompany->id)
+            ->firstOrFail()
+            ->hasPermissionTo('company.bookings.view_tenant_contact'),
+        $backfillManager,
+    );
+
+    expect($preGrantedPermissionRemains)->toBeTrue()
+        ->and($backfilledPermissionWasRemoved)->toBeFalse();
+});
+
+
 it('retains central super admin tenant contact access inside a company workspace', function (): void {
     [$company, $manager] = createRentoBookingCompany($this, 'central-admin-booking-access');
     $property = createRentoCompanyBookingProperty($company, $manager);
