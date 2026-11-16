@@ -94,7 +94,7 @@ export function renderAdminLayout(root: HTMLElement, title: string, content: str
         + '<button class="mobile-close" type="button" data-action="close-menu" aria-label="إغلاق القائمة">×</button></div>'
         + '<div class="sidebar-section-label">إدارة المنصة</div><nav class="sidebar-nav" aria-label="التنقل الرئيسي">' + links + '</nav>'
         + '<div class="sidebar-bottom"><div class="sidebar-user"><div class="user-avatar" data-admin-avatar>م</div>'
-        + '<div class="sidebar-user-copy"><strong data-admin-name>مشرف RENTO</strong><span>مدير النظام</span></div></div>'
+        + '<div class="sidebar-user-copy"><strong data-admin-name>مشرف RENTO</strong><span data-admin-role>مدير النظام</span></div></div>'
         + '<button class="logout-button" type="button" data-action="logout"><span aria-hidden="true">↪</span>'
         + '<span data-logout-label>تسجيل الخروج</span></button></div></aside>'
         + '<button class="sidebar-scrim" type="button" data-action="close-menu" aria-label="إغلاق القائمة" hidden></button>'
