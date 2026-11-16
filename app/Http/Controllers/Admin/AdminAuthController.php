@@ -20,8 +20,14 @@ class AdminAuthController extends Controller
         $guard = Auth::guard('web');
         $user = $guard->user();
 
-        if ($user !== null && $user->role === UserRole::Admin && $user->status === 'approved') {
-            return redirect()->route('admin.dashboard');
+        if ($user !== null && $user->status === 'approved') {
+            if ($user->role === UserRole::Admin) {
+                return redirect()->route('admin.dashboard');
+            }
+
+            if ($this->isPlatformStaff($user)) {
+                return redirect('/admin/companies');
+            }
         }
 
         if ($user !== null) {
@@ -44,7 +50,6 @@ class AdminAuthController extends Controller
         $credentials = [
             'email' => mb_strtolower(trim($validated['email'])),
             'password' => $validated['password'],
-            'role' => UserRole::Admin->value,
             'status' => 'approved',
         ];
 
@@ -54,9 +59,20 @@ class AdminAuthController extends Controller
             ]);
         }
 
-        $request->session()->regenerate();
-
         $user = $request->user('web');
+
+        if (! $user instanceof User
+            || ($user->role !== UserRole::Admin && ! $this->isPlatformStaff($user))) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => ['بيانات الدخول غير صحيحة أو الحساب غير مصرح له بالدخول.'],
+            ]);
+        }
+
+        $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->save();
 
         $token = $this->createDashboardToken(
@@ -70,6 +86,7 @@ class AdminAuthController extends Controller
             'data' => [
                 'token' => $token,
                 'token_type' => 'Bearer',
+                'redirect_to' => $user->role === UserRole::Business ? '/admin/companies' : '/admin',
             ],
         ])->header('Cache-Control', 'no-store, private');
     }
@@ -89,6 +106,13 @@ class AdminAuthController extends Controller
         ])->header('Cache-Control', 'no-store, private');
     }
 
+    private function isPlatformStaff(User $user): bool
+    {
+        return $user->role === UserRole::Business
+            && $user->status === 'approved'
+            && $user->platformMembership()->where('status', 'active')->exists();
+    }
+
     private function createDashboardToken(User $user, int $lifetimeDays): string
     {
         return $user->createToken(
@@ -101,6 +125,17 @@ class AdminAuthController extends Controller
     public function show(Request $request, PermissionTeamContext $teamContext): JsonResponse
     {
         $user = $request->user('web');
+        abort_unless($user instanceof User, 401);
+
+        $isSuperAdmin = $teamContext->isPlatformSuperAdmin($user);
+        $canViewCompanies = $isSuperAdmin || $teamContext->runInPlatform(
+            fn (): bool => $user->can('platform.companies.view'),
+            $user,
+        );
+        $canViewAudit = $isSuperAdmin || $teamContext->runInPlatform(
+            fn (): bool => $user->can('platform.audit.view'),
+            $user,
+        );
 
         return response()->json([
             'success' => true,
@@ -110,7 +145,10 @@ class AdminAuthController extends Controller
                     'full_name' => $user->full_name,
                     'email' => $user->email,
                     'role' => $user->role->value,
-                    'is_platform_super_admin' => $teamContext->isPlatformSuperAdmin($user),
+                    'is_platform_super_admin' => $isSuperAdmin,
+                    'can_access_platform' => $canViewCompanies,
+                    'can_manage_platform_staff' => $isSuperAdmin,
+                    'can_view_platform_audit' => $canViewAudit,
                 ],
             ],
         ]);
