@@ -395,3 +395,65 @@ it('does not expose internal company settings to platform staff company listings
         ->assertDontSee('must-not-leak')
         ->assertDontSee('sensitive company-only notes');
 });
+
+
+it('normalizes company and manager details before platform company creation validation', function (): void {
+    $operator = createPlatformStaffForTest($this, 'platform-normalized-company-operator@example.com', 'company_operator');
+    $token = createPlatformApiTokenForTest($operator, 'platform-normalized-company');
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->postJson('/api/v1/admin/companies', [
+            'name' => '   ',
+            'slug' => 'blank-company-name',
+            'manager' => [
+                'full_name' => 'Valid Manager',
+                'email' => 'blank-company-name-manager@example.com',
+                'password' => 'BlankCompanyManager123',
+            ],
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('name');
+
+    Auth::forgetGuards();
+
+    $created = $this->withToken($token)
+        ->postJson('/api/v1/admin/companies', [
+            'name' => '  Normalized Realty  ',
+            'slug' => ' Normalized-Realty ',
+            'contact_email' => ' OFFICE@NORMALIZED-REALTY.EXAMPLE ',
+            'contact_phone' => '   ',
+            'manager' => [
+                'full_name' => '  Normalized Manager  ',
+                'email' => ' NORMALIZED.MANAGER@EXAMPLE.COM ',
+                'password' => 'NormalizedManagerPass123',
+                'phone' => '   ',
+            ],
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.company.name', 'Normalized Realty')
+        ->assertJsonPath('data.company.slug', 'normalized-realty')
+        ->assertJsonPath('data.company.contact_email', 'office@normalized-realty.example')
+        ->assertJsonPath('data.company.contact_phone', null)
+        ->assertJsonPath('data.manager.full_name', 'Normalized Manager')
+        ->assertJsonPath('data.manager.email', 'normalized.manager@example.com');
+
+    $company = Company::query()->where('slug', 'normalized-realty')->firstOrFail();
+    expect($company->contact_phone)->toBeNull();
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->postJson('/api/v1/admin/companies', [
+            'name' => 'Another Realty',
+            'slug' => 'another-normalized-realty',
+            'manager' => [
+                'full_name' => 'Duplicate Manager',
+                'email' => 'normalized.manager@example.com',
+                'password' => 'AnotherManagerPass123',
+            ],
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('manager.email');
+});
