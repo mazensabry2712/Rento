@@ -31,6 +31,11 @@ interface Capabilities {
     staff_create: boolean;
     permissions_delegate: boolean;
     staff_suspend: boolean;
+    properties_view: boolean;
+    bookings_view: boolean;
+    settings_view: boolean;
+    settings_update: boolean;
+    audit_view: boolean;
     is_platform_super_admin: boolean;
 }
 
@@ -449,6 +454,17 @@ async function loadStaff(): Promise<void> {
         currentStaff = payload.staff ?? [];
         currentCapabilities = payload.capabilities;
         availablePermissions = payload.permissions_catalog ?? [];
+        const pageCapabilities: Record<string, boolean> = {
+            properties: payload.capabilities.properties_view === true,
+            bookings: payload.capabilities.bookings_view === true,
+            settings: payload.capabilities.settings_view === true,
+            audit: payload.capabilities.audit_view === true,
+            staff: payload.capabilities.staff_view === true,
+        };
+        root.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(button => {
+            const page = button.dataset.page ?? '';
+            if (page in pageCapabilities) button.hidden = pageCapabilities[page] !== true;
+        });
         totalMemberships = payload.meta?.total ?? currentStaff.length;
         createButton.hidden = !currentCapabilities.staff_create;
 
