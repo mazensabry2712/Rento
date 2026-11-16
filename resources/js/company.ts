@@ -374,6 +374,16 @@ function staffCard(member: StaffMember): string {
 
 function renderWorkspace(workspace: Workspace): void {
     activeWorkspace = workspace;
+    activePage = 'staff';
+    currentStaff = [];
+    currentProperties = [];
+    currentBookings = [];
+    currentCapabilities = null;
+    auditPage = 1;
+    availablePermissions = [];
+    endpointCapabilities = {};
+    totalMemberships = 0;
+
     const pageCapabilities: Record<string, boolean> = {
         staff: workspace.capabilities?.staff_view === true,
         properties: workspace.capabilities?.properties_view === true,
