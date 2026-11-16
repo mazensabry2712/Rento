@@ -45,6 +45,19 @@ class CompanySettingsController extends Controller
         $actor = $request->user();
         $this->ensurePermission($actor, 'company.settings.update');
 
+        foreach (['name', 'contact_email', 'contact_phone'] as $field) {
+            if (! $request->exists($field) || ! is_string($request->input($field))) {
+                continue;
+            }
+
+            $value = trim($request->input($field));
+            if ($field !== 'name' && $value === '') {
+                $value = null;
+            }
+
+            $request->merge([$field => $value]);
+        }
+
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'min:2', 'max:180'],
             'contact_email' => ['sometimes', 'nullable', 'email', 'max:255'],
@@ -56,15 +69,6 @@ class CompanySettingsController extends Controller
                 'success' => false,
                 'message' => 'لم يتم إرسال أي بيانات لتحديثها.',
             ], 422);
-        }
-
-        foreach (['name', 'contact_email', 'contact_phone'] as $field) {
-            if (array_key_exists($field, $validated) && is_string($validated[$field])) {
-                $validated[$field] = trim($validated[$field]);
-                if ($field !== 'name' && $validated[$field] === '') {
-                    $validated[$field] = null;
-                }
-            }
         }
 
         $updatedCompany = DB::transaction(function () use ($company, $validated, $actor, $request): Company {
