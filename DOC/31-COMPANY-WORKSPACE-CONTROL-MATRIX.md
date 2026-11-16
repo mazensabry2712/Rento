@@ -1,10 +1,10 @@
 # RENTO — Company Workspace Control Matrix
 
 **Document:** DOC/31 — Company Workspace, Multi-Tenancy & Permission Control Matrix  
-**Version:** 2.4 — Implementation & Verification Snapshot  
+**Version:** 2.5 — Implementation & Verification Snapshot  
 **Prepared:** 2026-11-16  
 **Repository:** mazensabry2712/Rento  
-**Reviewed code baseline:** 9bfee282dce87442e20e3180de267aa5475dee45  
+**Reviewed code baseline:** 22c52215310dee1fb56cc43514ed677dd2613872  
 **Status:** Company/Platform control implementation recorded on main; local SQLite suite passed on the prior code baseline; rollback-safety changes await local rerun; MySQL, Staging, Flutter contract and Production release gates remain open
 
 > **مهم:** المستند يوثق التصميم والتنفيذ الموجودين على main، لكنه لا يُعد موافقة على القرارات المفتوحة أو تصريحًا بتشغيل Migration أو تغيير Production. أي Schema change أو نقل ملكية أو توسيع صلاحيات يتطلب اختبارات ومراجعة Staging وRollback.
@@ -948,6 +948,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 - Platform staff management API وواجهة مركزية، مع أدوار جاهزة محدودة: Company Viewer وCompany Operator وPlatform Auditor.
 - PlatformMembership access_version مع Migration إضافية؛ Platform Tokens تحمل Ability مرتبطة بإصدار العضوية، وWeb Session يخزن الإصدار الحالي. كل تغيير فعلي لحالة العضوية يزيد الإصدار، وتعليق الموظف يلغي توكن لوحة المنصة. بعد إعادة التفعيل لا تعمل التوكنات أو الجلسات القديمة؛ يلزم تسجيل دخول جديد.
 - CompanyMembership access_version مع Migration إضافية لكل مساحة عمل؛ توكن الشركة يحمل إصدار كل عضوية نشطة، وMiddleware يراجع الإصدار عند كل دخول Workspace. تغيير حالة موظف الشركة يبطل إصدار التوكن الخاص بهذه العضوية؛ بعد إعادة التفعيل لا يرجع التوكن القديم ولا تظهر المساحة في workspaces إلا بعد تسجيل دخول جديد. باقي مساحات الشركة الأخرى في نفس التوكن لا تتأثر.
+- إيقاف الشركة أو إعادة تفعيلها يزيد `access_version` لكل عضوياتها داخل Transaction واحدة؛ توكن الموظف القديم لا يعود صالحًا لهذه الشركة بعد إعادة التفعيل. إذا كان الموظف عضوًا في شركة أخرى، تظل صلاحية تلك العضوية الأخرى كما هي. Login يقفل صفوف الشركات أولًا بترتيب ثابت ثم العضويات، بنفس ترتيب معاملة الإيقاف، لمنع إصدار Token بإصدار عضوية قديم أثناء سباق التعطيل.
 - Protected Admin/Company dashboard API calls send the scoped Bearer token only and omit web-session cookies; web-session login/refresh/logout remain separate and continue using CSRF protection.
 - Company Staff permission updates lock the target membership, recheck delegation authority, and save permission changes plus audit records in one transaction. Tests cover accepted changes and permission escalation rejection.
 - موظفو المنصة يُنشأون كحسابات Business مستقلة بعضوية Platform Membership، وتسجيل دخولهم إلى واجهة مركزية محدودة؛ لا يحصلون على role:admin ولا على صفحات إدارة مستخدمي/عقارات/حجوزات التطبيق، ومسار Flutter login يرفضهم ولا يصدر لهم Mobile Token.
@@ -986,13 +987,14 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 - GitHub Actions workflow يعرّف وظيفتين منفصلتين: SQLite suite وMySQL 8.4 suite. آخر Run موثق [Run 43875465186](https://github.com/mazensabry2712/Rento/actions/runs/43875465186) فشل في الوظيفتين قبل تنفيذ أي Step؛ بيانات GitHub تُظهر `runner_id=0` و`steps=[]`. أُعيد تشغيل الوظائف الفاشلة، وفشلت المحاولة الثانية بالطريقة نفسها قبل تخصيص Runner. هذا لا يثبت فشل الاختبارات، ولا يثبت نجاحها على CI؛ يلزم حل مشكلة GitHub-hosted Runner أو تشغيلها على Runner بديل معتمد.
 - تم تعريف MySQL 8.4 service في workflow، لكن لم يتم تنفيذ migration أو test step عليه في التشغيلين السابقين. لا نضع علامة MySQL Passed قبل ظهور Job بدأ على Runner واكتماله بنجاح.
 - `composer validate` و`composer audit --locked` و`npm run build` نجحت في تحقق سابق على Commit أقدم `5942fecaaa107ca25d14994c18bc1800f53bfc08`؛ لا تُعامل كتحقق نهائي لآخر Commit، ويجب إعادة تشغيلها بعد آخر تعديلات الكود والتوثيق.
-- توجد ثلاث Migrations جديدة في نطاق هذه الدفعة: backfill صلاحية Tenant Contact، و`platform_memberships.access_version`، و`company_memberships.access_version`. Migration الـ backfill أصبحت تتعقب منح الصلاحية الذي أنشأته فقط لتجنب سحب منح يدوي سابق عند rollback. يلزم تشغيل Migration status/rehearsal على نسخة MySQL مماثلة لـ Production والتأكد من الجلسات والتوكنات بعد الترحيل.
+- توجد ثلاث Migrations جديدة في نطاق هذه الدفعة: backfill صلاحية Tenant Contact، و`platform_memberships.access_version`، و`company_memberships.access_version`. Migration الـ backfill أصبحت تتعقب منح الصلاحية الذي أنشأته فقط لتجنب سحب منح يدوي سابق عند rollback. يلزم تشغيل Migration status/rehearsal على نسخة MySQL مماثلة لـ Production والتأكد من الجلسات والتوكنات بعد الترحيل. اختبار rollback الآلي ينفذ `down()` على SQLite transactional فقط؛ اختبار MySQL لعمليات DDL/rollback يتم على قاعدة منفصلة مؤقتة حسب DOC/32، لتجنب DDL implicit commit داخل معاملة `RefreshDatabase`.
 - بعد إضافة حقول `access_version`، سيحتاج موظفو المنصة وموظفو الشركات إلى تسجيل دخول جديد للحصول على Tokens تحمل الإصدار الحالي؛ يجب قياس ذلك وإبلاغ المستخدمين في خطة النشر.
 - لم يتم تنفيذ Production Migration أو Production Deployment لأي تغيير من هذه الدفعة. لم يتم تنفيذ Backup أو Staging rehearsal أو Rollback drill حتى تاريخ هذا التوثيق.
 - مستودع Flutter/نسخة التطبيق المتصلة ببيئة الاختبار غير متاحين ضمن سياق هذه المراجعة؛ لذلك لا يوجد ادعاء بإتمام Flutter Contract/E2E. يلزم تشغيل اختبارات الدخول والملف الشخصي والحجوزات وبيانات العقار باستخدام نسخة Flutter الفعلية قبل تفعيل واجهات الشركات للعامة.
 
 - Release rehearsal, isolated MySQL execution, Staging acceptance and rollback sequence are maintained in [DOC/32 — Company & Platform Release Runbook](32-COMPANY-PLATFORM-RELEASE-RUNBOOK.md).
 - لا تُفعّل Company Public Listings ولا تنفّذ Production Migration قبل إغلاق بوابات MySQL وFlutter وStaging وBackup/Rollback، واعتماد القرارات المفتوحة ذات الأثر على الملكية والخصوصية والحجوزات والفوترة.
+- Regression coverage added for company suspend/reactivate: membership versions advance on each real state transition, fresh login during suspension cannot mint a token for the suspended workspace, stale credentials remain invalid after reactivation, and the same token can continue using a separate active company membership. These tests await a fresh local run.
 
 ---
 
