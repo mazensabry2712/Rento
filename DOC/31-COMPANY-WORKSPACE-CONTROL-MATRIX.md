@@ -1,11 +1,11 @@
 # RENTO — Company Workspace Control Matrix
 
 **Document:** DOC/31 — Company Workspace, Multi-Tenancy & Permission Control Matrix  
-**Version:** 2.3 — Implementation Snapshot / Approval Draft  
+**Version:** 2.4 — Implementation & Verification Snapshot  
 **Prepared:** 2026-11-16  
 **Repository:** mazensabry2712/Rento  
-**Reviewed main baseline:** 7ea5cda1cee2e4c43583891d22e4257d6d5fa4b7  
-**Status:** Implementation snapshot updated; design Open Decisions remain pending product-owner approval
+**Reviewed code baseline:** 6074435d8959104e59ca0281766902904ccb9288  
+**Status:** Company/Platform control implementation recorded on main; local SQLite suite passed on the prior code baseline; rollback-safety changes await local rerun; MySQL, Staging, Flutter contract and Production release gates remain open
 
 > **مهم:** المستند يوثق التصميم والتنفيذ الموجودين على main، لكنه لا يُعد موافقة على القرارات المفتوحة أو تصريحًا بتشغيل Migration أو تغيير Production. أي Schema change أو نقل ملكية أو توسيع صلاحيات يتطلب اختبارات ومراجعة Staging وRollback.
 
@@ -940,7 +940,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 - Company Booking inbox/detail/approve/reject.
 - Company-specific CompanyBookingResource منفصل عن OwnerBookingResource.
 - Permission company.bookings.view_tenant_contact: رقم هاتف المستأجر لا يظهر لموظف الشركة بمجرد امتلاك company.bookings.view؛ ويظل Owner Booking Resource دون تغيير. التحقق والتفويض وكتالوج التفويض تعتمد على الصلاحية الصريحة فقط، ولا يوجد تجاوز باسم company_manager.
-- Migration إضافية idempotent تضيف الصلاحية إلى أدوار company_manager الحالية، وتبطل Spatie Permission Cache بعد التنفيذ/الرجوع. أُضيف اختبار يعيد تشغيل backfill على دور مدير قديم؛ لم تُشغّل على Production.
+- Migration backfill لصلاحية company.bookings.view_tenant_contact تضيفها لأدوار company_manager القديمة فقط عند غياب التعيين، مع مسح Spatie Permission Cache. تم تقوية rollback لتسجيل التعيينات التي أضافتها Migration وحدها، حتى لا يحذف منحًا يدويًا سابقًا؛ أُضيف اختبار backfill واختبار rollback، وينتظران إعادة التشغيل بعد آخر Commit. لم تُشغّل أي Migration جديدة على Production.
 - PropertyResource يعرض العنوان والإحداثيات الخاصة داخل Workspace الشركة المطابق فقط عندما يملك المستخدم company.properties.view أو يكون Platform Super Admin؛ لا يوسّع ذلك صلاحيات الموقع في Public Discovery أو حسابات Business خارج مساحة الشركة.
 - إعدادات الشركة تُطبّع الاسم وبيانات التواصل قبل التحقق، وتمنع الاسم الفارغ بعد إزالة المسافات. إنشاء موظفي الشركة والمنصة والشركات ومديريها يطبّع الاسم والبريد والهاتف الاختياري قبل التحقق.
 - Company Settings GET/PATCH لحقل الاسم والبريد والهاتف فقط، مع تسجيل الحقول التي تغيرت دون تخزين القيم الجديدة داخل Audit metadata.
@@ -975,17 +975,20 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 - Staging migration rehearsal وProduction backup/rollback acceptance.
 - اعتماد سياسة الحجوزات القائمة عند تعليق الشركة.
 - اعتماد حدود Plans وFinance/Billing والاحتفاظ بالبيانات.
-- اختبار كل المسارات الجديدة على SQLite وMySQL 8.4، ثم تجربة Browser حقيقية للحسابات والأدوار على Staging.
+- إعادة تشغيل الاختبارات بعد آخر تعديل لـ rollback-safe migration؛ نتيجة SQLite السابقة: 349 اختبارًا و2,295 assertion ناجحة على Commit 8f7c54f (قبل تعديل migration/rollback test). Job MySQL 8.4 موجود في CI لكنه لم يبدأ بسبب فشل تخصيص Runner. ما زال اختبار MySQL فعلي وBrowser E2E على Staging مطلوبين.
 
 ### 17.3 Verification & Production boundary
 
-- آخر Production code baseline المعروف: 5e54049fc92ce52140c5ba58faf04344a12ab0f7. التغييرات المدرجة في هذا Snapshot أُضيفت على main بعد ذلك، ولم يتم نشرها إلى Production.
-- كان هناك CI ناجح سابقًا على Production code baseline، لكنه لا يثبت سلامة commits الجديدة.
-- Run الحالي للتغييرات على main: [Run 43871465679](https://github.com/mazensabry2712/Rento/actions/runs/43871465679)، المحاولة الأولى. انتهت وظيفتا SQLite وMySQL قبل تخصيص Runner (`runner_id=0` و`steps=[]`)؛ لا توجد Logs أو Steps لاستخراج نتيجة اختبار فعلية. لذلك لا يمكن تصنيف اختبارات هذه الدفعة Passed أو Failed من نتيجة الاختبار نفسها.
-- لا يوجد إثبات حتى الآن بأن اختبارات الدفعة الجديدة أو TypeScript/Vite build قد نجحت.
-- Migration إضافيتان تضيفان `platform_memberships.access_version` و`company_memberships.access_version`؛ بعد نشرهما سيحتاج موظفو المنصة وموظفو الشركات إلى تسجيل دخول جديد مرة واحدة. يجب اختبار الترحيل وتأثيره على الجلسات الحالية على Staging.
-- لم يتم تنفيذ Production Migration أو Production Deployment لأي من التغييرات الجديدة.
-- لا تعتبر CI migrations على قواعد مؤقتة دليلًا على سلامة Production Schema؛ يلزم Staging rehearsal وBackup وRollback موثق قبل أي نشر.
+- آخر Production code baseline معروف: `5e54049fc92ce52140c5ba58faf04344a12ab0f7`. كل تغييرات هذه الدفعة موجودة على `main` ولم يتم نشرها إلى Production.
+- آخر تشغيل SQLite محلي أرسله مالك المشروع على Commit `8f7c54fbd1a9364c4e40f9f90e5c509e9c7bf7f3`: الاختبارات المستهدفة 25/25 (197 assertions)، ثم المجموعة الكاملة 349/349 (2,295 assertions). هذا النجاح يسبق تعديلي rollback-safe migration واختبار rollback في Commit `6074435d8959104e59ca0281766902904ccb9288)، لذلك يلزم تكرار التشغيل على آخر `main` قبل اعتبار التعديلين متحققًا منهما.
+- GitHub Actions workflow يعرّف وظيفتين منفصلتين: SQLite suite وMySQL 8.4 suite. آخر Run موثق [Run 43875465186](https://github.com/mazensabry2712/Rento/actions/runs/43875465186) فشل في الوظيفتين قبل تنفيذ أي Step؛ بيانات GitHub تُظهر `runner_id=0` و`steps=[]`. أُعيد تشغيل الوظائف الفاشلة، وفشلت المحاولة الثانية بالطريقة نفسها قبل تخصيص Runner. هذا لا يثبت فشل الاختبارات، ولا يثبت نجاحها على CI؛ يلزم حل مشكلة GitHub-hosted Runner أو تشغيلها على Runner بديل معتمد.
+- تم تعريف MySQL 8.4 service في workflow، لكن لم يتم تنفيذ migration أو test step عليه في التشغيلين السابقين. لا نضع علامة MySQL Passed قبل ظهور Job بدأ على Runner واكتماله بنجاح.
+- `composer validate` و`composer audit --locked` و`npm run build` نجحت في تحقق سابق على Commit أقدم `5942fecaaa107ca25d14994c18bc1800f53bfc08`؛ لا تُعامل كتحقق نهائي لآخر Commit، ويجب إعادة تشغيلها بعد آخر تعديلات الكود والتوثيق.
+- توجد ثلاث Migrations جديدة في نطاق هذه الدفعة: backfill صلاحية Tenant Contact، و`platform_memberships.access_version`، و`company_memberships.access_version`. Migration الـ backfill أصبحت تتعقب منح الصلاحية الذي أنشأته فقط لتجنب سحب منح يدوي سابق عند rollback. يلزم تشغيل Migration status/rehearsal على نسخة MySQL مماثلة لـ Production والتأكد من الجلسات والتوكنات بعد الترحيل.
+- بعد إضافة حقول `access_version`، سيحتاج موظفو المنصة وموظفو الشركات إلى تسجيل دخول جديد للحصول على Tokens تحمل الإصدار الحالي؛ يجب قياس ذلك وإبلاغ المستخدمين في خطة النشر.
+- لم يتم تنفيذ Production Migration أو Production Deployment لأي تغيير من هذه الدفعة. لم يتم تنفيذ Backup أو Staging rehearsal أو Rollback drill حتى تاريخ هذا التوثيق.
+- مستودع Flutter/نسخة التطبيق المتصلة ببيئة الاختبار غير متاحين ضمن سياق هذه المراجعة؛ لذلك لا يوجد ادعاء بإتمام Flutter Contract/E2E. يلزم تشغيل اختبارات الدخول والملف الشخصي والحجوزات وبيانات العقار باستخدام نسخة Flutter الفعلية قبل تفعيل واجهات الشركات للعامة.
+- لا تُفعّل Company Public Listings ولا تنفّذ Production Migration قبل إغلاق بوابات MySQL وFlutter وStaging وBackup/Rollback، واعتماد القرارات المفتوحة ذات الأثر على الملكية والخصوصية والحجوزات والفوترة.
 
 ---
 
@@ -1047,8 +1050,8 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 - [ ] حسم Open Decisions ذات التأثير على Schema/Auth/Flutter.
 - [ ] السماح ببدء Phase 0/Phase 1 فقط.
 
-**Approval Status: PENDING.**  
-هذه الوثيقة لا تمنح إذنًا بتنفيذ Migration أو تعديل Production أو تفعيل Company Public Listings. يبدأ التنفيذ فقط بعد موافقة مالك المنتج على المصفوفة والقرارات المفتوحة ذات الصلة.
+**Approval Status: PENDING FOR OPEN PRODUCT DECISIONS.**  
+تم تنفيذ النطاق الفني المؤكد والمذكور في Snapshot على `main`؛ ولا يعني ذلك اعتماد التوصيات أو القرارات التجارية/القانونية/الخصوصية المفتوحة في القسم 18. لا يمنح هذا المستند تصريحًا بتشغيل Migrations على Production أو نشر التغييرات أو تفعيل Company Public Listings. أي خاصية تعتمد على قرار مفتوح تظل خارج نطاق التنفيذ حتى اعتماد القرار صراحةً.
 
 ---
 
@@ -1073,5 +1076,5 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 
 ---
 
-**Document Control:** DOC/31 v2.0 — Approval Draft — Design only.  
-**أي اختلاف بين هذه المواصفة والكود الحالي يُراجع في Phase 0. لا يتم تعديل الكود أو قاعدة البيانات أو Production قبل الاعتماد.**
+**Document Control:** DOC/31 v2.4 — Implementation & Verification Snapshot — Production Release Not Approved.  
+**يُرجع إلى القسم 17 لتمييز الموجود في الكود عن المتحقق منه، وإلى القسم 18 للقرارات المفتوحة. نجاح SQLite المحلي لا يغني عن MySQL وStaging وFlutter Contract وBackup/Rollback، ولا يجيز النشر إلى Production.**
