@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\WorkspaceAuditLog;
 use App\Services\Workspaces\CompanyRoleProvisioner;
 use App\Services\Workspaces\PermissionTeamContext;
+use App\Services\Workspaces\PlatformWorkspaceMutationGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ class PlatformCompanyController extends Controller
     public function __construct(
         private readonly CompanyRoleProvisioner $roleProvisioner,
         private readonly PermissionTeamContext $teamContext,
+        private readonly PlatformWorkspaceMutationGuard $mutationGuard,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -101,6 +103,8 @@ class PlatformCompanyController extends Controller
         ]);
 
         $company = DB::transaction(function () use ($validated, $request): Company {
+            $this->mutationGuard->ensurePermission($request->user(), 'platform.companies.create');
+
             $company = Company::query()->create([
                 'name' => trim($validated['name']),
                 'slug' => mb_strtolower($validated['slug']),
@@ -180,6 +184,8 @@ class PlatformCompanyController extends Controller
         ]);
 
         $updatedCompany = DB::transaction(function () use ($company, $validated, $request): Company {
+            $this->mutationGuard->ensurePermission($request->user(), 'platform.companies.suspend');
+
             $lockedCompany = Company::query()
                 ->whereKey($company->getKey())
                 ->lockForUpdate()
