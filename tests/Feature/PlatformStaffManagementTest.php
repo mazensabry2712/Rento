@@ -89,11 +89,18 @@ it('creates a platform staff account with a limited platform role and no company
 it('requires the platform dashboard ability even when the user has a platform role', function (): void {
     $staff = createPlatformStaffForTest($this, 'platform-ability@example.com');
     $wrongToken = $staff->createToken('unrelated-token', ['some-other-ability'])->plainTextToken;
+    $missingVersionToken = $staff->createToken('missing-version-token', ['platform-dashboard'])->plainTextToken;
     $rightToken = createPlatformApiTokenForTest($staff, 'platform-dashboard-token');
 
     Auth::forgetGuards();
 
     $this->withToken($wrongToken)
+        ->getJson('/api/v1/admin/companies')
+        ->assertForbidden();
+
+    Auth::forgetGuards();
+
+    $this->withToken($missingVersionToken)
         ->getJson('/api/v1/admin/companies')
         ->assertForbidden();
 
