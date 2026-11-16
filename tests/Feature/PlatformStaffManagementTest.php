@@ -279,3 +279,32 @@ it('revokes platform API access and clears an existing web session immediately w
         'revoked_by_user_id' => $this->superAdmin->id,
     ]);
 });
+
+
+it('normalizes platform staff names and emails before validation', function (): void {
+    createPlatformStaffForTest($this, 'normalized-platform-staff@example.com');
+
+    Auth::forgetGuards();
+
+    $this->withToken($this->superAdminToken)
+        ->postJson('/api/v1/admin/platform-staff', [
+            'full_name' => '   ',
+            'email' => 'blank-platform-name@example.com',
+            'password' => 'BlankPlatformStaff123',
+            'role_key' => 'company_viewer',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('full_name');
+
+    Auth::forgetGuards();
+
+    $this->withToken($this->superAdminToken)
+        ->postJson('/api/v1/admin/platform-staff', [
+            'full_name' => 'Duplicate Platform Staff',
+            'email' => ' NORMALIZED-PLATFORM-STAFF@EXAMPLE.COM ',
+            'password' => 'DuplicatePlatformStaff123',
+            'role_key' => 'company_viewer',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('email');
+});
