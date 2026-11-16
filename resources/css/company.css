@@ -1,3 +1,5 @@
+[hidden] { display: none !important; }
+
 :root {
     --company-ink: #1A1A1A;
     --company-secondary: #5E5E5E;
