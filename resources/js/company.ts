@@ -230,16 +230,38 @@ function showLogin(message = ''): void {
         const values = new FormData(form);
         const email = String(values.get('email') ?? '').trim().toLowerCase();
         const password = String(values.get('password') ?? '');
+        const requestedWorkspaceSlug = new URLSearchParams(window.location.search)
+            .get('workspace')?.trim().toLowerCase() ?? '';
         error.hidden = true;
         button.disabled = true;
         button.textContent = 'جارٍ تسجيل الدخول...';
 
         try {
+            const loginPayload: { email: string; password: string; workspace_slug?: string } = { email, password };
+            if (requestedWorkspaceSlug) {
+                loginPayload.workspace_slug = requestedWorkspaceSlug;
+            }
+
             const response = await api<{ user: { full_name: string }; token: string; workspaces: Workspace[] }>(
                 '/api/v1/company/auth/login',
-                { method: 'POST', body: JSON.stringify({ email, password }) },
+                { method: 'POST', body: JSON.stringify(loginPayload) },
             );
+
+            const selectedWorkspace = requestedWorkspaceSlug
+                ? response.data.workspaces.find(workspace => workspace.slug === requestedWorkspaceSlug)
+                : undefined;
+
+            if (requestedWorkspaceSlug && !selectedWorkspace) {
+                throw new Error('الحساب غير مرتبط بمساحة العمل المحددة.');
+            }
+
             sessionStorage.setItem(tokenKey, response.data.token);
+
+            if (selectedWorkspace) {
+                window.location.assign(appPath('/company/' + encodeURIComponent(selectedWorkspace.slug)));
+                return;
+            }
+
             await chooseWorkspace(response.data.workspaces);
         } catch (exception) {
             error.textContent = exception instanceof Error ? exception.message : 'تعذر تسجيل الدخول.';

@@ -222,9 +222,31 @@ it('keeps company dashboard accounts out of Flutter login and authenticates them
     $this->postJson('/api/v1/company/auth/login', [
         'email' => $manager->email,
         'password' => 'CompanyManagerPass123',
+        'workspace_slug' => $company->slug,
     ])->assertOk()
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.workspaces.0.slug', $company->slug);
+});
+
+it('rejects a requested workspace the company account does not belong to before creating a token', function (): void {
+    createRentoCompanyForWorkspaceTest($this, 'workspace-login-scope');
+    $manager = User::query()
+        ->where('email', 'workspace-login-scope-manager@example.com')
+        ->firstOrFail();
+
+    Auth::forgetGuards();
+
+    $this->postJson('/api/v1/company/auth/login', [
+        'email' => $manager->email,
+        'password' => 'CompanyManagerPass123',
+        'workspace_slug' => 'different-company-workspace',
+    ])->assertUnprocessable()
+        ->assertJsonPath('errors.workspace_slug.0', 'بيانات الدخول غير مرتبطة بمساحة العمل المحددة.');
+
+    $this->assertDatabaseMissing('personal_access_tokens', [
+        'tokenable_id' => $manager->id,
+        'name' => 'rento-company-dashboard',
+    ]);
 });
 
 

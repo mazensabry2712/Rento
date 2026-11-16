@@ -19,6 +19,7 @@ class CompanyAuthController extends Controller
         $validated = $request->validate([
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'max:255'],
+            'workspace_slug' => ['sometimes', 'nullable', 'string', 'max:190', 'regex:/\\A[a-zA-Z0-9][a-zA-Z0-9_-]*\\z/'],
         ]);
 
         $user = User::query()
@@ -54,6 +55,18 @@ class CompanyAuthController extends Controller
                 'code' => 'company_workspace_unavailable',
                 'message' => 'No active company workspace is available for this account.',
             ], 403);
+        }
+
+        $requestedWorkspaceSlug = isset($validated['workspace_slug'])
+            ? mb_strtolower(trim($validated['workspace_slug']))
+            : null;
+
+        if ($requestedWorkspaceSlug !== null && ! $memberships->contains(
+            fn (CompanyMembership $membership): bool => $membership->company?->slug === $requestedWorkspaceSlug,
+        )) {
+            throw ValidationException::withMessages([
+                'workspace_slug' => ['بيانات الدخول غير مرتبطة بمساحة العمل المحددة.'],
+            ]);
         }
 
         $token = $user->createToken(

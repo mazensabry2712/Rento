@@ -109,7 +109,12 @@ export function renderCompaniesPage(root: HTMLElement): void {
                         + '<td><span class="admin-status ' + statusTone(company.status) + '">'
                         + statusLabel(company.status) + '</span></td>'
                         + '<td>' + dateLabel(company.created_at) + '</td>'
-                        + '<td><button class="admin-button admin-button-small" type="button" data-company-status="'
+                        + '<td>'
+                        + (company.status === 'active'
+                            ? '<a class="admin-button admin-button-small" href="' + esc('/company/login?workspace=' + encodeURIComponent(company.slug))
+                                + '" target="_blank" rel="noopener noreferrer">دخول مساحة العمل</a> '
+                            : '<button class="admin-button admin-button-small" type="button" disabled>المساحة موقوفة</button> ')
+                        + '<button class="admin-button admin-button-small" type="button" data-company-status="'
                         + esc(company.slug) + '" data-next-status="' + (company.status === 'active' ? 'suspended' : 'active')
                         + '">' + (company.status === 'active' ? 'إيقاف' : 'إعادة التفعيل') + '</button></td>'
                         + '</tr>').join('') + '</tbody></table></div>';
