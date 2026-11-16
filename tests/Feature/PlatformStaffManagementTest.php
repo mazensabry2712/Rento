@@ -195,6 +195,23 @@ it('allows a platform auditor to read sanitized central audit logs only', functi
         ->assertOk();
 });
 
+it('keeps platform staff accounts out of mobile authentication and does not issue mobile tokens', function (): void {
+    $staff = createPlatformStaffForTest($this, 'platform-mobile-denied@example.com');
+
+    $this->postJson('/api/v1/auth/login', [
+        'email' => $staff->email,
+        'password' => 'PlatformStaffPass123',
+        'device_name' => 'rento-mobile',
+    ])
+        ->assertForbidden()
+        ->assertJsonPath('code', 'company_dashboard_only');
+
+    $this->assertDatabaseMissing('personal_access_tokens', [
+        'tokenable_id' => $staff->id,
+        'name' => 'rento-mobile',
+    ]);
+});
+
 it('authenticates platform staff with a scoped token into their workspace and denies ordinary admin pages', function (): void {
     $staff = createPlatformStaffForTest($this, 'platform-login@example.com');
 
