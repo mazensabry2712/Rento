@@ -1,7 +1,7 @@
 # RENTO — Packages & Technology Stack
 
 **Inventory date:** 2026-11-16  
-**Code inventory baseline:** `main @ 9370d90afc000cb7ea80cb2c71cfa5fbdd4ee48a` (documentation refresh commits follow; dependency inventory is unchanged by those docs-only commits)
+**Code inventory baseline:** `main @ 9bfee282dce87442e20e3180de267aa5475dee45` (documentation refresh commits follow; dependency inventory is unchanged by those docs-only commits)
 
 > هذا الملف يفرق بين الاعتمادات المثبتة فعلًا والاقتراحات المستقبلية. تم فحص `composer.json` و`composer.lock` و`package.json` و`package-lock.json` على main. لا يعني اقتراح Package أنها مثبّتة أو معتمدة للتنفيذ.
 
