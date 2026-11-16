@@ -115,6 +115,7 @@ const permissionLabels: Record<string, string> = {
     'company.properties.delete': 'حذف العقارات',
     'company.properties.submit': 'إرسال العقارات للمراجعة',
     'company.bookings.view': 'عرض الحجوزات',
+    'company.bookings.view_tenant_contact': 'عرض رقم هاتف المستأجر',
     'company.bookings.respond': 'الرد على طلبات الحجز',
     'company.settings.view': 'عرض إعدادات الشركة',
     'company.settings.update': 'تعديل إعدادات الشركة',
@@ -122,7 +123,7 @@ const permissionLabels: Record<string, string> = {
 };
 
 let activeWorkspace: Workspace | null = null;
-let activePage: 'staff' | 'properties' | 'bookings' = 'staff';
+let activePage: 'staff' | 'properties' | 'bookings' | 'settings' | 'audit' = 'staff';
 let currentStaff: StaffMember[] = [];
 let currentProperties: CompanyProperty[] = [];
 let currentBookings: CompanyBooking[] = [];
@@ -365,6 +366,8 @@ function renderWorkspace(workspace: Workspace): void {
         ['staff', 'الموظفون والصلاحيات'],
         ['properties', 'العقارات'],
         ['bookings', 'الحجوزات'],
+        ['settings', 'إعدادات الشركة'],
+        ['audit', 'سجل النشاط'],
     ].map(([page, label]) => '<button type="button" class="company-nav-link company-nav-button '
         + (page === activePage ? 'active' : '') + '" data-page="' + page + '">' + label + '</button>').join('');
     root.innerHTML = '<div class="company-shell"><aside class="company-sidebar">'
@@ -405,6 +408,22 @@ function renderWorkspace(workspace: Workspace): void {
         + '<section class="company-panel"><div class="company-panel-heading"><div><h3>طلبات الحجز</h3>'
         + '<p>طلبات الحجز المرتبطة بعقارات مساحة العمل الحالية فقط.</p></div><span id="bookings-count" class="company-panel-count">—</span></div>'
         + '<div id="company-bookings-list" class="company-record-list"><div class="company-loading">جارٍ تحميل الحجوزات...</div></div></section></section>'
+        + '<section id="company-settings-page" hidden><div class="company-page-heading"><div><p class="company-eyebrow">بيانات مساحة العمل</p>'
+        + '<h2>إعدادات الشركة</h2><p>تحديث بيانات الشركة الأساسية ووسائل التواصل، دون تغيير رابط مساحة العمل.</p></div>'
+        + '<div class="company-heading-actions"><button class="company-button company-button-secondary" data-action="reload-settings">تحديث</button></div></div>'
+        + '<form id="company-settings-form" class="company-panel"><div class="company-form-grid">'
+        + '<label>اسم الشركة<input name="name" maxlength="180" minlength="2" required></label>'
+        + '<label>البريد الإلكتروني الرسمي<input name="contact_email" type="email" maxlength="255" dir="ltr"></label>'
+        + '<label>رقم هاتف الشركة<input name="contact_phone" type="tel" maxlength="32" dir="ltr"></label>'
+        + '<label>رابط مساحة العمل<input name="slug" readonly dir="ltr"></label></div>'
+        + '<p id="company-settings-status" class="company-inline-note" role="status"></p>'
+        + '<div class="company-heading-actions"><button class="company-button company-button-primary" type="submit" id="save-company-settings">حفظ التغييرات</button></div></form></section>'
+        + '<section id="company-audit-page" hidden><div class="company-page-heading"><div><p class="company-eyebrow">مراجعة العمليات</p>'
+        + '<h2>سجل نشاط الشركة</h2><p>سجل العمليات الإدارية التي تمت داخل مساحة العمل الحالية.</p></div>'
+        + '<div class="company-heading-actions"><button class="company-button company-button-secondary" data-action="reload-audit">تحديث</button></div></div>'
+        + '<section class="company-panel"><div class="company-panel-heading"><div><h3>آخر الأنشطة</h3>'
+        + '<p>يتم إخفاء عناوين الاتصال والبيانات الخاصة من سجل العرض.</p></div><span id="audit-count" class="company-panel-count">—</span></div>'
+        + '<div id="company-audit-list" class="company-record-list"><div class="company-loading">جارٍ تحميل سجل النشاط...</div></div></section></section>'
         + '</section><footer class="company-footer"><span>RENTO</span><span>مساحة عمل الشركات</span></footer></main></div>';
 
     void navigateToPage('staff');
@@ -620,7 +639,7 @@ root.addEventListener('click', async event => {
     if (!(target instanceof HTMLElement)) return;
 
     const page = target.closest<HTMLElement>('[data-page]')?.dataset.page;
-    if (page === 'staff' || page === 'properties' || page === 'bookings') {
+    if (page === 'staff' || page === 'properties' || page === 'bookings' || page === 'settings' || page === 'audit') {
         await navigateToPage(page);
         return;
     }
@@ -682,6 +701,14 @@ root.addEventListener('click', async event => {
         await loadBookings();
         return;
     }
+    if (action === 'reload-settings') {
+        await loadSettings();
+        return;
+    }
+    if (action === 'reload-audit') {
+        await loadAudit();
+        return;
+    }
     if (action === 'create-staff') {
         openCreateStaffDialog();
         return;
@@ -704,19 +731,180 @@ root.addEventListener('click', async event => {
     }
 });
 
-async function navigateToPage(page: 'staff' | 'properties' | 'bookings'): Promise<void> {
+interface CompanySettings {
+    id: number;
+    name: string;
+    slug: string;
+    status: string;
+    contact_email: string | null;
+    contact_phone: string | null;
+}
+
+interface CompanyAuditEntry {
+    id: number;
+    event: string;
+    created_at: string;
+    actor: { full_name: string } | null;
+    subject: { full_name: string } | null;
+    metadata: Record<string, unknown>;
+}
+
+function companyWorkspaceEndpoint(segment: string): string {
+    if (!activeWorkspace) throw new Error('لم يتم تحديد مساحة الشركة.');
+    return '/api/v1/company/workspaces/' + encodeURIComponent(activeWorkspace.slug) + '/' + segment;
+}
+
+async function loadSettings(): Promise<void> {
+    const form = root.querySelector<HTMLFormElement>('#company-settings-form');
+    const status = root.querySelector<HTMLElement>('#company-settings-status');
+    if (!form || !status) return;
+    status.textContent = 'جارٍ تحميل إعدادات الشركة...';
+
+    try {
+        const response = await api<{ company: CompanySettings }>(companyWorkspaceEndpoint('settings'));
+        const company = response.data.company;
+        const canUpdate = response.capabilities?.settings_update === true;
+        (form.elements.namedItem('name') as HTMLInputElement).value = company.name ?? '';
+        (form.elements.namedItem('contact_email') as HTMLInputElement).value = company.contact_email ?? '';
+        (form.elements.namedItem('contact_phone') as HTMLInputElement).value = company.contact_phone ?? '';
+        (form.elements.namedItem('slug') as HTMLInputElement).value = company.slug ?? '';
+        form.querySelectorAll<HTMLInputElement>('input').forEach(input => {
+            input.readOnly = input.name === 'slug' || !canUpdate;
+        });
+        const submit = form.querySelector<HTMLButtonElement>('#save-company-settings');
+        if (submit) submit.hidden = !canUpdate;
+        status.textContent = canUpdate
+            ? 'يمكنك تعديل البيانات الأساسية ووسائل التواصل.'
+            : 'حسابك لديه صلاحية العرض فقط.';
+    } catch (error) {
+        status.textContent = error instanceof Error ? error.message : 'تعذر تحميل إعدادات الشركة.';
+        form.querySelectorAll<HTMLInputElement>('input').forEach(input => { input.readOnly = true; });
+        const submit = form.querySelector<HTMLButtonElement>('#save-company-settings');
+        if (submit) submit.hidden = true;
+    }
+}
+
+async function saveCompanySettings(form: HTMLFormElement): Promise<void> {
+    const submit = form.querySelector<HTMLButtonElement>('#save-company-settings');
+    const status = form.querySelector<HTMLElement>('#company-settings-status');
+    if (!submit || !status || submit.disabled) return;
+
+    const values = new FormData(form);
+    submit.disabled = true;
+    submit.textContent = 'جارٍ الحفظ...';
+    status.textContent = '';
+
+    try {
+        await api<{ company: CompanySettings }>(companyWorkspaceEndpoint('settings'), {
+            method: 'PATCH',
+            body: JSON.stringify({
+                name: String(values.get('name') ?? '').trim(),
+                contact_email: String(values.get('contact_email') ?? '').trim() || null,
+                contact_phone: String(values.get('contact_phone') ?? '').trim() || null,
+            }),
+        });
+        showNotice('تم حفظ إعدادات الشركة.');
+        await loadSettings();
+    } catch (error) {
+        status.textContent = error instanceof Error ? error.message : 'تعذر حفظ إعدادات الشركة.';
+    } finally {
+        submit.disabled = false;
+        submit.textContent = 'حفظ التغييرات';
+    }
+}
+
+function auditEventLabel(event: string): string {
+    const labels: Record<string, string> = {
+        'company.created': 'إنشاء مساحة الشركة',
+        'company.status_changed': 'تغيير حالة الشركة',
+        'company.settings_updated': 'تحديث إعدادات الشركة',
+        'company.staff_created': 'إضافة موظف',
+        'company.staff_permissions_updated': 'تحديث صلاحيات موظف',
+        'company.staff_status_changed': 'تغيير حالة موظف',
+        'company.property_created': 'إضافة عقار',
+        'company.property_updated': 'تعديل عقار',
+        'company.property_submitted': 'إرسال عقار للمراجعة',
+        'company.property_photos_uploaded': 'رفع صور عقار',
+        'company.property_photo_deleted': 'حذف صورة عقار',
+        'company.property_availability_updated': 'تحديث توافر عقار',
+        'company.property_archived': 'أرشفة عقار',
+    };
+    return labels[event] ?? 'عملية إدارية';
+}
+
+function auditCard(entry: CompanyAuditEntry): string {
+    const date = new Intl.DateTimeFormat('ar-EG', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'Africa/Cairo',
+    }).format(new Date(entry.created_at));
+    const actor = entry.actor?.full_name ?? 'مستخدم النظام';
+    const subject = entry.subject?.full_name;
+    const metadata = entry.metadata ?? {};
+    const details = [
+        metadata.property_code ? 'كود العقار: ' + String(metadata.property_code) : '',
+        metadata.status ? 'الحالة: ' + String(metadata.status) : '',
+        metadata.availability_status ? 'التوافر: ' + String(metadata.availability_status) : '',
+        Array.isArray(metadata.changed_fields) ? 'الحقول المعدلة: ' + metadata.changed_fields.map(String).join('، ') : '',
+        Array.isArray(metadata.permissions) ? 'الصلاحيات: ' + metadata.permissions.map(String).join('، ') : '',
+    ].filter(Boolean).join(' · ');
+
+    return '<article class="company-record-card"><div class="company-record-main">'
+        + '<div class="company-record-avatar">✓</div><div class="company-record-copy">'
+        + '<strong>' + escapeHtml(auditEventLabel(entry.event)) + '</strong>'
+        + '<span>' + escapeHtml(actor) + (subject ? ' · ' + escapeHtml(subject) : '') + '</span>'
+        + '<small>' + escapeHtml(date) + '</small></div></div>'
+        + (details ? '<div class="company-record-meta"><span>' + escapeHtml(details) + '</span></div>' : '')
+        + '</article>';
+}
+
+async function loadAudit(): Promise<void> {
+    const list = root.querySelector<HTMLElement>('#company-audit-list');
+    const count = root.querySelector<HTMLElement>('#audit-count');
+    if (!list || !count) return;
+    list.innerHTML = '<div class="company-loading">جارٍ تحميل سجل النشاط...</div>';
+
+    try {
+        const response = await api<{ items: CompanyAuditEntry[]; meta: { total: number } }>(
+            companyWorkspaceEndpoint('audit'),
+        );
+        const entries = response.data.items ?? [];
+        count.textContent = String(response.data.meta?.total ?? entries.length);
+        list.innerHTML = entries.length
+            ? entries.map(auditCard).join('')
+            : '<div class="company-empty">لا توجد أنشطة مسجلة لهذه الشركة.</div>';
+    } catch (error) {
+        list.innerHTML = '<div class="company-empty company-error">'
+            + escapeHtml(error instanceof Error ? error.message : 'تعذر تحميل سجل النشاط.')
+            + '<p>تأكد من امتلاك صلاحية عرض سجل نشاط الشركة.</p></div>';
+        count.textContent = '—';
+    }
+}
+
+root.addEventListener('submit', async event => {
+    const target = event.target;
+    if (!(target instanceof HTMLFormElement) || target.id !== 'company-settings-form') return;
+    event.preventDefault();
+    await saveCompanySettings(target);
+});
+
+async function navigateToPage(page: 'staff' | 'properties' | 'bookings' | 'settings' | 'audit'): Promise<void> {
     activePage = page;
-    for (const pageName of ['staff', 'properties', 'bookings'] as const) {
+    const pageNames = ['staff', 'properties', 'bookings', 'settings', 'audit'] as const;
+    for (const pageName of pageNames) {
         const section = root.querySelector<HTMLElement>('#company-' + pageName + '-page');
         if (section) section.hidden = pageName !== page;
     }
     root.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(button => {
         button.classList.toggle('active', button.dataset.page === page);
     });
+    root.querySelector('.company-sidebar')?.classList.remove('company-sidebar-open');
 
     if (page === 'staff') await loadStaff();
     if (page === 'properties') await loadProperties();
     if (page === 'bookings') await loadBookings();
+    if (page === 'settings') await loadSettings();
+    if (page === 'audit') await loadAudit();
 }
 
 function propertyStatusLabel(property: CompanyProperty): string {
