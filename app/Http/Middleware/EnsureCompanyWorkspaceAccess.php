@@ -4,10 +4,12 @@ namespace App\Http\Middleware;
 
 use App\Enums\UserRole;
 use App\Models\Company;
+use App\Models\CompanyMembership;
 use App\Models\User;
 use App\Services\Workspaces\PermissionTeamContext;
 use Closure;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureCompanyWorkspaceAccess
@@ -38,11 +40,22 @@ class EnsureCompanyWorkspaceAccess
         if (! $isPlatformSuperAdmin) {
             abort_unless($user->role === UserRole::Business, Response::HTTP_FORBIDDEN);
             abort_unless($company->status === 'active', Response::HTTP_FORBIDDEN);
+            $membership = $company->memberships()
+                ->where('user_id', $user->id)
+                ->where('status', 'active')
+                ->first();
+
+            $token = $user->currentAccessToken();
+            $membershipAbility = $membership instanceof CompanyMembership
+                ? 'company-membership-version:'.$membership->id.':'.$membership->access_version
+                : null;
+
             abort_unless(
-                $company->memberships()
-                    ->where('user_id', $user->id)
-                    ->where('status', 'active')
-                    ->exists(),
+                $membership instanceof CompanyMembership
+                    && $token instanceof PersonalAccessToken
+                    && in_array('company-dashboard', $token->abilities, true)
+                    && $membershipAbility !== null
+                    && in_array($membershipAbility, $token->abilities, true),
                 Response::HTTP_FORBIDDEN,
             );
         }
