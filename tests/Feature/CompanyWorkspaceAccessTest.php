@@ -405,3 +405,55 @@ it('scopes company audit logs to the current workspace and omits private network
 
     expect($response->json('data.items.0.metadata.permissions'))->toBe(['company.staff.view']);
 });
+
+
+it('returns only delegated workspace page capabilities for company staff', function (): void {
+    $company = createRentoCompanyForWorkspaceTest($this, 'workspace-capability-scope');
+    $manager = User::query()
+        ->where('email', 'workspace-capability-scope-manager@example.com')
+        ->firstOrFail();
+    $managerToken = $manager->createToken('workspace-capability-manager', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Limited Workspace Staff',
+            'email' => 'limited-workspace-staff@example.com',
+            'password' => 'LimitedWorkspaceStaff123',
+            'permissions' => ['company.staff.view'],
+        ])
+        ->assertCreated();
+
+    $staff = User::query()
+        ->where('email', 'limited-workspace-staff@example.com')
+        ->firstOrFail();
+
+    Auth::forgetGuards();
+
+    $this->postJson('/api/v1/company/auth/login', [
+        'email' => $staff->email,
+        'password' => 'LimitedWorkspaceStaff123',
+        'workspace_slug' => $company->slug,
+    ])
+        ->assertOk()
+        ->assertJsonPath('data.workspaces.0.capabilities.staff_view', true)
+        ->assertJsonPath('data.workspaces.0.capabilities.properties_view', false)
+        ->assertJsonPath('data.workspaces.0.capabilities.bookings_view', false)
+        ->assertJsonPath('data.workspaces.0.capabilities.settings_view', false)
+        ->assertJsonPath('data.workspaces.0.capabilities.audit_view', false);
+
+    Auth::forgetGuards();
+
+    $this->postJson('/api/v1/company/auth/login', [
+        'email' => $manager->email,
+        'password' => 'CompanyManagerPass123',
+        'workspace_slug' => $company->slug,
+    ])
+        ->assertOk()
+        ->assertJsonPath('data.workspaces.0.capabilities.staff_view', true)
+        ->assertJsonPath('data.workspaces.0.capabilities.properties_view', true)
+        ->assertJsonPath('data.workspaces.0.capabilities.bookings_view', true)
+        ->assertJsonPath('data.workspaces.0.capabilities.settings_view', true)
+        ->assertJsonPath('data.workspaces.0.capabilities.audit_view', true);
+});
