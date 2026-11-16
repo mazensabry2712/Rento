@@ -35,6 +35,19 @@ The following modules are documented in code and current Admin docs. Their exist
 | Activity log | Successful admin write-operation audit feed and filters |
 | Firebase | Integration settings/broadcast operations exposed through Admin code; actual provider/device delivery must be tested separately |
 
+## 2.1 Platform Staff and Company Workspace consoles
+
+The platform/company control work is implemented as separate authorization scopes from the legacy operational Admin dashboard:
+
+- Platform Staff use a Platform Membership and one of the fixed Company Viewer, Company Operator or Platform Auditor roles. These are not generic custom roles and do not grant ordinary Admin moderation access.
+- Platform Super Admin alone manages Platform Staff. Platform Operators may create companies within their limited permission; Auditors are read-only on the sanitized Platform audit feed.
+- Company Dashboard is a separate `/company` shell with Company Membership and company-scoped permissions for staff, properties, bookings, settings and audit.
+- Protected dashboard API requests use explicit Bearer tokens and do not send web-session cookies; the web login/refresh/logout routes keep their session/CSRF protection.
+- The legacy `role:admin` scope still powers existing operational Admin modules. It has not yet been split into the proposed User/Property/Booking/Finance/Support moderator matrix below.
+- Invitations/forced-password setup, mandatory MFA, a custom role builder, Primary Owner transfer and plan/entitlements administration are not implemented.
+
+See [DOC/21 — Admin Interface](21-ADMIN-INTERFACE.md), [DOC/31 — Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md) and [DOC/32 — Release Runbook](32-COMPANY-PLATFORM-RELEASE-RUNBOOK.md).
+
 ### Admin authority boundaries
 
 - Admin booking details are read-only. Owner accepts/rejects booking requests.
@@ -113,7 +126,7 @@ The following modules are documented in code and current Admin docs. Their exist
 
 ## 5. Future permission matrix
 
-The current Admin role is a broad internal role. Fine-grained permissions require an approved role matrix before implementation.
+The existing operational Admin role remains broad. The Platform Staff roles above are a separate central-company control scope; they do not create a granular permission model for the legacy operational Admin modules. Fine-grained User/Property/Booking/Finance/Support roles below still require an approved role matrix before implementation.
 
 | Role (proposed) | Access intent |
 |---|---|
