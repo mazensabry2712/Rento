@@ -10,6 +10,7 @@ use App\Services\Workspaces\PermissionTeamContext;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Spatie\Permission\PermissionRegistrar;
 
 uses(LazilyRefreshDatabase::class);
 
@@ -314,4 +315,39 @@ it('requires the explicit tenant contact permission even for the company manager
         ->assertOk()
         ->assertJsonPath('data.0.tenant.phone', null)
         ->assertJsonPath('capabilities.bookings_view_tenant_contact', false);
+});
+
+
+it('backfills tenant contact permission for existing company manager roles', function (): void {
+    [$company, $manager] = createRentoBookingCompany($this, 'legacy-manager-contact-backfill');
+    $property = createRentoCompanyBookingProperty($company, $manager);
+    $tenant = User::factory()->create([
+        'role' => UserRole::Tenant,
+        'status' => 'approved',
+        'phone' => '01011223344',
+    ]);
+    createRentoPendingBooking($property, $tenant);
+    $token = $manager->createToken('legacy-manager-contact-backfill', ['company-dashboard'])->plainTextToken;
+
+    app(PermissionTeamContext::class)->runInCompany($company->id, function () use ($company): void {
+        Role::query()
+            ->where('name', 'company_manager')
+            ->where('company_id', $company->id)
+            ->firstOrFail()
+            ->revokePermissionTo('company.bookings.view_tenant_contact');
+    }, $manager);
+
+    $migration = require database_path(
+        'migrations/2026_11_16_120001_backfill_company_booking_contact_permission.php',
+    );
+    $migration->up();
+
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/company/workspaces/'.$company->slug.'/bookings')
+        ->assertOk()
+        ->assertJsonPath('data.0.tenant.phone', '01011223344')
+        ->assertJsonPath('capabilities.bookings_view_tenant_contact', true);
 });
