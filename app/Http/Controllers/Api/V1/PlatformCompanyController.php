@@ -25,6 +25,15 @@ class PlatformCompanyController extends Controller
     public function index(Request $request): JsonResponse
     {
         $companies = Company::query()
+            ->select([
+                'id',
+                'name',
+                'slug',
+                'contact_email',
+                'contact_phone',
+                'status',
+                'created_at',
+            ])
             ->withCount('memberships')
             ->latest('id')
             ->paginate(25);
@@ -45,12 +54,47 @@ class PlatformCompanyController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        foreach (['name', 'slug', 'contact_email', 'contact_phone'] as $field) {
+            if (! is_string($request->input($field))) {
+                continue;
+            }
+
+            $value = trim($request->input($field));
+            if (in_array($field, ['slug', 'contact_email'], true)) {
+                $value = mb_strtolower($value);
+            } elseif ($field === 'contact_phone' && $value === '') {
+                $value = null;
+            }
+
+            $request->merge([$field => $value]);
+        }
+
+        $managerInput = $request->input('manager');
+        if (is_array($managerInput)) {
+            foreach (['full_name', 'email', 'phone'] as $field) {
+                if (! is_string($managerInput[$field] ?? null)) {
+                    continue;
+                }
+
+                $value = trim($managerInput[$field]);
+                if ($field === 'email') {
+                    $value = mb_strtolower($value);
+                } elseif ($field === 'phone' && $value === '') {
+                    $value = null;
+                }
+
+                $managerInput[$field] = $value;
+            }
+
+            $request->merge(['manager' => $managerInput]);
+        }
+
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:180'],
+            'name' => ['required', 'string', 'min:2', 'max:180'],
             'slug' => ['required', 'string', 'alpha_dash', 'max:190', Rule::unique('companies', 'slug')],
             'contact_email' => ['nullable', 'email', 'max:255'],
             'contact_phone' => ['nullable', 'string', 'max:32'],
-            'manager.full_name' => ['required', 'string', 'max:255'],
+            'manager.full_name' => ['required', 'string', 'min:2', 'max:255'],
             'manager.email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
             'manager.password' => ['required', 'string', 'min:12', 'max:255'],
             'manager.phone' => ['nullable', 'string', 'max:32'],
@@ -98,7 +142,6 @@ class PlatformCompanyController extends Controller
                 'event' => 'company.created',
                 'metadata' => [
                     'company_slug' => $company->slug,
-                    'manager_email' => $manager->email,
                 ],
                 'ip_address' => $request->ip(),
                 'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
@@ -112,10 +155,19 @@ class PlatformCompanyController extends Controller
             'success' => true,
             'message' => 'تم إنشاء الشركة ومساحة العمل وحساب مدير الشركة.',
             'data' => [
-                'company' => $company,
+                'company' => [
+                    'id' => $company->id,
+                    'name' => $company->name,
+                    'slug' => $company->slug,
+                    'contact_email' => $company->contact_email,
+                    'contact_phone' => $company->contact_phone,
+                    'status' => $company->status,
+                    'memberships_count' => $company->memberships_count,
+                    'created_at' => $company->created_at,
+                ],
                 'manager' => [
                     'full_name' => $validated['manager']['full_name'],
-                    'email' => mb_strtolower(trim($validated['manager']['email'])),
+                    'email' => $validated['manager']['email'],
                 ],
             ],
         ], 201);
@@ -127,22 +179,40 @@ class PlatformCompanyController extends Controller
             'status' => ['required', Rule::in(['active', 'suspended'])],
         ]);
 
-        $company->forceFill(['status' => $validated['status']])->save();
+        $updatedCompany = DB::transaction(function () use ($company, $validated, $request): Company {
+            $lockedCompany = Company::query()
+                ->whereKey($company->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        WorkspaceAuditLog::query()->create([
-            'company_id' => $company->id,
-            'actor_user_id' => $request->user()->id,
-            'event' => 'company.status_changed',
-            'metadata' => ['status' => $company->status],
-            'ip_address' => $request->ip(),
-            'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
-            'created_at' => now(),
-        ]);
+            $lockedCompany->forceFill(['status' => $validated['status']])->save();
+
+            WorkspaceAuditLog::query()->create([
+                'company_id' => $lockedCompany->id,
+                'actor_user_id' => $request->user()->id,
+                'event' => 'company.status_changed',
+                'metadata' => ['status' => $lockedCompany->status],
+                'ip_address' => $request->ip(),
+                'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
+                'created_at' => now(),
+            ]);
+
+            return $lockedCompany->fresh();
+        });
 
         return response()->json([
             'success' => true,
             'message' => 'تم تحديث حالة الشركة.',
-            'data' => ['company' => $company->fresh()],
+            'data' => [
+                'company' => [
+                    'id' => $updatedCompany->id,
+                    'name' => $updatedCompany->name,
+                    'slug' => $updatedCompany->slug,
+                    'contact_email' => $updatedCompany->contact_email,
+                    'contact_phone' => $updatedCompany->contact_phone,
+                    'status' => $updatedCompany->status,
+                ],
+            ],
         ]);
     }
 }
