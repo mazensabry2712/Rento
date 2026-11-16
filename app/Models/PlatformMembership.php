@@ -21,6 +21,7 @@ class PlatformMembership extends Model
         return [
             'granted_at' => 'datetime',
             'revoked_at' => 'datetime',
+            'access_version' => 'integer',
         ];
     }
 
