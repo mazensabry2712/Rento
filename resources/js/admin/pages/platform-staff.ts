@@ -86,6 +86,7 @@ export function renderPlatformStaffPage(root: HTMLElement): void {
             );
             const data = response.data;
             const staff = data.staff ?? [];
+            currentStaff = staff;
             roles = data.roles ?? [];
 
             const active = staff.filter(item => item.status === 'active').length;
@@ -283,10 +284,5 @@ export function renderPlatformStaffPage(root: HTMLElement): void {
     });
 
     let currentStaff: PlatformStaff[] = [];
-    const originalLoad = load;
-    // Refresh the in-memory rows used by role editing after each server response.
-    void (async () => {
-        await originalLoad();
-        currentStaff = []; // role actions will refresh from the current rendered table on demand below.
-    })();
+    void load();
 }
