@@ -31,7 +31,6 @@ class CompanyBookingResource extends JsonResource
         $canViewTenantContact = $actor !== null && (
             app(PermissionTeamContext::class)->isPlatformSuperAdmin($actor)
             || $actor->can('company.bookings.view_tenant_contact')
-            || $actor->hasRole('company_manager')
         );
 
         return [
