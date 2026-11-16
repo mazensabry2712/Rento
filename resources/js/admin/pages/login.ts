@@ -3,6 +3,7 @@ import { appPath, csrfToken, requestJson, type ApiEnvelope } from '../utils';
 interface LoginPayload {
     token: string;
     token_type: string;
+    redirect_to?: string;
 }
 
 export function renderLoginPage(root: HTMLElement): void {
@@ -48,7 +49,7 @@ export function renderLoginPage(root: HTMLElement): void {
             }
 
             sessionStorage.setItem('rento_admin_token', response.data.token);
-            window.location.assign(appPath('/admin'));
+            window.location.assign(appPath(response.data.redirect_to || '/admin'));
         } catch (error) {
             errorElement.textContent = error instanceof Error ? error.message : 'تعذر تسجيل الدخول.';
             errorElement.hidden = false;
