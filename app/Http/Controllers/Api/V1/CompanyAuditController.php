@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class CompanyAuditController extends Controller
 {
@@ -34,7 +35,7 @@ class CompanyAuditController extends Controller
  
         if (isset($validated['from'], $validated['to'])
             && Carbon::parse($validated['to'])->lt(Carbon::parse($validated['from']))) {
-            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'to' => ['The end date must be on or after the start date.'],
             ]);
         }
