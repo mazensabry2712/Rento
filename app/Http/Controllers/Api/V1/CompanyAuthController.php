@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\User;
 use App\Services\Workspaces\PermissionTeamContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -60,48 +62,86 @@ class CompanyAuthController extends Controller
             ], 403);
         }
 
-        $memberships = CompanyMembership::query()
-            ->with('company:id,name,slug,status')
-            ->where('user_id', $user->id)
-            ->where('status', 'active')
-            ->whereHas('company', fn ($query) => $query->where('status', 'active'))
-            ->get();
+        $requestedWorkspaceSlug = isset($validated['workspace_slug'])
+            ? mb_strtolower(trim($validated['workspace_slug']))
+            : null;
 
-        if ($memberships->isEmpty()) {
+        // Lock company rows first, then memberships, matching the company
+        // suspend/reactivate transaction order. This prevents issuing a token
+        // with a membership version that became stale during the login race.
+        $login = DB::transaction(function () use ($user, $requestedWorkspaceSlug): array {
+            $companyIds = CompanyMembership::query()
+                ->where('user_id', $user->id)
+                ->where('status', 'active')
+                ->orderBy('company_id')
+                ->pluck('company_id')
+                ->unique()
+                ->values();
+
+            if ($companyIds->isEmpty()) {
+                return ['memberships' => collect(), 'token' => null];
+            }
+
+            Company::query()
+                ->whereIn('id', $companyIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
+
+            $memberships = CompanyMembership::query()
+                ->with('company:id,name,slug,status')
+                ->where('user_id', $user->id)
+                ->where('status', 'active')
+                ->whereIn('company_id', $companyIds)
+                ->orderBy('company_id')
+                ->lockForUpdate()
+                ->get()
+                ->filter(fn (CompanyMembership $membership): bool => $membership->company?->status === 'active')
+                ->values();
+
+            if ($memberships->isEmpty()) {
+                return ['memberships' => collect(), 'token' => null];
+            }
+
+            if ($requestedWorkspaceSlug !== null && ! $memberships->contains(
+                fn (CompanyMembership $membership): bool => $membership->company?->slug === $requestedWorkspaceSlug,
+            )) {
+                throw ValidationException::withMessages([
+                    'workspace_slug' => ['بيانات الدخول غير مرتبطة بمساحة العمل المحددة.'],
+                ]);
+            }
+
+            $abilities = [
+                'company-dashboard',
+                ...$memberships->map(
+                    fn (CompanyMembership $membership): string => 'company-membership-version:'
+                        .$membership->id.':'.$membership->access_version,
+                )->all(),
+            ];
+
+            $token = $user->createToken(
+                'rento-company-dashboard',
+                $abilities,
+                now()->addDays(7),
+            );
+
+            $user->forceFill(['last_login_at' => now()])->save();
+
+            return [
+                'memberships' => $memberships,
+                'token' => $token->plainTextToken,
+            ];
+        });
+
+        $memberships = $login['memberships'];
+
+        if ($memberships->isEmpty() || ! is_string($login['token'])) {
             return response()->json([
                 'success' => false,
                 'code' => 'company_workspace_unavailable',
                 'message' => 'No active company workspace is available for this account.',
             ], 403);
         }
-
-        $requestedWorkspaceSlug = isset($validated['workspace_slug'])
-            ? mb_strtolower(trim($validated['workspace_slug']))
-            : null;
-
-        if ($requestedWorkspaceSlug !== null && ! $memberships->contains(
-            fn (CompanyMembership $membership): bool => $membership->company?->slug === $requestedWorkspaceSlug,
-        )) {
-            throw ValidationException::withMessages([
-                'workspace_slug' => ['بيانات الدخول غير مرتبطة بمساحة العمل المحددة.'],
-            ]);
-        }
-
-        $abilities = [
-            'company-dashboard',
-            ...$memberships->map(
-                fn (CompanyMembership $membership): string => 'company-membership-version:'
-                    .$membership->id.':'.$membership->access_version,
-            )->all(),
-        ];
-
-        $token = $user->createToken(
-            'rento-company-dashboard',
-            $abilities,
-            now()->addDays(7),
-        );
-
-        $user->forceFill(['last_login_at' => now()])->save();
 
         return response()->json([
             'success' => true,
@@ -113,7 +153,7 @@ class CompanyAuthController extends Controller
                     'email' => $user->email,
                     'role' => $user->role->value,
                 ],
-                'token' => $token->plainTextToken,
+                'token' => $login['token'],
                 'token_type' => 'Bearer',
                 'workspaces' => $memberships->map(
                     fn (CompanyMembership $membership): array => $this->presentWorkspace($membership, $user),
