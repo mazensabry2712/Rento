@@ -27,6 +27,7 @@ The central platform console is served through the existing internal Admin surfa
 - The current ready-made platform roles are Company Viewer, Company Operator and Platform Auditor. The role assignments are fixed in code; a general custom Platform Role Builder and wider Support/Finance/Property Moderator modules are not implemented.
 - Platform Staff login is separate from Flutter public login. Business-only staff do not receive a public mobile token.
 - The Company Dashboard uses a separate `/company` shell and Company APIs. Each request checks the active Company Membership, Company status, token membership version, Team context and endpoint permission.
+- Dashboard API calls that carry scoped Bearer tokens deliberately omit browser web-session cookies. Admin login/session refresh/logout keep using the web session and CSRF protection; API authorization remains tied to the explicit token.
 - Company staff, property, booking, settings and audit screens are capability-gated in the UI, while the server repeats authorization on every protected API request.
 - Membership `access_version` invalidates stale Company/Platform tokens and web sessions after a status change. A reactivated account must sign in again to receive a current credential.
 - Company Settings currently allow only the company name and public contact email/phone. This is not a general settings/entitlements builder.
