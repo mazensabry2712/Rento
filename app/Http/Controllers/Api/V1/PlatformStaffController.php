@@ -1,0 +1,243 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Models\PlatformMembership;
+use App\Models\User;
+use App\Models\WorkspaceAuditLog;
+use App\Services\Workspaces\PermissionTeamContext;
+use App\Services\Workspaces\PlatformRoleProvisioner;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class PlatformStaffController extends Controller
+{
+    public function __construct(
+        private readonly PermissionTeamContext $teamContext,
+        private readonly PlatformRoleProvisioner $roleProvisioner,
+    ) {}
+
+    public function index(): JsonResponse
+    {
+        $memberships = PlatformMembership::query()
+            ->with('user:id,full_name,email,phone,status,role')
+            ->whereHas('user', fn ($query) => $query->where('role', UserRole::Business->value))
+            ->orderByDesc('id')
+            ->paginate(25);
+
+        $items = $memberships->getCollection()->map(
+            fn (PlatformMembership $membership): array => $this->present($membership),
+        )->values();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'staff' => $items,
+                'roles' => collect($this->roleProvisioner->definitions())
+                    ->map(fn (array $definition, string $key): array => [
+                        'key' => $key,
+                        'label' => $definition['label'],
+                        'description' => $definition['description'],
+                        'permissions' => $definition['permissions'],
+                    ])
+                    ->values(),
+                'meta' => [
+                    'current_page' => $memberships->currentPage(),
+                    'last_page' => $memberships->lastPage(),
+                    'per_page' => $memberships->perPage(),
+                    'total' => $memberships->total(),
+                ],
+            ],
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'full_name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+            'password' => ['required', 'string', 'min:12', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'role_key' => ['required', Rule::in(array_keys($this->roleProvisioner->definitions()))],
+        ]);
+
+        $role = $this->roleProvisioner->provision($validated['role_key']);
+
+        $membership = DB::transaction(function () use ($validated, $role, $request): PlatformMembership {
+            $staff = User::query()->create([
+                'full_name' => trim($validated['full_name']),
+                'email' => mb_strtolower(trim($validated['email'])),
+                'password' => $validated['password'],
+                'phone' => isset($validated['phone']) ? trim($validated['phone']) : null,
+                'role' => UserRole::Business,
+                'status' => 'approved',
+            ]);
+
+            $membership = PlatformMembership::query()->create([
+                'user_id' => $staff->id,
+                'granted_by_user_id' => $request->user()->id,
+                'status' => 'active',
+                'granted_at' => now(),
+            ]);
+
+            $this->teamContext->runInPlatform(
+                fn () => $staff->syncRoles([$role]),
+                $staff,
+            );
+
+            $this->writeAudit(
+                $request,
+                $staff,
+                'platform.staff_created',
+                ['role_key' => $validated['role_key']],
+            );
+
+            return $membership->load('user:id,full_name,email,phone,status,role');
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم إنشاء حساب موظف المنصة.',
+            'data' => ['staff' => $this->present($membership)],
+        ], 201);
+    }
+
+    public function updateRole(Request $request, PlatformMembership $membership): JsonResponse
+    {
+        $membership->load('user');
+        $this->ensureManageable($membership, $request);
+
+        $validated = $request->validate([
+            'role_key' => ['required', Rule::in(array_keys($this->roleProvisioner->definitions()))],
+        ]);
+
+        $role = $this->roleProvisioner->provision($validated['role_key']);
+
+        DB::transaction(function () use ($membership, $role, $validated, $request): void {
+            $this->teamContext->runInPlatform(
+                fn () => $membership->user->syncRoles([$role]),
+                $membership->user,
+            );
+
+            $this->writeAudit(
+                $request,
+                $membership->user,
+                'platform.staff_role_changed',
+                ['role_key' => $validated['role_key']],
+            );
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم تحديث دور موظف المنصة.',
+            'data' => ['staff' => $this->present($membership->fresh()->load('user'))],
+        ]);
+    }
+
+    public function updateStatus(Request $request, PlatformMembership $membership): JsonResponse
+    {
+        $membership->load('user');
+        $this->ensureManageable($membership, $request);
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(['active', 'suspended'])],
+        ]);
+
+        if ($membership->user_id === $request->user()->id) {
+            throw ValidationException::withMessages([
+                'status' => ['لا يمكنك إيقاف عضوية المنصة الخاصة بحسابك.'],
+            ]);
+        }
+
+        DB::transaction(function () use ($membership, $validated, $request): void {
+            $membership->forceFill([
+                'status' => $validated['status'],
+                'revoked_by_user_id' => $validated['status'] === 'suspended'
+                    ? $request->user()->id
+                    : null,
+                'revoked_at' => $validated['status'] === 'suspended' ? now() : null,
+            ])->save();
+
+            $this->writeAudit(
+                $request,
+                $membership->user,
+                'platform.staff_status_changed',
+                ['status' => $validated['status']],
+            );
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => $validated['status'] === 'active'
+                ? 'تمت إعادة تفعيل موظف المنصة.'
+                : 'تم إيقاف وصول موظف المنصة.',
+            'data' => ['staff' => $this->present($membership->fresh()->load('user'))],
+        ]);
+    }
+
+    private function ensureManageable(PlatformMembership $membership, Request $request): void
+    {
+        abort_unless($membership->user instanceof User, 404);
+        abort_unless($membership->user->role === UserRole::Business, 422);
+        abort_unless($membership->user_id !== $request->user()->id, 403);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function present(PlatformMembership $membership): array
+    {
+        $user = $membership->user;
+        $roleName = $this->teamContext->runInPlatform(
+            fn (): ?string => $user->getRoleNames()->first(),
+            $user,
+        );
+
+        $roleKey = $roleName !== null && str_starts_with($roleName, 'platform_')
+            ? substr($roleName, strlen('platform_'))
+            : null;
+
+        return [
+            'id' => $membership->id,
+            'status' => $membership->status,
+            'granted_at' => $membership->granted_at,
+            'user' => [
+                'id' => $user->id,
+                'full_name' => $user->full_name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'status' => $user->status,
+            ],
+            'role_key' => $roleKey,
+            'role_label' => $roleKey !== null
+                ? ($this->roleProvisioner->definitions()[$roleKey]['label'] ?? 'غير محدد')
+                : 'غير محدد',
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $metadata
+     */
+    private function writeAudit(
+        Request $request,
+        User $subject,
+        string $event,
+        array $metadata,
+    ): void {
+        WorkspaceAuditLog::query()->create([
+            'company_id' => null,
+            'actor_user_id' => $request->user()->id,
+            'subject_user_id' => $subject->id,
+            'event' => $event,
+            'metadata' => $metadata,
+            'ip_address' => $request->ip(),
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
+            'created_at' => now(),
+        ]);
+    }
+}
