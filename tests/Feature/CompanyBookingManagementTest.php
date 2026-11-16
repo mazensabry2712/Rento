@@ -298,6 +298,18 @@ it('requires the explicit tenant contact permission even for the company manager
     Auth::forgetGuards();
 
     $this->withToken($token)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Contact Permission Escalation',
+            'email' => 'manager-contact-escalation@example.com',
+            'password' => 'ManagerContactEscalation123',
+            'permissions' => ['company.bookings.view', 'company.bookings.view_tenant_contact'],
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.permissions.0', 'لا يمكنك تفويض صلاحية غير ممنوحة لك.');
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
         ->getJson('/api/v1/company/workspaces/'.$company->slug.'/bookings')
         ->assertOk()
         ->assertJsonPath('data.0.tenant.phone', null)
