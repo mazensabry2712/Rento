@@ -134,27 +134,37 @@ class PlatformStaffController extends Controller
             'role_key' => ['required', Rule::in(array_keys($this->roleProvisioner->definitions()))],
         ]);
 
-        DB::transaction(function () use ($membership, $validated, $request): void {
+        $updatedMembership = DB::transaction(function () use ($membership, $validated, $request): PlatformMembership {
             $this->mutationGuard->ensurePermission($request->user(), 'platform.permissions.manage');
+
+            $lockedMembership = PlatformMembership::query()
+                ->with('user')
+                ->whereKey($membership->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->ensureManageable($lockedMembership, $request);
             $role = $this->roleProvisioner->provision($validated['role_key']);
 
             $this->teamContext->runInPlatform(
-                fn () => $membership->user->syncRoles([$role]),
-                $membership->user,
+                fn () => $lockedMembership->user->syncRoles([$role]),
+                $lockedMembership->user,
             );
 
             $this->writeAudit(
                 $request,
-                $membership->user,
+                $lockedMembership->user,
                 'platform.staff_role_changed',
                 ['role_key' => $validated['role_key']],
             );
+
+            return $lockedMembership->fresh()->load('user');
         });
 
         return response()->json([
             'success' => true,
             'message' => 'تم تحديث دور موظف المنصة.',
-            'data' => ['staff' => $this->present($membership->fresh()->load('user'))],
+            'data' => ['staff' => $this->present($updatedMembership)],
         ]);
     }
 
@@ -181,6 +191,8 @@ class PlatformStaffController extends Controller
                 ->whereKey($membership->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $this->ensureManageable($lockedMembership, $request);
 
             $statusChanged = $lockedMembership->status !== $validated['status'];
 
