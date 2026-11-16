@@ -32,8 +32,10 @@ class EnsurePlatformPermission
 
             abort_unless(
                 $hasPlatformMembership
-                    && $user->hasRole('platform_super_admin')
-                    && $user->can($permission),
+                    && (
+                        $this->teamContext->isPlatformSuperAdmin($user)
+                        || $user->can($permission)
+                    ),
                 Response::HTTP_FORBIDDEN,
             );
 
