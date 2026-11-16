@@ -71,6 +71,11 @@ class CompanyStaffController extends Controller
                     'staff_create' => $isPlatformSuperAdmin || $actor->can('company.staff.create'),
                     'permissions_delegate' => $isPlatformSuperAdmin || $actor->can('company.staff.permissions.delegate'),
                     'staff_suspend' => $isPlatformSuperAdmin || $actor->can('company.staff.suspend'),
+                    'properties_view' => $isPlatformSuperAdmin || $actor->can('company.properties.view'),
+                    'bookings_view' => $isPlatformSuperAdmin || $actor->can('company.bookings.view'),
+                    'settings_view' => $isPlatformSuperAdmin || $actor->can('company.settings.view'),
+                    'settings_update' => $isPlatformSuperAdmin || $actor->can('company.settings.update'),
+                    'audit_view' => $isPlatformSuperAdmin || $actor->can('company.audit.view'),
                     'is_platform_super_admin' => $isPlatformSuperAdmin,
                 ],
                 'meta' => [
