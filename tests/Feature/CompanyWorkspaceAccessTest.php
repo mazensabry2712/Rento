@@ -655,6 +655,98 @@ it('normalizes company staff names and emails before validation', function (): v
 });
 
 
+it('invalidates only the suspended company membership token across reactivation', function (): void {
+    $company = createRentoCompanyForWorkspaceTest($this, 'company-token-invalidation');
+    $manager = User::query()
+        ->where('email', 'company-token-invalidation-manager@example.com')
+        ->firstOrFail();
+
+    $secondCompany = createRentoCompanyForWorkspaceTest($this, 'second-token-invalidation-workspace');
+    $secondMembership = CompanyMembership::query()->create([
+        'company_id' => $secondCompany->id,
+        'user_id' => $manager->id,
+        'created_by_user_id' => $this->superAdmin->id,
+        'job_title' => 'Workspace Staff',
+        'status' => 'active',
+        'joined_at' => now(),
+    ]);
+
+    app(\App\Services\Workspaces\CompanyRoleProvisioner::class)->provision($secondCompany);
+    app(\App\Services\Workspaces\PermissionTeamContext::class)->runInCompany(
+        $secondCompany->id,
+        function () use ($manager): void {
+            $manager->assignRole('company_staff');
+            $manager->syncPermissions(['company.staff.view']);
+        },
+        $manager,
+    );
+
+    Auth::forgetGuards();
+
+    $login = $this->postJson('/api/v1/company/auth/login', [
+        'email' => $manager->email,
+        'password' => 'CompanyManagerPass123',
+    ])->assertOk();
+
+    $oldToken = $login->json('data.token');
+    $oldAbilities = \Laravel\Sanctum\PersonalAccessToken::findToken($oldToken)->abilities;
+
+    expect($oldAbilities)->toContain('company-membership-version:'.$secondMembership->id.':1');
+
+    Auth::forgetGuards();
+
+    $this->withToken($this->platformToken)
+        ->patchJson('/api/v1/admin/companies/'.$company->slug.'/status', ['status' => 'suspended'])
+        ->assertOk()
+        ->assertJsonPath('data.company.status', 'suspended');
+
+    expect($company->memberships()->firstOrFail()->fresh()->access_version)->toBe(2);
+
+    Auth::forgetGuards();
+
+    $this->withToken($this->platformToken)
+        ->patchJson('/api/v1/admin/companies/'.$company->slug.'/status', ['status' => 'active'])
+        ->assertOk()
+        ->assertJsonPath('data.company.status', 'active');
+
+    expect($company->memberships()->firstOrFail()->fresh()->access_version)->toBe(3)
+        ->and($secondMembership->fresh()->access_version)->toBe(1);
+
+    Auth::forgetGuards();
+
+    $this->withToken($oldToken)
+        ->getJson('/api/v1/company/workspaces/'.$company->slug.'/staff')
+        ->assertForbidden();
+
+    Auth::forgetGuards();
+
+    // The same token remains valid for another active workspace membership.
+    $this->withToken($oldToken)
+        ->getJson('/api/v1/company/workspaces/'.$secondCompany->slug.'/staff')
+        ->assertOk();
+
+    Auth::forgetGuards();
+
+    $newLogin = $this->postJson('/api/v1/company/auth/login', [
+        'email' => $manager->email,
+        'password' => 'CompanyManagerPass123',
+        'workspace_slug' => $company->slug,
+    ])->assertOk();
+
+    $newToken = \Laravel\Sanctum\PersonalAccessToken::findToken($newLogin->json('data.token'));
+
+    expect($newToken)->not->toBeNull()
+        ->and($newToken->abilities)->toContain('company-membership-version:'
+            .$company->memberships()->where('user_id', $manager->id)->firstOrFail()->id.':3');
+
+    Auth::forgetGuards();
+
+    $this->withToken($newLogin->json('data.token'))
+        ->getJson('/api/v1/company/workspaces/'.$company->slug.'/staff')
+        ->assertOk();
+});
+
+
 it('requires a fresh company dashboard token after staff membership is reactivated', function (): void {
     $company = createRentoCompanyForWorkspaceTest($this, 'company-access-version-check');
     $manager = User::query()->where('email', 'company-access-version-check-manager@example.com')->firstOrFail();
