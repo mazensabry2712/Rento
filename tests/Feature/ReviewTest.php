@@ -306,7 +306,7 @@ it('supports review search, property, rating, and date filters with moderation s
     $owner = User::factory()->owner()->create();
     $property = reviewTestProperty($owner);
     $otherProperty = reviewTestProperty($owner, ['title' => 'Another review property', 'code' => 'OTHER-REVIEW']);
-    $today = now();
+    $today = now()->setTime(12, 0);
 
     $pendingReviewer = User::factory()->student()->create();
     $approvedReviewer = User::factory()->student()->create();
