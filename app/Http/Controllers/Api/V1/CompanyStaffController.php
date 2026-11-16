@@ -260,15 +260,7 @@ class CompanyStaffController extends Controller
         abort_unless($actor->can('company.staff.permissions.delegate'), 403);
 
         foreach ($permissions as $permission) {
-            $canDelegate = $actor->can($permission)
-                || (
-                    $permission === 'company.bookings.view_tenant_contact'
-                    && $this->teamContext->runInCompany(
-                        $company->id,
-                        fn (): bool => $actor->hasRole('company_manager'),
-                        $actor,
-                    )
-                );
+            $canDelegate = $actor->can($permission);
 
             if (! $canDelegate) {
                 throw ValidationException::withMessages([
