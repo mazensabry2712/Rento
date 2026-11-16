@@ -9,6 +9,7 @@ use App\Models\CompanyMembership;
 use App\Models\User;
 use App\Models\WorkspaceAuditLog;
 use App\Services\Workspaces\CompanyRoleProvisioner;
+use App\Services\Workspaces\CompanyWorkspaceMutationGuard;
 use App\Services\Workspaces\PermissionTeamContext;
 use App\Support\WorkspacePermissions;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +17,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Laravel\Sanctum\PersonalAccessToken;
 use Spatie\Permission\PermissionRegistrar;
 use Throwable;
 
@@ -25,6 +25,7 @@ class CompanyStaffController extends Controller
     public function __construct(
         private readonly CompanyRoleProvisioner $roleProvisioner,
         private readonly PermissionTeamContext $teamContext,
+        private readonly CompanyWorkspaceMutationGuard $mutationGuard,
     ) {}
 
     public function index(Request $request, Company $company): JsonResponse
@@ -122,7 +123,7 @@ class CompanyStaffController extends Controller
         $this->ensureCanDelegate($actor, $permissions, $company);
 
         $membership = DB::transaction(function () use ($validated, $permissions, $company, $actor, $request): CompanyMembership {
-            $this->ensureActorMembershipIsCurrent($actor, $company);
+            $this->mutationGuard->lockActiveWorkspace($company, $actor);
             $this->ensurePermission($actor, 'company.staff.create');
             $this->ensureCanDelegate($actor, $permissions, $company);
 
@@ -300,50 +301,6 @@ class CompanyStaffController extends Controller
             'data' => ['membership' => $updatedMembership],
         ]);
     }
-
-    private function ensureActorMembershipIsCurrent(User $actor, Company $company): void
-    {
-        abort_unless(
-            User::query()->whereKey($actor->id)->where('status', 'approved')->exists(),
-            403,
-        );
-
-        if ($this->teamContext->isPlatformSuperAdmin($actor)) {
-            return;
-        }
-
-        // Keep the same lock order as company suspension and login:
-        // company row first, then membership rows.
-        $lockedCompany = Company::query()
-            ->whereKey($company->id)
-            ->where('status', 'active')
-            ->lockForUpdate()
-            ->first();
-
-        abort_unless($lockedCompany instanceof Company, 403);
-
-        $membership = CompanyMembership::query()
-            ->where('company_id', $company->id)
-            ->where('user_id', $actor->id)
-            ->where('status', 'active')
-            ->lockForUpdate()
-            ->first();
-
-        $token = $actor->currentAccessToken();
-        $membershipAbility = $membership instanceof CompanyMembership
-            ? 'company-membership-version:'.$membership->id.':'.$membership->access_version
-            : null;
-
-        abort_unless(
-            $membership instanceof CompanyMembership
-                && $token instanceof PersonalAccessToken
-                && in_array('company-dashboard', $token->abilities, true)
-                && $membershipAbility !== null
-                && in_array($membershipAbility, $token->abilities, true),
-            403,
-        );
-    }
-
 
     private function ensurePermission(User $user, string $permission): void
     {
