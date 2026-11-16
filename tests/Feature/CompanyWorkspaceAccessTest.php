@@ -294,3 +294,114 @@ it('exposes only the current member permissions as delegation choices', function
 
     expect($response->json('data.permissions_catalog'))->toBe(['company.staff.view']);
 });
+
+
+it('allows company managers to read and update allowlisted workspace settings with an audit entry', function (): void {
+    $company = createRentoCompanyForWorkspaceTest($this, 'company-settings-realty');
+    $manager = User::query()->where('email', 'company-settings-realty-manager@example.com')->firstOrFail();
+    $token = $manager->createToken('company-settings-manager', ['company-dashboard'])->plainTextToken;
+    $endpoint = '/api/v1/company/workspaces/'.$company->slug.'/settings';
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->getJson($endpoint)
+        ->assertOk()
+        ->assertJsonPath('data.company.slug', $company->slug)
+        ->assertJsonPath('capabilities.settings_update', true);
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->patchJson($endpoint, [
+            'name' => 'Updated Company Name',
+            'contact_email' => 'office@updated-company.example',
+            'contact_phone' => '01012345678',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.company.name', 'Updated Company Name')
+        ->assertJsonPath('data.company.contact_email', 'office@updated-company.example');
+
+    $this->assertDatabaseHas('companies', [
+        'id' => $company->id,
+        'name' => 'Updated Company Name',
+        'contact_email' => 'office@updated-company.example',
+        'contact_phone' => '01012345678',
+    ]);
+
+    $log = \App\Models\WorkspaceAuditLog::query()
+        ->where('company_id', $company->id)
+        ->where('event', 'company.settings_updated')
+        ->latest('id')
+        ->firstOrFail();
+
+    expect($log->metadata['changed_fields'])->toContain('name', 'contact_email', 'contact_phone');
+    expect($log->metadata)->not->toHaveKey('contact_phone');
+});
+
+it('does not let a settings viewer change company settings', function (): void {
+    $company = createRentoCompanyForWorkspaceTest($this, 'company-settings-viewer');
+    $manager = User::query()->where('email', 'company-settings-viewer-manager@example.com')->firstOrFail();
+    $managerToken = $manager->createToken('company-settings-viewer-manager', ['company-dashboard'])->plainTextToken;
+
+    Auth::forgetGuards();
+
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Settings Viewer',
+            'email' => 'company-settings-viewer@example.com',
+            'password' => 'CompanySettingsViewer123',
+            'permissions' => ['company.settings.view'],
+        ])
+        ->assertCreated();
+
+    $viewer = User::query()->where('email', 'company-settings-viewer@example.com')->firstOrFail();
+    $viewerToken = $viewer->createToken('company-settings-viewer', ['company-dashboard'])->plainTextToken;
+    $endpoint = '/api/v1/company/workspaces/'.$company->slug.'/settings';
+
+    Auth::forgetGuards();
+
+    $this->withToken($viewerToken)->getJson($endpoint)->assertOk();
+
+    Auth::forgetGuards();
+
+    $this->withToken($viewerToken)
+        ->patchJson($endpoint, ['name' => 'Unauthorized Change'])
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('companies', [
+        'id' => $company->id,
+        'name' => $company->name,
+    ]);
+});
+
+it('scopes company audit logs to the current workspace and omits private network metadata', function (): void {
+    $company = createRentoCompanyForWorkspaceTest($this, 'company-audit-feed');
+    $manager = User::query()->where('email', 'company-audit-feed-manager@example.com')->firstOrFail();
+    $token = $manager->createToken('company-audit-feed-manager', ['company-dashboard'])->plainTextToken;
+
+    \App\Models\WorkspaceAuditLog::query()->create([
+        'company_id' => $company->id,
+        'actor_user_id' => $manager->id,
+        'event' => 'company.staff_created',
+        'metadata' => [
+            'permissions' => ['company.staff.view'],
+            'manager_email' => 'private@example.com',
+        ],
+        'ip_address' => '203.0.113.55',
+        'user_agent' => 'private-test-agent',
+        'created_at' => now(),
+    ]);
+
+    Auth::forgetGuards();
+
+    $response = $this->withToken($token)
+        ->getJson('/api/v1/company/workspaces/'.$company->slug.'/audit')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.event', 'company.staff_created')
+        ->assertJsonMissingPath('data.items.0.ip_address')
+        ->assertJsonMissingPath('data.items.0.user_agent')
+        ->assertJsonMissingPath('data.items.0.metadata.manager_email');
+
+    expect($response->json('data.items.0.metadata.permissions'))->toBe(['company.staff.view']);
+});
