@@ -2,11 +2,28 @@
 
 use App\Enums\UserRole;
 use App\Models\Company;
+use App\Models\CompanyMembership;
 use App\Models\User;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\PermissionRegistrar;
+
+function createRentoWorkspaceAccessTokenForTest(User $user, string $name): string
+{
+    $abilities = [
+        'company-dashboard',
+        ...CompanyMembership::query()
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->get()
+            ->map(fn (CompanyMembership $membership): string => 'company-membership-version:'
+                .$membership->id.':'.$membership->access_version)
+            ->all(),
+    ];
+
+    return $user->createToken($name, $abilities)->plainTextToken;
+}
 
 uses(LazilyRefreshDatabase::class);
 
@@ -106,7 +123,7 @@ it('allows a company manager to create staff with permissions they are allowed t
     $manager = User::query()
         ->where('email', 'blue-house-realty-manager@example.com')
         ->firstOrFail();
-    $managerToken = $manager->createToken('company-manager-test', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoWorkspaceAccessTokenForTest($manager, 'company-manager-test');
 
     Auth::forgetGuards();
 
@@ -140,7 +157,7 @@ it('prevents staff from delegating a company permission they do not hold', funct
     $manager = User::query()
         ->where('email', 'limited-delegation-realty-manager@example.com')
         ->firstOrFail();
-    $managerToken = $manager->createToken('company-manager-test', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoWorkspaceAccessTokenForTest($manager, 'company-manager-test');
 
     $this->withToken($managerToken)
         ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
@@ -156,7 +173,7 @@ it('prevents staff from delegating a company permission they do not hold', funct
         ->assertCreated();
 
     $assistant = User::query()->where('email', 'assistant-manager@example.com')->firstOrFail();
-    $assistantToken = $assistant->createToken('assistant-test', ['company-dashboard'])->plainTextToken;
+    $assistantToken = createRentoWorkspaceAccessTokenForTest($assistant, 'assistant-test');
 
     Auth::forgetGuards();
 
@@ -182,7 +199,7 @@ it('prevents one company from accessing another company staff list', function ()
     $firstManager = User::query()
         ->where('email', 'first-realty-manager@example.com')
         ->firstOrFail();
-    $token = $firstManager->createToken('first-company-token', ['company-dashboard'])->plainTextToken;
+    $token = createRentoWorkspaceAccessTokenForTest($firstManager, 'first-company-token');
 
     expect($firstManager->platformMembership()->exists())->toBeFalse();
     $this->assertDatabaseMissing('company_memberships', [
@@ -268,7 +285,7 @@ it('exposes only the current member permissions as delegation choices', function
     $manager = User::query()
         ->where('email', 'permission-limited-realty-manager@example.com')
         ->firstOrFail();
-    $managerToken = $manager->createToken('permission-manager-test', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoWorkspaceAccessTokenForTest($manager, 'permission-manager-test');
 
     Auth::forgetGuards();
     $this->withToken($managerToken)
@@ -281,7 +298,7 @@ it('exposes only the current member permissions as delegation choices', function
         ->assertCreated();
 
     $staff = User::query()->where('email', 'view-only-staff@example.com')->firstOrFail();
-    $staffToken = $staff->createToken('view-only-staff-test', ['company-dashboard'])->plainTextToken;
+    $staffToken = createRentoWorkspaceAccessTokenForTest($staff, 'view-only-staff-test');
 
     Auth::forgetGuards();
     $response = $this->withToken($staffToken)
@@ -299,7 +316,7 @@ it('exposes only the current member permissions as delegation choices', function
 it('allows company managers to read and update allowlisted workspace settings with an audit entry', function (): void {
     $company = createRentoCompanyForWorkspaceTest($this, 'company-settings-realty');
     $manager = User::query()->where('email', 'company-settings-realty-manager@example.com')->firstOrFail();
-    $token = $manager->createToken('company-settings-manager', ['company-dashboard'])->plainTextToken;
+    $token = createRentoWorkspaceAccessTokenForTest($manager, 'company-settings-manager');
     $endpoint = '/api/v1/company/workspaces/'.$company->slug.'/settings';
 
     Auth::forgetGuards();
@@ -353,7 +370,7 @@ it('allows company managers to read and update allowlisted workspace settings wi
 it('does not let a settings viewer change company settings', function (): void {
     $company = createRentoCompanyForWorkspaceTest($this, 'company-settings-viewer');
     $manager = User::query()->where('email', 'company-settings-viewer-manager@example.com')->firstOrFail();
-    $managerToken = $manager->createToken('company-settings-viewer-manager', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoWorkspaceAccessTokenForTest($manager, 'company-settings-viewer-manager');
 
     Auth::forgetGuards();
 
@@ -367,7 +384,7 @@ it('does not let a settings viewer change company settings', function (): void {
         ->assertCreated();
 
     $viewer = User::query()->where('email', 'company-settings-viewer@example.com')->firstOrFail();
-    $viewerToken = $viewer->createToken('company-settings-viewer', ['company-dashboard'])->plainTextToken;
+    $viewerToken = createRentoWorkspaceAccessTokenForTest($viewer, 'company-settings-viewer');
     $endpoint = '/api/v1/company/workspaces/'.$company->slug.'/settings';
 
     Auth::forgetGuards();
@@ -389,7 +406,7 @@ it('does not let a settings viewer change company settings', function (): void {
 it('scopes company audit logs to the current workspace and omits private network metadata', function (): void {
     $company = createRentoCompanyForWorkspaceTest($this, 'company-audit-feed');
     $manager = User::query()->where('email', 'company-audit-feed-manager@example.com')->firstOrFail();
-    $token = $manager->createToken('company-audit-feed-manager', ['company-dashboard'])->plainTextToken;
+    $token = createRentoWorkspaceAccessTokenForTest($manager, 'company-audit-feed-manager');
 
     \App\Models\WorkspaceAuditLog::query()->create([
         'company_id' => $company->id,
@@ -423,7 +440,7 @@ it('returns only delegated workspace page capabilities for company staff', funct
     $manager = User::query()
         ->where('email', 'workspace-capability-scope-manager@example.com')
         ->firstOrFail();
-    $managerToken = $manager->createToken('workspace-capability-manager', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoWorkspaceAccessTokenForTest($manager, 'workspace-capability-manager');
 
     Auth::forgetGuards();
 
@@ -485,7 +502,7 @@ it('normalizes company staff names and emails before validation', function (): v
     $manager = User::query()
         ->where('email', 'normalized-company-staff-manager@example.com')
         ->firstOrFail();
-    $token = $manager->createToken('normalized-company-staff', ['company-dashboard'])->plainTextToken;
+    $token = createRentoWorkspaceAccessTokenForTest($manager, 'normalized-company-staff');
     $endpoint = '/api/v1/company/workspaces/'.$company->slug.'/staff';
 
     Auth::forgetGuards();
