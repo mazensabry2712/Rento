@@ -19,6 +19,20 @@ The admin frontend resolves the hosting path prefix from the current `/admin` UR
 - admin.activity records successful admin write requests without storing request bodies, passwords, tokens, or document contents.
 - Flutter API routes and existing owner/student/tenant flows remain separate from the internal web dashboard.
 
+## Platform staff and company workspaces
+
+The central platform console is served through the existing internal Admin surface, but Platform Staff are not ordinary `role:admin` accounts:
+
+- A Platform Staff account is a Business identity with an active Platform Membership and a limited Platform Role. It receives access only to the central company/staff/audit surfaces explicitly allowed to that role; it does not inherit operational user/property/booking moderation pages.
+- The current ready-made platform roles are Company Viewer, Company Operator and Platform Auditor. The role assignments are fixed in code; a general custom Platform Role Builder and wider Support/Finance/Property Moderator modules are not implemented.
+- Platform Staff login is separate from Flutter public login. Business-only staff do not receive a public mobile token.
+- The Company Dashboard uses a separate `/company` shell and Company APIs. Each request checks the active Company Membership, Company status, token membership version, Team context and endpoint permission.
+- Company staff, property, booking, settings and audit screens are capability-gated in the UI, while the server repeats authorization on every protected API request.
+- Membership `access_version` invalidates stale Company/Platform tokens and web sessions after a status change. A reactivated account must sign in again to receive a current credential.
+- Company Settings currently allow only the company name and public contact email/phone. This is not a general settings/entitlements builder.
+- These central/company dashboard endpoints are internal web contracts; they are not additions to Flutter's public `/api/v1` user-facing contract. See DOC/31 for the permission matrix and release boundaries.
+
+
 ## Implemented dashboard modules
 
 | Module | Current capabilities |
@@ -34,6 +48,10 @@ The admin frontend resolves the hosting path prefix from the current `/admin` UR
 | Ads and Legal Tips | Localized ads/legal tips; search by title/body/ID; type, locale, and publication-state filters; 25-row pagination; published/scheduled/expired/disabled status; summary metrics; CRUD and quick enable/disable; JPG/PNG/WEBP upload (5 MB max), HTTP(S) image URLs, target links, live preview, sort order, and validated publication windows; public read endpoint remains /api/v1/content |
 | Reviews | Pending/approved/rejected moderation; search by review/booking ID, reviewer name/email, property and comment; filters by property, rating and date range; status summaries; 25-row pagination; full review, booking and reviewer details; moderator/date/rejection-reason audit; approve and reject with a required reason |
 | Activity log | Admin-only audit feed with search by log ID/admin identity/path/IP/status; filters by administrator, write operation, and date range; 50-row pagination; activity totals, distinct administrator count, and latest activity; displays administrator email, method, path, status, source IP, and timestamp |
+| Platform companies | Central company list/create/status lifecycle, limited to Super Admin and Platform Operator/Viewer capabilities |
+| Platform staff | Create/list/change role/status for the three fixed platform roles; staff management remains Super Admin-only |
+| Platform audit | Sanitized central audit feed for permitted platform staff; internal company/user metadata is allowlisted |
+| Company workspace | Separate company shell for scoped staff, property, booking, settings and audit workflows; capabilities are derived from active membership permissions |
 
 ## CMS publication behavior
 
@@ -94,7 +112,17 @@ The dashboard exposes booking search, filters, recent activity, and read-only de
 - The current approved-booking condition proves owner acceptance, not completion of the rental term. A future verified lease-completion workflow can tighten eligibility.
 - User edit/delete and owner/advertisement reviews are outside the current MVP. Deep links and viewing appointments remain pending in DOC/13-DECISIONS-AND-OPEN-QUESTIONS.md.
 
-## Current known boundaries\n\n- All administrator accounts currently share the same `admin` permission scope. A multi-level permission matrix (for example, property moderator vs. content moderator vs. super-admin) is not enabled until the product defines roles and allowed actions.\n- Appointment scheduling, deep links, and verified lease-completion/payment workflows remain outside the current dashboard MVP.\n- Uploaded CMS images use Laravel's public disk; production must have the `public/storage` link available.\n\n## Visual tokens
+## Current known boundaries
+
+- Existing operational Admin modules still use the legacy approved `role:admin` scope; they are not yet split into granular property/content/support/finance moderator roles.
+- Platform Staff now use a separate active Platform Membership and fixed limited roles; this does not promote them to operational Admin.
+- Company Staff permissions are membership/team-scoped and must be delegated explicitly. This is not a custom role builder or plan/entitlements system.
+- Employee invitation links, forced password setup/recovery, and mandatory Super Admin MFA are not yet implemented.
+- Primary Owner transfer, booking company snapshots, ownership-transfer workflows, and multi-company product policy remain open.
+- Appointment scheduling, deep links, verified lease-completion/payment workflows remain outside the current dashboard MVP.
+- Uploaded CMS images use Laravel's public disk; production must have the `public/storage` link available.
+
+## Visual tokens
 
 The dashboard uses one light palette only. `admin-theme.css` is retired and is not imported; the active tokens are in `admin.css`. The brand action color is #1A1A1A.
 
