@@ -35,9 +35,13 @@ class EnsureAdminWebAccess
             return $next($request);
         }
 
-        $platformMembership = $user->role === UserRole::Business
-            ? $user->platformMembership()->where('status', 'active')->first()
-            : null;
+        // Preserve the administrator-area authorization contract: ordinary
+        // authenticated roles receive 403, not a guest-style login redirect.
+        abort_unless($user->role === UserRole::Business, Response::HTTP_FORBIDDEN);
+
+        $platformMembership = $user->platformMembership()
+            ->where('status', 'active')
+            ->first();
         $isPlatformStaff = $platformMembership !== null
             && (int) $request->session()->get('platform_membership_access_version', 0)
                 === (int) $platformMembership->access_version;
