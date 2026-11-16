@@ -1,6 +1,6 @@
 # RENTO — Business Decisions & Open Questions
 
-**Snapshot date:** 2026-11-15  
+**Snapshot date:** 2026-11-16  
 **Purpose:** Keep product, finance, operations and legal rules explicit before they become code.
 
 > القرارات أدناه تجمع ما هو موثق ومعتمد حاليًا، وما لا يزال يحتاج اعتمادًا. لا تعتبر أي توصية افتراضية موافقة من صاحب المنتج. راجع DOC/13 للاحتفاظ بسجل القرارات التاريخي، وحدث هذا الملف عند أي اعتماد جديد.
@@ -130,15 +130,15 @@ Legacy database columns are retained for a non-destructive transition. A new `de
 
 | ID | Area | Confirmed rule | Implementation status |
 |---|---|---|---|
-| BD-33 | Central company control | One central RENTO Super Admin can create, view, configure, manage, suspend/reactivate and audit every company Workspace. | Design documented; not implemented |
-| BD-34 | Company autonomy | Each company operates an independent Workspace for its properties, bookings, staff, company roles and permitted settings. | Design documented; not implemented |
-| BD-35 | Staff administration | Super Admin and an authorized Company Manager may create/manage company staff and assign roles/permissions only within their own delegation limits. | Design documented; not implemented |
-| BD-36 | Tenant isolation | A company must not read or modify another company's records. Central RENTO administration retains global oversight and access. | Design documented; not implemented |
-| BD-37 | Listing moderation | Company listings remain subject to RENTO's central moderation; a company cannot approve its own public listing. | Design documented; not implemented |
-| BD-38 | Compatibility | Existing individual Student/Tenant/Owner/Broker accounts, property ownership, booking relationships, API responses and Flutter flows must remain compatible. | Mandatory implementation constraint |
-| BD-39 | Architecture direction | Design the company module for one database, company_id scoping and Spatie Laravel Permission Teams. | Design direction; package/configuration not installed |
+| BD-33 | Central company control | One central RENTO Super Admin can create, view, configure, manage, suspend/reactivate and audit every company Workspace. | Implemented MVP on main: company lifecycle API, central company workspace, platform staff administration and sanitized audit; custom role builder and broader support/finance/moderation roles remain out of scope. |
+| BD-34 | Company autonomy | Each company operates an independent Workspace for its properties, bookings, staff, company roles and permitted settings. | Implemented MVP on main: membership-scoped staff, property and booking operations, audit/settings; settings currently limited to company name and public contact data. |
+| BD-35 | Staff administration | Super Admin and an authorized Company Manager may create/manage company staff and assign roles/permissions only within their own delegation limits. | Implemented for direct employee creation, role/permission delegation and status lifecycle; credential invitation/activation/password reset flow remains pending. |
+| BD-36 | Tenant isolation | A company must not read or modify another company's records. Central RENTO administration retains global oversight and access. | Implemented for current company staff/property/booking/workspace routes with server-side membership, resource and permission checks plus regression tests; continue regression coverage as modules are added. |
+| BD-37 | Listing moderation | Company listings remain subject to RENTO's central moderation; a company cannot approve its own public listing. | Implemented in the current property workflow: company submits for central review; company dashboard does not grant public approval. |
+| BD-38 | Compatibility | Existing individual Student/Tenant/Owner/Broker accounts, property ownership, booking relationships, API responses and Flutter flows must remain compatible. | Compatibility is preserved in current code paths and existing tests; real Flutter contract/device E2E has not yet been run on the current build. |
+| BD-39 | Architecture direction | Design the company module for one database, company_id scoping and Spatie Laravel Permission Teams. | Implemented in current backend configuration using Spatie Teams and company_id; platform context is isolated with reserved Team ID 0. |
 
-### 8.2 Proposed technical decisions — approval still required
+### 8.2 Remaining technical/product decisions — approval still required
 
 The full design and open decision register are in [DOC/31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md).
 
@@ -147,8 +147,8 @@ The full design and open decision register are in [DOC/31 — Company Workspace 
 | BDQ-33 | Use one primary company owner with additional delegated managers. | Proposed; owner approval required |
 | BDQ-34 | Represent property ownership as either individual user or company, never both; assess making properties.user_id nullable and adding properties.company_id. | Proposed; blocked by schema, API and Flutter compatibility audit |
 | BDQ-35 | Add nullable bookings.company_id as a server-derived company snapshot for company-property bookings. | Proposed; migration and historical-data review required |
-| BDQ-36 | Bind Business sessions/tokens to an active company membership and revoke access immediately when membership/company is suspended. | Proposed; Auth/guard design required |
-| BDQ-37 | Keep Spatie Permission Teams scoped by company_id and define explicit global-vs-company authorization contexts. | Proposed; guard and Team-context tests required |
+| BDQ-36 | Bind Business sessions/tokens to an active company membership and revoke access immediately when membership/company is suspended. | Implemented for per-membership access-version checks, stale token rejection and status revocation; exact single-workspace session semantics for multi-company accounts remain open. |
+| BDQ-37 | Keep Spatie Permission Teams scoped by company_id and define explicit global-vs-company authorization contexts. | Implemented and covered by company/platform permission-context tests. |
 | BDQ-38 | Treat company limits/plans as future entitlements; do not assume pricing, quotas or billing rules. | Pending commercial decision |
 
-Do not interpret the proposals in this section as permission to change schema or APIs. DOC/31 is a design specification; implementation starts only after the relevant approval gates are closed.
+Do not interpret the remaining proposals in this section as approved product policy. The current MVP implements only the explicitly confirmed scope; Primary Owner transfer, property ownership semantics, booking snapshots, limits/plans and billing/retention decisions remain blocked until approved. See DOC/31 for the code snapshot and release gates.
