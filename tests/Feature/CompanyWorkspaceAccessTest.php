@@ -431,17 +431,27 @@ it('returns only delegated workspace page capabilities for company staff', funct
 
     Auth::forgetGuards();
 
-    $this->postJson('/api/v1/company/auth/login', [
+    $login = $this->postJson('/api/v1/company/auth/login', [
         'email' => $staff->email,
         'password' => 'LimitedWorkspaceStaff123',
         'workspace_slug' => $company->slug,
-    ])
-        ->assertOk()
+    ]);
+
+    $login->assertOk()
         ->assertJsonPath('data.workspaces.0.capabilities.staff_view', true)
         ->assertJsonPath('data.workspaces.0.capabilities.properties_view', false)
         ->assertJsonPath('data.workspaces.0.capabilities.bookings_view', false)
         ->assertJsonPath('data.workspaces.0.capabilities.settings_view', false)
         ->assertJsonPath('data.workspaces.0.capabilities.audit_view', false);
+
+    Auth::forgetGuards();
+
+    $this->withToken($login->json('data.token'))
+        ->getJson('/api/v1/company/workspaces')
+        ->assertOk()
+        ->assertJsonPath('data.workspaces.0.capabilities.staff_view', true)
+        ->assertJsonPath('data.workspaces.0.capabilities.properties_view', false)
+        ->assertJsonPath('data.workspaces.0.capabilities.settings_view', false);
 
     Auth::forgetGuards();
 
