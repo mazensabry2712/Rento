@@ -311,9 +311,19 @@ it('revokes old platform tokens and web sessions permanently across suspension a
 
     Auth::forgetGuards();
 
-    $this->withToken($staleToken)
+    // Verify the stale bearer token independently of the still-open browser
+    // session, then restore the browser host to assert that its session is revoked.
+    $this->withServerVariables([
+        'HTTP_HOST' => 'api-token-client.test',
+        'SERVER_NAME' => 'api-token-client.test',
+    ])->withToken($staleToken)
         ->getJson('/api/v1/admin/companies')
         ->assertForbidden();
+
+    $this->withServerVariables([
+        'HTTP_HOST' => 'localhost',
+        'SERVER_NAME' => 'localhost',
+    ]);
 
     Auth::forgetGuards();
 
