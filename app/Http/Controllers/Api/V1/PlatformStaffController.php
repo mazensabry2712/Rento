@@ -66,6 +66,8 @@ class PlatformStaffController extends Controller
             $value = trim($request->input($field));
             if ($field === 'email') {
                 $value = mb_strtolower($value);
+            } elseif ($field === 'phone' && $value === '') {
+                $value = null;
             }
 
             $request->merge([$field => $value]);
