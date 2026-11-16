@@ -11,6 +11,7 @@ use App\Services\Workspaces\PermissionTeamContext;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
 
 function createRentoBookingAccessTokenForTest(User $user, string $name): string
@@ -380,6 +381,14 @@ it('backfills tenant contact permission for existing company manager roles', fun
 
 
 it('rolls back only tenant contact grants introduced by the manager backfill', function (): void {
+    // The test executes a migration down() that drops a table. MySQL DDL commits
+    // implicitly and would escape the enclosing RefreshDatabase transaction.
+    // The rollback behavior is exercised here on transactional SQLite; MySQL
+    // rollback is verified separately on a disposable database in DOC/32.
+    if (DB::connection()->getDriverName() !== 'sqlite') {
+        $this->markTestSkipped('The migration DDL rollback regression runs on transactional SQLite only.');
+    }
+
     [$preGrantedCompany, $preGrantedManager] = createRentoBookingCompany($this, 'pre-granted-contact-company');
     [$backfillCompany, $backfillManager] = createRentoBookingCompany($this, 'backfilled-contact-company');
 
