@@ -185,13 +185,32 @@ class PlatformCompanyController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $previousStatus = $lockedCompany->status;
+            $statusChanged = $previousStatus !== $validated['status'];
+
             $lockedCompany->forceFill(['status' => $validated['status']])->save();
+
+            $invalidatedMemberships = 0;
+
+            if ($statusChanged) {
+                // Invalidate only this company's membership abilities. A user
+                // who belongs to other active companies can keep using those
+                // workspaces with the same token, but this workspace requires
+                // a new login after suspension/reactivation.
+                $invalidatedMemberships = DB::table('company_memberships')
+                    ->where('company_id', $lockedCompany->id)
+                    ->increment('access_version');
+            }
 
             WorkspaceAuditLog::query()->create([
                 'company_id' => $lockedCompany->id,
                 'actor_user_id' => $request->user()->id,
                 'event' => 'company.status_changed',
-                'metadata' => ['status' => $lockedCompany->status],
+                'metadata' => [
+                    'previous_status' => $previousStatus,
+                    'status' => $lockedCompany->status,
+                    'invalidated_memberships' => $invalidatedMemberships,
+                ],
                 'ip_address' => $request->ip(),
                 'user_agent' => mb_substr((string) $request->userAgent(), 0, 1000),
                 'created_at' => now(),
@@ -202,7 +221,7 @@ class PlatformCompanyController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'تم تحديث حالة الشركة.',
+            'message' => 'تم تحديث حالة الشركة.', 
             'data' => [
                 'company' => [
                     'id' => $updatedCompany->id,
