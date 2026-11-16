@@ -1,14 +1,14 @@
 # RENTO — Launch Readiness & Go/No-Go Assessment
 
 **Assessment date:** 2026-11-16  
-**Reviewed code baseline:** `9370d90afc000cb7ea80cb2c71cfa5fbdd4ee48a`  
+**Reviewed code baseline:** `9bfee282dce87442e20e3180de267aa5475dee45`  
 **Scope:** Backend API + Admin Dashboard + business operations. Flutter is an existing client and must be protected from breaking API changes.
 
 > **Decision today: NO-GO for broad commercial launch.** A controlled, limited pilot may be considered only after the P0 gates below have named owners and sufficient evidence. This is an engineering/business readiness assessment, not legal, tax, investment or financial advice.
 
 ## 1. Executive decision
 
-RENTO has a substantial Laravel 13 API and Admin foundation, and main now includes the Company/Platform control MVP: central company lifecycle, limited Platform Staff roles, delegated Company Staff, company properties/bookings, tenant-contact permission isolation, company settings/audit and membership token revocation. The most recent full local SQLite result supplied by the project owner was 349 tests / 2,295 assertions at commit `8f7c54f`; it preceded the latest rollback-safe backfill migration and its regression test, which still require a fresh run. Recent GitHub Actions attempts could not allocate a Runner (`runner_id=0`, `steps=[]`), so there is no latest CI or MySQL 8.4 result. This remains code/local-test evidence, not production, Flutter-device, Staging, legal or market validation.
+RENTO has a substantial Laravel 13 API and Admin foundation, and main now includes the Company/Platform control MVP: central company lifecycle, limited Platform Staff roles, delegated Company Staff, company properties/bookings, tenant-contact permission isolation, company settings/audit and membership token revocation. The most recent full local SQLite result supplied by the project owner was 349 tests / 2,295 assertions at commit `8f7c54f`; it preceded the latest rollback-safe backfill migration, atomic Company Staff permission update change, Bearer-only dashboard transport and their regression tests, which still require a fresh run. Recent GitHub Actions attempts could not allocate a Runner (`runner_id=0`, `steps=[]`), so there is no latest CI or MySQL 8.4 result. This remains code/local-test evidence, not production, Flutter-device, Staging, legal or market validation.
 
 That evidence does **not** prove that production is deployed to the same commit, external services are configured, real-device push works, customer support is staffed, listings are verified, customer contracts are approved, or the business can lawfully collect and settle funds.
 
