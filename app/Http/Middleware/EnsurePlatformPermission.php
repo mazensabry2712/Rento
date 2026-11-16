@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\UserRole;
 use App\Models\User;
+use Laravel\Sanctum\PersonalAccessToken;
 use App\Services\Workspaces\PermissionTeamContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -26,12 +28,27 @@ class EnsurePlatformPermission
         }
 
         return $this->teamContext->runInPlatform(function () use ($user, $permission, $next, $request): Response {
-            $hasPlatformMembership = $user->platformMembership()
+            $membership = $user->platformMembership()
                 ->where('status', 'active')
-                ->exists();
+                ->first();
+
+            $hasCurrentMembershipToken = true;
+
+            if ($user->role === UserRole::Business) {
+                $token = $user->currentAccessToken();
+                $versionAbility = $membership === null
+                    ? null
+                    : 'platform-membership-version:'.$membership->access_version;
+
+                $hasCurrentMembershipToken = $token instanceof PersonalAccessToken
+                    && $versionAbility !== null
+                    && in_array('platform-dashboard', $token->abilities, true)
+                    && in_array($versionAbility, $token->abilities, true);
+            }
 
             abort_unless(
-                $hasPlatformMembership
+                $membership !== null
+                    && $hasCurrentMembershipToken
                     && (
                         $this->teamContext->isPlatformSuperAdmin($user)
                         || $user->can($permission)
