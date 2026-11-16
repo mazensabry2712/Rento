@@ -194,7 +194,7 @@ class CompanyStaffController extends Controller
                 $actor,
                 $permissions,
             ): void {
-                $this->ensureActorMembershipIsCurrent($actor, $company);
+                $this->mutationGuard->lockActiveWorkspace($company, $actor);
 
                 $target = CompanyMembership::query()
                     ->with('user')
@@ -260,7 +260,7 @@ class CompanyStaffController extends Controller
             $membership,
             $validated,
         ): CompanyMembership {
-            $this->ensureActorMembershipIsCurrent($actor, $company);
+            $this->mutationGuard->lockActiveWorkspace($company, $actor);
             $this->ensurePermission($actor, 'company.staff.suspend');
 
             $target = CompanyMembership::query()
