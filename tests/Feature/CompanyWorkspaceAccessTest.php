@@ -542,3 +542,33 @@ it('normalizes company staff names and emails before validation', function (): v
         'full_name' => 'Normalized Employee',
     ]);
 });
+
+
+it('requires a fresh company dashboard token after staff membership is reactivated', function (): void {
+    $company = createRentoCompanyForWorkspaceTest($this, 'company-access-version-check');
+    $manager = User::query()->where('email', 'company-access-version-check-manager@example.com')->firstOrFail();
+    $managerToken = createRentoWorkspaceAccessTokenForTest($manager, 'manager-access-version-check');
+    Auth::forgetGuards();
+    $this->withToken($managerToken)->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+        'full_name' => 'Access Version Staff',
+        'email' => 'access-version-staff@example.com',
+        'password' => 'TestCompanyPassword123',
+        'permissions' => ['company.staff.view'],
+    ])->assertCreated();
+    $staff = User::query()->where('email', 'access-version-staff@example.com')->firstOrFail();
+    $membership = CompanyMembership::query()->where('company_id', $company->id)->where('user_id', $staff->id)->firstOrFail();
+    $login = $this->postJson('/api/v1/company/auth/login', ['email' => $staff->email, 'password' => 'TestCompanyPassword123', 'workspace_slug' => $company->slug])->assertOk();
+    $oldToken = $login->json('data.token');
+    Auth::forgetGuards();
+    $this->withToken($managerToken)->patchJson('/api/v1/company/workspaces/'.$company->slug.'/staff/'.$membership->id.'/status', ['status' => 'suspended'])->assertOk();
+    expect($membership->fresh()->access_version)->toBe(2);
+    Auth::forgetGuards();
+    $this->withToken($managerToken)->patchJson('/api/v1/company/workspaces/'.$company->slug.'/staff/'.$membership->id.'/status', ['status' => 'active'])->assertOk();
+    expect($membership->fresh()->access_version)->toBe(3);
+    Auth::forgetGuards();
+    $this->withToken($oldToken)->getJson('/api/v1/company/workspaces/'.$company->slug.'/staff')->assertForbidden();
+    Auth::forgetGuards();
+    $newLogin = $this->postJson('/api/v1/company/auth/login', ['email' => $staff->email, 'password' => 'TestCompanyPassword123', 'workspace_slug' => $company->slug])->assertOk();
+    Auth::forgetGuards();
+    $this->withToken($newLogin->json('data.token'))->getJson('/api/v1/company/workspaces/'.$company->slug.'/staff')->assertOk();
+});
