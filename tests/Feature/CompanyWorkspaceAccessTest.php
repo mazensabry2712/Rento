@@ -704,7 +704,7 @@ it('invalidates only the suspended company membership token across reactivation'
 
     Auth::forgetGuards();
 
-    $existingTokenCount = \\Laravel\\Sanctum\\PersonalAccessToken::query()
+    $existingTokenCount = \Laravel\Sanctum\PersonalAccessToken::query()
         ->where('tokenable_id', $manager->id)
         ->count();
 
@@ -715,7 +715,7 @@ it('invalidates only the suspended company membership token across reactivation'
     ])->assertUnprocessable()
         ->assertJsonValidationErrors('workspace_slug');
 
-    expect(\\Laravel\\Sanctum\\PersonalAccessToken::query()
+    expect(\Laravel\Sanctum\PersonalAccessToken::query()
         ->where('tokenable_id', $manager->id)
         ->count())->toBe($existingTokenCount);
 
