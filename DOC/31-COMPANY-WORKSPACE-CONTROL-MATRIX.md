@@ -1,161 +1,503 @@
-# RENTO — Company Workspaces, Multi-Tenancy & Permission Control Matrix
+# RENTO — Company Workspace Control Matrix
 
-**Document:** 31 — Company Workspace Control Matrix  
-**Version:** 1.1 — Design specification + implementation checkpoint  
+**Document:** DOC/31 — Company Workspace, Multi-Tenancy & Permission Control Matrix  
+**Version:** 2.0 — Approval Draft  
 **Prepared:** 2026-11-16  
 **Repository:** mazensabry2712/Rento  
-**Main implementation baseline:** e7cec8c57c68861c624bfee949fdf6d98bc93fc7 (PR #26 squash-merged)  
-**Status:** Initial backend and responsive dashboard foundation merged to main; full Company Workspace product remains partial and not deployed.
+**Reviewed main baseline:** 5e54049fc92ce52140c5ba58faf04344a12ab0f7  
+**Status:** Design specification only — awaiting product-owner approval
 
-> هذا المستند هو المواصفة ومعيار القبول. تم دمج شريحة Backend والواجهة المتجاوبة إلى main عبر PR #26؛ راجع قسم Implementation Checkpoint أسفل المستند. نجاح CI لا يعني أن التغييرات وصلت إلى main أو Staging أو Production.
+> **مهم:** المستند ده مواصفة تصميم واعتماد فقط. لا ينفذ كود، ولا يشغّل Migration، ولا يغيّر قاعدة بيانات أو Production. أي Permission أو Policy أو Schema change يظل ممنوعًا لحد اعتماد المواصفة والـ Open Decisions وبوابة التنفيذ.
+
+---
 
 ## 1. الهدف والنطاق
 
-RENTO هتدعم شركات العقارات بجانب الملاك الأفراد. كل شركة يكون لها Workspace مستقل تدير منه العقارات والحجوزات والموظفين والأدوار والإعدادات المسموح بها. السوبر أدمن يحتفظ بالتحكم المركزي الكامل ويقدر ينشئ ويفتح ويدير ويوقف ويعيد تفعيل ويراجع أي شركة أو Workspace.
+RENTO منصة واحدة تخدم:
+- حسابات الأفراد الحالية: Student وTenant وOwner وBroker.
+- شركات العقارات، ولكل شركة Workspace مستقل.
+- إدارة مركزية للمنصة بواسطة Super Admin واحد، مع أدوار Platform Staff محدودة.
+- إدارة العقارات والحجوزات والموظفين والأدوار والإعدادات المسموح بها داخل كل شركة.
 
-المواصفة تغطي:
-1. Permission Matrix للمنصة والشركات والأدوار الافتراضية والمخصصة.
-2. تحديد نطاق كل Permission: Global أو Company.
-3. تفويض الصلاحيات وحدود منع التصعيد.
-4. إعدادات المنصة والـ Workspace والـ Overrides.
-5. الحسابات والعضويات والدعوات والإيقاف وإبطال الوصول.
-6. ملكية العقارات والحجوزات وعزل البيانات وتوافق Flutter.
-7. Audit Logs والعمليات الحساسة.
-8. اختبارات الأمن والقبول.
-9. مراحل التنفيذ والـ Migration/rollback والتوافق الخلفي.
+الهدف إن الشركة تدير عملياتها اليومية من غير ما تشوف أو تعدّل أي بيانات تخص شركة ثانية، مع احتفاظ مالك المنصة بالإشراف المركزي والوصول الإداري لكل الشركات.
 
-**المتبقي خارج الشريحة الحالية:** إدارة موظفي الشركات من الواجهة المركزية للسوبر أدمن، دورة الدعوات، ملكية العقارات والحجوزات للشركات، ربط Flutter، والإطلاق التجريبي. لم يتم تشغيل أي Migration على Staging/Production أو إطلاق لوحة الشركة.
+المواصفة تحدد:
+1. Permission Catalog ثابتًا ومسمّيات موحدة.
+2. مصفوفة صلاحيات للمنصة والشركات.
+3. Scope صريح لكل Permission.
+4. قواعد تفويض تمنع التصعيد الذاتي أو منح صلاحيات غير مملوكة.
+5. إعدادات Global وCompany وCentral Overrides.
+6. دورة الحسابات والعضويات والدعوات والجلسات.
+7. عزل بيانات العقارات والحجوزات وواجهات API وFlutter.
+8. Audit Events والعمليات الحساسة.
+9. Security Acceptance Tests.
+10. مراحل تنفيذ تدريجية وضمانات Backward Compatibility.
 
-## 2. حالة المتطلبات والقرارات
+### 1.1 مبدأ الحماية الأساسي
 
-### 2.1 قرارات أكدها مالك المنتج
+لا يكفي امتلاك Permission للوصول إلى Resource. كل طلب لازم ينجح في جميع الشروط التالية:
 
-| ID | القرار المؤكد |
+1. هوية المستخدم موثقة.
+2. الحساب نفسه مسموح له بالدخول.
+3. العضوية في الشركة المطلوبة Active، إن كان الطلب Company-scoped.
+4. الشركة نفسها Active، إن كان الطلب Company-scoped.
+5. Permission موجودة في الـ Scope الصحيح.
+6. المورد تابع فعلًا للشركة الحالية.
+7. حالة المورد تسمح بالفعل المطلوب.
+8. لا توجد قاعدة حماية أعلى تمنع العملية، مثل حماية Primary Owner أو اعتماد الإعلان مركزيًا.
+
+إخفاء زر من Dashboard ليس Authorization. كل Write وRead حساس لازم يتحقق على السيرفر.
+
+---
+
+## 2. حالة المتطلبات: مؤكد، توصية، مفتوح
+
+### 2.1 قرارات مؤكدة من مالك المنتج
+
+| ID | القرار |
 |---|---|
-| CW-REQ-01 | يوجد Super Admin مركزي يملك صلاحية الإشراف والتحكم في كل الشركات والـ Workspaces. |
-| CW-REQ-02 | السوبر أدمن يستطيع إنشاء الشركات ومشاهدة وإدارة وتهيئة وتعليق وإعادة تفعيل ومراجعة كل Workspace. |
-| CW-REQ-03 | كل شركة مستقلة في بياناتها وموظفيها وأدوارها وعقاراتها وحجوزاتها وإعداداتها المسموح بها. |
-| CW-REQ-04 | الشركة تدير موظفيها بنفسها من لوحة ويب خاصة بها. |
-| CW-REQ-05 | السوبر أدمن ومدير الشركة المصرح له يستطيعان إنشاء/إدارة الموظفين وتعيين الصلاحيات في حدود ما يُسمح لكل واحد بتفويضه. |
-| CW-REQ-06 | لا شركة تستطيع الاطلاع على بيانات شركة أخرى أو تعديلها. |
-| CW-REQ-07 | المنصة تحتفظ بإشراف مركزي ووصول إداري لكل الشركات. |
-| CW-REQ-08 | الاتجاه المعماري المطلوب Single Database Multi-Tenancy باستخدام company_id وSpatie Laravel Permission Teams. |
-| CW-REQ-09 | يجب الحفاظ على حسابات Student/Tenant/Owner/Broker الحالية وعلاقات الملكية والحجوزات وعقد API وسلوك Flutter الحالي. |
-| CW-REQ-10 | اعتماد العقارات يظل من اختصاص RENTO؛ الشركة ترسل العقار للمراجعة ولا تعتمد إعلانها بنفسها. |
+| CW-REQ-01 | يوجد Super Admin مركزي واحد يحتفظ بالتحكم والإشراف والوصول الإداري العام على RENTO. |
+| CW-REQ-02 | Super Admin يستطيع إنشاء الشركات، عرضها، تهيئتها، إدارتها، تعليقها، إعادة تفعيلها ومراجعة نشاطها. |
+| CW-REQ-03 | كل شركة لها Workspace مستقل وبيانات وموظفون وأدوار وعقارات وحجوزات وإعدادات مسموح بها تخصها فقط. |
+| CW-REQ-04 | الشركة تدير موظفيها وصلاحياتهم داخل Workspace الخاص بها. |
+| CW-REQ-05 | Super Admin ومدير الشركة المصرح له يستطيعان إنشاء/إدارة الموظفين وتعيين الصلاحيات فقط داخل حدود التفويض الممنوحة لكل واحد. |
+| CW-REQ-06 | لا يجوز لشركة مشاهدة أو تعديل أو تصدير بيانات شركة أخرى. |
+| CW-REQ-07 | المنصة تحتفظ بالوصول المركزي لكل الشركات؛ وصول موظف المنصة لا ينشئ عضوية شركة تلقائيًا. |
+| CW-REQ-08 | المعمارية المستهدفة Single Database Multi-Tenancy باستخدام company_id وSpatie Laravel Permission Teams. |
+| CW-REQ-09 | لا يتم كسر حسابات Owner/Student/Tenant/Broker الحالية أو علاقات العقارات والحجوزات أو عقد API أو Flutter flows. |
+| CW-REQ-10 | اعتماد إعلانات العقارات العامة يظل من اختصاص RENTO، وليس الشركة صاحبة الإعلان. |
+| CW-REQ-11 | Company Manager لا يستطيع منح Permission لا يمتلكها أو تتجاوز سقف التفويض الخاص به. |
+| CW-REQ-12 | Company Manager لا يستطيع تغيير Primary Company Owner أو ترقية نفسه أو منح Platform Permissions. |
 
-### 2.2 توصيات معمارية في هذه المواصفة — ليست قرارات تجارية نهائية
+### 2.2 توصيات تصميمية في هذه النسخة
 
-- المالك الأساسي للشركة يكون واحدًا افتراضيًا، ويمكن إضافة Company Managers مفوضين.
-- استخدام سجل عضوية مستقل لكل شركة بدل اعتبار الموظف مالكًا فرديًا للعقار.
-- استخدام صلاحيات ثابتة في Permission Catalog ثم تجميعها في Roles قابلة للتخصيص.
-- يكون الوصول المركزي للسوبر أدمن كاملًا، وتُسجل كل عملية دخول/تعديل على Workspace.
-- إيقاف الشركة أو الموظف لا يحذف السجلات أو الحجوزات التاريخية.
-- لا يتم السماح للشركة بتجاوز إعداد أمني أو تجاري مركزي مقفول.
+هذه توصيات تنفيذية وأمنية وليست قرارات تجارية نهائية إلا بعد اعتمادها:
+- وجود Primary Owner واحد نشط لكل شركة، مع إمكانية وجود أكثر من Company Manager.
+- استخدام Company Membership منفصلة عن UserRole الفردي.
+- إنشاء الموظفين من خلال Invitation / Password Setup آمن بدل إرسال كلمة مرور دائمة.
+- جعل جلسة لوحة الشركة مرتبطة بسياق عضوية وشركة محددين.
+- منع الحذف الفعلي للشركات والعضويات والسجلات التشغيلية؛ الإيقاف أو الأرشفة يحافظان على التاريخ.
+- فصل صلاحيات رؤية بيانات المستأجر الحساسة عن صلاحيات مشاهدة الحجز والرد عليه.
+- عدم السماح بنقل Property بين الشركات من Form تعديل عادي.
+- استخدام Platform Team ID محجوز منفصل عن Company Team IDs عند تطبيق Spatie Teams.
 
-### 2.3 قرارات ما زالت مفتوحة
+### 2.3 قرارات مفتوحة قبل مراحل التنفيذ الحساسة
 
-القائمة التفصيلية في القسم 19 تظل بوابة اعتماد قبل أي تغيير لملكية العقارات والحجوزات أو النقل أو الإطلاق. تم اعتماد اتجاه Single Database + Spatie Teams ومتطلبات إدارة الموظفين والتفويض، بينما يظل تصميم ملكية العقار والحجز وبعض سياسات الجلسات/الخطط بحاجة لحسم.
+تظل الأسئلة في القسم 20 بحاجة اعتماد صريح، خصوصًا:
+- تفاصيل نقل Primary Owner.
+- طريقة إنشاء كلمة المرور وتسليمها.
+- سياسة الحجوزات الموجودة وقت تعليق الشركة.
+- حدود الخطط والموظفين والعقارات.
+- شكل جلسات المستخدم متعدد الشركات.
+- سياسة نقل ملكية العقارات والحجوزات.
+- مستوى بيانات المستأجر التي تظهر لموظف الحجز.
+- مدد الاحتفاظ بالسجلات.
+- قواعد حساب السعة بناءً على الحجوزات المقبولة.
 
-## 3. المصطلحات ونطاق الوصول
+---
 
-| المصطلح | المعنى |
+## 3. الأدوار ونطاق الوصول
+
+### 3.1 Platform Roles — Global
+
+كل الأدوار التالية تعمل على مستوى منصة RENTO بالكامل، ولا تعني وجود Company Membership:
+
+| الدور | الغرض | الحد الافتراضي |
+|---|---|---|
+| Platform Super Admin | المالك الإداري المركزي الوحيد | كل صلاحيات المنصة وكل Workspaces |
+| Platform Operations | تشغيل الشركات ومتابعة حالة الـ Workspaces | إدارة تشغيلية محددة، دون إدارة صلاحيات المنصة |
+| Platform Support | دعم الحالات والتذاكر | وصول محدود للحالة المطلوبة فقط |
+| Property Moderator | مراجعة واعتماد ورفض الإعلانات | Moderation فقط |
+| Platform Finance | متابعة مالية المنصة وفق الموديولات المتاحة | Finance فقط |
+| Platform Auditor | مراجعة مستقلة للأنشطة والسجلات | Read-only |
+| Custom Platform Role | دور مركزي مخصص | Permissions صريحة يمنحها Super Admin فقط |
+
+**قاعدة:** حساب UserRole::Admin قديم لا يصبح Super Admin تلقائيًا. الوصول المركزي يتطلب Platform Membership وتعيينًا صريحًا. لا يُستخدم Role أو قيمة يرسلها العميل لإثبات Super Admin.
+
+### 3.2 Company Roles — Company Scoped
+
+| الدور | الغرض | الحد الافتراضي |
+|---|---|---|
+| Company Owner / Primary Owner | المسؤول الأساسي عن الشركة | صلاحيات الشركة التشغيلية كاملة، دون Platform Permissions |
+| Company Manager | إدارة التشغيل والموظفين حسب التفويض | فقط الصلاحيات التي مُنحت له وسقف تفويضه |
+| Property Manager | إدارة عقارات الشركة | عقارات وصور وأسعار وتأمين وإتاحة وإرسال للمراجعة |
+| Booking Manager | متابعة حجوزات الشركة | مشاهدة الحجوزات والرد عليها؛ بيانات الاتصال Permission منفصل |
+| Finance Viewer | قراءة التقارير والبيانات المالية المسموح بها | Read-only |
+| Custom Company Role | دور مصمم حسب وظيفة الموظف | Permissions محددة يدويًا داخل الشركة نفسها |
+
+كل Company Role مرتبط بـ Company واحدة. لا يوجد Role شركة Global ولا يجوز إعادة استخدام Role A داخل Company B.
+
+---
+
+## 4. Permission Matrix
+
+### 4.1 رموز المصفوفة
+
+| الرمز | المعنى |
 |---|---|
-| Platform | منصة RENTO بالكامل |
-| Super Admin | صاحب التحكم المركزي الكامل |
-| Platform Staff | موظف إدارة المنصة بصلاحيات محدودة |
-| Company | شركة عقارية مسجلة في RENTO |
-| Workspace | مساحة العمل الخاصة بالشركة |
-| Company Membership | عضوية مستخدم داخل شركة محددة |
-| Platform Membership | أهلية مستخدم للعمل في إدارة المنصة |
-| Role | مجموعة صلاحيات |
-| Permission | إذن لتنفيذ عملية محددة |
-| Delegation Ceiling | الحد الأقصى للصلاحيات التي يسمح للمدير بتفويضها |
-| Active Team | الشركة النشطة في سياق Spatie عند تنفيذ طلب داخل Workspace |
-| Global Scope | صلاحية تخص المنصة كلها |
-| Company Scope | صلاحية تخص شركة واحدة فقط |
+| ALL | كل العمليات المسموح بها داخل النطاق المحدد |
+| VIEW | قراءة فقط |
+| MANAGE | تعديل/إدارة داخل النطاق المحدد |
+| REVIEW | مراجعة Moderation |
+| D | تفويض فقط للصلاحيات التي يملكها الفاعل وداخل Delegation Ceiling |
+| LIMITED | وصول محدد حسب Permission منفصلة وحالة/سبب العملية |
+| EXPLICIT | لا توجد صلاحية افتراضية؛ يجب اختيار Permission صريحة |
+| — | لا وصول افتراضي |
 
-**قاعدة:** وجود Permission لا يثبت ملكية السجل. لازم يجتمع الإذن الوظيفي مع نطاق المورد الصحيح وعضوية نشطة وحالة حساب/شركة تسمح بالوصول.
+### 4.2 Platform Permission Matrix — Global Scope
 
-## 4. المعمارية المستهدفة
+| الدور | Dashboard / Workspace | Companies | Staff / Roles / Permissions | Properties / Photos / Pricing / Deposit / Availability / Submission | Bookings / Responses / Tenant Contact | Reports / Finance | Settings | Audit Logs | Platform-wide Controls |
+|---|---|---|---|---|---|---|---|---|---|
+| Platform Super Admin | ALL لكل المنصة وكل Workspaces | ALL: إنشاء وعرض وتعديل وتعليق وتفعيل | ALL: موظفو المنصة وعضويات الشركات وأدوار المنصة والشركات | ALL بما فيها moderation والتحكم المركزي والنقل المحكوم | ALL مع وصول حساس مسجل | ALL | ALL Global وOverrides | ALL | ALL |
+| Platform Operations | VIEW؛ فتح Workspace فقط بصلاحية | VIEW/UPDATE تشغيلي؛ التعليق أو التفعيل فقط لو مُنح صراحة | VIEW للعضويات؛ إدارة موظفي الشركات فقط بتفويض مركزي محدد؛ لا إدارة Platform Roles افتراضيًا | VIEW؛ لا اعتماد إعلانات افتراضيًا | VIEW تشغيلي محدود؛ لا بيانات اتصال حساسة افتراضيًا | تقارير تشغيلية فقط؛ لا Finance افتراضيًا | Global Defaults تشغيلية فقط لو مُنحت | VIEW ضمن نطاق العمل | لا تحكم في صلاحيات المنصة أو Super Admin |
+| Platform Support | Dashboard VIEW | بيانات الشركة اللازمة لحالة دعم محددة | لا تعديل أدوار؛ عرض حالة عضوية عند الحاجة فقط | VIEW للحالة المطلوبة دون تعديل | Support VIEW لحجز محدد؛ Tenant Contact يحتاج Permission منفصلة | لا وصول مالي افتراضيًا | — | سجلات مرتبطة بالحالة فقط | — |
+| Property Moderator | Dashboard VIEW | VIEW لبيانات الشركة المرتبطة بالإعلان | — | REVIEW/APPROVE/REJECT/CANCEL حسب Permission؛ لا إدارة صور أو أسعار نيابة عن الشركة إلا بإجراء إداري موثق | — | مؤشرات مراجعة فقط | سياسات المراجعة للقراءة | Moderation Audit VIEW | لا يغير صلاحيات أو إعدادات الشركة |
+| Platform Finance | Dashboard VIEW | VIEW للبيانات اللازمة للمالية | — | VIEW محدود عند الحاجة المالية | VIEW مالي محدود؛ لا Tenant Contact افتراضيًا | FINANCE VIEW/MANAGE حسب الموديول الفعلي؛ العمولة المركزية Permission منفصلة | Finance settings فقط لو مُنحت | Finance Audit VIEW | لا تحكم في الشركات أو الأدوار |
+| Platform Auditor | Dashboard VIEW | VIEW | VIEW للعضويات والأدوار والصلاحيات | VIEW | VIEW مع إخفاء بيانات الاتصال افتراضيًا | VIEW فقط | VIEW فقط | VIEW/EXPORT حسب التفويض | لا يكتب أو يعلق أو يفعّل أو يعتمد |
+| Custom Platform Role | EXPLICIT | EXPLICIT | EXPLICIT | EXPLICIT | EXPLICIT | EXPLICIT | EXPLICIT | EXPLICIT | لا Super Admin ولا ترقية ذاتية ولا إنشاء Platform Permissions |
 
-### 4.1 الشكل العام
+**قواعد Platform Matrix:**
+1. Platform Support وOperations وModeration وFinance وAuditor أدوار مستقلة وليست درجات تلقائية من Super Admin.
+2. Platform Auditor لا يحصل على أي Write Permission.
+3. Platform Support لا يحصل تلقائيًا على أرقام الهواتف أو المستندات الشخصية أو السجلات المالية التفصيلية.
+4. Platform Operations لا يستطيع تعديل Platform Roles أو Permission Catalog.
+5. Platform Moderator لا يستطيع اعتماد إعلان إذا لم تكن لديه Permission الاعتماد المحددة؛ صلاحية view/review وحدها لا تكفي.
+6. كل دخول من موظف المنصة إلى Workspace شركة يسجل في Platform Audit، مع actor وcompany وسبب الوصول.
+7. Custom Platform Role لا يستطيع إنشاء أو منح Platform Roles؛ إدارة صلاحيات المنصة محمية للسوبر أدمن.
 
-    RENTO Platform
-    └── Super Admin Control
-        ├── Platform Staff / Global Roles
-        ├── Company A Workspace
-        │   ├── Company Owner / Managers
-        │   ├── Company Staff & Custom Roles
-        │   ├── Company Properties / Bookings / Settings / Audit
-        ├── Company B Workspace
-        │   └── Same structure, isolated data and permissions
-        └── Existing Individual Accounts
-            ├── Student
-            ├── Tenant
-            ├── Owner
-            └── Broker
+### 4.3 Company Permission Matrix — Company Scope
 
-    Flutter App
-    └── Existing consumer flows + approved company listing presentation
+| الدور | Dashboard / Workspace | Companies | Staff | Roles / Permissions | Properties | Photos | Pricing / Deposit / Availability / Submission | Bookings / Responses | Tenant Contact | Reports / Finance | Settings | Company Audit | Platform-wide Controls |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Company Owner / Primary Owner | ALL داخل شركته | VIEW لملف شركته فقط؛ لا Companies أخرى | ALL داخل شركته مع حماية Primary Owner | إنشاء وإدارة وتعيين Company Roles والتفويض داخل Company Scope | ALL لعقارات شركته | ALL | ALL؛ الإرسال للمراجعة فقط | ALL لعقارات شركته | حسب سياسة الخصوصية؛ الوصول الحساس مسجل | ALL داخل بيانات شركته | كل إعدادات الشركة القابلة للتخصيص | VIEW/EXPORT حسب السياسة | — |
+| Company Manager | VIEW حسب التفويض | VIEW لملف شركته فقط | D؛ إدارة الموظفين الأقل منه فقط وبحدود التفويض | D؛ إنشاء/تعديل/تعيين Roles بصلاحيات لا تتجاوز سقفه | EXPLICIT | EXPLICIT | EXPLICIT لكل عملية | EXPLICIT | Permission منفصلة | EXPLICIT | EXPLICIT | VIEW إذا مُنح | — |
+| Property Manager | VIEW محدود | — | — | — | VIEW/CREATE/UPDATE/ARCHIVE حسب الدور | VIEW/UPLOAD/DELETE/REORDER حسب التفويض | MANAGE؛ Submit للمراجعة؛ لا Approve Public Listing | — | — | تقارير عقارات محدودة فقط لو مُنحت | — | — | — |
+| Booking Manager | VIEW محدود | — | — | — | VIEW أساسي للعقار المرتبط بالحجز فقط | — | — | VIEW/RESPOND للحجوزات التابعة لشركته | لا، إلا مع company.bookings.view_tenant_contact | تقارير حجوزات فقط لو مُنحت؛ لا Finance تلقائيًا | — | — | — |
+| Finance Viewer | VIEW محدود | — | — | — | لا وصول افتراضيًا | — | لا تعديل | مؤشرات مالية/حجوزات مجمعة فقط لو مُنحت | — | VIEW فقط؛ لا تعديل أو تحصيل | — | VIEW مالي فقط لو مُنحت | — |
+| Custom Company Role | VIEW فقط لو مُنحت | — | EXPLICIT | EXPLICIT + D فقط لو مُنحت | EXPLICIT | EXPLICIT | EXPLICIT | EXPLICIT | Permission منفصلة | EXPLICIT | EXPLICIT | EXPLICIT | — |
 
-### 4.2 قرار تخزين البيانات
+**قواعد Company Matrix:**
+- كل خانة Company تعني الشركة الحالية فقط.
+- Company Owner لا يملك أي platform.*.
+- Company Manager لا يرث كل صلاحيات Company Owner تلقائيًا.
+- وجود company.staff.invite لا يعني امتلاك company.permissions.delegate.
+- وجود company.bookings.view لا يعني رؤية رقم هاتف المستأجر.
+- وجود company.properties.view لا يعني تعديل السعر أو التأمين أو الإتاحة.
+- لا يوجد Company Role يملك اعتماد الإعلان العام أو تغيير سياسة RENTO المركزية.
+- Custom Company Role لا يستطيع إنشاء Permission جديدة؛ يختار من Permission Catalog المعتمد فقط.
 
-**الاتجاه المعتمد تصميميًا:** قاعدة بيانات واحدة مع company_id على موارد الشركة، وليس قاعدة بيانات منفصلة لكل شركة.
+---
 
-المبررات:
-- الحفاظ على Laravel API الحالي وقاعدة MySQL القائمة.
-- مشاركة كتالوج الصلاحيات والمحتوى العام دون تكرار.
-- سهولة التقارير المركزية والإشراف.
-- تجنب تشغيل نسخة تطبيق وقاعدة مستقلة لكل شركة.
+## 5. Permission Catalog — مفاتيح ثابتة ونطاق صريح
 
-### 4.3 حدود العزل
+أي Permission غير موجودة في هذا الكتالوج لا تُنشأ من Dashboard. إضافة Permission جديدة تتطلب تغييرًا برمجيًا ومراجعة أمنية واختبارات وتحديث التوثيق.
 
-- كل استعلام إداري للشركة يبدأ من Company Context موثّق على السيرفر.
-- لا يتم قبول company_id من Body/Query كدليل صلاحية.
-- يتم اشتقاق الشركة من العضوية النشطة أو من مورد موثوق مرتبط بالعقار.
-- كل Policy تتحقق من الشركة والعضوية والـ Permission وحالة السجل.
-- عمليات Queue/Jobs تحمل company_id صراحة وتعيد ضبط Team Context بعد التنفيذ.
-- عند تبديل الشركة النشطة يتم تحديث Spatie Team Context ومسح علاقات roles وpermissions المحملة قبل إعادة التحقق.
+### 5.1 Platform Permissions — Global
 
-## 5. نموذج الهوية والعضويات
+كل المفاتيح التي تبدأ بـ platform. هي Global ولا تُمنح من Company Workspace.
 
-### 5.1 الحفاظ على حساب User الحالي
-
-في الكود الذي تمت مراجعته:
-- User يستخدم Enum UserRole في العمود المفرد users.role.
-- القيم الحالية: student, tenant, owner, broker, admin.
-- الحسابات العامة تُنشأ بحالة pending، والدخول العام يتطلب approved.
-- User يستخدم Sanctum وWeb authentication.
-
-**تصحيح تقني:** خاصية users.role المفردة لا تتعارض بذاتها مع علاقة Spatie المسماة roles()؛ الاسمان مختلفان. لا يوجد مبرر لحذف أو إعادة تسمية users.role لمجرد إضافة Spatie. الاختبار المطلوب هو توافق Trait/Guard/Teams مع Enum الحالي واختبارات Auth، وليس إعادة تصميم أدوار Flutter.
-
-### 5.2 فصل مفاهيم الدور
-
-| المفهوم | الغرض | هل يحل محل users.role؟ |
+| Permission Key | Scope | الاستخدام |
 |---|---|---|
-| UserRole | تصنيف الحساب في تطبيق Flutter الحالي | لا |
-| Platform Role | صلاحيات إدارة منصة RENTO | لا |
-| Company Role | صلاحيات المستخدم داخل شركة بعينها | لا |
-| Company Membership | إثبات عضوية المستخدم وحالتها في شركة | لا |
+| platform.dashboard.view | Global | مشاهدة لوحة المنصة |
+| platform.companies.view | Global | مشاهدة كل الشركات |
+| platform.companies.create | Global | إنشاء شركة |
+| platform.companies.update | Global | تعديل بيانات الشركة المركزية |
+| platform.companies.suspend | Global | تعليق شركة |
+| platform.companies.activate | Global | إعادة تفعيل شركة |
+| platform.workspaces.view | Global | مشاهدة Workspace |
+| platform.workspaces.access | Global | دخول إداري إلى Workspace مع تسجيل السبب |
+| platform.workspaces.manage | Global | إدارة Workspace مركزيًا |
+| platform.workspaces.override_settings | Global | فرض Override مركزي |
+| platform.memberships.view | Global | مشاهدة عضويات الشركات |
+| platform.memberships.manage | Global | إنشاء/تعديل/تعليق/إزالة عضوية شركة |
+| platform.users.view | Global | مشاهدة حسابات المستخدمين بالقدر المسموح |
+| platform.users.moderate | Global | مراجعة/حظر حساب على مستوى المنصة |
+| platform.roles.view | Global | مشاهدة أدوار المنصة |
+| platform.roles.manage | Global | إنشاء/تعديل/تعيين أدوار المنصة |
+| platform.permissions.catalog.view | Global | مشاهدة Permission Catalog |
+| platform.permissions.delegate | Global | تفويض صلاحيات Platform؛ محمية للسوبر أدمن |
+| platform.properties.view | Global | مشاهدة عقارات المنصة |
+| platform.properties.review | Global | مراجعة إعلان |
+| platform.properties.approve | Global | اعتماد إعلان عام |
+| platform.properties.reject | Global | رفض إعلان |
+| platform.properties.cancel | Global | سحب/إلغاء اعتماد وفق السياسة |
+| platform.properties.transfer | Global | نقل ملكية عقار بإجراء مركزي محكوم |
+| platform.bookings.view | Global | مشاهدة الحجوزات مركزيًا |
+| platform.bookings.support_view | Global | مشاهدة حجز محدد لغرض دعم موثق |
+| platform.bookings.view_tenant_contact | Global | مشاهدة بيانات اتصال المستأجر مركزيًا |
+| platform.bookings.manage | Global | إجراء إداري مركزي على الحجز وفق السياسة |
+| platform.reports.view | Global | مشاهدة التقارير المركزية |
+| platform.reports.export | Global | تصدير التقارير المركزية |
+| platform.finance.view | Global | مشاهدة بيانات مالية المنصة |
+| platform.finance.manage | Global | إدارة عملية مالية يدعمها النظام فعليًا |
+| platform.commissions.manage | Global | إدارة إعدادات عمولة RENTO |
+| platform.settings.view | Global | مشاهدة إعدادات المنصة |
+| platform.settings.manage | Global | تعديل الإعدادات العامة |
+| platform.audit.view | Global | مشاهدة Platform Audit |
+| platform.audit.export | Global | تصدير Platform Audit |
+| platform.content.manage | Global | إدارة المحتوى العام |
+| platform.amenities.manage | Global | إدارة كتالوج المرافق العام |
+| platform.integrations.manage | Global | إدارة تكاملات المنصة |
 
-نفس الشخص ممكن يظل Owner في Flutter، وعضوًا في Company A، ومديرًا مفوضًا في Company B. سياق كل شركة منفصل.
+### 5.2 Company Permissions — Company Scoped
 
-### 5.3 الجداول المقترحة
+كل المفاتيح التي تبدأ بـ company. مرتبطة بشركة واحدة وTeam ID يساوي company_id.
 
-| الجدول | المسؤولية | الملاحظات |
+| Permission Key | Scope | الاستخدام |
 |---|---|---|
-| companies | بيانات الشركة وحالتها ومالكها الأساسي | لا حذف فعلي في التشغيل المعتاد |
-| company_memberships | عضوية User داخل Company | Unique(company_id, user_id) |
-| company_invitations | دعوات الموظفين | تخزين Token Hash ومدة صلاحية |
-| platform_memberships | أهلية دخول منصة الإدارة | لا تمنح تلقائيًا لكل UserRole::Admin |
-| company_settings | قيم Workspace المخصصة | لا تتجاوز الإعدادات المقفولة |
-| platform_settings | القيم الافتراضية/المقفولة | مصدر مركزي |
-| company_activity_logs | أحداث الشركة | Append-only للتطبيق |
-| platform_activity_logs | أحداث المنصة | يشمل عمليات دخول Workspace |
-| company_membership_delegations | سقف تفويض Permission لكل عضوية | توصية؛ يمكن تمثيله بجدول مكافئ |
-| company_access_sessions | ربط الجلسة/التوكن بعضوية وشركة | يتحدد شكله بعد اختبار Auth الحالي |
+| company.dashboard.view | Company | مشاهدة Dashboard الشركة |
+| company.workspace.view | Company | مشاهدة بيانات Workspace |
+| company.settings.view | Company | مشاهدة إعدادات الشركة |
+| company.settings.update | Company | تعديل الإعدادات المسموح بها |
+| company.staff.view | Company | مشاهدة موظفي الشركة |
+| company.staff.invite | Company | إنشاء وإرسال دعوة موظف |
+| company.staff.create | Company | إكمال إنشاء حساب موظف بعد قبول دعوة/إثبات هوية |
+| company.staff.update | Company | تعديل بيانات عضوية الموظف غير المحمية |
+| company.staff.suspend | Company | تعليق عضوية موظف أدنى من الفاعل |
+| company.staff.remove | Company | سحب عضوية موظف أدنى من الفاعل |
+| company.roles.view | Company | مشاهدة أدوار الشركة |
+| company.roles.create | Company | إنشاء Role مخصص من الكتالوج |
+| company.roles.update | Company | تعديل Role مخصص |
+| company.roles.assign | Company | تعيين Role لموظف ضمن سقف التفويض |
+| company.permissions.delegate | Company | تفويض صلاحيات ضمن Delegation Ceiling |
+| company.properties.view | Company | مشاهدة عقارات الشركة |
+| company.properties.create | Company | إنشاء عقار للشركة |
+| company.properties.update | Company | تعديل عقار تابع للشركة |
+| company.properties.archive | Company | أرشفة عقار الشركة |
+| company.properties.submit | Company | إرسال عقار لمراجعة RENTO |
+| company.properties.photos.view | Company | مشاهدة صور العقار الخاصة |
+| company.properties.photos.upload | Company | رفع صور عقار |
+| company.properties.photos.delete | Company | حذف صور عقار |
+| company.properties.photos.reorder | Company | تغيير ترتيب الصور |
+| company.properties.pricing.view | Company | مشاهدة الأسعار |
+| company.properties.pricing.update | Company | تعديل السعر |
+| company.properties.deposit.view | Company | مشاهدة مبلغ وشروط التأمين |
+| company.properties.deposit.update | Company | تعديل مبلغ وشروط التأمين |
+| company.properties.availability.view | Company | مشاهدة الإتاحة |
+| company.properties.availability.update | Company | تعديل الإتاحة |
+| company.bookings.view | Company | مشاهدة حجوزات عقارات الشركة |
+| company.bookings.respond | Company | قبول/رفض/الرد على طلب الحجز حسب Workflow |
+| company.bookings.view_tenant_contact | Company | مشاهدة بيانات اتصال المستأجر |
+| company.reports.view | Company | مشاهدة تقارير الشركة |
+| company.reports.export | Company | تصدير تقارير الشركة |
+| company.finance.view | Company | مشاهدة البيانات المالية المسموح بها للشركة |
+| company.activity.view | Company | مشاهدة سجل نشاط الشركة |
+| company.activity.export | Company | تصدير سجل نشاط الشركة |
 
-### 5.4 حقول عضوية الشركة
+### 5.3 Permissions حساسة
+
+لا تُضم هذه الصلاحيات تلقائيًا إلى أي Role عام:
+- company.bookings.view_tenant_contact وplatform.bookings.view_tenant_contact.
+- أي وصول إلى مستندات هوية أو بيانات شخصية إضافية، إذا أُضيف مستقبلًا.
+- company.reports.export وplatform.reports.export.
+- تعديل السعر والتأمين.
+- أرشفة عقار عليه Booking نشط أو التزام قائم.
+- platform.properties.transfer.
+- platform.finance.manage وplatform.commissions.manage.
+- platform.workspaces.access.
+- company.staff.suspend/remove للمديرين أو أصحاب الصلاحيات العالية.
+
+يفضل تسجيل Event عند مشاهدة بيانات اتصال حساسة وعند كل Export، وليس فقط عند التعديل.
+
+---
+
+## 6. Global vs Company Scope
+
+| نوع المورد/العملية | Scope | القاعدة |
+|---|---|---|
+| Platform Super Admin | Global | وصول مركزي على كل المنصة |
+| Platform Staff Roles | Global | لا تتحول إلى Company Membership |
+| Companies Registry | Global | لا تظهر تفاصيل الشركات لمستخدم شركة أخرى |
+| Workspace الحالي | Company | Company ID مشتق من Membership موثوقة |
+| Company Staff | Company | عضويات الشركة الحالية فقط |
+| Company Roles/Permissions | Company | team_id = company_id |
+| Platform Roles/Permissions | Global | سياق منصة محجوز؛ لا يُمنح من الشركة |
+| Company Properties | Company | كل استعلام يثبت company_id من السيرفر |
+| Individual Properties | Individual | تظل مرتبطة بـ user_id الحالي |
+| Company Bookings | Company | مشتقة من ملكية العقار، مع Snapshot مستقبلي عند اعتماده |
+| Individual Bookings | Individual | تظل مرتبطة بعلاقة property/tenant الحالية |
+| Company Settings | Company | Override مسموح فقط للمفاتيح القابلة للتخصيص |
+| Platform Settings | Global | المصدر المركزي للإعدادات |
+| Company Activity | Company | لا يقرأها إلا أعضاء الشركة المصرح لهم |
+| Platform Audit | Global | لا يقرأه إلا Platform Roles المصرح لها |
+| Public Listing | Public after RENTO approval | لا يفتح لمجرد إنشاء الشركة أو إرسال العقار |
+
+**قاعدة مهمة:** إرسال company_id في URL أو Body أو Query لا يثبت حق الوصول. الـ Server يستخرج النطاق من العضوية أو من Resource موثوق بعد فحص ملكيته.
+
+---
+
+## 7. Delegation Engine — التفويض ومنع التصعيد
+
+### 7.1 معادلة التفويض
+
+الصلاحيات التي يستطيع الفاعل منحها داخل Company معينة تساوي تقاطع:
+
+**Effective Permissions للفاعل في الشركة**  
+∩ **Delegation Ceiling الممنوح له**  
+∩ **Permissions المسموح بها للشركة والخطة**  
+∩ **Company Permissions فقط**  
+− **Protected Permissions / Protected Memberships**
+
+لا يجوز للفاعل منح Permission لا يمتلكها بنفسه، حتى لو كان لديه company.permissions.delegate.
+
+### 7.2 شروط منح Permission
+
+قبل إنشاء Role أو تعيينه أو تحديث صلاحيات موظف، يجب على السيرفر التحقق من:
+1. الفاعل لديه company.permissions.delegate إذا كان الإجراء تفويضًا.
+2. الفاعل لديه Permission المراد منحها حاليًا.
+3. Permission موجودة داخل Delegation Ceiling الخاص بالفاعل.
+4. Permission من نوع company.* وليست platform.*.
+5. Permission متاحة للشركة حسب إعدادات المنصة والخطة.
+6. الفاعل يستطيع إدارة العضو المستهدف؛ لا يتجاوز مستوى سلطته.
+7. لا يكون المستهدف هو الفاعل نفسه عند تغيير Role أو Permission أو Delegation.
+8. لا تكون العملية محاولة لتعديل Primary Owner أو Role محمي.
+9. كل عناصر الطلب تمر بالتحقق داخل Transaction واحدة؛ إذا فشل عنصر واحد لا يُحفظ أي جزء من التعديل.
+
+### 7.3 قيود إلزامية غير قابلة للتجاوز
+
+- Company Manager لا يمنح Permission لا يملكها.
+- Company Manager لا يتجاوز Delegation Ceiling.
+- Company Manager لا ينشئ Role أعلى من صلاحياته.
+- Company Manager لا يضيف لنفسه Permission أو Role أعلى.
+- Company Manager لا يرفع Delegation Ceiling لنفسه أو لمدير أعلى منه.
+- Company Manager لا يستطيع منح أي platform.* أو Platform Role.
+- Company Manager لا يستطيع إنشاء Super Admin أو Platform Staff.
+- Company Manager لا يستطيع تغيير Primary Owner أو تعليق عضويته أو سحبها.
+- Company Manager لا يستطيع إدارة عضو أعلى منه أو مساويًا له إلا بصلاحية خاصة موثقة، ولا تتضمن هذه الصلاحية Primary Owner.
+- لا يسمح بتعيين Role يحتوي Permission غير موجودة في سقف تفويض الفاعل.
+- عند سحب Permission من المفوِّض، يعاد تقييم الصلاحيات التي فوضها؛ لا تستمر صلاحية الموظف التابع اعتمادًا على تفويض فقد مصدره.
+- تعديل عدة Permissions أو Roles يتم في Transaction مع Audit واحد يوضح Before/After.
+- لا يقبل السيرفر أسماء Permissions حرة من الواجهة؛ يقبل مفاتيح من Catalog فقط.
+
+### 7.4 حماية Primary Owner
+
+- Primary Owner كيان محمي، وليس مجرد Role عادي.
+- Company Manager لا يستطيع تغيير عضويته أو Role الأساسي أو حالة عضويته.
+- لا يجوز حذف أو تعليق أو إزالة آخر Primary Owner نشط.
+- نقل الملكية عملية منفصلة، وليست تعديلًا عاديًا للموظفين.
+- التوصية: النقل مركزي بواسطة Super Admin، مع سبب، وتأكيد من المالك الجديد، وتسجيل Audit.
+- لا يصبح مدير عادي Primary Owner بمجرد منحه Company Owner Role.
+
+### 7.5 صلاحيات Company Owner
+
+- يمتلك صلاحيات الشركة التشغيلية كاملة افتراضيًا.
+- لا يمتلك Platform Permissions.
+- لا يعتمد إعلانات الشركة للعامة.
+- لا يتجاوز Global Locked Settings.
+- لا ينقل ملكية عقار بين الشركات.
+- لا ينشئ Super Admin أو Platform Role.
+- لا يمكن أن تصبح الشركة بلا Primary Owner نشط.
+
+### 7.6 صلاحيات Super Admin
+
+- يستطيع إنشاء الشركات وإدارة كل Workspaces.
+- يستطيع إدارة Company Memberships وRoles وDelegation Ceilings.
+- يستطيع منح Platform Roles وPermissions.
+- يستطيع الدخول الإداري لأي Workspace.
+- يستطيع تغيير Primary Owner بإجراء مركزي محمي.
+- كل دخول أو تغيير مركزي حساس يسجل في Platform Audit.
+- لا يتم الاعتماد على قيمة Role أو company_id مرسلة من العميل لإثبات صلاحياته.
+
+---
+
+## 8. Workspace Settings & Platform Defaults
+
+### 8.1 طبقات الإعدادات وأولويتها
+
+| الطبقة | المعنى | من يتحكم؟ |
+|---|---|---|
+| Global Locked | إعداد مركزي لا يقبل Override | Super Admin فقط |
+| Plan / Entitlement | حدود أو Features مرتبطة بخطة الشركة | Super Admin/Platform Finance حسب الصلاحية |
+| Global Default | قيمة افتراضية قابلة للتخصيص | Super Admin |
+| Company Override | قيمة خاصة بالشركة | Company Owner أو Manager مفوض |
+| Read-only Inherited | قيمة موروثة للعرض فقط | لا تعدلها الشركة |
+
+ترتيب التطبيق:
+1. Global Locked.
+2. Plan / Entitlement limits.
+3. Company Override إذا كان المفتاح قابلًا للتخصيص.
+4. Global Default عند عدم وجود Override.
+
+أي محاولة لتغيير Global Locked أو تجاوز حد الخطة ترفض وتسجل.
+
+### 8.2 Global Locked Settings
+
+- سياسات المصادقة وكلمة المرور والجلسات وإبطال الوصول.
+- سياسات أمان البيانات والخصوصية وظهور بيانات المستأجر.
+- Permission Catalog وPlatform Roles وSuper Admin access.
+- سياسة اعتماد العقارات العامة.
+- سياسات الاحتفاظ بالسجلات والتدقيق.
+- إعدادات عمولة RENTO المركزية.
+- مفاتيح Firebase والتكاملات والأسرار.
+- قواعد Rate Limiting والحماية من الإساءة.
+- حدود الرفع القصوى وأنواع الملفات المقبولة.
+- Feature flags الأساسية التي تمنع أو تسمح بعمليات حرجة.
+- سياسة تعليق الشركات والحسابات.
+- عقود API العامة وسلوك Flutter.
+- إعدادات قاعدة البيانات والتخزين والبنية التحتية.
+
+### 8.3 Global Defaults قابلة للـ Override
+
+- اللغة الافتراضية.
+- ترتيب عناصر Dashboard.
+- تنبيهات الواجهة الداخلية.
+- تنسيق التقارير والتصدير.
+- قوالب رسائل الشركة.
+- إعدادات عرض الواجهة التي لا تؤثر على الأمان أو عقد API.
+- قيم افتراضية تشغيلية غير إلزامية للعقار إذا اعتمدها المنتج.
+
+### 8.4 Company-specific Settings
+
+- الاسم التجاري والشعار والملف التعريفي.
+- بيانات التواصل العامة للشركة.
+- الفروع عند تنفيذ موديول الفروع.
+- تفضيلات التنبيهات الداخلية.
+- أعضاء الشركة ومسمياتهم الوظيفية.
+- Company Roles المخصصة.
+- إعدادات Dashboard المسموح بها.
+- قوالب العقارات الداخلية.
+- تفضيلات التقارير ضمن الصيغ المتاحة.
+
+### 8.5 Limits / Plans
+
+يمكن تجهيز مفاتيح مستقبلية لـ:
+- عدد العقارات النشطة.
+- عدد الموظفين.
+- عدد الفروع.
+- التخزين وعدد الصور.
+- عدد عمليات التصدير.
+- الموديولات المتاحة.
+
+**غير معتمد:** الأسعار، الحدود الرقمية، فترة التجربة، الاشتراك والتحصيل والتجديد والتعليق بسبب عدم السداد. لا تُفترض أي قيمة تجارية قبل قرار منفصل.
+
+---
+
+## 9. User / Company Membership & Account Lifecycle
+
+### 9.1 فصل الهوية عن العضوية
+
+يظل User هو الحساب الأساسي للشخص. لا نخلط بين:
+- users.role: تصنيف حساب RENTO الفردي الحالي.
+- Platform Membership: حق دخول إدارة المنصة.
+- Company Membership: حق دخول شركة بعينها.
+- Spatie Role: مجموعة Permissions في Scope محدد.
+
+لا يتم حذف أو إعادة تسمية users.role لمجرد إضافة Spatie roles(). وجود علاقة roles() لا يتطلب تغيير Enum UserRole.
+
+### 9.2 الحسابات الحالية
+
+| نوع الحساب الحالي | التعامل المستهدف |
+|---|---|
+| Owner | يظل Owner في Flutter؛ يمكن ربطه بعضوية شركة دون تغيير دوره الفردي |
+| Student | يظل Student؛ لا يتحول إلى موظف تلقائيًا |
+| Tenant | يظل Tenant؛ لا يتحول إلى موظف تلقائيًا |
+| Broker | يظل Broker وفق العقد الحالي؛ لا يكتسب Company Role تلقائيًا |
+| Admin قديم | لا يصبح Super Admin تلقائيًا؛ يحتاج Platform Membership وتعيينًا صريحًا |
+| Business-only | حساب لوحة شركة فقط؛ ممنوع من Public Flutter Login |
+
+يمكن لنفس User أن يكون Owner فرديًا وموظفًا في شركة أو عضوًا في أكثر من شركة. كل سياق مستقل.
+
+### 9.3 Company Membership
 
 الحقول المنطقية المقترحة:
 - id
@@ -170,789 +512,542 @@ RENTO هتدعم شركات العقارات بجانب الملاك الأفر�
 - removed_at
 - timestamps
 
-يجب منع تكرار العضوية بنفس الشركة، مع السماح للمستخدم بعضويات في شركات مختلفة.
-
-### 5.5 حساب شركة فقط مقابل حساب موجود
-
-**التوصية:** دعم الحالتين:
-1. دعوة User موجود بالفعل: ربطه بعضوية جديدة بعد إثبات ملكية البريد وقبول الدعوة، مع بقاء دوره الفردي.
-2. موظف جديد Business-only: إنشاء حساب بعد قبول دعوة الشركة وتعيين كلمة مرور آمنة.
-
-لا يُفرض على حساب موجود أن يتحول من Owner/Tenant/Student إلى دور شركة. أما حساب Business-only فيحتاج علامة وصول منفصلة تمنع دخوله إلى Flutter، وقد يتطلب قيمة حساب داخلية إضافية لا تقبلها التسجيلات العامة. يجب عدم تسريب نوع حساب جديد إلى Flutter قبل اختبار توافقه.
-
-### 5.6 دورة الدعوة وكلمة المرور
-
-- Super Admin أو Company Manager المصرح له ينشئ دعوة.
-- البريد يُطبّع إلى lowercase وتُمنع الدعوات المتكررة النشطة لنفس الشركة والبريد.
-- الدعوة مرتبطة بشركة واحدة ودور/صلاحيات محددة ومصدر إنشاء.
-- Token عشوائي عالي القوة؛ يخزن Hash فقط.
-- الدعوة لها مدة صلاحية واستخدام مرة واحدة.
-- لو البريد مرتبط بحساب موجود، لا تُربط العضوية إلا بعد إثبات ملكية البريد أو مصادقة الحساب.
-- لو الحساب جديد، يُطلب تعيين كلمة المرور من رابط آمن.
-- لا تُرسل كلمة مرور دائمة أو صريحة بالبريد.
-- قبول الدعوة يسجل وقت القبول والمستخدم الذي قبلها ومصدرها.
-
-### 5.7 الإيقاف وإبطال الوصول
-
-- إيقاف Company Membership يمنع الوصول للشركة فورًا عند كل Request.
-- إزالة العضوية لا تحذف User ولا عضوياته في شركات أخرى.
-- إيقاف Company يمنع الدخول التشغيلي لكل أعضائها ويمنع إنشاء/نشر عمليات جديدة وفق السياسة المعتمدة.
-- أي Business Session/Token لازم يكون مربوطًا بعضوية/شركة أو يُعاد التحقق من العضوية وحالة الشركة في كل طلب.
-- الإبطال يشمل Sanctum Tokens الخاصة بسياق الشركة والجلسات المرتبطة بها وفق آلية تنفيذ موثقة.
-- إيقاف مستخدم على مستوى المنصة يتبع سياسة الحساب العامة ويؤثر على كل السياقات.
-- لا يُلغى تاريخ العمليات السابقة عند سحب العضوية.
-
-## 6. أدوار المنصة Platform Roles
-
-كل أدوار هذا القسم Global، ولا تعني تلقائيًا عضوية داخل أي شركة.
-
-| الدور | النطاق | صلاحياته الأساسية | افتراضيًا |
-|---|---|---|---|
-| Super Admin | Global | كل إدارة المنصة وكل Workspaces | Full access |
-| Platform Operations Manager | Global | إدارة عمليات الشركات ضمن المنح | Limited manage |
-| Support Agent | Global | متابعة حالات دعم محددة | Least privilege |
-| Property Moderator | Global | مراجعة/اعتماد/رفض العقارات | Moderation only |
-| Finance Manager | Global | تقارير وعمليات مالية مركزية وفق تفويض | Finance only |
-| Platform Auditor | Global | قراءة السجلات والتقارير المسموح بها | Read only |
-| Custom Platform Role | Global | Role مخصص ينشئه Super Admin | Explicit permissions |
-
-### 6.1 Platform Matrix
-
-الرموز: ALL = كامل في النطاق، VIEW = قراءة، LIMITED = صلاحيات مسموحة صراحة، — = لا وصول افتراضي.
-
-| الدور | Dashboard | Companies / Workspaces | Staff & Memberships | Platform Roles | Properties | Bookings | Finance | Global Settings | Audit |
-|---|---|---|---|---|---|---|---|---|---|
-| Super Admin | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL |
-| Operations Manager | VIEW | LIMITED | LIMITED | — | VIEW | VIEW | — | LIMITED | VIEW |
-| Support Agent | VIEW | VIEW | — | — | VIEW | LIMITED | — | — | LIMITED |
-| Property Moderator | VIEW | VIEW | — | — | REVIEW/MANAGE | VIEW | — | — | VIEW |
-| Finance Manager | VIEW | VIEW | — | — | VIEW | VIEW | MANAGE | LIMITED | VIEW |
-| Platform Auditor | VIEW | VIEW | VIEW | VIEW | VIEW | VIEW | VIEW | VIEW | VIEW |
-| Custom Platform Role | explicit | explicit | explicit | explicit | explicit | explicit | explicit | explicit | explicit |
-
-قواعد إضافية:
-- لا يُحوّل أي حساب Admin حالي تلقائيًا إلى Super Admin.
-- يُراجع كل Admin حالي ويُسند له Platform Membership وRole معتمد.
-- Platform Auditor لا يملك Write permission.
-- Support لا يحصل تلقائيًا على رقم قومي أو مستندات خاصة أو بيانات مالية.
-- Super Admin له صلاحية دخول أي Workspace، وكل دخول/تغيير يسجل في Platform Audit.
-- Super Admin وحده يدير Super Admins أو يغير أدوار المنصة الحساسة.
-
-## 7. أدوار الشركات Company Roles
-
-كل Role في هذا القسم Scope = شركة واحدة، وteam_id الخاص به يساوي company_id.
-
-| الدور | النطاق | الصلاحية الافتراضية |
-|---|---|---|
-| Company Primary Owner | شركته فقط | كل صلاحيات الشركة غير المركزية |
-| Company Manager | شركته فقط | صلاحيات تشغيل وإدارة الموظفين التي فُوضت له |
-| Property Manager | شركته فقط | العقارات والصور والسعر والتأمين والتوفر |
-| Booking Manager | شركته فقط | الحجوزات والردود وبيانات الاتصال إذا مُنحت |
-| Finance Viewer | شركته فقط | قراءة التقارير المالية المصرح بها |
-| Custom Company Role | شركته فقط | مجموعة صريحة من Company Permissions |
-
-### 7.1 Company Role Matrix
-
-| العملية | Primary Owner | Company Manager | Property Manager | Booking Manager | Finance Viewer | Custom Role |
-|---|---|---|---|---|---|---|
-| Dashboard | ALL | VIEW/assigned | VIEW/assigned | VIEW/assigned | VIEW | explicit |
-| Workspace Settings | ALL company-safe | assigned | — | — | — | explicit |
-| View Staff | ALL | assigned | — | — | — | explicit |
-| Create/Manage Staff | ALL | delegated only | — | — | — | explicit |
-| Create/Assign Roles | ALL | delegated only | — | — | — | explicit |
-| Delegate Permissions | company ceiling | explicit ceiling only | — | — | — | never beyond own ceiling |
-| View Properties | ALL | assigned | assigned | — | assigned read-only | explicit |
-| Create/Edit Properties | ALL | assigned | assigned | — | — | explicit |
-| Photos | ALL | assigned | assigned | — | — | explicit |
-| Pricing/Deposit | ALL | assigned | assigned | — | — | explicit |
-| Availability/Submit | ALL | assigned | assigned | — | — | explicit |
-| Approve Public Listing | — | — | — | — | — | — |
-| View Bookings | ALL | assigned | — | assigned | — | explicit |
-| Respond to Bookings | ALL | assigned | — | assigned | — | explicit |
-| View Tenant Contact | ALL | assigned separately | — | assigned separately | — | explicit |
-| Reports | ALL | assigned | assigned | assigned | VIEW | explicit |
-| Finance View | ALL | assigned separately | — | — | VIEW | explicit |
-| Company Audit | ALL | assigned | — | — | VIEW | explicit |
-| Platform-wide Controls | — | — | — | — | — | — |
-
-**الملكية الأساسية:** Primary Owner كيان محمي وليس مجرد Role يمكن لمدير عادي منحه لنفسه أو إزالته. تعدد المديرين ممكن، لكن صلاحية نقل الملكية تحتاج إجراء منفصل ومراجعة مركزية.
-
-## 8. Permission Catalog — أسماء ثابتة ونطاق كل صلاحية
-
-أي Permission غير مذكورة هنا لا تُنشأ من واجهة المستخدم. إضافة Permission جديدة تحتاج تغييرًا برمجيًا ومراجعة أمنية وتحديث التوثيق.
-
-### 8.1 Platform Permissions — Global
-
-| Permission Key | Scope | المعنى |
-|---|---|---|
-| platform.dashboard.view | Global | مشاهدة Dashboard المنصة |
-| platform.companies.view | Global | مشاهدة كل الشركات |
-| platform.companies.create | Global | إنشاء شركة |
-| platform.companies.update | Global | تعديل بيانات شركة |
-| platform.companies.suspend | Global | تعليق شركة |
-| platform.companies.activate | Global | إعادة تفعيل شركة |
-| platform.workspaces.view | Global | فتح/مشاهدة أي Workspace |
-| platform.workspaces.manage | Global | إدارة Workspace |
-| platform.workspaces.override_settings | Global | فرض إعداد مركزي |
-| platform.memberships.view | Global | مشاهدة عضويات الشركات |
-| platform.memberships.manage | Global | إنشاء/إيقاف/إزالة عضوية |
-| platform.users.view | Global | مشاهدة حسابات المستخدمين |
-| platform.users.moderate | Global | مراجعة/حظر الحسابات |
-| platform.roles.manage | Global | إدارة أدوار المنصة |
-| platform.permissions.delegate | Global | تفويض صلاحيات المنصة |
-| platform.properties.view | Global | مشاهدة العقارات على مستوى المنصة |
-| platform.properties.review | Global | مراجعة الإعلانات |
-| platform.properties.approve | Global | اعتماد الإعلانات |
-| platform.properties.reject | Global | رفض الإعلانات |
-| platform.properties.cancel | Global | إلغاء/سحب اعتماد |
-| platform.properties.transfer | Global | نقل ملكية مورد بإجراء محكوم |
-| platform.bookings.view | Global | مشاهدة الحجوزات |
-| platform.bookings.support_view | Global | مشاهدة حجز لغرض الدعم |
-| platform.finance.view | Global | مشاهدة مالية المنصة |
-| platform.finance.manage | Global | إدارة عمليات مالية مركزية |
-| platform.commissions.manage | Global | إعداد العمولات المركزية |
-| platform.reports.view | Global | التقارير المركزية |
-| platform.reports.export | Global | تصدير التقارير |
-| platform.audit.view | Global | مشاهدة Platform Audit |
-| platform.audit.export | Global | تصدير Platform Audit |
-| platform.settings.manage | Global | إعدادات RENTO العامة |
-| platform.content.manage | Global | إدارة المحتوى العام |
-| platform.amenities.manage | Global | إدارة المرافق العامة |
-| platform.firebase.manage | Global | إعداد Firebase |
-| platform.firebase.broadcast | Global | إرسال إشعارات عامة |
-
-### 8.2 Company Permissions — Company Scoped
-
-| Permission Key | Scope | المعنى |
-|---|---|---|
-| company.dashboard.view | Company | Dashboard الشركة |
-| company.workspace.view | Company | مشاهدة إعدادات Workspace |
-| company.settings.update | Company | تعديل الإعدادات القابلة للتخصيص |
-| company.properties.view | Company | مشاهدة عقارات الشركة |
-| company.properties.create | Company | إضافة عقار |
-| company.properties.update | Company | تعديل عقار |
-| company.properties.archive | Company | أرشفة عقار الشركة |
-| company.properties.submit | Company | إرسال العقار للمراجعة |
-| company.properties.photos.manage | Company | إدارة صور العقار |
-| company.properties.pricing.manage | Company | إدارة السعر |
-| company.properties.deposit.manage | Company | إدارة مبلغ وشروط التأمين |
-| company.properties.availability.update | Company | تحديث التوفر |
-| company.bookings.view | Company | مشاهدة حجوزات عقارات الشركة |
-| company.bookings.respond | Company | الرد على طلب الحجز ضمن السياسة |
-| company.bookings.view_tenant_contact | Company | مشاهدة بيانات اتصال المستأجر |
-| company.staff.view | Company | مشاهدة الموظفين |
-| company.staff.invite | Company | إرسال دعوة |
-| company.staff.create | Company | إنشاء/إكمال حساب موظف |
-| company.staff.update | Company | تعديل بيانات العضوية |
-| company.staff.suspend | Company | تعليق موظف |
-| company.staff.remove | Company | سحب عضوية |
-| company.roles.view | Company | مشاهدة الأدوار |
-| company.roles.create | Company | إنشاء Role مخصص |
-| company.roles.update | Company | تعديل Role |
-| company.roles.assign | Company | تعيين Role لموظف |
-| company.permissions.delegate | Company | تفويض صلاحيات ضمن السقف |
-| company.reports.view | Company | مشاهدة تقارير الشركة |
-| company.reports.export | Company | تصدير تقارير الشركة |
-| company.finance.view | Company | قراءة البيانات المالية المسموح بها |
-| company.activity.view | Company | مشاهدة سجل الشركة |
-| company.activity.export | Company | تصدير سجل الشركة |
-
-### 8.3 صلاحيات حساسة مستقلة
-
-الصلاحيات الآتية لا تُضم تلقائيًا إلى Role عام:
-- رؤية رقم هاتف المستأجر.
-- رؤية المستندات الشخصية أو الهوية.
-- تصدير بيانات العملاء.
-- مشاهدة أرقام/قيود مالية تفصيلية.
-- تعديل الأسعار أو التأمين.
-- حذف/أرشفة إعلان عليه Booking قائم.
-- نقل عقار بين شركتين.
-- إدارة أعضاء/أدوار مديرين آخرين.
-
-يُفضل تقسيم صلاحيات القراءة الحساسة عن صلاحيات التعديل أو الاعتماد.
-
-## 9. Delegation Engine — قواعد التفويض
-
-### 9.1 المعادلة
-
-Delegable(actor, company) = EffectivePermissions(actor, company) ∩ DelegationCeiling(actor, company) ∩ CompanyAllowedPermissions(company)
-
-يعني كل Permission لازم:
-1. يكون فعّالًا عند المدير في الشركة الحالية.
-2. يكون داخل سقف التفويض الممنوح له.
-3. يكون من Permissions المسموح بها للشركة.
-4. يكون Company-scoped، وليس Platform-scoped.
-5. لا يكون محميًا لمالك الشركة الأساسي أو لدور مركزي.
-
-### 9.2 طريقة تمثيل سقف التفويض
-
-**توصية:** سجل منفصل مثل company_membership_delegations يربط membership_id بـ permission_id مع:
-- من منح حق التفويض.
-- وقت المنح.
-- سبب المنح عند الصلاحيات الحساسة.
-- وقت الإلغاء.
-- حالة التفويض.
-
-لا يكفي أن يمتلك المدير Permission company.staff.create؛ لازم يكون عنده أيضًا حق تفويض صلاحيات الموظفين أو Role معين داخل السقف.
-
-### 9.3 قواعد لا يمكن تجاوزها
-
-- لا يستطيع المدير منح Permission لا يمتلكه.
-- لا يستطيع المدير تفويض Permission خارج Delegation Ceiling.
-- لا يستطيع إنشاء Role به صلاحيات أعلى من المتاحة له.
-- لا يستطيع تعديل أدواره/تفويضاته لرفع صلاحياته بنفسه.
-- لا يستطيع إنشاء أو تعيين platform.*.
-- لا يستطيع إنشاء أو تعيين Super Admin.
-- لا يستطيع حذف أو تعليق Primary Owner الوحيد.
-- لا يستطيع نقل ملكية الشركة أو تغيير Primary Owner.
-- لا يستطيع إيقاف مدير أعلى منه أو سحب صلاحياته إلا إذا فُوض بذلك صراحة.
-- أي تعديل جماعي يجب أن يتحقق من كل Permission داخل Transaction قبل الحفظ.
-
-### 9.4 قواعد Company Owner
-
-- يمتلك كل Company Permissions التشغيلية افتراضيًا.
-- لا يمتلك Platform Permissions.
-- لا يستطيع اعتماد العقارات للعامة.
-- لا يغير قواعد المنصة المقفولة.
-- نقل الملكية أو حذف الحساب الأساسي يحتاج إجراءً مركزيًا موثقًا.
-- لا يمكن أن تصبح الشركة بلا Primary Owner نشط.
-
-### 9.5 قواعد Super Admin
-
-- يستطيع إنشاء وتعديل أدوار المنصة والشركات.
-- يستطيع تعيين صلاحيات داخل أي شركة.
-- يستطيع تغيير Delegation Ceiling.
-- يستطيع الوصول الكامل لكل Workspace.
-- كل دخول إداري أو تعديل مركزي يُسجل مع السبب عند العمليات الحساسة.
-
-## 10. Workspace Settings & Overrides
-
-### 10.1 طبقات الإعدادات
-
-| الطبقة | معناها | من يغيرها؟ |
-|---|---|---|
-| Global Locked | قيمة أو سياسة لا تقبل Override | Super Admin فقط |
-| Global Default | قيمة افتراضية قابلة للتخصيص للشركة | Super Admin |
-| Company Override | قيمة خاصة بشركة محددة | Company Manager إذا فُوض |
-| Read-only Inherited | قيمة موروثة تعرض للشركة | الشركة تشاهد فقط |
-
-### 10.2 إعدادات Global Locked
-
-- سياسة اعتماد العقارات.
-- سياسات الأمان والجلسات.
-- قواعد الوصول للبيانات الحساسة.
-- صلاحيات المنصة.
-- إعدادات عمولة RENTO المركزية.
-- مفاتيح التكامل السرية.
-- قواعد الاحتفاظ بالسجلات.
-- حالة إتاحة ميزات أساسية/ممنوعة.
-- الحد الأدنى لمراجعة العقارات.
-- سياسة إيقاف الشركات والحسابات.
-
-### 10.3 إعدادات Global Default قابلة للـ Override
-
-- ترتيب عناصر Dashboard.
-- التنبيهات الداخلية الافتراضية.
-- اللغة الافتراضية.
-- تنسيقات التقارير.
-- إعدادات الواجهة المسموح بها.
-- قوالب رسائل الشركة.
-
-### 10.4 إعدادات Company-specific
-
-- اسم الشركة التجاري وشعارها.
-- بيانات التواصل العامة.
-- فروع الشركة (ميزة مستقبلية).
-- تفضيلات الإشعارات الداخلية.
-- أعضاء الشركة ومسمياتهم.
-- أدوار الشركة المخصصة.
-- إعدادات عرض Workspace المسموح بها.
-
-### 10.5 Limits / Plans
-
-التوصية تجهيز مكان لحدود مستقبلية:
-- عدد العقارات النشطة.
-- عدد الموظفين.
-- التخزين والصور.
-- عدد الفروع.
-- التقارير والتصدير.
-
-**غير معتمد حتى الآن:** أسعار الباقات، حدودها الرقمية، فترة التجربة، الدفع والتجديد والتعليق عند فشل السداد. لا يتم افتراض أي قيمة تجارية.
-
-### 10.6 ترتيب أولوية الإعداد
-
-- إذا كان الإعداد Global Locked: القيمة المركزية هي النهائية.
-- إذا كان Global Default: تستخدم قيمة الشركة فقط لو الـ Override مسموح.
-- إذا لم توجد قيمة للشركة: تستخدم قيمة Global Default.
-- أي محاولة Override لإعداد مقفول تُرفض وتُسجل.
-
-## 11. ملكية العقارات والحجوزات — التوافق مع النظام الحالي
-
-### 11.1 الوضع الحالي الذي تمت مراجعته
-
-في Commit المراجع:
-- Migration إنشاء properties تجعل properties.user_id إلزاميًا وForeign Key إلى users مع cascadeOnDelete().
-- Model Property لديه owner(): BelongsTo<User>.
-- OwnerPropertyController يعتمد على $request->user()->properties().
-- OwnerBookingController يحدد حجوزات المالك من خلال property.user_id = current user id.
-- Booking يحتوي property_id وtenant_id وstatus وبيانات الطلب؛ لا يوجد company_id حاليًا.
-- PropertyResource يبني بيانات owner ويتوقع وجود User عند تحميل العلاقة.
-- AuthController@login يقبل حاليًا أي حساب approved بكلمة مرور صحيحة؛ لازم منع حساب Business-only من Flutter صراحة قبل فتح حسابات موظفين جديدة.
-
-### 11.2 التصميم المستهدف للعقار
-
-**التوصية للمراجعة:** دعم مصدر ملكية واحد فقط للعقار:
-- فرد: user_id موجود وcompany_id = null.
-- شركة: company_id موجود وuser_id = null.
-- لا يسمح بوجود الاثنين معًا أو عدم وجود الاثنين.
-
-الحقول المقترحة:
-- properties.company_id nullable FK.
-- جعل properties.user_id nullable بعد مراجعة كل الاستعلامات والاعتمادات.
-- created_by_user_id لتسجيل الشخص الذي أنشأ الإعلان.
-- created_by_membership_id لتحديد عضوية الموظف وقت الإنشاء، إذا كان مناسبًا للعلاقات.
-- مصدر الإعلان يُشتق من الملكية، ولا يُقبل من العميل.
-
-**قيد منطقي مطلوب:** XOR بين user_id وcompany_id، باستخدام MySQL CHECK مدعوم على إصدار الإنتاج أو ضمان مكافئ عبر Validation + DB strategy بعد الاختبار. يجب اختبار أن العقار لا يكون فرديًا وشركيًا في نفس الوقت.
-
-لا يتم استخدام حساب الموظف كـ Owner وهمي لتجاوز قيد user_id؛ ذلك يخلط ملكية الشركة بحساب منشئ الإعلان.
-
-### 11.3 Flutter/API compatibility
-
-- العقارات الفردية تظل بنفس user_id وعقد owner الحالي.
-- إضافة provider أو listing_provider كحقل إضافي يوضح type=individual|company واسم الشركة وشعارها وبيانات التواصل العامة.
-- لا يتم افتراض أن Flutter الحالي يقبل owner=null؛ يجب فحص كود Flutter الفعلي أو إجراء Contract Test مع نفس Models/DTOs.
-- إذا كان Flutter يتطلب owner.id وowner.full_name، لا نرسل Company Listing للإنتاج حتى نحدد Adapter متوافقًا ونختبره.
-- ممنوع إظهار موظف الشركة على أنه مالك العقار الحقيقي.
-- بيانات الشركة العامة لا تكشف بيانات الموظفين الشخصية.
-- الصور/العناوين الخاصة تظل تحت نفس سياسات الرؤية الحالية.
-
-### 11.4 API للـ Business Properties
-
-- مسارات Business مستقلة عن Owner API.
-- الموظف لا يرسل user_id أو company_id كملكية موثوقة.
-- السيرفر يحدد الشركة من Membership النشطة.
-- العقار يُنشأ بحالة Pending أو حسب دورة المراجعة الحالية.
-- الشركة تستطيع الإرسال للمراجعة؛ لا تستطيع اعتماد إعلانها.
-- التعديل الذي يستلزم إعادة مراجعة يمر بنفس قواعد moderation الحالية.
-
-### 11.5 الحجوزات
-
-التصميم المقترح:
-- إضافة bookings.company_id nullable للتمييز السريع والحفاظ على السجلات الفردية.
-- عند إنشاء Booking لعقار شركة، السيرفر ينسخ Company ID من العقار نفسه.
-- لا يقبل company_id من Flutter أو Business Dashboard.
-- Booking قديم لعقار فردي يبقى company_id = null.
-- الشركة لا تشاهد إلا حجوزات العقارات التابعة لها.
-- حفظ Company Snapshot يمنع تغيير تاريخ الحجز إذا نُقل العقار مستقبلًا.
-- لا تغير الإضافة الحالية قاعدة أن Booking ليس Rental ولا تجعل قبول الحجز تحصيلًا أو عقدًا مكتملًا.
-- أي نقل عقار بين شركتين لا يعيد كتابة ملكية الحجوزات التاريخية تلقائيًا.
-
-### 11.6 نقل الملكية
-
-**قرار مفتوح:** هل يسمح بنقل عقار من شركة لشركة أو من فرد لشركة؟
-التوصية:
-- النقل عملية منفصلة بصلاحية مركزية.
-- تتطلب سببًا وتسجيلًا.
-- تحفظ ملكية الحجوزات التاريخية.
-- تمنع أو تتطلب معالجة خاصة إذا يوجد Booking نشط/نزاع/مستحقات.
-- لا تنفذ من تعديل عادي في Form.
-
-## 12. API & Dashboard boundaries
-
-### 12.1 مسارات Business API المقترحة
-
-| المسار | الاستخدام | Permission |
-|---|---|---|
-| /api/v1/business/auth/login | دخول موظف الشركة | Business access |
-| /api/v1/business/me | بيانات المستخدم والعضويات | Active membership |
-| /api/v1/business/workspaces | قائمة Workspaces المصرح بها | Membership |
-| /api/v1/business/workspaces/{company}/switch | تبديل Workspace | Membership in target |
-| /api/v1/business/dashboard | ملخص الشركة | company.dashboard.view |
-| /api/v1/business/properties | عقارات الشركة | company.properties.* |
-| /api/v1/business/bookings | حجوزات الشركة | company.bookings.* |
-| /api/v1/business/staff | موظفو الشركة | company.staff.* |
-| /api/v1/business/roles | الأدوار | company.roles.* |
-| /api/v1/business/permissions | الصلاحيات القابلة للتعيين | Membership + delegation |
-| /api/v1/business/reports | تقارير الشركة | company.reports.* |
-| /api/v1/business/settings | إعدادات Workspace | company.settings.* |
-| /api/v1/business/activity | سجل الشركة | company.activity.view |
-
-هذه مسارات مقترحة وليست عقد API معتمدًا بعد. يتم توثيق Request/Response الفعلي في DOC/09 وDOC/18 قبل تنفيذها.
-
-### 12.2 Super Admin API المقترحة
-
-| المسار | الاستخدام |
+القيود:
+- Unique(company_id, user_id).
+- المستخدم قد يملك Membership في عدة شركات.
+- Role/Permission مرتبطة بالشركة ولا تنتقل إلى شركة أخرى.
+- Removed لا يحذف User ولا يزيل عضوياته الأخرى.
+- لا يتم منح عضوية اعتمادًا على البريد وحده دون إثبات الملكية.
+
+### 9.4 Invitation / Password Setup
+
+**التوصية الأمنية الافتراضية:**
+1. Super Admin أو Company Manager المصرح له يدخل بيانات الموظف والبريد والدور/الصلاحيات المسموحة.
+2. النظام ينشئ Invitation مرتبطة بشركة واحدة وبصلاحيات محددة.
+3. Token عشوائي قوي؛ يخزن Hash فقط.
+4. الرابط له مدة صلاحية واستخدام واحد.
+5. البريد يطبع lowercase، وتمنع الدعوات النشطة المكررة لنفس الشركة والبريد.
+6. إذا كان البريد لحساب موجود: يجب تسجيل الدخول أو إثبات ملكية البريد قبل ربط العضوية.
+7. إذا كان البريد جديدًا: يفتح رابط آمن لتعيين كلمة المرور.
+8. لا ترسل كلمة مرور دائمة أو صريحة في البريد.
+9. يسجل قبول الدعوة والفاعل والمستخدم والوقت.
+
+**إذا كان مطلوبًا إدخال كلمة مرور من مدير الشركة:** البديل المقبول أمنيًا هو Temporary Password عشوائية، تعرض مرة واحدة أو تسلم عبر قناة آمنة، مع Force Password Reset عند أول دخول. لا يسمح للمدير بتعيين كلمة مرور دائمة معروفة له، ولا تُرسل كلمات المرور في Audit أو Logs.
+
+**قرار مطلوب:** اعتماد Invitation Link أم Temporary Password أم دعم الاثنين بضوابطهما.
+
+### 9.5 دورة حالات العضوية
+
+| الحالة | الوصول |
 |---|---|
-| /api/v1/admin/companies | CRUD إداري للشركات |
-| /api/v1/admin/companies/{company} | ملف الشركة |
-| /api/v1/admin/companies/{company}/workspace | إعدادات Workspace |
-| /api/v1/admin/companies/{company}/staff | موظفو الشركة |
-| /api/v1/admin/companies/{company}/roles | أدوار الشركة |
-| /api/v1/admin/companies/{company}/activity | سجل نشاط الشركة |
-| /api/v1/admin/permissions/catalog | Permission Catalog |
-| /api/v1/admin/platform-roles | أدوار المنصة |
+| invited | لا وصول للـ Workspace قبل قبول الدعوة |
+| active | وصول حسب Permissions |
+| suspended | لا وصول فوريًا؛ السجلات محفوظة |
+| removed | العضوية ملغاة؛ لا وصول؛ إعادة الانضمام بدعوة جديدة أو إجراء استعادة مركزي |
 
-### 12.3 Web Dashboard paths
+### 9.6 تعليق الشركة
 
-| الصفحة | المسار المقترح |
-|---|---|
-| Super Admin | /admin |
-| Business Login | /business/login |
-| Business Dashboard | /business |
-| Company Properties | /business/properties |
-| Company Bookings | /business/bookings |
-| Company Staff | /business/staff |
-| Company Roles | /business/roles |
-| Company Reports | /business/reports |
-| Company Settings | /business/settings |
+عند Company.status = suspended:
+- يمنع دخول جميع Company Members إلى Workspace.
+- يمنع إنشاء أو تعديل أو إرسال عقارات أو الردود التشغيلية من الشركة.
+- تستبعد إعلانات الشركة من Public Discovery وتمنع صورها العامة وفق سياسة الإيقاف.
+- لا تحذف العقارات أو الحجوزات أو تاريخ العمليات.
+- لا تُلغى الحجوزات القديمة تلقائيًا.
+- يظل Platform Super Admin وموظف الدعم المصرح له قادرين على الوصول لغرض المراجعة أو معالجة الحالات.
+- يعاد التشغيل فقط عبر platform.companies.activate مع سبب وتسجيل Audit.
 
-يظل تصميم Business Dashboard متوافقًا مع قرار المشروع الحالي: Laravel Blade shell + Vite + TypeScript، ما لم يعتمد قرار جديد.
+**توصية للحجوزات القائمة:** لا تقبل حجوزات جديدة، وتظل الطلبات/الحجوزات الحالية محفوظة. أي قرار إلغاء أو متابعة يتم بواسطة RENTO Support/Operations وفق صلاحية محددة، وليس بحذف آلي.
 
-## 13. Spatie configuration & implementation safeguards
+### 9.7 إبطال الجلسات والـ Tokens
 
-### 13.1 Package compatibility
+- كل Request يعيد التحقق من حالة User وCompany Membership وCompany.
+- تعليق العضوية يسحب وصول العضوية فورًا، حتى لو Token لم تنته صلاحيته.
+- تعليق الشركة يسحب وصول جميع عضوياتها فورًا.
+- Logout يبطل جلسة الشركة الحالية أو Token المرتبط بها.
+- إزالة العضوية تبطل الوصول للشركة دون حذف User أو عضوياته في شركات أخرى.
+- تغيير كلمة المرور أو حظر الحساب على مستوى User يتبع سياسة الحساب العامة.
+- يوصى بسجل Company Access Session أو آلية مكافئة تربط الجلسة بـ membership_id وcompany_id، بحيث يمكن إبطال جلسة شركة A دون إبطال جلسة شركة B للمستخدم نفسه.
+- لا يتم تخزين Token خام أو إظهاره في Audit.
 
-- المشروع يستخدم Laravel 13 وPHP ^8.3.
-- spatie/laravel-permission غير موجود في composer.json عند المراجعة.
-- وثائق Spatie الحالية تذكر دعم Laravel 12/13 مع PHP 8.3+ وإصدارات Permission 7.x–8.x؛ المقترح استخدام Constraint ^8.0 بعد فحص آخر إصدار مستقر وComposer resolution وقت التنفيذ.
-- لا يُسجل أي Package على أنه مثبت قبل ظهوره في composer.json وcomposer.lock ونجاح الاختبارات.
+### 9.8 Multi-company Membership
 
-### 13.2 Teams setup
+- المستخدم قد ينتمي إلى Company A وCompany B.
+- كل Membership لها Status وRoles وDelegation Ceiling منفصل.
+- Workspace واحد نشط في سياق الطلب الواحد.
+- Switch Workspace عملية صريحة؛ تتحقق من Membership النشطة في الشركة المستهدفة.
+- عند التبديل: يضبط Spatie Team Context، وتُمسح علاقات Roles/Permissions المحملة، ويعاد التحقق.
+- لا يتم الاعتماد على company_id مخزن في Local Storage أو Session دون إعادة تحقق على السيرفر.
 
-التكوين التصميمي:
-- تفعيل teams=true.
-- ضبط team_foreign_key=company_id.
-- تنفيذ Configuration قبل Migration الأولى للحزمة.
-- إنشاء أدوار الشركة مع team_id = company_id.
-- إنشاء أدوار المنصة في Global Context، مع قرار واضح لعمل Gate قبل/بعد Team Context.
-- وضع Team Middleware قبل SubstituteBindings حتى يكون Authorization/Scoped Binding في الترتيب الصحيح.
-- عند تبديل الشركة، يتم setPermissionsTeamId() ثم تنظيف roles وpermissions relations وإعادة التحقق.
-- كل Queue Job/Command يحدد Team ID بنفسه ويعيد القيمة الأصلية بعد التنفيذ.
-- اختبار Laravel Octane/long-running workers إن استُخدمت لاحقًا، لمنع تسرب سياق شركة بين الطلبات.
+---
 
-### 13.3 Global access strategy
+## 10. Data Isolation & Authorization
 
-- Platform routes تعمل في Platform Context واضح؛ لا تستخدم Team ID شركة من Session أو Request.
-- Company routes لا تعمل إلا بعد التحقق من Company Membership وStatus وCompany Status.
-- Super Admin bypass مركزي مبني على Platform Membership موثوق، مع Audit، وليس على قيمة Role يرسلها العميل.
-- Platform Staff لا يحصل تلقائيًا على كل صلاحيات الشركات؛ يحتاج صلاحية Global مناسبة أو وصولًا محددًا موثقًا.
-- صلاحية Company لا يمكنها منح Platform Role أو Platform Permission.
-- guard_name يجب أن يكون موحدًا بين Web وSanctum لنفس User model أو تتم إدارة اختلافه بوضوح. لا تنشئ Roles مكررة بسبب Guard mismatch.
+### 10.1 Single Database Multi-Tenancy
 
-## 14. Authentication & Session design
+- قاعدة بيانات واحدة.
+- كل Resource تابع لشركة يحمل company_id nullable أو علاقة موثوقة إلى Company.
+- بيانات الأفراد الحالية تظل خارج Company Scope عندما لا يكون لها Company.
+- كل استعلام Company يبدأ من Company Context تم التحقق منه على السيرفر.
+- كل API Policy تجمع Permission + Membership + Company Status + Resource Ownership.
+- company_id لا يؤخذ كدليل ملكية من العميل.
 
-### 14.1 الحفاظ على Auth الحالي
+### 10.2 Spatie Permission Teams
 
-حاليًا:
-- Flutter يستخدم Sanctum Bearer Tokens.
-- Admin Web يعتمد Web Session ويتحقق من UserRole::Admin وstatus=approved.
-- Admin Dashboard يصدر token خاصًا باسم rento-admin-dashboard.
-- Public Login يقبل الحساب approved دون فصل Business-only بعد.
+التكوين المستهدف:
+- teams = true.
+- team_foreign_key = company_id.
+- Company Role team_id = company_id.
+- Platform Role في Platform Context محجوز.
+- المستندات/التهيئة الحالية تستخدم Team ID محجوزًا للمنصة بقيمة 0، مع Company IDs موجبة؛ يجب تثبيت هذا الحجز واختباره وعدم السماح لشركة باستخدامه.
+- ضبط Team Context قبل Authorization وRoute Model Binding.
+- عند تبديل Team: setPermissionsTeamId ثم تنظيف علاقات roles وpermissions ثم إعادة التحقق.
+- Jobs/Commands تحدد Team Context صراحة وتعيد السياق السابق بعد الانتهاء.
+- لا تسمح لطلب شركة بتغيير Team Context إلى قيمة من Body أو Query.
 
-### 14.2 Business Auth المقترح
+### 10.3 Route / Query / Binding Rules
 
-- Business login منفصل واجهةً ومسارات عن Admin Login وFlutter Login.
-- يمكن استخدام User model نفسه حتى يدعم الشخص أكثر من سياق.
-- الـ Business authentication يثبت User ثم يثبت Membership/Company Status قبل إصدار جلسة/Token.
-- Business access لا يعتمد على users.role=owner لأن الموظف ليس مالك العقار.
-- جلسة Business تحمل Company Context موثوقًا أو Membership ID، ولا تعتمد على قيمة من المتصفح.
-- المستخدم متعدد الشركات يختار Workspace من قائمة عضوياته فقط.
-- تغيير Workspace يحدث بعد Authorization ثم يُحدّث Team Context وينظف Permission relations.
+- Company route model binding يكون scoped إلى الشركة الحالية، وليس Model::find(id) فقط.
+- Query Filters وSearch وPagination وExports تضيف company_id filter إلزاميًا.
+- Cache keys تتضمن company_id.
+- Storage paths الخاصة بالصور تتضمن معرف الشركة والعقار، والتحقق يتم قبل تسليم الملف.
+- Notifications وQueue Jobs تحمل company_id وmembership context موثوقًا.
+- أي Job لا يجد Company/Status/Authorization context صالحًا يفشل بأمان.
+- أي محاولة ID tampering ترجع 404 أو 403 دون كشف بيانات شركة أخرى.
+- لا يعتمد Authorization على إخفاء الروابط أو الأزرار في Dashboard.
 
-### 14.3 Flutter compatibility gate
+### 10.4 Properties — الحفاظ على ملكية الأفراد
 
-- لا تتغير Public Registration values من غير تنسيق.
-- لا يُسمح لحساب Business-only بتسجيل الدخول عبر Flutter Public Login.
-- حساب Owner/Tenant/Student موجود ينضم للشركة دون تغيير دوره الأصلي.
-- حساب Admin الحالي لا يتحول تلقائيًا إلى Super Admin.
-- يجب اختبار Login وMe وLogout وToken revocation والحالات pending/blocked قبل وبعد التغيير.
+**الحالة الحالية التي يجب عدم كسرها:**
+- properties.user_id مستخدم في ملكية العقارات الفردية.
+- OwnerPropertyController يعتمد على علاقة المستخدم بالعقارات.
+- OwnerBookingController يربط حجوزات المالك بالعقارات المملوكة له.
+- PropertyResource الحالي يعرض Owner data ويتوقع توافقًا مع المستهلكين.
+- تم إدخال company_id وcreated_by_user_id كحقول إضافية في شريحة الشركة، بينما user_id الفردي ما زال مطلوبًا في النسخة التي وثقها فحص الكود.
 
-## 15. Audit & sensitive actions
+**قاعدة Backward Compatibility:**
+- لا تجعل properties.user_id nullable ولا تفرض XOR بين user_id وcompany_id في هذه المرحلة.
+- لا تحذف owner() أو user->properties() ولا تغير OwnerPropertyController أو OwnerBookingController لمجرد إدخال الشركات.
+- Company routes تحدد Company من Membership الحالية وتربط العقار بـ company_id.
+- created_by_user_id يسجل الموظف الذي نفذ الإنشاء، ولا يساوي بالضرورة المالك القانوني.
+- لا تستخدم موظف الشركة كمالك فردي وهمي في API العام.
+- Company listing يظهر هوية الشركة العامة، وليس رقم هاتف الموظف.
+- يظل Resource Adapter يحافظ على الحقول/الأنواع التي يتوقعها Flutter إلى أن يثبت Contract Test أن شكلًا جديدًا آمن.
 
-### 15.1 أحداث Platform Audit
+**قرار مستقبلي مفتوح:** هل ننتقل إلى Ownership Source abstraction أو user_id nullable + company_id XOR؟ لا يتم ذلك إلا في مرحلة مستقلة بعد تحليل كل العلاقات والـ Resources والـ Queries وFlutter.
+
+### 10.5 Bookings — الحفاظ على العلاقات الحالية
+
+- Booking يحتفظ بـ property_id وtenant_id والعلاقات الحالية.
+- Company Booking scope يستنتج من Property.company_id الموثوق.
+- لا يقبل company_id من Flutter أو Dashboard.
+- التوصية بإضافة bookings.company_id nullable كـ Snapshot عند اعتماد التصميم النهائي، حتى لا يتغير التاريخ إذا نُقلت ملكية العقار لاحقًا.
+- السجلات الفردية القديمة تظل company_id = null.
+- لا يعاد تفسير Booking على أنه Rental أو عقد إيجار.
+- قبول الحجز لا يعني تحصيل مبلغ أو إنشاء عقد أو تأكيد سداد.
+- لا يتم تغيير قاعدة حساب السعة الحالية دون قرار واختبارات مستقلة.
+
+**ملاحظة توافق:** وثائق التنفيذ الحالية تسجل أن Owner وCompany Booking controllers يحتسبان الحجوزات Approved ضمن السعة، ويضبطان availability_status إلى rented عند امتلاء Capacity رقمية. هذه قاعدة سلوك حالية تحتاج اعتمادًا تجاريًا قبل تعديلها.
+
+### 10.6 Public Listings / Photos
+
+- لا يظهر Company Property للعامة قبل اعتماد RENTO.
+- تعليق الشركة أو أرشفة الإعلان يمنع Public Discovery وفق السياسة.
+- Public Search يعرض اسم الشركة التجاري فقط في بطاقة البحث.
+- تفاصيل العقار تعرض بيانات التواصل العامة للشركة حسب السياسة.
+- لا يظهر رقم هاتف الموظف الذي أنشأ العقار.
+- الصور الخاصة لا تُسلم عبر رابط عام غير محمي؛ Company Dashboard يستخدم Authorization قبل المعاينة.
+- Direct URL وStorage path لا يتجاوزان Policy.
+
+---
+
+## 11. API, Dashboard & Flutter Boundaries
+
+### 11.1 Company API
+
+المسارات الحالية أو المقترحة يجب أن تحافظ على فصل واضح:
+- Company Authentication / Logout.
+- Workspace list / switch / dashboard.
+- Company staff / roles / permissions.
+- Company properties / photos / submission.
+- Company bookings / responses.
+- Company reports / finance.
+- Company settings / activity.
+
+أي Endpoint يكتب أو يقرأ Resource حساس لازم يطبق:
+- Active User.
+- Active Company Membership.
+- Active Company.
+- Company-scoped Permission.
+- Resource belongs to current Company.
+
+### 11.2 Platform API
+
+مسارات Platform Admin تدير:
+- Companies.
+- Company Workspaces.
+- Memberships.
+- Platform Roles and Permission Catalog.
+- Central moderation.
+- Platform reports/finance/settings.
+- Platform Audit.
+
+Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
+
+### 11.3 Dashboard
+
+- Super Admin Dashboard يعرض كل الشركات ومؤشرات المنصة والإدارة المركزية.
+- Company Dashboard يعرض بيانات الشركة النشطة فقط.
+- Sidebar والـ Actions تعتمد على capabilities من السيرفر، لكن كل Endpoint يعيد فحص Permission عند التنفيذ.
+- لا يُعرض زر Staff Management لمستخدم لا يملك company.staff.view أو صلاحية الإدارة ذات الصلة.
+- لا يلزم امتلاك company.staff.view لمجرد رؤية أزرار العقارات أو الحجوزات؛ كل موديول يعتمد على صلاحياته المستقلة.
+- التصميم يظل متوافقًا مع Laravel Blade + Vite + TypeScript الحالي، وليس مطلوبًا تحويله إلى SPA.
+
+### 11.4 Flutter Compatibility
+
+- لا تتغير قيم Public Registration أو users.role دون عقد توافق.
+- Owner/Student/Tenant/Broker الحاليون يحتفظون بنفس Login وMe وLogout ومساراتهم.
+- Business-only account ممنوع من Flutter Public Login.
+- Owner موجود ينضم لشركة دون تغيير UserRole الفردي.
+- لا نرسل owner=null أو شكل JSON جديد قبل Contract Tests على Models/DTOs الفعلية.
+- يمكن إضافة Company Provider fields بشكل Additive فقط بعد إثبات عدم كسر Flutter.
+- Company listing لا يظهر للعامة قبل اعتماد RENTO واختبار العرض الفعلي على Flutter.
+- أي تغيير في API field/type/enum/required status يتطلب تحديث DOC/09 وDOC/18 وإبلاغ Flutter قبل النشر.
+
+---
+
+## 12. Audit Logs & Protected Actions
+
+### 12.1 Platform Audit Events
 
 - إنشاء/تعديل/تعليق/تفعيل شركة.
-- فتح Workspace من Super Admin.
-- تغيير إعداد Global أو Company Override مركزيًا.
-- إنشاء/تعديل Platform Role.
-- تعيين/سحب Platform Permission.
-- تعيين/سحب Primary Owner.
-- مشاهدة أو تصدير بيانات حساسة لغرض إداري.
-- محاولة تجاوز عزل الشركات أو صلاحيات المنصة.
-- نقل عقار بين شركات أو تغيير مصدر ملكية.
-- عمليات مالية إدارية حساسة.
+- فتح Workspace بواسطة Platform Staff أو Super Admin.
+- تغيير Global Setting أو فرض Company Override.
+- إنشاء/تعديل/تعيين Platform Role.
+- منح/سحب Platform Permission.
+- إنشاء/تعليق/إزالة Company Membership مركزيًا.
+- تعيين أو نقل Primary Owner.
+- اعتماد/رفض/سحب اعتماد إعلان.
+- نقل ملكية Property.
+- مشاهدة بيانات Tenant حساسة أو تصديرها.
+- عمليات مالية مركزية.
+- محاولات Cross-company access أو Role Escalation.
+- تغيير Permission Catalog أو إعداد Spatie Team.
+- تغيير سياسة أمن أو Session أو Feature Flag.
 
-### 15.2 أحداث Company Audit
+### 12.2 Company Audit Events
 
-- دعوة/إنشاء/تعديل/إيقاف/إزالة موظف.
-- قبول أو إلغاء دعوة.
-- إنشاء/تعديل Role.
-- تعيين/سحب Role.
-- إضافة/سحب Permission أو Delegation.
+- إنشاء/إرسال/إلغاء دعوة.
+- قبول الدعوة وإكمال تفعيل الموظف.
+- تعديل/تعليق/إزالة موظف.
+- إنشاء/تعديل/تعيين Role.
+- منح/سحب Permission أو Delegation.
 - إضافة/تعديل/أرشفة/إرسال عقار للمراجعة.
-- تغيير السعر أو التأمين أو الإتاحة.
-- مشاهدة بيانات مستأجر حساسة إذا كانت قابلة للتدقيق.
-- قبول/رفض/تحديث Booking.
-- تصدير تقارير.
-- تغيير إعدادات Workspace.
+- رفع/حذف/ترتيب صور.
+- تعديل سعر أو Deposit أو Availability.
+- مشاهدة Tenant Contact عند تفعيل Permission الحساسة.
+- قبول/رفض/الرد على Booking.
+- تصدير تقرير.
+- تعديل Workspace Settings.
 
-### 15.3 حقول السجل
+### 12.3 حقول Audit المقترحة
 
 - actor_user_id
 - actor_membership_id إن وجد
+- actor_platform_membership_id إن وجد
 - company_id nullable للأحداث العالمية
 - action
 - subject_type
 - subject_id
-- before_values وafter_values على allowlist
+- before_values وafter_values على Allowlist
 - reason للعمليات الحساسة
 - ip_address
 - user_agent
-- request_id
+- request_id / correlation_id
+- session_id
+- source: platform / company / flutter / system
 - created_at
 
-لا يتم تسجيل Passwords أو Invitation Tokens أو Sanctum tokens أو مفاتيح Firebase أو محتوى المستندات الخاصة أو بيانات هوية غير لازمة. السجلات Append-only، والصلاحيات للقراءة والتصدير منفصلة.
+### 12.4 حماية السجلات
 
-## 16. Security acceptance tests
+- Append-only من خلال التطبيق؛ لا توجد واجهة لتعديل أو حذف Audit Events.
+- صلاحية المشاهدة منفصلة عن صلاحية التصدير.
+- لا تسجل Passwords أو Invitation Tokens أو Sanctum Tokens أو Firebase Secrets.
+- لا تخزن مستندات هوية أو بيانات شخصية كاملة داخل before/after.
+- يتم إخفاء PII غير اللازمة.
+- كل Super Admin/Support Workspace Access يسجل actor وcompany وسبب الوصول.
+- محاولات الوصول المرفوضة تسجل Security Event دون تخزين أسرار الطلب.
 
-كل اختبار لازم يتنفذ على MySQL مماثل للإنتاج، بالإضافة إلى SQLite حيث يكون الاختبار مناسبًا. لا يكفي اختبار أن العنصر اختفى من Sidebar؛ لازم API يرفض العملية.
+---
 
-| ID | السيناريو | النتيجة المتوقعة |
+## 13. Edge Cases & Security Acceptance Tests
+
+كل الاختبارات التالية يجب تنفيذها على SQLite حيث يكون ذلك مناسبًا، وعلى MySQL 8.4 أو نسخة مطابقة لبيئة الإنتاج. نجاح إخفاء زر لا يكفي؛ يجب اختبار API والـ DB scope والملفات والـ Exports.
+
+| ID | السيناريو | النتيجة المطلوبة |
 |---|---|---|
-| SEC-CW-01 | Company A تطلب Property ID تابعًا لـ B | رفض 404/403 دون كشف بيانات |
-| SEC-CW-02 | Company A تغيّر company_id في Body | تجاهل القيمة غير الموثوقة أو رفض Validation |
+| SEC-CW-01 | Company A تطلب Property ID تابعًا لـ B | 404/403 دون كشف بيانات |
+| SEC-CW-02 | Company A تغيّر company_id في Body أو Query | القيمة لا تمنح وصولًا؛ تجاهلها أو رفضها |
 | SEC-CW-03 | Company A تطلب Booking تابعًا لـ B | رفض |
-| SEC-CW-04 | Manager A يطلب Staff/Role من B | رفض |
-| SEC-CW-05 | موظف بدون Membership | 403 |
-| SEC-CW-06 | Membership suspended/removed | رفض فوري |
-| SEC-CW-07 | Company suspended | منع الدخول والكتابة والتقديم |
-| SEC-CW-08 | محاولة نشر عقار لشركة موقوفة | رفض |
-| SEC-CW-09 | Manager يمنح Permission لا يمتلكها | رفض |
-| SEC-CW-10 | Manager يتجاوز Delegation Ceiling | رفض |
-| SEC-CW-11 | Manager يمنح platform.* | رفض |
-| SEC-CW-12 | Manager يعدل Role/Delegation لنفسه لزيادة صلاحياته | رفض |
-| SEC-CW-13 | حذف/تعليق آخر Primary Owner | رفض |
-| SEC-CW-14 | نقل ملكية الشركة بدون صلاحية مركزية | رفض |
-| SEC-CW-15 | User عضو في A وB ويبدل السياق | كل سياق يرى بيانات وصلاحيات شركته فقط |
-| SEC-CW-16 | Permission cache بعد تبديل Team | لا تتسرب صلاحيات الفريق السابق |
-| SEC-CW-17 | Queue job لشركة A بعد Job لشركة B | لا يتسرب Team Context |
-| SEC-CW-18 | Business-only account يحاول Flutter Login | رفض واضح |
-| SEC-CW-19 | Owner قديم يسجل دخول Flutter | يظل يعمل |
-| SEC-CW-20 | Student/Tenant قديم يسجل دخول Flutter | يظل يعمل |
-| SEC-CW-21 | Owner Property CRUD الحالي | نفس السلوك والـ Response |
-| SEC-CW-22 | Owner Booking index/approve/reject الحالي | نفس الملكية والسلوك |
-| SEC-CW-23 | Flutter Property Resource لعقار فردي | نفس الحقول والأنواع |
-| SEC-CW-24 | Flutter Booking Resource للحجز الفردي | نفس الحقول والأنواع |
-| SEC-CW-25 | محاولة Company approval لعقارها | رفض؛ الاعتماد مركزي |
-| SEC-CW-26 | دعوة منتهية أو مستخدمة | رفض |
-| SEC-CW-27 | دعوة بريد موجود دون إثبات ملكية/تسجيل دخول | لا تنشأ عضوية |
-| SEC-CW-28 | Company A تحاول تصدير سجل B | رفض |
-| SEC-CW-29 | Super Admin يفتح Workspace | مسموح ومسجل |
-| SEC-CW-30 | Platform Auditor يحاول تعديل | رفض |
+| SEC-CW-04 | Company A تطلب Staff أو Role من B | رفض |
+| SEC-CW-05 | Company A تحاول Export أو Search على بيانات B | لا تظهر نتائج B |
+| SEC-CW-06 | تغيير ID في Photo URL أو Direct Storage URL | لا يتم تسليم صورة B |
+| SEC-CW-07 | مستخدم بلا Membership يطلب Workspace | 403 |
+| SEC-CW-08 | Membership suspended أو removed | رفض فوري حتى لو Token صالح |
+| SEC-CW-09 | Company suspended | منع Company Dashboard/API والكتابة |
+| SEC-CW-10 | Company suspended لديها Public Listings | لا تظهر في Public Discovery ولا تسلم صورها العامة |
+| SEC-CW-11 | Manager يمنح Permission لا يمتلكها | رفض |
+| SEC-CW-12 | Manager يتجاوز Delegation Ceiling | رفض |
+| SEC-CW-13 | Manager يحاول منح platform.* | رفض |
+| SEC-CW-14 | Manager يضيف Permission لنفسه أو يعدل Role الخاص به | رفض |
+| SEC-CW-15 | Manager يحاول رفع Delegation Ceiling لنفسه | رفض |
+| SEC-CW-16 | Manager يحاول تعديل أو تعليق Primary Owner | رفض |
+| SEC-CW-17 | إزالة/تعليق آخر Primary Owner | رفض؛ الشركة لا تصبح بلا مالك أساسي |
+| SEC-CW-18 | نقل Primary Owner إلى مستخدم غير Active | رفض |
+| SEC-CW-19 | Role مخصص يحتوي Permission خارج سقف منشئه | رفض Transaction بالكامل |
+| SEC-CW-20 | سحب Permission من Delegator | الصلاحيات التابعة يعاد تقييمها ولا تبقى غير مبررة |
+| SEC-CW-21 | User عضو في A وB ويبدل Workspace | يرى بيانات وصلاحيات الشركة النشطة فقط |
+| SEC-CW-22 | Team Permission cache بعد التبديل | لا تتسرب Permissions من الشركة السابقة |
+| SEC-CW-23 | Queue Job لشركة A بعد Job لشركة B | لا يتسرب Team Context |
+| SEC-CW-24 | Platform Auditor يحاول Write | 403 |
+| SEC-CW-25 | Platform Support يطلب Tenant Contact بلا Permission | إخفاء/رفض |
+| SEC-CW-26 | Super Admin يفتح Workspace | مسموح ومسجل في Platform Audit |
+| SEC-CW-27 | Company Manager يحاول اعتماد إعلان شركته | رفض؛ الاعتماد مركزي |
+| SEC-CW-28 | Invitation منتهية أو مستخدمة أو ملغاة | رفض |
+| SEC-CW-29 | قبول دعوة لبريد موجود دون إثبات ملكية/مصادقة | لا تنشأ Membership |
+| SEC-CW-30 | دعوة مكررة نشطة لنفس البريد والشركة | رفض أو إرجاع الدعوة القائمة وفق السياسة |
+| SEC-CW-31 | إبطال جلسة عضوية A | لا يمكنها دخول A؛ عضوية B المستقلة لا تتأثر |
+| SEC-CW-32 | تغيير كلمة مرور User | يطبق سلوك إبطال الجلسات حسب سياسة الحساب العامة |
+| SEC-CW-33 | Owner قديم يسجل Flutter Login | نفس السلوك الحالي |
+| SEC-CW-34 | Student/Tenant/Broker قديم يسجل Flutter Login | نفس السلوك الحالي |
+| SEC-CW-35 | Business-only يحاول Flutter Login أو Public Registration | رفض |
+| SEC-CW-36 | Owner Property CRUD الحالي | نفس Routes/Ownership/Response |
+| SEC-CW-37 | Owner Booking index/approve/reject الحالي | نفس الملكية والسلوك |
+| SEC-CW-38 | Flutter Individual Property Resource | نفس الحقول والأنواع والسلوك |
+| SEC-CW-39 | Flutter Individual Booking Resource | نفس الحقول والأنواع والسلوك |
+| SEC-CW-40 | Company Property Resource | لا يظهر موظف الشركة كمالك فردي ولا يكشف هاتفه |
+| SEC-CW-41 | Booking لشركة يتم إنشاؤه | Company scope مشتق من Property، لا من Body |
+| SEC-CW-42 | نقل Property مع Bookings تاريخية | لا يعاد كتابة تاريخ الحجوزات دون إجراء معتمد |
+| SEC-CW-43 | حذف Role ما زال معينًا لموظفين | يمنع الحذف أو يستبدل بإجراء آمن ومسجل |
+| SEC-CW-44 | شركتان لهما Role بنفس الاسم | لا تتداخل Permissions أو assignments |
+| SEC-CW-45 | Super Admin أو موظف منصة يستخدم Company Team قديم | Global authorization لا يتلوث بسياق شركة سابق |
+| SEC-CW-46 | تعديل حساس بدون Reason | يرفض إذا كانت العملية تتطلب سببًا |
+| SEC-CW-47 | Audit Export بواسطة مستخدم VIEW فقط | يرفض |
+| SEC-CW-48 | محاولة تعديل Audit Log | لا توجد عملية Write متاحة |
+| SEC-CW-49 | عمليتا إزالة Owner متزامنتان | Transaction/Lock يمنع فقد آخر Primary Owner |
+| SEC-CW-50 | Company Member يحاول تغيير company_id في Resource | لا تنتقل ملكية المورد ولا يتغير نطاقه |
 
-## 17. Migration & backward-compatibility safeguards
+---
 
-### 17.1 ترتيب المراجعة قبل Migrations
+## 14. Migration & Backward-Compatibility Safeguards
 
-1. فحص Schema الإنتاج الفعلي، وليس Migration files فقط.
-2. مراجعة Foreign Keys وIndexes وDelete Rules.
-3. جرد كل استعمال لـ properties.user_id وowner() وuser->properties().
-4. مراجعة Flutter model/DTO الذي يستهلك owner وبيانات العقار.
-5. مراجعة API contract في DOC/09 وحقول DOC/18.
-6. مراجعة Admin auth middleware والـ web session/ Sanctum tokens.
-7. إعداد Data migration plan وRollback plan.
-8. اختبار نسخة Production-like من Backup على Staging.
-
-### 17.2 Migrations تدريجية
+### 14.1 قواعد غير قابلة للتفاوض
 
 - لا حذف أو إعادة تسمية users.role.
-- لا تعديل Registration role contract دون توافق Flutter.
-- إنشاء جداول الشركات والعضويات والدعوات أولًا.
-- إعداد Spatie Teams قبل Migration الحزمة.
-- إضافة properties.company_id Nullable أولًا.
-- جعل properties.user_id Nullable فقط بعد تعديل العلاقات والاستعلامات والـ Resources واختبارها.
-- إضافة قيد أن مصدر الملكية فرد أو شركة، وليس الاثنين.
-- إضافة created_by_user_id وMembership reference وفق التصميم النهائي.
-- إضافة bookings.company_id Nullable؛ لا يعاد تفسير حجوزات الأفراد القديمة.
-- لا Backfill لعقارات شركة إلا من مصدر بيانات موثق.
-- لا تُحذف سجلات شركات/موظفين/حجوزات تاريخية.
-- لا يتم تحويل حسابات Admin كلها إلى Super Admin آليًا.
+- لا تغيير UserRole Enum دون Flutter/API compatibility plan.
+- لا تغيير Required/Nullable في Owner API دون Contract Test.
+- لا تغيير properties.user_id أو owner() أو user->properties() قبل جرد كل الاستخدامات.
+- لا تغيير Booking tenant_id أو property_id أو status semantics في نفس شريحة Multi-Tenancy.
+- لا حذف سجلات أفراد أو حجوزات تاريخية.
+- لا Backfill لقيم company_id دون مصدر بيانات موثق.
+- لا تحويل كل Admin قديم إلى Super Admin تلقائيًا.
+- لا migrate:fresh أو db:wipe أو destructive seeding على بيئة تحتوي بيانات.
+- لا Production Migration قبل Backup وRehearsal وRollback.
 
-### 17.3 Production rules
+### 14.2 التدرج المقترح للـ Schema
 
-- Backup كامل للـ DB والملفات قبل التنفيذ.
-- Migration rehearsal على MySQL 8.4 أو إصدار Production المطابق.
-- قياس مدة Migration وأثر Locks.
-- طرح Schema توسعيًا أولًا، ثم Code يدعم القديم والجديد، ثم تفعيل Feature Flag.
-- إبقاء مسار Rollback للـ Manifest والكود والـ DB.
-- لا migrate:fresh أو db:wipe أو destructive seeding.
-- لا تفعيل Business Listing في Flutter قبل Contract Test وإصدار عميل متوافق عند الحاجة.
+1. فحص Schema الفعلي في Production وForeign Keys وIndexes وDelete Rules.
+2. تثبيت Spatie Teams Configuration قبل Migration الخاصة بالحزمة.
+3. إنشاء Companies وCompany Memberships وPlatform Memberships والجداول المساندة.
+4. إضافة company_id Nullable إلى موارد الشركة دون تغيير علاقات الأفراد.
+5. استخدام created_by_user_id لتسجيل منشئ العقار، دون اعتباره Owner.
+6. إبقاء properties.user_id Required في مرحلة التوافق الحالية.
+7. عدم فرض XOR بين user_id وcompany_id الآن؛ التصميم الحالي للشركة يعتمد على إضافة company_id بجانب الربط الفردي القائم.
+8. إضافة bookings.company_id Snapshot Nullable فقط بعد اعتماد سياسة التاريخ والنقل.
+9. إضافة Indexes مناسبة لـ company_id/status/created_at بعد فحص حجم البيانات.
+10. إضافة Constraints تدريجيًا بعد إثبات سلامة البيانات والنسخة الفعلية من MySQL.
 
-## 18. Phased implementation plan
+### 14.3 Compatibility Rollout
 
-| Phase | المخرجات | الحالة الحالية | بوابة الخروج |
+- Schema توسعي أولًا.
+- Code يدعم السجلات الفردية والشركات معًا.
+- Feature Flag لتفعيل Company Operations.
+- Contract Tests للـ Flutter وAPI.
+- Staging على Backup حديث أو Dataset مماثل للإنتاج.
+- مراقبة Logs وQueries وAuthorization denials.
+- Rollback plan للكود والـ Schema قبل Production.
+- لا تفعيل Public Company Listings قبل Flutter E2E وقبول RENTO Moderation.
+
+---
+
+## 15. Phased Implementation Plan
+
+| المرحلة | النطاق | Dependencies | بوابة الخروج |
 |---|---|---|---|
-| 0 — Compatibility Audit | مراجعة Repository migrations وAPI/Auth ومسارات Flutter المعروفة | **جزئي:** مراجعة الكود تمت؛ فحص Schema الإنتاج الفعلي ونسخة Flutter الحالية ما زال مطلوبًا | لا نقاط توافق حرجة مجهولة، مع تقرير DB/Flutter/Staging |
-| 1 — Permission Core | Spatie 8.x، Teams config، Permission Catalog، Global/Company authorization tests | **منفذ على الفرع:** 8.5.0، Teams، Permission Catalog؛ SQLite/MySQL CI ناجح | مراجعة PR وCI أخضر |
-| 2 — Platform Admin Access | Platform memberships، أدوار الإدارة، انتقال آمن من Admin role الحالي | **جزئي:** membership + Super Admin role + grant command؛ لا ترقية تلقائية للحسابات القديمة | تصنيف يدوي للحسابات ومراجعة واجهة إدارة الصلاحيات |
-| 3 — Company Foundation | Companies، memberships، owner، invitations، lifecycle، settings | **جزئي:** companies/memberships/suspension/audit وcreate manager موجودة؛ owner/invitations/settings غير مكتملة | استكمال lifecycle وسياسات الملكية والدعوات |
-| 4 — Business Dashboard | Login، Workspace switch، dashboard، staff/roles/settings UI | **جزئي:** Login/workspaces/staff/delegation APIs وواجهة Responsive لمدير الشركة منفذة؛ ربط إدارة الموظفين من لوحة السوبر أدمن وإعدادات الشركة UI لا تزال متبقية | استكمال واجهة السوبر أدمن وإعدادات الشركة والربط الكامل |
-| 5 — Property Management | Company properties/photos/pricing/deposit/availability/submit | لم يبدأ | لا تغيير يكسر Owner APIs |
-| 6 — Booking Integration | Company booking inbox/respond/contact controls/audit | لم يبدأ | الحجوزات الفردية كما هي |
-| 7 — Flutter Company Listings | Provider representation، company public profile، compatibility release | لم يبدأ | Flutter Contract/E2E passed |
-| 8 — Pilot & Scale | تجربة شركة أولى ثم ثانية، مراقبة وعزل وأداء | لم يبدأ | Go/No-Go موثق |
+| Phase 0 — Compatibility Audit | مراجعة Production Schema وRoutes وResources وFlutter DTOs وAuth | وصول آمن إلى نسخة Schema ونسخة Flutter الفعلية | تقرير توافق وخطة Rollback |
+| Phase 1 — Permission Core | تثبيت Permission Catalog وGlobal/Company Scope وSpatie Teams | اعتماد مفاتيح Permissions والـ Team ID | Tests لعزل Team وGlobal Context |
+| Phase 2 — Identity & Membership | Membership lifecycle وmulti-company وsessions وinvites/password setup | قرار Session وCredential delivery | اختبارات الإيقاف والإبطال والدعوات |
+| Phase 3 — Delegation & Roles | Company Roles وCustom Roles وDelegation Ceiling وحماية Owner | Phase 1 و2 | جميع اختبارات Escalation تمر |
+| Phase 4 — Platform Control | Super Admin companies/workspaces/staff/roles/settings/audit | Platform Membership وPermission Core | إدارة مركزية كاملة مع Audit |
+| Phase 5 — Company Dashboard | staff/roles/permissions/settings UI مع Capability Metadata | Company API وDelegation Engine | واجهة متجاوبة، API Authorization كامل |
+| Phase 6 — Company Properties | Lifecycle/photos/pricing/deposit/availability/submit/moderation | Ownership compatibility design | Owner APIs كما هي، Company isolation كاملة |
+| Phase 7 — Company Bookings | Inbox/detail/respond/contact/privacy/reporting | Property ownership mapping | Booking individual compatibility + Company isolation |
+| Phase 8 — Flutter Public Provider | Company identity/provider fields وpublic listing | Flutter Contract Tests وModeration | لا Regression في Owner/Student/Tenant |
+| Phase 9 — Staging & Pilot | Rehearsal وBackup/Rollback وتجربة شركة ثم شركتين | كل المراحل السابقة | Go/No-Go مكتوب قبل Production |
 
-## 19. Open decisions — approval gate
+**ترتيب التنفيذ إلزامي:** لا يتم القفز إلى Company Public Listings أو Production قبل اكتمال Authorization وFlutter Contract Tests وStaging Rehearsal.
 
-دي توصيات وأسئلة ما زالت تحتاج اعتماد صريح. لا تُعاملها كأنها قرارات نهائية.
+---
 
-| ID | السؤال | التوصية | تأثيره |
-|---|---|---|---|
-| CW-OPEN-01 | هل للشركة Primary Owner واحد أم أكثر؟ | واحد أساسي مع Managers مفوضين | Ownership/last-owner protection |
-| CW-OPEN-02 | من ينقل ملكية الشركة؟ | Super Admin فقط، مع موافقة/تأكيد موثق | Membership |
-| CW-OPEN-03 | هل يجوز نقل Property بين شركة وفرد أو شركتين؟ | مركزي فقط، مع قفل الحجوزات/الالتزامات القائمة | Property/Booking history |
-| CW-OPEN-04 | ما السلوك عند Suspended Company ولديها حجوزات قائمة؟ | منع الحجوزات الجديدة مع بقاء إدارة الدعم/المعالجة بواسطة RENTO | Operations/support |
-| CW-OPEN-05 | هل نفس البريد يدخل Flutter وBusiness Dashboard؟ | نعم للحسابات الموجودة متعددة السياق؛ Business-only لا يدخل Flutter | Authentication |
-| CW-OPEN-06 | هل Business dashboard يستخدم Web Session منفصلًا أم Sanctum token؟ | يعاد استخدام User مع سياق/Token مربوط بالعضوية بعد اختبار Auth | Session/token design |
-| CW-OPEN-07 | ما guard_name الرسمي للأدوار؟ | توحيد guard المستخدم مع User model مع اختبار web وsanctum | Spatie |
-| CW-OPEN-08 | ما سياسة انتهاء/إبطال Business Sessions؟ | إعادة فحص Membership/Company في كل Request مع revocation فوري | Security |
-| CW-OPEN-09 | هل Company Manager يستطيع إنشاء Manager آخر؟ | فقط لو لديه delegation صريحة لهذه الصلاحية | Delegation |
-| CW-OPEN-10 | هل Company Owner يمكن إيقافه من السوبر أدمن؟ | نعم عبر عملية نقل ملكية/تعيين بديل أولًا | Ownership |
-| CW-OPEN-11 | ما حدود العقارات والموظفين؟ | إعداد مركزي قابل لتخصيص الباقات دون تحديد أرقام حتى اعتمادها | Plans |
-| CW-OPEN-12 | هل يوجد اشتراك مدفوع للشركات؟ | خارج هذه المرحلة حتى اعتماد السعر والتحصيل والشروط | Billing |
-| CW-OPEN-13 | هل للموظف أكثر من Company Workspace في نفس الجلسة؟ | Workspace واحد نشط لكل Request/Session مع Switch صريح | Team context |
-| CW-OPEN-14 | ما مستوى بيانات Tenant التي يراها Booking Manager؟ | اسم وبيانات لازمة فقط؛ الهاتف Permission منفصل | Privacy |
-| CW-OPEN-15 | ما مدة الاحتفاظ بسجلات الشركة بعد الإغلاق؟ | تعتمد بعد مراجعة قانونية/خصوصية | Retention |
-| CW-OPEN-16 | من يملك التعامل مع الحجوزات أثناء تعليق الشركة؟ | RENTO Support/Operations وفق صلاحية منفصلة | Suspended workflow |
+## 16. Definition of Done
 
-## 20. Definition of Done لهذا النظام
+لا تعتبر Company Workspace جاهزة للإطلاق إلا عند تحقق الآتي:
 
-لا تعتبر الميزة جاهزة إلا عند تحقق كل الآتي:
-- Super Admin يقدر ينشئ ويدير كل الشركات ويفتح كل Workspace ويعلق ويعيد التفعيل.
-- الشركة تدير موظفيها وأدوارها ضمن حدودها.
+- Super Admin يملك التحكم المركزي الكامل في الشركات والـ Workspaces.
+- Platform Staff يعملون بصلاحيات محدودة ومنفصلة.
+- الشركة تدير موظفيها وأدوارها ضمن حدودها فقط.
 - Delegation Engine يمنع أي Permission Escalation.
-- Company A لا تستطيع قراءة أو تعديل أي Resource في B.
-- تغيير Active Team لا يسرّب Roles أو Permissions.
-- Logs مركزية وخاصة بكل شركة وتُسجل العمليات الحساسة.
-- تعليق العضوية/الشركة يسحب الوصول فورًا وفق السياسة.
-- العقارات الفردية والحجوزات القديمة تحتفظ بعلاقاتها وسلوكها.
-- Owner/Student/Tenant/Broker Flutter login ومساراتهم وResponses لا تتكسر.
-- Business-only users ممنوعون من Public Flutter Login.
-- Company Listings لا تظهر للعامة قبل اعتماد RENTO.
-- جميع Security Acceptance Tests في القسم 16 تمر على MySQL مماثل للإنتاج.
+- لا يمكن تغيير أو إزالة Primary Owner من مدير شركة.
+- Company A لا تقرأ أو تعدل أو تصدر أي Resource تابع لـ B.
+- تغيير Team Context لا يسرب Roles أو Permissions أو Cache.
+- تعليق Company أو Membership يبطل الوصول فورًا.
+- Platform Audit وCompany Audit يسجلان العمليات الحساسة.
+- بيانات Tenant Contact محمية بصلاحية مستقلة.
+- Owner/Student/Tenant/Broker Login وAPI الحاليون يظلون متوافقين.
+- Owner Property/Booking relationships وResources لا تتكسر.
+- Business-only users ممنوعون من Flutter Public Login.
+- Company Listings لا تظهر للعامة قبل RENTO approval.
+- كل Security Acceptance Tests تمر على MySQL مماثل للإنتاج.
 - DOC/09 وDOC/18 وDOC/21 وDOC/24 وDOC/25 وDOC/28 محدثة.
-- Backup وMigration rehearsal وRollback موثقين قبل Production.
+- Backup وMigration rehearsal وRollback موثقون قبل Production.
+- موافقة Product Owner على القرارات المفتوحة مسجلة.
 
-## 21. Approval checklist
+---
+
+## 17. Implementation Status — Snapshot منفصل عن التصميم
+
+هذا القسم يصف ما هو موجود في الكود وفق آخر مراجعة موثقة، ولا يحول أي Feature إلى قرار نهائي أو تصريح نشر.
+
+### 17.1 موجود بالفعل على main وفق سجل التنفيذ
+
+- Spatie Permission 8.5.0 مع Teams وإعداد company_id.
+- Companies وCompany Memberships وPlatform Memberships وWorkspace Audit Logs.
+- Permission Catalog وSuper Admin grant command.
+- Platform APIs لإنشاء/عرض/تعليق/تفعيل الشركات.
+- Company login/workspaces/logout.
+- Staff listing/creation/delegation/status APIs.
+- Responsive Company Dashboard للموظفين والصلاحيات والعقارات والحجوزات.
+- Company Properties create/list/show/submit/update/archive/availability.
+- Company private photo upload/delete.
+- Company Booking inbox/detail/approve/reject.
+- Property/Booking capability metadata للواجهة.
+- Company identity في Resource دون إظهار هاتف موظف الشركة.
+- إخفاء إعلانات الشركة الموقوفة أو المحذوفة من Public Discovery وفق التغييرات المسجلة.
+- Company-specific workspace login links.
+
+### 17.2 ما زال غير مكتمل أو يحتاج تحققًا
+
+- Full ownership semantics وقرار user_id nullable/XOR أو بديل Ownership Source.
+- Booking company snapshot وسياسة نقل العقارات والحجوزات.
+- Company profile/settings UI كاملة.
+- Central Super Admin staff-management وFine-grained Global Permissions UI.
+- Invitations وActivation/Verification وPassword Recovery وCredential Delivery.
+- Real Flutter Contract/E2E على Models وواجهات العرض الفعلية.
+- Staging migration rehearsal وProduction backup/rollback acceptance.
+- اعتماد سياسة الحجوزات القائمة عند تعليق الشركة.
+- اعتماد حدود Plans وFinance/Billing.
+
+### 17.3 Verification & Production boundary
+
+- آخر CI موثق في سجل Permission-aware metadata: [Run 43775285559](https://github.com/mazensabry2712/Rento/actions/runs/43775285559)، حيث نجح SQLite وMySQL 8.4 بعدد 327 tests و2,067 assertions لكل قاعدة.
+- توجد Commits لاحقة لتحديث Company Login Links واختبارات التوقيت وComposer Lock/Test Guidance؛ لا يُنسب إليها رقم CI جديد دون التحقق من Run مطابق للـ SHA.
+- لم يتم تنفيذ Production Migration أو Production Deployment بموجب هذه المواصفة.
+- CI migrations تعمل على قواعد اختبار مؤقتة ولا تعتبر دليلًا على سلامة Production Schema.
+
+---
+
+## 18. Open Decisions — Approval Gate
+
+| ID | السؤال | التوصية | سبب الحاجة للاعتماد |
+|---|---|---|---|
+| CW-OPEN-01 | هل لكل شركة Primary Owner واحد فقط؟ | واحد نشط مع Managers مفوضين | Last-owner protection |
+| CW-OPEN-02 | من يوافق على نقل Primary Owner؟ | Super Admin فقط مع قبول المالك الجديد | Ownership |
+| CW-OPEN-03 | هل يدخل نفس User إلى Flutter وCompany Dashboard؟ | نعم للحسابات الفردية الموجودة؛ Business-only لا يدخل Flutter | Auth compatibility |
+| CW-OPEN-04 | هل الموظف يستلم Invitation Link أم Temporary Password؟ | Invitation Link؛ والـ Temporary Password اختيار استثنائي مع Force Reset | Credential security |
+| CW-OPEN-05 | ما آلية Business Session؟ | Session/Token مرتبط بعضوية واحدة مع إعادة فحص كل Request | Revocation/multi-company |
+| CW-OPEN-06 | ماذا يحدث للحجوزات القائمة عند تعليق الشركة؟ | وقف الجديد والإبقاء على التاريخ ومعالجة الحالات بواسطة RENTO | Customer protection |
+| CW-OPEN-07 | هل يجوز نقل Property بين شركة وفرد أو شركتين؟ | Super Admin فقط بإجراء منفصل وسبب | Ownership/history |
+| CW-OPEN-08 | هل نضيف bookings.company_id Snapshot؟ | نعم قبل دعم نقل الملكية، مع إبقاء القديم null | Historical integrity |
+| CW-OPEN-09 | ما مستوى Tenant Contact الذي يراه Booking Manager؟ | أقل بيانات لازمة؛ الهاتف Permission منفصل | Privacy |
+| CW-OPEN-10 | هل الموافقة على الحجز تستهلك Capacity تلقائيًا؟ | لا تغيير قبل اعتماد قاعدة السعة الحالية | Existing behavior |
+| CW-OPEN-11 | ما حدود العقارات والموظفين والتخزين؟ | إعدادات مركزية دون أرقام قبل اعتماد Plan | Commercial policy |
+| CW-OPEN-12 | هل يوجد اشتراك مدفوع للشركات؟ | خارج هذه المرحلة | Billing |
+| CW-OPEN-13 | ما مدة الاحتفاظ ببيانات الشركة بعد الإغلاق؟ | تحديدها بعد مراجعة قانونية/خصوصية | Retention |
+| CW-OPEN-14 | هل يحتاج Super Admin إلى MFA إجباري؟ | نعم، يوصى بإلزامه قبل Production | Central account risk |
+| CW-OPEN-15 | ما حدود Platform Support في الوصول إلى Workspace؟ | Case-scoped access مع Reason وAudit | Insider/privacy risk |
+| CW-OPEN-16 | ما الـ Finance actions المدعومة فعلًا؟ | فصل التقارير عن التحصيل/الاسترداد/التسوية | Prevent implied financial authority |
+
+---
+
+## 19. Approval Checklist
 
 ### متطلبات المنتج المؤكدة
-- [x] Super Admin central control لجميع الشركات والـ Workspaces.
+- [x] Super Admin مركزي واحد له Global Oversight and Access.
 - [x] استقلال بيانات كل شركة وموظفيها وأدوارها.
-- [x] Super Admin ومدير الشركة المصرح له ينشئان الموظفين.
-- [x] تفويض الصلاحيات في حدود الممنوح فقط.
-- [x] الحفاظ على حسابات الأفراد وFlutter وواجهات API الحالية.
-- [x] اعتماد عقارات الشركات من RENTO.
+- [x] Super Admin ومدير الشركة المصرح له يديران الموظفين.
+- [x] التفويض لا يتجاوز ما يملكه الفاعل وما فُوض له.
+- [x] منع Company-to-Company data access.
+- [x] الحفاظ على حسابات الأفراد وعلاقات الملكية والحجوزات وFlutter.
+- [x] اعتماد إعلانات الشركات مركزيًا بواسطة RENTO.
 
-### قرارات معمارية تم اعتمادها وبدأ تنفيذها
-- [x] Single database + company_id لعزل الـ Workspaces.
-- [x] Spatie Teams مع `team_foreign_key=company_id`.
-- [x] فصل حساب Business عن Flutter Login واستخدام مسار دخول منفصل للوحة الشركات.
-- [x] السوبر أدمن ومدير الشركة المصرح له ينشئان الموظفين ويفوضان في حدود الصلاحيات الممنوحة.
+### قرارات معمارية مستهدفة
+- [x] Single Database Multi-Tenancy.
+- [x] company_id كمحدد Scope لموارد الشركة.
+- [x] Spatie Laravel Permission Teams.
+- [x] فصل Platform Membership عن Company Membership وعن UserRole.
+- [x] Platform permissions تبدأ بـ platform. وCompany permissions تبدأ بـ company.
 
-### قرارات لا تزال تحتاج اعتمادًا قبل مراحل Property/Booking/Launch
-- [ ] Primary Owner واحد مع Managers مفوضين.
-- [ ] جعل `properties.user_id` nullable وإضافة `company_id` مع قيد XOR.
-- [ ] إضافة `bookings.company_id` كـ snapshot nullable.
-- [ ] هل Token/Session يرتبط بعضوية واحدة أم يمكن تبديل Workspace مع فحص Membership في كل Request؟
-- [ ] قواعد خطط وحدود الشركات.
-- [ ] سياسة الدعوات والتحقق من البريد وإعادة تعيين كلمات مرور الموظفين.
+### توصيات تحتاج اعتمادًا
+- [ ] Primary Owner واحد نشط لكل شركة.
+- [ ] Invitation-first مع Password Setup آمن.
+- [ ] Membership-scoped business sessions.
+- [ ] Super Admin فقط ينقل Primary Owner.
+- [ ] لا تغيير لـ properties.user_id ولا فرض XOR في مرحلة التوافق الحالية.
+- [ ] bookings.company_id Snapshot قبل دعم نقل الملكية.
+- [ ] MFA إلزامي لـ Super Admin قبل Production.
 
-### Approval status
+### موافقة التنفيذ
+- [ ] اعتماد Permission Catalog.
+- [ ] اعتماد Platform Matrix وCompany Matrix.
+- [ ] اعتماد Delegation Rules وحماية Primary Owner.
+- [ ] اعتماد Settings Layers.
+- [ ] حسم Open Decisions ذات التأثير على Schema/Auth/Flutter.
+- [ ] السماح ببدء Phase 0/Phase 1 فقط.
 
-**الحالة الحالية: موافقة على متطلبات إدارة الشركات والموظفين واتجاه Single Database + Spatie Teams؛ بقية قرارات ملكية العقار/الحجز والجلسات/الخطط تظل مفتوحة.**
-لا يبدأ تعديل Property/Booking schema أو تفعيل إعلانات الشركات قبل إغلاق القرارات المفتوحة واختبارات التوافق مع Flutter والـ Staging.
+**Approval Status: PENDING.**  
+هذه الوثيقة لا تمنح إذنًا بتنفيذ Migration أو تعديل Production أو تفعيل Company Public Listings. يبدأ التنفيذ فقط بعد موافقة مالك المنتج على المصفوفة والقرارات المفتوحة ذات الصلة.
 
-## 21A. Implementation checkpoint — 2026-11-16
+---
 
-**Branch:** `main`  
-**PR:** [#26 — merged](https://github.com/mazensabry2712/Rento/pull/26)  
-**Main merge commit:** `e7cec8c57c68861c624bfee949fdf6d98bc93fc7`  
-**PR head tested:** `1c9407974e2c13d8fa303550de59ddab7ccb2d56`  
-**CI:** [Run 43766964797](https://github.com/mazensabry2712/Rento/actions/runs/43766964797) — both jobs passed. SQLite and MySQL 8.4: 313 tests / 1,955 assertions each. Composer audit, NPM audit, Pint and Vite/TypeScript build passed.
+## 20. Technical References
 
-Implemented code in this slice:
-- Spatie Permission 8.5.0, Teams, reserved Platform team ID 0 and positive company IDs.
-- Companies, company memberships, explicit platform memberships and workspace audit logs.
-- Permission catalog, company manager/staff roles and explicit Super Admin grant command.
-- Platform company create/list/suspend APIs; company login/workspace/logout APIs.
-- Staff list/create, permission delegation, staff status endpoints.
-- Responsive Company Dashboard login/workspace selector and staff/permissions management UI.
-- Central RENTO Companies page with create company/manager and suspend/reactivate UI; nav visibility checks Platform Super Admin state.
-- Permission delegation ceiling and company-membership isolation tests.
-- Business-only accounts are blocked from Flutter login and public registration still excludes Business.
-
-Not included in this slice:
-- Central Super Admin staff-management UI, full global permission administration UI, company settings UI and invitations.
-- Company invitations, email activation and password-reset lifecycle.
-- Company ownership fields on properties, booking company snapshots and related resources.
-- Company property submission/moderation, company booking inbox/actions and settings UI.
-- Production schema inspection, migration rehearsal on a production-like copy, Flutter E2E and real Staging acceptance.
-
-**Important:** CI migrations ran only on ephemeral test databases. The code is on main, but nothing was migrated or deployed to Production.
-
-
-## 21B. Follow-up implementation checkpoint — 2026-11-16
-
-**Head before this follow-up:** `efea25600390fbeed422e5373cae79bdd623c7e9` on `main`.
-
-Additional implementation now present on main:
-- `properties.company_id` and `properties.created_by_user_id` nullable fields are present; legacy `user_id` remains required and unchanged. This is an initial association model, not the final ownership XOR / ownership-transfer model.
-- A company can create, list and view its own properties, then submit them for RENTO moderation.
-- Company booking inbox/detail and approve/reject API operations exist and are isolated through the linked property company.
-- The company dashboard contains staff, property and booking sections. Property operations now include create/list/show/submit/update/archive/availability and private photo upload/delete; booking operations include list/show/approve/reject.
-- Property resources now expose company identity for company-managed listings without exposing the internal Business Manager's phone. Public search cards show the registered company name only; detail responses use the registered company contact phone.
-- Suspended or soft-deleted company listings are excluded from public discovery and public photo delivery. Legacy individual listings with no company remain under the existing rules.
-
-Still incomplete:
-- Full company ownership semantics, user_id nullability/XOR invariant, ownership transfer and booking company snapshot.
-- Company profile/settings, central Super Admin employee-management and fine-grained global permission UI.
-- Employee invitations, activation/verification, password recovery and secure credential delivery.
-- Real Flutter rendering/contract tests for the new company field and company owner presentation.
-- Staging migration rehearsal, production backup/rollback acceptance and deployment.
-
-**Booking policy note:** Current Owner and Company controllers both count approved bookings as occupied capacity and set availability to `rented` when a numeric capacity becomes full. This does not mean a Rental/lease record exists. The product must confirm this capacity rule before it is changed.
-
-**Verification note:** These changes are being committed to `main`. Do not mark them Done until the new SQLite + MySQL CI run is green. Nothing in this checkpoint authorizes a Production migration or deployment.
-
-## 22. Technical references
-
-### Repository files reviewed
+### Repository references
 - [User Model](https://github.com/mazensabry2712/Rento/blob/main/app/Models/User.php)
 - [UserRole Enum](https://github.com/mazensabry2712/Rento/blob/main/app/Enums/UserRole.php)
 - [Property Model](https://github.com/mazensabry2712/Rento/blob/main/app/Models/Property.php)
 - [Booking Model](https://github.com/mazensabry2712/Rento/blob/main/app/Models/Booking.php)
 - [AuthController](https://github.com/mazensabry2712/Rento/blob/main/app/Http/Controllers/Api/V1/AuthController.php)
-- [AdminAuthController](https://github.com/mazensabry2712/Rento/blob/main/app/Http/Controllers/Admin/AdminAuthController.php)
-- [Admin Web Access Middleware](https://github.com/mazensabry2712/Rento/blob/main/app/Http/Middleware/EnsureAdminWebAccess.php)
 - [OwnerPropertyController](https://github.com/mazensabry2712/Rento/blob/main/app/Http/Controllers/Api/V1/OwnerPropertyController.php)
 - [OwnerBookingController](https://github.com/mazensabry2712/Rento/blob/main/app/Http/Controllers/Api/V1/OwnerBookingController.php)
 - [PropertyResource](https://github.com/mazensabry2712/Rento/blob/main/app/Http/Resources/Api/V1/PropertyResource.php)
 - [API Routes](https://github.com/mazensabry2712/Rento/blob/main/routes/api.php)
-- [Properties Migration](https://github.com/mazensabry2712/Rento/blob/main/database/migrations/2026_11_04_000003_create_property_management_tables.php)
-- [Bookings Migration](https://github.com/mazensabry2712/Rento/blob/main/database/migrations/2026_11_06_000001_create_bookings_table.php)
 
 ### Official technical references
-- [Spatie Teams Permissions](https://spatie.be/docs/laravel-permission/v8/basic-usage/teams-permissions)
+- [Spatie Teams Permissions v8](https://spatie.be/docs/laravel-permission/v8/basic-usage/teams-permissions)
 - [Spatie Package Prerequisites](https://github.com/spatie/laravel-permission/blob/main/docs/prerequisites.md)
 - [Spatie Extending Models](https://spatie.be/docs/laravel-permission/v8/advanced-usage/extending)
 - [Laravel Authorization](https://laravel.com/docs/13.x/authorization)
 
 ---
-**وثيقة تصميم فقط. أي اختلاف بين هذا المقترح والكود الحالي يُحسم أثناء Phase 0 قبل تغيير Schema أو API.**
 
-
-**Property management follow-up:** Company API and responsive dashboard now support partial edits, archive, availability changes after moderation, categorized photo upload and photo deletion. The dashboard exposes actions only when the member has the corresponding delegated permission. The edit form currently covers title, monthly rent, deposit, rooms, bathrooms, district and notes. Photo upload follows the existing rules of 6–30 images per upload, max 30 images per property, and 5 MB per image. These changes do not complete the final company ownership/XOR/transfer model or Flutter/Staging/Production acceptance.
-
-
-**Permission-aware action metadata:** Property and booking list responses expose boolean action capabilities for the authenticated member. The Company Dashboard uses these flags to show the actions the member may perform without requiring `company.staff.view`. Each write endpoint still enforces its own permission and company isolation. This additive metadata is CI verified on main commit `4e0afc512895d2bd234a5ce2f3cc432196694c85`: SQLite and MySQL 8.4 each passed 327 tests / 2,067 assertions (workflow run 43775285559).
+**Document Control:** DOC/31 v2.0 — Approval Draft — Design only.  
+**أي اختلاف بين هذه المواصفة والكود الحالي يُراجع في Phase 0. لا يتم تعديل الكود أو قاعدة البيانات أو Production قبل الاعتماد.**
