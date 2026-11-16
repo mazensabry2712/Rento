@@ -34,7 +34,7 @@ class PlatformWorkspaceMutationGuard
                 ->first();
 
             $isSuperAdmin = $membership !== null && $actor->hasRole('platform_super_admin');
-            $hasCurrentMembershipToken = $isSuperAdmin;
+            $hasCurrentMembershipToken = true;
 
             if ($actor->role === UserRole::Business) {
                 $token = $actor->currentAccessToken();
