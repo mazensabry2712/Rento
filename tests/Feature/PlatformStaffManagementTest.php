@@ -47,6 +47,19 @@ function createPlatformStaffForTest($test, string $email, string $roleKey = 'com
     return User::query()->where('email', $email)->firstOrFail();
 }
 
+function createPlatformApiTokenForTest(User $user, string $name): string
+{
+    $membership = PlatformMembership::query()
+        ->where('user_id', $user->id)
+        ->where('status', 'active')
+        ->firstOrFail();
+
+    return $user->createToken($name, [
+        'platform-dashboard',
+        'platform-membership-version:'.$membership->access_version,
+    ])->plainTextToken;
+}
+
 it('creates a platform staff account with a limited platform role and no company membership', function (): void {
     $staff = createPlatformStaffForTest($this, 'platform-viewer@example.com');
 
@@ -76,7 +89,7 @@ it('creates a platform staff account with a limited platform role and no company
 it('requires the platform dashboard ability even when the user has a platform role', function (): void {
     $staff = createPlatformStaffForTest($this, 'platform-ability@example.com');
     $wrongToken = $staff->createToken('unrelated-token', ['some-other-ability'])->plainTextToken;
-    $rightToken = $staff->createToken('platform-dashboard-token', ['platform-dashboard'])->plainTextToken;
+    $rightToken = createPlatformApiTokenForTest($staff, 'platform-dashboard-token');
 
     Auth::forgetGuards();
 
@@ -93,7 +106,7 @@ it('requires the platform dashboard ability even when the user has a platform ro
 
 it('allows a platform viewer to list companies but denies company creation and platform staff management', function (): void {
     $staff = createPlatformStaffForTest($this, 'platform-viewer-api@example.com');
-    $token = $staff->createToken('platform-viewer-api', ['*'])->plainTextToken;
+    $token = createPlatformApiTokenForTest($staff, 'platform-viewer-api');
 
     Auth::forgetGuards();
 
@@ -133,7 +146,7 @@ it('allows a platform viewer to list companies but denies company creation and p
 
 it('allows platform operators to create companies without granting them staff-management permission', function (): void {
     $operator = createPlatformStaffForTest($this, 'platform-operator@example.com', 'company_operator');
-    $token = $operator->createToken('platform-operator-api', ['*'])->plainTextToken;
+    $token = createPlatformApiTokenForTest($operator, 'platform-operator-api');
 
     Auth::forgetGuards();
 
@@ -162,7 +175,7 @@ it('allows platform operators to create companies without granting them staff-ma
 
 it('allows a platform auditor to read sanitized central audit logs only', function (): void {
     $auditor = createPlatformStaffForTest($this, 'platform-auditor@example.com', 'auditor');
-    $token = $auditor->createToken('platform-auditor-api', ['*'])->plainTextToken;
+    $token = createPlatformApiTokenForTest($auditor, 'platform-auditor-api');
 
     WorkspaceAuditLog::query()->create([
         'company_id' => null,
@@ -226,8 +239,13 @@ it('authenticates platform staff with a scoped token into their workspace and de
     $this->assertAuthenticatedAs($staff, 'web');
 
     $token = PersonalAccessToken::findToken($response->json('data.token'));
+    $membership = PlatformMembership::query()->where('user_id', $staff->id)->firstOrFail();
+
     expect($token)->not->toBeNull()
-        ->and($token->abilities)->toBe(['platform-dashboard']);
+        ->and($token->abilities)->toBe([
+            'platform-dashboard',
+            'platform-membership-version:'.$membership->access_version,
+        ]);
 
     $this->get('/admin/companies')->assertOk();
     $this->get('/admin/users')->assertForbidden();
@@ -238,15 +256,18 @@ it('authenticates platform staff with a scoped token into their workspace and de
         ->assertJsonPath('data.user.can_manage_platform_staff', false);
 });
 
-it('revokes platform API access and clears an existing web session immediately when suspended', function (): void {
+it('revokes old platform tokens and web sessions permanently across suspension and reactivation', function (): void {
     $staff = createPlatformStaffForTest($this, 'platform-suspended@example.com');
     $membership = PlatformMembership::query()->where('user_id', $staff->id)->firstOrFail();
-    $token = $staff->createToken('platform-suspended-api', ['platform-dashboard'])->plainTextToken;
+    $staleToken = createPlatformApiTokenForTest($staff, 'platform-stale-token');
 
-    $this->postJson('/admin/session', [
+    $login = $this->postJson('/admin/session', [
         'email' => $staff->email,
         'password' => 'PlatformStaffPass123',
     ])->assertOk();
+
+    $oldDashboardToken = PersonalAccessToken::findToken($login->json('data.token'));
+    expect($oldDashboardToken)->not->toBeNull();
 
     $this->assertAuthenticatedAs($staff, 'web');
 
@@ -258,9 +279,21 @@ it('revokes platform API access and clears an existing web session immediately w
         ])
         ->assertOk();
 
+    expect($membership->fresh()->access_version)->toBe(2);
+
     Auth::forgetGuards();
 
-    $this->withToken($token)
+    $this->withToken($this->superAdminToken)
+        ->patchJson('/api/v1/admin/platform-staff/'.$membership->id.'/status', [
+            'status' => 'active',
+        ])
+        ->assertOk();
+
+    expect($membership->fresh()->access_version)->toBe(3);
+
+    Auth::forgetGuards();
+
+    $this->withToken($staleToken)
         ->getJson('/api/v1/admin/companies')
         ->assertForbidden();
 
@@ -272,14 +305,20 @@ it('revokes platform API access and clears an existing web session immediately w
     $this->postJson('/admin/session', [
         'email' => $staff->email,
         'password' => 'PlatformStaffPass123',
-    ])->assertUnprocessable();
+    ])->assertOk();
+
+    $this->get('/admin/companies')->assertOk();
 
     $this->assertDatabaseHas('platform_memberships', [
         'id' => $membership->id,
-        'status' => 'suspended',
-        'revoked_by_user_id' => $this->superAdmin->id,
+        'status' => 'active',
+        'revoked_by_user_id' => null,
+        'access_version' => 3,
     ]);
+
+    expect($oldDashboardToken->fresh())->toBeNull();
 });
+
 
 
 it('normalizes platform staff names and emails before validation', function (): void {
@@ -324,7 +363,7 @@ it('does not expose internal company settings to platform staff company listings
             'internal_notes' => 'sensitive company-only notes',
         ],
     ]);
-    $token = $auditor->createToken('company-settings-auditor', ['platform-dashboard'])->plainTextToken;
+    $token = createPlatformApiTokenForTest($auditor, 'company-settings-auditor');
 
     Auth::forgetGuards();
 
