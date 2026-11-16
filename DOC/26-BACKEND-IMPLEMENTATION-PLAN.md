@@ -1,6 +1,6 @@
 # RENTO — Backend API Implementation Plan
 
-**Baseline:** Laravel 13, API `/api/v1`, main code baseline `e7cec8c57c68861c624bfee949fdf6d98bc93fc7`  
+**Reviewed code baseline:** Laravel 13, API `/api/v1`, `main @ 9370d90afc000cb7ea80cb2c71cfa5fbdd4ee48a`  
 **Scope:** Backend API and supporting server-side operations. Flutter is an existing client and must remain compatible.
 
 ## 1. Current architecture
@@ -262,7 +262,7 @@ The verified workflow now:
 [Run #491](https://github.com/mazensabry2712/Rento/actions/runs/43644644251) passed the Composer audit (no security vulnerability advisories found) and NPM audit (0 vulnerabilities), in addition to SQLite and MySQL 8.4 test jobs.
 
 
-## 11. Company Workspaces — initial backend foundation merged to main
+## 11. Company Workspaces — initial backend foundation at PR #26 (historical snapshot)
 
 The business rules and full target design are documented in [DOC/31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md).
 
@@ -284,11 +284,10 @@ Implemented in this slice:
 - Permission delegation is limited to permissions the acting user currently holds; cross-company access is denied by membership checks.
 - Business-only accounts are blocked from the existing Flutter login path; public registration roles remain unchanged.
 
-Still not implemented:
-- Super Admin staff-management UI from the central Companies page, full global permission administration UI, and full company settings UI. Super Admin authorization exists in the APIs but the central UI workflow is not connected yet.
-- Invitations, email verification/activation and company-staff password recovery lifecycle.
-- Company ownership of properties, `properties.company_id`, owner relationship/resource adaptations and company booking snapshots.
-- Company property moderation submission, company booking inbox/actions and settings UI.
+Outstanding immediately after PR #26 (historical; several items were implemented by the follow-up sections below):
+- Super Admin staff management, central audit, company settings and expanded platform/company lifecycle.
+- Employee invitation, email verification/activation and password recovery lifecycle.
+- Final company ownership semantics, `bookings.company_id` historical snapshot and ownership transfer.
 - Flutter contract/E2E verification and production-like schema/backup/rollback rehearsal.
 
 **Release status:** code and migrations are merged to `main`. CI applies migrations to ephemeral SQLite/MySQL databases only. Nothing has been migrated on Staging/Production or deployed. Do not expose company-owned listings or change existing Owner/Booking endpoints until the remaining schema/Auth/Flutter compatibility checks and tests are completed.
@@ -327,3 +326,25 @@ Company property and booking list endpoints include additive boolean capability 
 - [GitHub Actions run 43775285559](https://github.com/mazensabry2712/Rento/actions/runs/43775285559): SQLite and MySQL 8.4 both passed **327 tests / 2,067 assertions**.
 - Composer/NPM security audits, Pint and dashboard TypeScript/Vite build passed.
 - Permission-specific endpoint metadata and delegated-staff capability tests are accepted in CI. This is not equivalent to a real Flutter device test, Staging migration rehearsal or Production deployment.
+
+
+## 16. Platform/Company control hardening — 2026-11-16
+
+**Reviewed code commit:** `9370d90afc000cb7ea80cb2c71cfa5fbdd4ee48a`  
+**Status:** Code implemented on `main`; current full local suite and release verification are pending rerun after the latest changes.
+
+Current implementation extends the PR #26 foundation with:
+
+- Central company list/create/status lifecycle and a separate Platform Staff administration flow.
+- Three fixed Platform Staff roles: Company Viewer, Company Operator and Platform Auditor. They are separate from legacy operational `role:admin`; no generic Platform Role Builder or granular legacy Admin moderator roles exist yet.
+- Platform Staff login, membership status/version checks, scoped Sanctum tokens and restrictions from ordinary Admin pages and Flutter public login.
+- Company Staff creation, role/permission delegation bounded by the actor's current permissions, employee status changes and membership access-version checks.
+- Company property lifecycle/media APIs and dashboard controls, central moderation boundary, company booking inbox/response controls and separate tenant-contact permission.
+- Company settings limited to company name/public contact email/phone, and sanitized Company/Platform audit endpoints and dashboard views.
+- Company and Platform token versions invalidate old credentials after suspension/reactivation; staff must log in again.
+- Browser dashboards omit web-session cookies on protected Bearer API calls. Web login/session refresh/logout retain their session + CSRF flow.
+- Three release migrations: tenant-contact permission backfill, Platform Membership access version, Company Membership access version. The backfill tracks only permissions created by that migration so rollback will not remove a prior manual grant.
+- Latest owner-supplied local SQLite full suite before the final migration/frontend changes: **349 tests / 2,295 assertions** at `8f7c54f`. The new rollback regression test and the latest Bearer-only frontend transport change require a fresh run.
+- Current GitHub Actions workflow includes MySQL 8.4, but recent jobs failed before runner allocation (`runner_id=0`, `steps=[]`); no current-head CI/MySQL pass is claimed.
+- No Staging migration, Production migration, backup/restore, rollback drill or deployment has been performed.
+- Remaining: rerun full suite, obtain actual MySQL 8.4 execution, same-SHA Composer/NPM audits/Pint/Vite build, rehearse migrations on Staging, execute browser E2E and Flutter contract/device tests, prove backup restore/rollback, and obtain written Go/No-Go. See [DOC/32 — Company & Platform Release Runbook](32-COMPANY-PLATFORM-RELEASE-RUNBOOK.md).
