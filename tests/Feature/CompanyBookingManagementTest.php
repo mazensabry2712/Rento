@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Models\Booking;
 use App\Models\Company;
+use App\Models\CompanyMembership;
 use App\Models\Property;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
@@ -11,6 +12,22 @@ use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\PermissionRegistrar;
+
+function createRentoBookingAccessTokenForTest(User $user, string $name): string
+{
+    $abilities = [
+        'company-dashboard',
+        ...CompanyMembership::query()
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->get()
+            ->map(fn (CompanyMembership $membership): string => 'company-membership-version:'
+                .$membership->id.':'.$membership->access_version)
+            ->all(),
+    ];
+
+    return $user->createToken($name, $abilities)->plainTextToken;
+}
 
 uses(LazilyRefreshDatabase::class);
 
@@ -104,7 +121,7 @@ it('lists and isolates booking requests within the active company workspace', fu
     $firstBooking = createRentoPendingBooking($firstProperty, $tenant);
     $secondBooking = createRentoPendingBooking($secondProperty, $tenant);
 
-    $token = $firstManager->createToken('company-booking-list-test', ['company-dashboard'])->plainTextToken;
+    $token = createRentoBookingAccessTokenForTest($firstManager, 'company-booking-list-test');
 
     Auth::forgetGuards();
 
@@ -127,7 +144,7 @@ it('allows a company manager with booking permission to approve a pending bookin
     $property = createRentoCompanyBookingProperty($company, $manager, 1);
     $tenant = User::factory()->create(['role' => UserRole::Tenant, 'status' => 'approved']);
     $booking = createRentoPendingBooking($property, $tenant);
-    $token = $manager->createToken('company-booking-approve-test', ['company-dashboard'])->plainTextToken;
+    $token = createRentoBookingAccessTokenForTest($manager, 'company-booking-approve-test');
 
     Auth::forgetGuards();
 
@@ -153,7 +170,7 @@ it('does not allow booking response when the staff permission is missing', funct
     $tenant = User::factory()->create(['role' => UserRole::Tenant, 'status' => 'approved']);
     $booking = createRentoPendingBooking($property, $tenant);
 
-    $managerToken = $manager->createToken('company-booking-staff-setup', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoBookingAccessTokenForTest($manager, 'company-booking-staff-setup');
     Auth::forgetGuards();
 
     $this->withToken($managerToken)
@@ -166,7 +183,7 @@ it('does not allow booking response when the staff permission is missing', funct
         ->assertCreated();
 
     $staff = User::query()->where('email', 'booking-read-only@example.com')->firstOrFail();
-    $staffToken = $staff->createToken('company-booking-read-only', ['company-dashboard'])->plainTextToken;
+    $staffToken = createRentoBookingAccessTokenForTest($staff, 'company-booking-read-only');
 
     Auth::forgetGuards();
 
@@ -180,7 +197,7 @@ it('does not allow booking response when the staff permission is missing', funct
 it('returns booking response capability without requiring staff-list access', function (): void {
     [$company, $manager] = createRentoBookingCompany($this, 'booking-capability-realty');
     $property = createRentoCompanyBookingProperty($company, $manager);
-    $managerToken = $manager->createToken('booking-capability-manager', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoBookingAccessTokenForTest($manager, 'booking-capability-manager');
 
     Auth::forgetGuards();
     $this->withToken($managerToken)
@@ -193,7 +210,7 @@ it('returns booking response capability without requiring staff-list access', fu
         ->assertCreated();
 
     $staff = User::query()->where('email', 'booking-viewer@example.com')->firstOrFail();
-    $staffToken = $staff->createToken('booking-capability-viewer', ['company-dashboard'])->plainTextToken;
+    $staffToken = createRentoBookingAccessTokenForTest($staff, 'booking-capability-viewer');
 
     Auth::forgetGuards();
     $this->withToken($staffToken)
@@ -215,7 +232,7 @@ it('protects tenant phone numbers in company bookings with a dedicated permissio
         'phone' => '01012345678',
     ]);
     $booking = createRentoPendingBooking($property, $tenant);
-    $managerToken = $manager->createToken('private-booking-contact-manager', ['company-dashboard'])->plainTextToken;
+    $managerToken = createRentoBookingAccessTokenForTest($manager, 'private-booking-contact-manager');
     $endpoint = '/api/v1/company/workspaces/'.$company->slug.'/bookings';
 
     Auth::forgetGuards();
@@ -239,7 +256,7 @@ it('protects tenant phone numbers in company bookings with a dedicated permissio
         ->assertCreated();
 
     $readOnly = User::query()->where('email', 'private-booking-read-only@example.com')->firstOrFail();
-    $readOnlyToken = $readOnly->createToken('private-booking-read-only', ['company-dashboard'])->plainTextToken;
+    $readOnlyToken = createRentoBookingAccessTokenForTest($readOnly, 'private-booking-read-only');
 
     Auth::forgetGuards();
 
@@ -264,7 +281,7 @@ it('protects tenant phone numbers in company bookings with a dedicated permissio
         ->assertCreated();
 
     $contactStaff = User::query()->where('email', 'private-booking-contact@example.com')->firstOrFail();
-    $contactToken = $contactStaff->createToken('private-booking-contact', ['company-dashboard'])->plainTextToken;
+    $contactToken = createRentoBookingAccessTokenForTest($contactStaff, 'private-booking-contact');
 
     Auth::forgetGuards();
 
@@ -285,7 +302,7 @@ it('requires the explicit tenant contact permission even for the company manager
         'phone' => '01098765432',
     ]);
     createRentoPendingBooking($property, $tenant);
-    $token = $manager->createToken('manager-contact-revocation', ['company-dashboard'])->plainTextToken;
+    $token = createRentoBookingAccessTokenForTest($manager, 'manager-contact-revocation');
 
     app(PermissionTeamContext::class)->runInCompany($company->id, function () use ($company): void {
         $managerRole = Role::query()
@@ -336,7 +353,7 @@ it('backfills tenant contact permission for existing company manager roles', fun
         'phone' => '01011223344',
     ]);
     createRentoPendingBooking($property, $tenant);
-    $token = $manager->createToken('legacy-manager-contact-backfill', ['company-dashboard'])->plainTextToken;
+    $token = createRentoBookingAccessTokenForTest($manager, 'legacy-manager-contact-backfill');
 
     app(PermissionTeamContext::class)->runInCompany($company->id, function () use ($company): void {
         Role::query()
