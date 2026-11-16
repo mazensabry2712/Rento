@@ -4,9 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Enums\UserRole;
 use App\Models\User;
-use Laravel\Sanctum\PersonalAccessToken;
 use App\Services\Workspaces\PermissionTeamContext;
 use Closure;
+use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
