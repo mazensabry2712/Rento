@@ -5,7 +5,7 @@ use App\Models\Booking;
 use App\Models\Company;
 use App\Models\Property;
 use App\Models\User;
-use App\Models\Role;
+use Spatie\Permission\Models\Role;
 use App\Services\Workspaces\PermissionTeamContext;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
