@@ -360,3 +360,24 @@ it('backfills tenant contact permission for existing company manager roles', fun
         ->assertJsonPath('data.0.tenant.phone', '01011223344')
         ->assertJsonPath('capabilities.bookings_view_tenant_contact', true);
 });
+
+
+it('retains central super admin tenant contact access inside a company workspace', function (): void {
+    [$company, $manager] = createRentoBookingCompany($this, 'central-admin-booking-access');
+    $property = createRentoCompanyBookingProperty($company, $manager);
+    $tenant = User::factory()->create([
+        'role' => UserRole::Tenant,
+        'status' => 'approved',
+        'phone' => '01055667788',
+    ]);
+    createRentoPendingBooking($property, $tenant);
+
+    Auth::forgetGuards();
+
+    $this->withToken($this->platformToken)
+        ->getJson('/api/v1/company/workspaces/'.$company->slug.'/bookings')
+        ->assertOk()
+        ->assertJsonPath('data.0.tenant.phone', '01055667788')
+        ->assertJsonPath('capabilities.is_platform_super_admin', true)
+        ->assertJsonPath('capabilities.bookings_view_tenant_contact', true);
+});
