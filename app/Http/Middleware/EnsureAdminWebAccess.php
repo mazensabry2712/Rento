@@ -41,7 +41,13 @@ class EnsureAdminWebAccess
                 ->exists();
 
         if (! $isPlatformStaff) {
-            abort(Response::HTTP_FORBIDDEN);
+            $guard->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => 'Platform access has been revoked.'], 403)
+                : redirect()->route('admin.login');
         }
 
         // Business platform accounts may only access the central workspace pages.
