@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Enums\UserRole;
+use App\Models\Company;
 use App\Models\Property;
 use App\Support\EgyptLocationLabels;
 use App\Support\PropertyDeposit;
@@ -159,6 +160,15 @@ class PropertyResource extends JsonResource
 
         if ($role === UserRole::Admin->value) {
             return true;
+        }
+
+        $workspace = $request->attributes->get('companyWorkspace');
+
+        if ($role === UserRole::Business->value
+            && $workspace instanceof Company
+            && (int) $workspace->id === (int) $this->company_id) {
+            return $request->attributes->get('companyWorkspaceIsPlatformSuperAdmin') === true
+                || $user->can('company.properties.view');
         }
 
         if (in_array($role, [UserRole::Owner->value, UserRole::Broker->value], true)
