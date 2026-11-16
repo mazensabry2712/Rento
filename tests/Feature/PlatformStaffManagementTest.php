@@ -278,52 +278,49 @@ it('revokes old platform tokens and web sessions permanently across suspension a
 
     $this->assertAuthenticatedAs($staff, 'web');
 
-    Auth::forgetGuards();
+    // Sanctum checks configured guards (including "web") before looking at
+    // the bearer token. Temporarily remove those guards for these API calls so
+    // the explicit Super Admin/stale tokens are the identities being tested,
+    // while preserving the staff browser session for the revocation checks.
+    $withBearerToken = function (string $token, callable $callback): void {
+        $originalSanctumGuards = config('sanctum.guard', ['web']);
 
-    // Keep the staff browser session alive for the revocation assertion below,
-    // but make this administrative API call stateless so Sanctum uses the
-    // explicit Super Admin bearer token instead of the logged-in staff session.
-    $this->withServerVariables([
-        'HTTP_HOST' => 'api-token-client.test',
-        'SERVER_NAME' => 'api-token-client.test',
-    ])->withToken($this->superAdminToken)
-        ->patchJson('/api/v1/admin/platform-staff/'.$membership->id.'/status', [
-            'status' => 'suspended',
-        ])
-        ->assertOk();
+        config(['sanctum.guard' => []]);
+        Auth::forgetGuards();
+
+        try {
+            $callback($token);
+        } finally {
+            config(['sanctum.guard' => $originalSanctumGuards]);
+            Auth::forgetGuards();
+        }
+    };
+
+    $withBearerToken($this->superAdminToken, function (string $token) use ($membership): void {
+        $this->withToken($token)
+            ->patchJson('/api/v1/admin/platform-staff/'.$membership->id.'/status', [
+                'status' => 'suspended',
+            ])
+            ->assertOk();
+    });
 
     expect($membership->fresh()->access_version)->toBe(2);
 
-    Auth::forgetGuards();
-
-    $this->withToken($this->superAdminToken)
-        ->patchJson('/api/v1/admin/platform-staff/'.$membership->id.'/status', [
-            'status' => 'active',
-        ])
-        ->assertOk();
-
-    $this->withServerVariables([
-        'HTTP_HOST' => 'localhost',
-        'SERVER_NAME' => 'localhost',
-    ]);
+    $withBearerToken($this->superAdminToken, function (string $token) use ($membership): void {
+        $this->withToken($token)
+            ->patchJson('/api/v1/admin/platform-staff/'.$membership->id.'/status', [
+                'status' => 'active',
+            ])
+            ->assertOk();
+    });
 
     expect($membership->fresh()->access_version)->toBe(3);
 
-    Auth::forgetGuards();
-
-    // Verify the stale bearer token independently of the still-open browser
-    // session, then restore the browser host to assert that its session is revoked.
-    $this->withServerVariables([
-        'HTTP_HOST' => 'api-token-client.test',
-        'SERVER_NAME' => 'api-token-client.test',
-    ])->withToken($staleToken)
-        ->getJson('/api/v1/admin/companies')
-        ->assertForbidden();
-
-    $this->withServerVariables([
-        'HTTP_HOST' => 'localhost',
-        'SERVER_NAME' => 'localhost',
-    ]);
+    $withBearerToken($staleToken, function (string $token): void {
+        $this->withToken($token)
+            ->getJson('/api/v1/admin/companies')
+            ->assertForbidden();
+    });
 
     Auth::forgetGuards();
 
