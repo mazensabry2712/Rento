@@ -20,14 +20,24 @@ class EnsureApprovedUser
             ], 401);
         }
 
-        // Business accounts are isolated from the Flutter API. Only the
-        // company dashboard route family accepts company-only identities.
-        if ($user->role === UserRole::Business && ! $request->is('api/v1/company/*')) {
-            return response()->json([
-                'success' => false,
-                'code' => 'company_dashboard_only',
-                'message' => 'This account can only access the company dashboard.',
-            ], 403);
+        // Business identities are isolated from Flutter. A Business account may
+        // access the company dashboard through an active company membership, or
+        // the central platform API through an active Platform Membership. The
+        // route's Sanctum ability and platform.permission middleware still apply.
+        if ($user->role === UserRole::Business) {
+            $isCompanyDashboard = $request->is('api/v1/company/*');
+            $isPlatformDashboard = $request->is('api/v1/admin/*')
+                && $user->platformMembership()
+                    ->where('status', 'active')
+                    ->exists();
+
+            if (! $isCompanyDashboard && ! $isPlatformDashboard) {
+                return response()->json([
+                    'success' => false,
+                    'code' => 'company_dashboard_only',
+                    'message' => 'This account can only access an authorized RENTO dashboard.',
+                ], 403);
+            }
         }
 
         if ($user->status === 'pending') {
