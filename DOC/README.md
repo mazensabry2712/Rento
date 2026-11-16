@@ -22,14 +22,15 @@
 
 - Repository: `mazensabry2712/Rento`
 - Branch: `main`
-- Main baseline: `e7cec8c57c68861c624bfee949fdf6d98bc93fc7` (Company Workspaces PR #26 squash-merged)
+- Latest reviewed code baseline: `6074435d8959104e59ca0281766902904ccb9288`; documentation status is refreshed in following main commits.
+- All ongoing implementation work continues directly on `main`.
 - All ongoing implementation work continues directly on `main`.
 - Backend: Laravel 13 / PHP `^8.3`
 - API: REST JSON under `/api/v1`
 - Admin: Laravel Blade + Vite + TypeScript under `/admin`
 - Client: Flutter app is an existing API consumer; maintain compatibility and do not rebuild it as part of the Backend/Admin plan.
 
-The master documents are the current source of truth for roadmap, implementation status, package inventory and open business decisions. Company Workspace has an initial Backend + responsive dashboard foundation merged to main in PR #26; see DOC/24 and DOC/31 for exact implemented scope and remaining work. The baseline includes the admin dashboard token-revocation fix, MySQL 8.4 CI, Node 24 actions and dependency security audits. Older phase notes below are retained as detailed history/reference and may contain historical snapshots.
+The master documents are the current source of truth for roadmap, implementation status, package inventory and open business decisions. Company Workspace and Platform control now include the central company lifecycle, limited Platform Staff roles, delegated Company Staff, membership token revocation, property/booking operations, settings/audit and responsive dashboard slices. See DOC/24 and DOC/31 for exact scope and release gates. The MySQL 8.4 CI job is configured but the latest jobs could not allocate a GitHub Runner; do not read historical green CI snapshots as verification of the newest commits. Older phase notes below are retained as detailed history/reference and may contain historical snapshots.
 
 ## Existing product and contract documents
 
