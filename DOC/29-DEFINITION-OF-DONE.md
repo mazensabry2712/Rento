@@ -129,3 +129,23 @@ Do not infer Production readiness from CI alone. Confirm the actual hosting MySQ
 ## 11. Dependency audit evidence
 
 The GitHub workflow currently checks Composer and NPM dependencies with `composer audit --locked` and `npm audit --audit-level=high`. The latest recorded success is [run #491](https://github.com/mazensabry2712/Rento/actions/runs/43644644251): no Composer security advisories and zero NPM vulnerabilities at the time of the scan. Repeat these checks on every dependency update and before commercial release.
+
+
+## 12. Company Workspace and Platform Staff acceptance gates
+
+For any Company/Platform authorization change, also require:
+
+- [ ] Platform identity is separate from legacy operational `role:admin` and public Flutter roles.
+- [ ] Platform request checks active Platform Membership, scoped token ability, current membership-version ability and exact `platform.*` permission.
+- [ ] Company request checks active Company Membership, active Company, current membership-version ability, Company Team context and exact `company.*` permission.
+- [ ] Company resource query and binding prove the resource belongs to the current `company_id`; client-supplied IDs/roles never establish scope.
+- [ ] Staff cannot assign permissions they do not currently hold or target a protected/equal-or-higher member.
+- [ ] Permission changes and their audit event are committed in the same transaction; failed audit persistence rolls back the permission change.
+- [ ] Tenant contact data requires the explicit `company.bookings.view_tenant_contact` permission, separate from viewing/responding to bookings.
+- [ ] Suspending/reactivating a Platform or Company Membership invalidates prior credentials; stale token and stale web-session regression tests exist.
+- [ ] Platform/Company audit responses use field allowlists and omit credentials, private network metadata and unapproved personal data.
+- [ ] Private company photos require the correct Bearer token, active workspace and resource permission.
+- [ ] Protected dashboard API calls use scoped Bearer tokens without sending a separate browser web-session cookie; web login/refresh/logout retain web-session and CSRF protection.
+- [ ] Migration up/down behavior is tested on SQLite and the production-compatible MySQL version, including existing manual permissions and rollback.
+
+The current implemented scope and outstanding decisions are tracked in DOC/24 and DOC/31. The operational execution steps are in DOC/32. A prior SQLite pass or historical CI run does not satisfy current-head/MySQL/Staging release gates.
