@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\User;
 use App\Models\WorkspaceAuditLog;
 use App\Services\Workspaces\PermissionTeamContext;
+use App\Services\Workspaces\CompanyWorkspaceMutationGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ class CompanySettingsController extends Controller
 {
     public function __construct(
         private readonly PermissionTeamContext $teamContext,
+        private readonly CompanyWorkspaceMutationGuard $mutationGuard,
     ) {}
 
     public function show(Request $request, Company $company): JsonResponse
@@ -72,6 +74,9 @@ class CompanySettingsController extends Controller
         }
 
         $updatedCompany = DB::transaction(function () use ($company, $validated, $actor, $request): Company {
+            $this->mutationGuard->lockActiveWorkspace($company, $actor);
+            $this->ensurePermission($actor, 'company.settings.update');
+
             $lockedCompany = Company::query()
                 ->whereKey($company->getKey())
                 ->lockForUpdate()
