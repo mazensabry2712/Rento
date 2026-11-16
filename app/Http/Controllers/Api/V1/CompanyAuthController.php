@@ -82,22 +82,33 @@ class CompanyAuthController extends Controller
                 return ['memberships' => collect(), 'token' => null];
             }
 
-            Company::query()
+            // Retain the locked current-read company rows. Do not eager-load
+            // Company after a lock wait: under MySQL REPEATABLE READ that
+            // separate non-locking query may see the transaction's older
+            // consistent snapshot instead of the just-committed suspension.
+            $lockedCompanies = Company::query()
                 ->whereIn('id', $companyIds)
                 ->orderBy('id')
                 ->lockForUpdate()
-                ->get(['id']);
+                ->get(['id', 'name', 'slug', 'status'])
+                ->keyBy('id');
 
             $memberships = CompanyMembership::query()
-                ->with('company:id,name,slug,status')
                 ->where('user_id', $user->id)
                 ->where('status', 'active')
                 ->whereIn('company_id', $companyIds)
                 ->orderBy('company_id')
                 ->lockForUpdate()
                 ->get()
-                ->filter(fn (CompanyMembership $membership): bool => $membership->company?->status === 'active')
+                ->filter(fn (CompanyMembership $membership): bool => $lockedCompanies->get($membership->company_id)?->status === 'active')
                 ->values();
+
+            $memberships->each(
+                fn (CompanyMembership $membership) => $membership->setRelation(
+                    'company',
+                    $lockedCompanies->get($membership->company_id),
+                ),
+            );
 
             if ($memberships->isEmpty()) {
                 return ['memberships' => collect(), 'token' => null];
