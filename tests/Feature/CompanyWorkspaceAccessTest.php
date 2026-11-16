@@ -313,6 +313,117 @@ it('exposes only the current member permissions as delegation choices', function
 });
 
 
+it('updates delegated staff permissions and writes the audit entry in the same operation', function (): void {
+    $company = createRentoCompanyForWorkspaceTest($this, 'atomic-permission-update');
+    $manager = User::query()
+        ->where('email', 'atomic-permission-update-manager@example.com')
+        ->firstOrFail();
+    $managerToken = createRentoWorkspaceAccessTokenForTest($manager, 'atomic-permission-manager');
+
+    Auth::forgetGuards();
+
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Permission Update Target',
+            'email' => 'permission-update-target@example.com',
+            'password' => 'PermissionUpdateTarget123',
+            'permissions' => ['company.properties.view', 'company.bookings.view'],
+        ])
+        ->assertCreated();
+
+    $staff = User::query()->where('email', 'permission-update-target@example.com')->firstOrFail();
+    $membership = CompanyMembership::query()
+        ->where('company_id', $company->id)
+        ->where('user_id', $staff->id)
+        ->firstOrFail();
+
+    Auth::forgetGuards();
+
+    $this->withToken($managerToken)
+        ->patchJson('/api/v1/company/workspaces/'.$company->slug.'/staff/'.$membership->id.'/permissions', [
+            'permissions' => ['company.properties.view'],
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.permissions', ['company.properties.view']);
+
+    $directPermissions = app(PermissionTeamContext::class)->runInCompany(
+        $company->id,
+        fn (): array => $staff->fresh()->getDirectPermissions()->pluck('name')->values()->all(),
+        $staff,
+    );
+
+    expect($directPermissions)->toBe(['company.properties.view']);
+
+    $audit = \App\Models\WorkspaceAuditLog::query()
+        ->where('company_id', $company->id)
+        ->where('subject_user_id', $staff->id)
+        ->where('event', 'company.staff_permissions_updated')
+        ->firstOrFail();
+
+    expect($audit->metadata['permissions'])->toBe(['company.properties.view']);
+});
+
+it('prevents a delegated manager from escalating staff permissions through the update endpoint', function (): void {
+    $company = createRentoCompanyForWorkspaceTest($this, 'permission-update-ceiling');
+    $manager = User::query()
+        ->where('email', 'permission-update-ceiling-manager@example.com')
+        ->firstOrFail();
+    $managerToken = createRentoWorkspaceAccessTokenForTest($manager, 'permission-update-ceiling-manager');
+
+    Auth::forgetGuards();
+
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Limited Delegating Manager',
+            'email' => 'limited-delegating-manager@example.com',
+            'password' => 'LimitedDelegatingManager123',
+            'permissions' => [
+                'company.staff.create',
+                'company.staff.permissions.delegate',
+                'company.properties.view',
+            ],
+        ])
+        ->assertCreated();
+
+    $assistant = User::query()->where('email', 'limited-delegating-manager@example.com')->firstOrFail();
+    $assistantToken = createRentoWorkspaceAccessTokenForTest($assistant, 'limited-delegating-manager-token');
+
+    Auth::forgetGuards();
+
+    $this->withToken($assistantToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Limited Permission Target',
+            'email' => 'limited-permission-target@example.com',
+            'password' => 'LimitedPermissionTarget123',
+            'permissions' => ['company.properties.view'],
+        ])
+        ->assertCreated();
+
+    $target = User::query()->where('email', 'limited-permission-target@example.com')->firstOrFail();
+    $targetMembership = CompanyMembership::query()
+        ->where('company_id', $company->id)
+        ->where('user_id', $target->id)
+        ->firstOrFail();
+
+    Auth::forgetGuards();
+
+    $this->withToken($assistantToken)
+        ->patchJson('/api/v1/company/workspaces/'.$company->slug.'/staff/'.$targetMembership->id.'/permissions', [
+            'permissions' => ['company.properties.delete'],
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('permissions');
+
+    $directPermissions = app(PermissionTeamContext::class)->runInCompany(
+        $company->id,
+        fn (): array => $target->fresh()->getDirectPermissions()->pluck('name')->values()->all(),
+        $target,
+    );
+
+    expect($directPermissions)->toBe(['company.properties.view']);
+});
+
+
 it('allows company managers to read and update allowlisted workspace settings with an audit entry', function (): void {
     $company = createRentoCompanyForWorkspaceTest($this, 'company-settings-realty');
     $manager = User::query()->where('email', 'company-settings-realty-manager@example.com')->firstOrFail();
