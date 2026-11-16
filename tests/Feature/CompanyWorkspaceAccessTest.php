@@ -329,6 +329,17 @@ it('allows company managers to read and update allowlisted workspace settings wi
         'contact_phone' => '01012345678',
     ]);
 
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->patchJson($endpoint, ['name' => '   '])
+        ->assertUnprocessable();
+
+    $this->assertDatabaseHas('companies', [
+        'id' => $company->id,
+        'name' => 'Updated Company Name',
+    ]);
+
     $log = \App\Models\WorkspaceAuditLog::query()
         ->where('company_id', $company->id)
         ->where('event', 'company.settings_updated')
@@ -466,4 +477,51 @@ it('returns only delegated workspace page capabilities for company staff', funct
         ->assertJsonPath('data.workspaces.0.capabilities.bookings_view', true)
         ->assertJsonPath('data.workspaces.0.capabilities.settings_view', true)
         ->assertJsonPath('data.workspaces.0.capabilities.audit_view', true);
+});
+
+
+it('normalizes company staff names and emails before validation', function (): void {
+    $company = createRentoCompanyForWorkspaceTest($this, 'normalized-company-staff');
+    $manager = User::query()
+        ->where('email', 'normalized-company-staff-manager@example.com')
+        ->firstOrFail();
+    $token = $manager->createToken('normalized-company-staff', ['company-dashboard'])->plainTextToken;
+    $endpoint = '/api/v1/company/workspaces/'.$company->slug.'/staff';
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->postJson($endpoint, [
+            'full_name' => '   ',
+            'email' => 'blank-name@example.com',
+            'password' => 'BlankNameCompanyStaff123',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('full_name');
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->postJson($endpoint, [
+            'full_name' => 'Normalized Employee',
+            'email' => ' Staff.Email@Example.com ',
+            'password' => 'NormalizedCompanyStaff123',
+        ])
+        ->assertCreated();
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->postJson($endpoint, [
+            'full_name' => 'Duplicate Employee',
+            'email' => 'staff.email@example.com',
+            'password' => 'DuplicateCompanyStaff123',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('email');
+
+    $this->assertDatabaseHas('users', [
+        'email' => 'staff.email@example.com',
+        'full_name' => 'Normalized Employee',
+    ]);
 });
