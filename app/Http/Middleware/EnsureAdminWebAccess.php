@@ -21,10 +21,6 @@ class EnsureAdminWebAccess
                 : redirect()->route('admin.login');
         }
 
-        if ($user->role !== UserRole::Admin) {
-            abort(Response::HTTP_FORBIDDEN);
-        }
-
         if ($user->status !== 'approved') {
             $guard->logout();
             $request->session()->invalidate();
@@ -34,6 +30,30 @@ class EnsureAdminWebAccess
                 ? response()->json(['success' => false, 'message' => 'This administrator account is not active.'], 403)
                 : redirect()->route('admin.login');
         }
+
+        if ($user->role === UserRole::Admin) {
+            return $next($request);
+        }
+
+        $isPlatformStaff = $user->role === UserRole::Business
+            && $user->platformMembership()
+                ->where('status', 'active')
+                ->exists();
+
+        if (! $isPlatformStaff) {
+            abort(Response::HTTP_FORBIDDEN);
+        }
+
+        // Business platform accounts may only access the central workspace pages.
+        // Existing operational admin APIs continue to require role:admin.
+        abort_unless($request->is(
+            'admin/session/token',
+            'admin/session/logout',
+            'admin/session/me',
+            'admin/companies',
+            'admin/platform-staff',
+            'admin/platform-audit',
+        ), Response::HTTP_FORBIDDEN);
 
         return $next($request);
     }
