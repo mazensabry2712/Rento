@@ -195,10 +195,13 @@ async function api<T>(path: string, options: RequestInit = {}): Promise<Envelope
         headers.set('Content-Type', 'application/json');
     }
 
+    // Company APIs use membership-scoped Sanctum bearer tokens only.
+    // Omit web-session cookies so a separate browser identity cannot shadow
+    // the explicit Company Membership token during Sanctum authentication.
     const response = await fetch(appPath(path), {
         ...options,
         headers,
-        credentials: 'same-origin',
+        credentials: 'omit',
         cache: 'no-store',
     });
 
@@ -1231,7 +1234,7 @@ async function loadCompanyPhotoPreview(url: string): Promise<string | null> {
     try {
         const response = await fetch(new URL(url, window.location.origin), {
             headers: { Accept: 'image/*', Authorization: 'Bearer ' + token },
-            credentials: 'same-origin',
+            credentials: 'omit',
             cache: 'no-store',
         });
         if (!response.ok) return null;
