@@ -10,10 +10,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use App\Services\Workspaces\PermissionTeamContext;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class CompanyAuthController extends Controller
 {
+    public function __construct(
+        private readonly PermissionTeamContext $teamContext,
+    ) {}
+
     public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -89,12 +94,9 @@ class CompanyAuthController extends Controller
                 ],
                 'token' => $token->plainTextToken,
                 'token_type' => 'Bearer',
-                'workspaces' => $memberships->map(fn (CompanyMembership $membership) => [
-                    'id' => $membership->company->id,
-                    'name' => $membership->company->name,
-                    'slug' => $membership->company->slug,
-                    'membership_id' => $membership->id,
-                ])->values(),
+                'workspaces' => $memberships->map(
+                    fn (CompanyMembership $membership): array => $this->presentWorkspace($membership, $user),
+                )->values(),
             ],
         ])->header('Cache-Control', 'no-store, private');
     }
@@ -113,14 +115,39 @@ class CompanyAuthController extends Controller
         return response()->json([
             'success' => true,
             'data' => [
-                'workspaces' => $memberships->map(fn (CompanyMembership $membership) => [
-                    'id' => $membership->company->id,
-                    'name' => $membership->company->name,
-                    'slug' => $membership->company->slug,
-                    'membership_id' => $membership->id,
-                ])->values(),
+                'workspaces' => $memberships->map(
+                    fn (CompanyMembership $membership): array => $this->presentWorkspace($membership, $user),
+                )->values(),
             ],
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentWorkspace(CompanyMembership $membership, User $user): array
+    {
+        $company = $membership->company;
+
+        $capabilities = $this->teamContext->runInCompany(
+            (int) $company->id,
+            fn (): array => [
+                'staff_view' => $user->can('company.staff.view'),
+                'properties_view' => $user->can('company.properties.view'),
+                'bookings_view' => $user->can('company.bookings.view'),
+                'settings_view' => $user->can('company.settings.view'),
+                'audit_view' => $user->can('company.audit.view'),
+            ],
+            $user,
+        );
+
+        return [
+            'id' => $company->id,
+            'name' => $company->name,
+            'slug' => $company->slug,
+            'membership_id' => $membership->id,
+            'capabilities' => $capabilities,
+        ];
     }
 
     public function logout(Request $request): JsonResponse
