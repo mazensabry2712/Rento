@@ -188,7 +188,7 @@ class CompanyBookingController extends Controller
     {
         return $this->teamContext->isPlatformSuperAdmin($user)
             || $user->can('company.bookings.view_tenant_contact')
-            || $user->hasRole('company_manager');
+;
     }
 
     private function hasPermission(User $user, string $permission): bool
