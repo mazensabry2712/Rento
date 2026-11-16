@@ -277,7 +277,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         });
     });
 
-    Route::middleware(['auth:sanctum', 'account.approved', 'platform.permission:platform.permissions.manage'])
+    Route::middleware(['auth:sanctum', 'account.approved', 'ability:platform-dashboard', 'platform.permission:platform.permissions.manage'])
         ->prefix('admin/platform-staff')->name('admin.platform-staff.')
         ->controller(PlatformStaffController::class)
         ->group(function (): void {
@@ -287,12 +287,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::patch('/{membership}/status', 'updateStatus')->whereNumber('membership')->name('status.update');
         });
 
-    Route::middleware(['auth:sanctum', 'account.approved'])
+    Route::middleware(['auth:sanctum', 'account.approved', 'ability:platform-dashboard'])
         ->get('/admin/platform-audit', [PlatformAuditController::class, 'index'])
         ->middleware('platform.permission:platform.audit.view')
         ->name('admin.platform-audit.index');
 
-    Route::middleware(['auth:sanctum', 'account.approved'])
+    Route::middleware(['auth:sanctum', 'account.approved', 'ability:platform-dashboard'])
         ->prefix('admin/companies')->name('admin.companies.')
         ->controller(PlatformCompanyController::class)
         ->group(function (): void {
