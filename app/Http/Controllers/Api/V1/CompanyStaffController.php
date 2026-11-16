@@ -240,11 +240,25 @@ class CompanyStaffController extends Controller
             403,
         );
 
-        $target->forceFill(['status' => $validated['status']])->save();
+        DB::transaction(function () use ($request, $company, $actor, $target, $validated): void {
+            $lockedMembership = CompanyMembership::query()
+                ->where('company_id', $company->id)
+                ->whereKey($target->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $this->audit($request, $company, $actor, $target->user, 'company.staff_status_changed', [
-            'status' => $target->status,
-        ]);
+            $statusChanged = $lockedMembership->status !== $validated['status'];
+
+            $lockedMembership->forceFill([
+                'status' => $validated['status'],
+                'access_version' => (int) $lockedMembership->access_version + ($statusChanged ? 1 : 0),
+            ])->save();
+
+            $this->audit($request, $company, $actor, $target->user, 'company.staff_status_changed', [
+                'status' => $lockedMembership->status,
+                'access_version' => $lockedMembership->access_version,
+            ]);
+        });
 
         return response()->json([
             'success' => true,
