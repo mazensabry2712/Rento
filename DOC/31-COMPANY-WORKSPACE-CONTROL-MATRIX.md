@@ -1,13 +1,13 @@
 # RENTO — Company Workspace Control Matrix
 
 **Document:** DOC/31 — Company Workspace, Multi-Tenancy & Permission Control Matrix  
-**Version:** 2.0 — Approval Draft  
+**Version:** 2.1 — Implementation Snapshot / Approval Draft  
 **Prepared:** 2026-11-16  
 **Repository:** mazensabry2712/Rento  
-**Reviewed main baseline:** 5e54049fc92ce52140c5ba58faf04344a12ab0f7  
-**Status:** Design specification only — awaiting product-owner approval
+**Reviewed main baseline:** 716deb5a80306096a7ee21655f9b550f89a7b434  
+**Status:** Implementation snapshot updated; design Open Decisions remain pending product-owner approval
 
-> **مهم:** المستند ده مواصفة تصميم واعتماد فقط. لا ينفذ كود، ولا يشغّل Migration، ولا يغيّر قاعدة بيانات أو Production. أي Permission أو Policy أو Schema change يظل ممنوعًا لحد اعتماد المواصفة والـ Open Decisions وبوابة التنفيذ.
+> **مهم:** المستند يوثق التصميم والتنفيذ الموجودين على main، لكنه لا يُعد موافقة على القرارات المفتوحة أو تصريحًا بتشغيل Migration أو تغيير Production. أي Schema change أو نقل ملكية أو توسيع صلاحيات يتطلب اختبارات ومراجعة Staging وRollback.
 
 ---
 
@@ -927,41 +927,55 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 
 هذا القسم يصف ما هو موجود في الكود وفق آخر مراجعة موثقة، ولا يحول أي Feature إلى قرار نهائي أو تصريح نشر.
 
-### 17.1 موجود بالفعل على main وفق سجل التنفيذ
+### 17.1 موجود بالفعل على main وفق مراجعة الكود
 
-- Spatie Permission 8.5.0 مع Teams وإعداد company_id.
+- Spatie Permission 8.5.0 مع Teams وإعداد company_id، وPlatform Team ID = 0.
 - Companies وCompany Memberships وPlatform Memberships وWorkspace Audit Logs.
 - Permission Catalog وSuper Admin grant command.
 - Platform APIs لإنشاء/عرض/تعليق/تفعيل الشركات.
-- Company login/workspaces/logout.
-- Staff listing/creation/delegation/status APIs.
-- Responsive Company Dashboard للموظفين والصلاحيات والعقارات والحجوزات.
-- Company Properties create/list/show/submit/update/archive/availability.
-- Company private photo upload/delete.
+- Company login/workspaces/logout، مع بقاء حسابات Business معزولة عن Flutter login ما لم تكن ضمن Company Workspace مؤهل.
+- Staff listing/creation/direct password/delegation/status APIs داخل الشركة.
+- Responsive Company Dashboard للموظفين والصلاحيات والعقارات والحجوزات والإعدادات وسجل النشاط.
+- Company Properties create/list/show/submit/update/archive/availability، ورفع/حذف الصور الخاصة.
 - Company Booking inbox/detail/approve/reject.
-- Property/Booking capability metadata للواجهة.
-- Company identity في Resource دون إظهار هاتف موظف الشركة.
+- Company-specific CompanyBookingResource منفصل عن OwnerBookingResource.
+- Permission company.bookings.view_tenant_contact: رقم هاتف المستأجر لا يظهر لموظف الشركة بمجرد امتلاك company.bookings.view؛ ويظل Owner Booking Resource دون تغيير.
+- Company Settings GET/PATCH لحقل الاسم والبريد والهاتف فقط، مع تسجيل الحقول التي تغيرت دون تخزين القيم الجديدة داخل Audit metadata.
+- Company Audit API بفلترة وصفحات، وواجهة تعرض البيانات المنقحة ضمن Company ID الحالي.
+- Platform staff management API وواجهة مركزية، مع أدوار جاهزة محدودة: Company Viewer وCompany Operator وPlatform Auditor.
+- موظفو المنصة يُنشأون كحسابات Business مستقلة بعضوية Platform Membership، وتسجيل دخولهم إلى واجهة مركزية محدودة؛ لا يحصلون على role:admin ولا على صفحات إدارة مستخدمي/عقارات/حجوزات التطبيق.
+- إدارة موظفي المنصة والأدوار وإيقاف الوصول محصورة في Super Admin؛ الأدوار الجاهزة لا تحمل Permission إدارة الأدوار.
+- Platform Audit API وواجهة عرض مركزية تعرض بيانات تشغيلية منقحة ولا تعرض IP أو User-Agent أو البريد/الهاتف من Metadata.
+- Platform permission middleware يقبل العضوية النشطة والصلاحية المحددة في Platform Team؛ العضو القديم من نوع Admin لا يُرقّى تلقائيًا.
+- Property/Booking capability metadata للواجهة، وCompany identity في Resource دون إظهار هاتف موظف الشركة.
 - إخفاء إعلانات الشركة الموقوفة أو المحذوفة من Public Discovery وفق التغييرات المسجلة.
 - Company-specific workspace login links.
 
-### 17.2 ما زال غير مكتمل أو يحتاج تحققًا
+### 17.2 ما زال غير مكتمل أو يحتاج تحققًا/قرارًا
 
-- Full ownership semantics وقرار user_id nullable/XOR أو بديل Ownership Source.
-- Booking company snapshot وسياسة نقل العقارات والحجوزات.
-- Company profile/settings UI كاملة.
-- Central Super Admin staff-management وFine-grained Global Permissions UI.
-- Invitations وActivation/Verification وPassword Recovery وCredential Delivery.
-- Real Flutter Contract/E2E على Models وواجهات العرض الفعلية.
+- Full ownership semantics: العلاقة القانونية بين Company وPrimary Owner وproperties.user_id، وقواعد النقل/القبول/الرجوع.
+- Booking company snapshot وسياسة نقل العقارات والحجوزات؛ لا يوجد دعم لنقل الملكية حاليًا.
+- أدوار Platform Support وProperty Moderator وFinance وصلاحيات موديولاتهم؛ الأدوار الحالية تقتصر على الصلاحيات التي لها API فعلية.
+- Custom Platform Role Builder؛ الموجود حاليًا ثلاثة أدوار جاهزة، ولا يمكن إنشاء مجموعة صلاحيات جديدة من الواجهة.
+- توسيع Company Settings إلى إعدادات business-specific إضافية؛ واجهة الإعدادات الحالية تقتصر على الاسم والبريد والهاتف.
+- إكمال Pagination controls في واجهة Company Audit؛ الـ API يدعم الصفحات، والواجهة الحالية تعرض الصفحة الأولى فقط.
+- Invitations وEmail Verification/Activation وForce Password Reset؛ إنشاء الموظف بكلمة مرور مباشرة ما زال هو المسار الحالي، دون تغيير.
+- Password Recovery UI مخصصة لموظفي المنصة/الشركات، والتحقق من إعدادات البريد الفعلية.
+- MFA لـ Super Admin مع Recovery/Break-glass plan.
+- Real Flutter Contract/E2E على Models وواجهات العرض الفعلية؛ مستودع Flutter غير متاح ضمن المستودعات المتصلة وقت هذه المراجعة.
 - Staging migration rehearsal وProduction backup/rollback acceptance.
 - اعتماد سياسة الحجوزات القائمة عند تعليق الشركة.
-- اعتماد حدود Plans وFinance/Billing.
+- اعتماد حدود Plans وFinance/Billing والاحتفاظ بالبيانات.
+- اختبار كل المسارات الجديدة على SQLite وMySQL 8.4، ثم تجربة Browser حقيقية للحسابات والأدوار على Staging.
 
 ### 17.3 Verification & Production boundary
 
-- آخر CI موثق في سجل Permission-aware metadata: [Run 43775285559](https://github.com/mazensabry2712/Rento/actions/runs/43775285559)، حيث نجح SQLite وMySQL 8.4 بعدد 327 tests و2,067 assertions لكل قاعدة.
-- توجد Commits لاحقة لتحديث Company Login Links واختبارات التوقيت وComposer Lock/Test Guidance؛ لا يُنسب إليها رقم CI جديد دون التحقق من Run مطابق للـ SHA.
-- لم يتم تنفيذ Production Migration أو Production Deployment بموجب هذه المواصفة.
-- CI migrations تعمل على قواعد اختبار مؤقتة ولا تعتبر دليلًا على سلامة Production Schema.
+- آخر Production code baseline المعروف: 5e54049fc92ce52140c5ba58faf04344a12ab0f7. التغييرات المدرجة في هذا Snapshot أُضيفت على main بعد ذلك، ولم يتم نشرها إلى Production.
+- كان هناك CI ناجح سابقًا على Production code baseline، لكنه لا يثبت سلامة commits الجديدة.
+- Run الحالي للتغييرات على main: [Run 43861221483](https://github.com/mazensabry2712/Rento/actions/runs/43861221483). فشل GitHub Actions في محاولتين؛ وظيفتا SQLite وMySQL انتهتا دون Runner/Steps قابلة للعرض، وسجلات التنفيذ غير متاحة (BlobNotFound). لذلك لا يمكن تصنيف اختبارات هذه الدفعة Passed أو Failed من نتيجة الاختبار نفسها.
+- لا يوجد إثبات حتى الآن بأن اختبارات الدفعة الجديدة أو TypeScript/Vite build قد نجحت.
+- لم يتم تنفيذ Production Migration أو Production Deployment لأي من التغييرات الجديدة.
+- لا تعتبر CI migrations على قواعد مؤقتة دليلًا على سلامة Production Schema؛ يلزم Staging rehearsal وBackup وRollback موثق قبل أي نشر.
 
 ---
 
@@ -972,7 +986,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 | CW-OPEN-01 | هل لكل شركة Primary Owner واحد فقط؟ | واحد نشط مع Managers مفوضين | Last-owner protection |
 | CW-OPEN-02 | من يوافق على نقل Primary Owner؟ | Super Admin فقط مع قبول المالك الجديد | Ownership |
 | CW-OPEN-03 | هل يدخل نفس User إلى Flutter وCompany Dashboard؟ | نعم للحسابات الفردية الموجودة؛ Business-only لا يدخل Flutter | Auth compatibility |
-| CW-OPEN-04 | هل الموظف يستلم Invitation Link أم Temporary Password؟ | Invitation Link؛ والـ Temporary Password اختيار استثنائي مع Force Reset | Credential security |
+| CW-OPEN-04 | هل الموظف يستلم Invitation Link أم Temporary Password؟ | يظل إنشاء الحساب بكلمة مرور مباشرة بواسطة Super Admin أو Company Manager متاحًا كما هو حاليًا؛ إضافة Invitation/Force Reset قرار مستقل بعد إعداد البريد | Credential security |
 | CW-OPEN-05 | ما آلية Business Session؟ | Session/Token مرتبط بعضوية واحدة مع إعادة فحص كل Request | Revocation/multi-company |
 | CW-OPEN-06 | ماذا يحدث للحجوزات القائمة عند تعليق الشركة؟ | وقف الجديد والإبقاء على التاريخ ومعالجة الحالات بواسطة RENTO | Customer protection |
 | CW-OPEN-07 | هل يجوز نقل Property بين شركة وفرد أو شركتين؟ | Super Admin فقط بإجراء منفصل وسبب | Ownership/history |
