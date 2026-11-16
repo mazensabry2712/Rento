@@ -4,7 +4,7 @@
 **Version:** 2.1 — Implementation Snapshot / Approval Draft  
 **Prepared:** 2026-11-16  
 **Repository:** mazensabry2712/Rento  
-**Reviewed main baseline:** 82a1694aadbef887b7df2ec71aabb69424d9eb6b  
+**Reviewed main baseline:** d1c7f5dd5d33759f35bff6992f85f8c5ebd73342  
 **Status:** Implementation snapshot updated; design Open Decisions remain pending product-owner approval
 
 > **مهم:** المستند يوثق التصميم والتنفيذ الموجودين على main، لكنه لا يُعد موافقة على القرارات المفتوحة أو تصريحًا بتشغيل Migration أو تغيير Production. أي Schema change أو نقل ملكية أو توسيع صلاحيات يتطلب اختبارات ومراجعة Staging وRollback.
@@ -933,7 +933,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 - Companies وCompany Memberships وPlatform Memberships وWorkspace Audit Logs.
 - Permission Catalog وSuper Admin grant command.
 - Platform APIs لإنشاء/عرض/تعليق/تفعيل الشركات.
-- Company login/workspaces/logout، مع بقاء حسابات Business معزولة عن Flutter login ما لم تكن ضمن Company Workspace مؤهل.
+- Company login/workspaces/logout، مع إرجاع Capability flags لكل مساحة عمل لإظهار التبويبات الممنوحة فقط، وبقاء حسابات Business معزولة عن Flutter login ما لم تكن ضمن Company Workspace مؤهل.
 - Staff listing/creation/direct password/delegation/status APIs داخل الشركة.
 - Responsive Company Dashboard للموظفين والصلاحيات والعقارات والحجوزات والإعدادات وسجل النشاط.
 - Company Properties create/list/show/submit/update/archive/availability، ورفع/حذف الصور الخاصة.
@@ -946,7 +946,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 - موظفو المنصة يُنشأون كحسابات Business مستقلة بعضوية Platform Membership، وتسجيل دخولهم إلى واجهة مركزية محدودة؛ لا يحصلون على role:admin ولا على صفحات إدارة مستخدمي/عقارات/حجوزات التطبيق.
 - إدارة موظفي المنصة والأدوار وإيقاف الوصول محصورة في Super Admin؛ الأدوار الجاهزة لا تحمل Permission إدارة الأدوار.
 - Platform Audit API وواجهة عرض مركزية تعرض بيانات تشغيلية منقحة ولا تعرض IP أو User-Agent أو البريد/الهاتف من Metadata.
-- Platform permission middleware يقبل العضوية النشطة والصلاحية المحددة في Platform Team؛ العضو القديم من نوع Admin لا يُرقّى تلقائيًا.
+- Platform permission middleware يقبل العضوية النشطة والصلاحية المحددة في Platform Team؛ مسارات المنصة تشترط كذلك Token Ability باسم platform-dashboard؛ العضو القديم من نوع Admin لا يُرقّى تلقائيًا.
 - Property/Booking capability metadata للواجهة، وCompany identity في Resource دون إظهار هاتف موظف الشركة.
 - إخفاء إعلانات الشركة الموقوفة أو المحذوفة من Public Discovery وفق التغييرات المسجلة.
 - Company-specific workspace login links.
@@ -971,7 +971,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 
 - آخر Production code baseline المعروف: 5e54049fc92ce52140c5ba58faf04344a12ab0f7. التغييرات المدرجة في هذا Snapshot أُضيفت على main بعد ذلك، ولم يتم نشرها إلى Production.
 - كان هناك CI ناجح سابقًا على Production code baseline، لكنه لا يثبت سلامة commits الجديدة.
-- Run الحالي للتغييرات على main: [Run 43861725371](https://github.com/mazensabry2712/Rento/actions/runs/43861725371). فشل GitHub Actions؛ وظيفتا SQLite وMySQL انتهتا دون Runner/Steps قابلة للعرض، وسجلات التنفيذ غير متاحة. لذلك لا يمكن تصنيف اختبارات هذه الدفعة Passed أو Failed من نتيجة الاختبار نفسها.
+- Run الحالي للتغييرات على main: [Run 43862347118](https://github.com/mazensabry2712/Rento/actions/runs/43862347118). فشل GitHub Actions؛ وظيفتا SQLite وMySQL انتهتا دون Runner/Steps قابلة للعرض، وسجلات التنفيذ غير متاحة. لذلك لا يمكن تصنيف اختبارات هذه الدفعة Passed أو Failed من نتيجة الاختبار نفسها.
 - لا يوجد إثبات حتى الآن بأن اختبارات الدفعة الجديدة أو TypeScript/Vite build قد نجحت.
 - لم يتم تنفيذ Production Migration أو Production Deployment لأي من التغييرات الجديدة.
 - لا تعتبر CI migrations على قواعد مؤقتة دليلًا على سلامة Production Schema؛ يلزم Staging rehearsal وBackup وRollback موثق قبل أي نشر.
