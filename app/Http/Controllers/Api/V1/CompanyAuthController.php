@@ -103,11 +103,12 @@ class CompanyAuthController extends Controller
 
     public function workspaces(Request $request): JsonResponse
     {
-        abort_unless($request->user()?->role === UserRole::Business, 403);
+        $user = $request->user();
+        abort_unless($user?->role === UserRole::Business, 403);
 
         $memberships = CompanyMembership::query()
             ->with('company:id,name,slug,status')
-            ->where('user_id', $request->user()->id)
+            ->where('user_id', $user->id)
             ->where('status', 'active')
             ->whereHas('company', fn ($query) => $query->where('status', 'active'))
             ->get();
