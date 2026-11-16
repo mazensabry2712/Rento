@@ -101,6 +101,8 @@ class CompanyStaffController extends Controller
             $value = trim($request->input($field));
             if ($field === 'email') {
                 $value = mb_strtolower($value);
+            } elseif (in_array($field, ['phone', 'job_title'], true) && $value === '') {
+                $value = null;
             }
 
             $request->merge([$field => $value]);
