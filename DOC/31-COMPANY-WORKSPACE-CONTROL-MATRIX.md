@@ -4,7 +4,7 @@
 **Version:** 2.1 — Implementation Snapshot / Approval Draft  
 **Prepared:** 2026-11-16  
 **Repository:** mazensabry2712/Rento  
-**Reviewed main baseline:** 531a87e8f1154a5c923460984d7a04c9ca2c2b7c  
+**Reviewed main baseline:** e781ad1f5ea84642ecb874ce01147a918f91339a  
 **Status:** Implementation snapshot updated; design Open Decisions remain pending product-owner approval
 
 > **مهم:** المستند يوثق التصميم والتنفيذ الموجودين على main، لكنه لا يُعد موافقة على القرارات المفتوحة أو تصريحًا بتشغيل Migration أو تغيير Production. أي Schema change أو نقل ملكية أو توسيع صلاحيات يتطلب اختبارات ومراجعة Staging وRollback.
@@ -939,14 +939,17 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 - Company Properties create/list/show/submit/update/archive/availability، ورفع/حذف الصور الخاصة.
 - Company Booking inbox/detail/approve/reject.
 - Company-specific CompanyBookingResource منفصل عن OwnerBookingResource.
-- Permission company.bookings.view_tenant_contact: رقم هاتف المستأجر لا يظهر لموظف الشركة بمجرد امتلاك company.bookings.view؛ ويظل Owner Booking Resource دون تغيير.
+- Permission company.bookings.view_tenant_contact: رقم هاتف المستأجر لا يظهر لموظف الشركة بمجرد امتلاك company.bookings.view؛ ويظل Owner Booking Resource دون تغيير. التحقق والتفويض يعتمدان على الصلاحية الصريحة فقط، ولا يوجد تجاوز باسم company_manager.
+- Migration إضافية idempotent تضيف الصلاحية إلى أدوار company_manager الحالية، وتبطل Spatie Permission Cache بعد التنفيذ/الرجوع. لم تُشغّل على Production.
 - Company Settings GET/PATCH لحقل الاسم والبريد والهاتف فقط، مع تسجيل الحقول التي تغيرت دون تخزين القيم الجديدة داخل Audit metadata.
 - Company Audit API بفلترة وصفحات، وواجهة تعرض البيانات المنقحة ضمن Company ID الحالي.
 - Platform staff management API وواجهة مركزية، مع أدوار جاهزة محدودة: Company Viewer وCompany Operator وPlatform Auditor.
-- موظفو المنصة يُنشأون كحسابات Business مستقلة بعضوية Platform Membership، وتسجيل دخولهم إلى واجهة مركزية محدودة؛ لا يحصلون على role:admin ولا على صفحات إدارة مستخدمي/عقارات/حجوزات التطبيق.
+- موظفو المنصة يُنشأون كحسابات Business مستقلة بعضوية Platform Membership، وتسجيل دخولهم إلى واجهة مركزية محدودة؛ لا يحصلون على role:admin ولا على صفحات إدارة مستخدمي/عقارات/حجوزات التطبيق، ومسار Flutter login يرفضهم ولا يصدر لهم Mobile Token.
 - إدارة موظفي المنصة والأدوار وإيقاف الوصول محصورة في Super Admin؛ الأدوار الجاهزة لا تحمل Permission إدارة الأدوار.
 - Platform Audit API وواجهة عرض مركزية تعرض بيانات تشغيلية منقحة ولا تعرض IP أو User-Agent أو البريد/الهاتف من Metadata.
 - Platform permission middleware يقبل العضوية النشطة والصلاحية المحددة في Platform Team؛ مسارات المنصة تشترط كذلك Token Ability باسم platform-dashboard؛ العضو القديم من نوع Admin لا يُرقّى تلقائيًا.
+- إيقاف Platform Membership يمنع التوكنات الحالية ويُنهي Web Session عند أول طلب محمي بعد الإيقاف.
+- يتم تصفير بيانات وصلاحيات واجهة الشركة عند الانتقال بين Workspaces حتى لا تتبقى حالة الواجهة السابقة.
 - Property/Booking capability metadata للواجهة، وCompany identity في Resource دون إظهار هاتف موظف الشركة.
 - إخفاء إعلانات الشركة الموقوفة أو المحذوفة من Public Discovery وفق التغييرات المسجلة.
 - Company-specific workspace login links.
@@ -971,7 +974,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 
 - آخر Production code baseline المعروف: 5e54049fc92ce52140c5ba58faf04344a12ab0f7. التغييرات المدرجة في هذا Snapshot أُضيفت على main بعد ذلك، ولم يتم نشرها إلى Production.
 - كان هناك CI ناجح سابقًا على Production code baseline، لكنه لا يثبت سلامة commits الجديدة.
-- Run الحالي للتغييرات على main: [Run 43862795330](https://github.com/mazensabry2712/Rento/actions/runs/43862795330)، حتى المحاولة الثانية. فشل GitHub Actions قبل تخصيص Runner؛ وظيفتا SQLite وMySQL لا تحتويان Steps قابلة للعرض، وسجلات التنفيذ غير متاحة. لذلك لا يمكن تصنيف اختبارات هذه الدفعة Passed أو Failed من نتيجة الاختبار نفسها.
+- Run الحالي للتغييرات على main: [Run 43864269076](https://github.com/mazensabry2712/Rento/actions/runs/43864269076)، حتى المحاولة الثانية. فشل GitHub Actions قبل تخصيص Runner (`runner_id=0` و`steps=[]`) في وظيفتي SQLite وMySQL؛ لا توجد سجلات تنفيذ أو نتيجة اختبار فعلية. لذلك لا يمكن تصنيف اختبارات هذه الدفعة Passed أو Failed من نتيجة الاختبار نفسها.
 - لا يوجد إثبات حتى الآن بأن اختبارات الدفعة الجديدة أو TypeScript/Vite build قد نجحت.
 - لم يتم تنفيذ Production Migration أو Production Deployment لأي من التغييرات الجديدة.
 - لا تعتبر CI migrations على قواعد مؤقتة دليلًا على سلامة Production Schema؛ يلزم Staging rehearsal وBackup وRollback موثق قبل أي نشر.
