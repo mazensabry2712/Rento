@@ -1,14 +1,14 @@
 # RENTO — Launch Readiness & Go/No-Go Assessment
 
-**Assessment date:** 2026-11-14  
-**Code baseline:** c749a8e9ac3fa2dccc0b3d95e86a271ed2b447bf  
+**Assessment date:** 2026-11-16  
+**Reviewed code baseline:** `6074435d8959104e59ca0281766902904ccb9288`  
 **Scope:** Backend API + Admin Dashboard + business operations. Flutter is an existing client and must be protected from breaking API changes.
 
 > **Decision today: NO-GO for broad commercial launch.** A controlled, limited pilot may be considered only after the P0 gates below have named owners and sufficient evidence. This is an engineering/business readiness assessment, not legal, tax, investment or financial advice.
 
 ## 1. Executive decision
 
-RENTO has a substantial application foundation: Laravel 13 API, Sanctum, owner/property workflows, search, favorites, booking requests, notifications/FCM sender, reports, reviews, CMS and a custom Admin dashboard. The latest verified feature CI run (#491) passed 304 tests and 1,893 assertions on both SQLite and MySQL 8.4; Pint, the dashboard TypeScript build, Composer audit and NPM audit also passed. The main branch has since received documentation-only baseline refreshes. This remains CI evidence, not production, Flutter-device, legal or market validation.
+RENTO has a substantial Laravel 13 API and Admin foundation, and main now includes the Company/Platform control MVP: central company lifecycle, limited Platform Staff roles, delegated Company Staff, company properties/bookings, tenant-contact permission isolation, company settings/audit and membership token revocation. The most recent full local SQLite result supplied by the project owner was 349 tests / 2,295 assertions at commit `8f7c54f`; it preceded the latest rollback-safe backfill migration and its regression test, which still require a fresh run. Recent GitHub Actions attempts could not allocate a Runner (`runner_id=0`, `steps=[]`), so there is no latest CI or MySQL 8.4 result. This remains code/local-test evidence, not production, Flutter-device, Staging, legal or market validation.
 
 That evidence does **not** prove that production is deployed to the same commit, external services are configured, real-device push works, customer support is staffed, listings are verified, customer contracts are approved, or the business can lawfully collect and settle funds.
 
@@ -184,11 +184,14 @@ Do not invent numeric targets after seeing the results. Product owner should app
 
 | Date | Evidence | Status |
 |---|---|---|
-| 2026-11-14 | Main code baseline c749a8e...; PR #19 CI passed 303 tests / 1,888 assertions, Pint, dashboard TS build and test migrations | Verified CI only |
+| 2026-11-14 | Main code baseline c749a8e...; PR #19 CI passed 303 tests / 1,888 assertions, Pint, dashboard TS build and test migrations | Historical CI evidence only |
 | 2026-11-14 | Master docs/tracker/package inventory committed to main | Verified repository state |
 
 | 2026-11-14 | PR #21 merged: MySQL 8.4 migrations and full suite; PR #22 merged: dashboard token revocation on web logout; PR #23 merged: Node 24 Actions, npm ci, Composer/NPM audits | Verified CI; 304 tests / 1,893 assertions on SQLite and MySQL 8.4; no Composer advisories; NPM 0 vulnerabilities |
 | 2026-11-14 | Production Hostinger commit, real SMTP/FCM/worker, restore, inventory, legal approvals and market metrics | Not verified / evidence outstanding |
+| 2026-11-16 | Company/Platform MVP and permissions hardening on main; local SQLite 349 / 2,295 passed at `8f7c54f`; rollback-safe migration/test added afterward and awaits rerun | Partial verification; not release approval |
+| 2026-11-16 | GitHub Actions run `43875465186`, including retry attempt 2, ended before any runner/step (`runner_id=0`, `steps=[]`); SQLite and MySQL jobs did not execute | CI infrastructure blocked; no latest CI result |
+| 2026-11-16 | Three new migrations in this slice; no Production migration, deployment, Staging rehearsal, backup/restore test or rollback drill performed | Not deployed; release gate open |
 
 ## 8. Related documents
 
