@@ -6,6 +6,13 @@ interface Workspace {
     name: string;
     slug: string;
     membership_id: number;
+    capabilities: {
+        staff_view: boolean;
+        properties_view: boolean;
+        bookings_view: boolean;
+        settings_view: boolean;
+        audit_view: boolean;
+    };
 }
 
 interface StaffUser {
@@ -367,6 +374,13 @@ function staffCard(member: StaffMember): string {
 
 function renderWorkspace(workspace: Workspace): void {
     activeWorkspace = workspace;
+    const pageCapabilities: Record<string, boolean> = {
+        staff: workspace.capabilities?.staff_view === true,
+        properties: workspace.capabilities?.properties_view === true,
+        bookings: workspace.capabilities?.bookings_view === true,
+        settings: workspace.capabilities?.settings_view === true,
+        audit: workspace.capabilities?.audit_view === true,
+    };
     root.className = 'company-app company-workspace-view';
     const navLink = [
         ['staff', 'الموظفون والصلاحيات'],
@@ -375,7 +389,8 @@ function renderWorkspace(workspace: Workspace): void {
         ['settings', 'إعدادات الشركة'],
         ['audit', 'سجل النشاط'],
     ].map(([page, label]) => '<button type="button" class="company-nav-link company-nav-button '
-        + (page === activePage ? 'active' : '') + '" data-page="' + page + '">' + label + '</button>').join('');
+        + (page === activePage ? 'active' : '') + '" data-page="' + page + '"'
+        + (pageCapabilities[page] ? '' : ' hidden') + '>' + label + '</button>').join('');
     root.innerHTML = '<div class="company-shell"><aside class="company-sidebar">'
         + '<a class="company-brand" href="' + appPath('/company/' + encodeURIComponent(workspace.slug)) + '">'
         + '<span class="company-brand-mark">R</span><span><strong>RENTO</strong><small>مساحة عمل الشركة</small></span></a>'
@@ -433,7 +448,15 @@ function renderWorkspace(workspace: Workspace): void {
         + '<div id="company-audit-pager" class="company-heading-actions"></div></section></section>'
         + '</section><footer class="company-footer"><span>RENTO</span><span>مساحة عمل الشركات</span></footer></main></div>';
 
-    void navigateToPage('staff');
+    const firstAvailablePage = (['staff', 'properties', 'bookings', 'settings', 'audit'] as const)
+        .find(page => pageCapabilities[page]);
+    if (firstAvailablePage) {
+        activePage = firstAvailablePage;
+        void navigateToPage(firstAvailablePage);
+    } else {
+        root.querySelector<HTMLElement>('#company-staff-page')!.innerHTML =
+            '<div class="company-empty">لا توجد صلاحيات مفعّلة لهذا الحساب داخل مساحة العمل.</div>';
+    }
 }
 
 async function loadStaff(): Promise<void> {
