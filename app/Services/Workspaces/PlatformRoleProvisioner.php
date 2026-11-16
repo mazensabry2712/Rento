@@ -25,7 +25,7 @@ class PlatformRoleProvisioner
                 'platform.companies.suspend',
             ],
         ],
-        'platform_auditor' => [
+        'auditor' => [
             'label' => 'مراجع المنصة',
             'description' => 'عرض الشركات وسجل النشاط المركزي دون إجراء تغييرات.',
             'permissions' => [
