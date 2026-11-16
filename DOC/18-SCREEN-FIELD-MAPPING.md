@@ -91,6 +91,8 @@ Backend visibility by authenticated role: `tenant` sees regular apartments only 
 - properties هو اسم جدول العقارات المستهدف.
 
 ## 10. الحالة التنفيذية الحالية في main
+
+> هذا المستند خاص بحقول وواجهات تطبيق Flutter العام. واجهات Company Workspace وPlatform Console داخلية ولها Authorization/Resources منفصلة؛ لا تعني إضافة هذه الوحدات أن Flutter يرسل Company ID أو Platform Role ضمن تسجيل الدخول العام. راجع DOC/21 وDOC/31.
 - Profile PATCH يحدث الاسم والهاتف، ويقبل governorate اختيارية؛ POST /profile/avatar يستقبل الصورة منفصلة.
 - Change Password endpoint موجود ويتحقق من current_password.
 - Verify OTP يستخدم otp_code، وReset يستخدم new_password/new_password_confirmation.
