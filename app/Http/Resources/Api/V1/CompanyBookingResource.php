@@ -3,7 +3,6 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Models\Booking;
-use App\Services\Workspaces\PermissionTeamContext;
 use App\Support\EgyptLocationLabels;
 use App\Support\PropertyDeposit;
 use Illuminate\Http\Request;
@@ -28,8 +27,9 @@ class CompanyBookingResource extends JsonResource
         $roleValue = $role?->value ?? $role;
         $actor = $request->user();
 
+        $isPlatformSuperAdmin = $request->attributes->get('companyWorkspaceIsPlatformSuperAdmin') === true;
         $canViewTenantContact = $actor !== null && (
-            app(PermissionTeamContext::class)->isPlatformSuperAdmin($actor)
+            $isPlatformSuperAdmin
             || $actor->can('company.bookings.view_tenant_contact')
         );
 
