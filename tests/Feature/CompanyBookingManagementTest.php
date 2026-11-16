@@ -5,6 +5,8 @@ use App\Models\Booking;
 use App\Models\Company;
 use App\Models\Property;
 use App\Models\User;
+use App\Models\Role;
+use App\Services\Workspaces\PermissionTeamContext;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -270,4 +272,34 @@ it('protects tenant phone numbers in company bookings with a dedicated permissio
         ->assertOk()
         ->assertJsonPath('data.0.tenant.phone', '01012345678')
         ->assertJsonPath('capabilities.bookings_view_tenant_contact', true);
+});
+
+
+it('requires the explicit tenant contact permission even for the company manager role', function (): void {
+    [$company, $manager] = createRentoBookingCompany($this, 'manager-contact-revocation');
+    $property = createRentoCompanyBookingProperty($company, $manager);
+    $tenant = User::factory()->create([
+        'role' => UserRole::Tenant,
+        'status' => 'approved',
+        'phone' => '01098765432',
+    ]);
+    createRentoPendingBooking($property, $tenant);
+    $token = $manager->createToken('manager-contact-revocation', ['company-dashboard'])->plainTextToken;
+
+    app(PermissionTeamContext::class)->runInCompany($company->id, function () use ($company): void {
+        $managerRole = Role::query()
+            ->where('name', 'company_manager')
+            ->where('company_id', $company->id)
+            ->firstOrFail();
+
+        $managerRole->revokePermissionTo('company.bookings.view_tenant_contact');
+    }, $manager);
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/company/workspaces/'.$company->slug.'/bookings')
+        ->assertOk()
+        ->assertJsonPath('data.0.tenant.phone', null)
+        ->assertJsonPath('capabilities.bookings_view_tenant_contact', false);
 });
