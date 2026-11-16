@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\User;
 use App\Services\NotificationDispatcher;
 use App\Services\Workspaces\PermissionTeamContext;
+use App\Services\Workspaces\CompanyWorkspaceMutationGuard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class CompanyBookingController extends Controller
 {
     public function __construct(
         private readonly PermissionTeamContext $teamContext,
+        private readonly CompanyWorkspaceMutationGuard $mutationGuard,
     ) {}
 
     public function index(Request $request, Company $company): JsonResponse
@@ -103,6 +105,9 @@ class CompanyBookingController extends Controller
         $this->ensurePermission($actor, 'company.bookings.respond');
 
         $booking = DB::transaction(function () use ($request, $company, $bookingId, $status): Booking {
+            $this->mutationGuard->lockActiveWorkspace($company, $request->user());
+            $this->ensurePermission($request->user(), 'company.bookings.respond');
+
             $booking = Booking::query()
                 ->whereKey($bookingId)
                 ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
