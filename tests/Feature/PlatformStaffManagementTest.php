@@ -237,10 +237,17 @@ it('authenticates platform staff with a scoped token into their workspace and de
         ->assertJsonPath('data.user.can_manage_platform_staff', false);
 });
 
-it('revokes platform access immediately when a staff membership is suspended', function (): void {
+it('revokes platform API access and clears an existing web session immediately when suspended', function (): void {
     $staff = createPlatformStaffForTest($this, 'platform-suspended@example.com');
     $membership = PlatformMembership::query()->where('user_id', $staff->id)->firstOrFail();
-    $token = $staff->createToken('platform-suspended-api', ['*'])->plainTextToken;
+    $token = $staff->createToken('platform-suspended-api', ['platform-dashboard'])->plainTextToken;
+
+    $this->postJson('/admin/session', [
+        'email' => $staff->email,
+        'password' => 'PlatformStaffPass123',
+    ])->assertOk();
+
+    $this->assertAuthenticatedAs($staff, 'web');
 
     Auth::forgetGuards();
 
@@ -255,6 +262,11 @@ it('revokes platform access immediately when a staff membership is suspended', f
     $this->withToken($token)
         ->getJson('/api/v1/admin/companies')
         ->assertForbidden();
+
+    Auth::forgetGuards();
+
+    $this->get('/admin/companies')->assertRedirect('/admin/login');
+    $this->assertGuest('web');
 
     $this->postJson('/admin/session', [
         'email' => $staff->email,
