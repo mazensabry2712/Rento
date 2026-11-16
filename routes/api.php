@@ -17,6 +17,8 @@ use App\Http\Controllers\Api\V1\CompanyAuthController;
 use App\Http\Controllers\Api\V1\CompanyStaffController;
 use App\Http\Controllers\Api\V1\CompanyPropertyController;
 use App\Http\Controllers\Api\V1\CompanyBookingController;
+use App\Http\Controllers\Api\V1\CompanySettingsController;
+use App\Http\Controllers\Api\V1\CompanyAuditController;
 use App\Http\Controllers\Api\V1\PlatformCompanyController;
 use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\LookupController;
@@ -238,6 +240,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                             ->whereNumber('membership')->name('staff.permissions.update');
                         Route::patch('/staff/{membership}/status', 'updateStatus')->whereNumber('membership')->name('staff.status.update');
                     });
+
+                    Route::get('/settings', [CompanySettingsController::class, 'show'])->name('settings.show');
+                    Route::patch('/settings', [CompanySettingsController::class, 'update'])->name('settings.update');
+                    Route::get('/audit', [CompanyAuditController::class, 'index'])->name('audit.index');
 
                     Route::prefix('properties')->name('properties.')
                         ->controller(CompanyPropertyController::class)
