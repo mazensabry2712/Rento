@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\User;
+use App\Services\Workspaces\PermissionTeamContext;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Auth;
