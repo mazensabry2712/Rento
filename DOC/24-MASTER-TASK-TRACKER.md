@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-17  
-**Main code implementation baseline:** current backend/Admin source batch through 3a0a1fb110159941eca3c3a05e3fb01d05508606 (2026-11-17), including support ticket intake/triage/private attachments/notifications and Admin inbox, plus a dedicated Admin identity-card review page for Student/Owner/Broker documents. The requested feature batch remains untested by explicit owner instruction. Guest-detail tests had a prior local run of 354 tests / 2,357 assertions on 90d6580 before this feature batch.
+**Main code implementation baseline:** current backend/Admin source batch through 21a591957334f5ed46e779c57585609ee9465f98 (2026-11-17), including support ticket inbox/notifications, Student/Owner/Broker identity-card review UI, and Admin-managed public WhatsApp/social/email settings page. The requested feature batch remains untested by explicit owner instruction. Guest-detail tests had a prior local run of 354 tests / 2,357 assertions on 90d6580 before this feature batch.
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -343,7 +343,7 @@ No item above should be marked Done from a written plan alone. Required evidence
 | PROPERTY-LOCATION-01 | P1 | Required governorate, district, detailed address and floor | Partial — governorate/city/district validated; detailed address and floor enforced before submit; guest exact location stays private | Requires client-side required fields and owner workflow verification |
 | OWNER-DASH-01 | P1 | Combined My Listings + Statistics screen data | Partial — dashboard summary, two-tab metadata, counts, filters, occupancy and hide/restore API added | Flutter screen integration pending; accepted bookings are not rental check-ins |
 | SUPPORT-01 | P1 | Support WhatsApp + form/tickets | Partial — public guest/authenticated ticket submission; category/priority/assignment/status/reply; private attachments; scoped downloads; dedicated Admin inbox and assignee lookup are implemented on main | Flutter support screens, service owner, working hours/SLA/escalations, operational abuse review, approved WhatsApp values and contact display checks remain pending |
-| SOCIAL-CONTACT-01 | P1 | Public WhatsApp/TikTok/Facebook/Instagram/email settings | Partial — existing Admin contact settings CRUD is connected to the public GET /api/v1/contact endpoint, with environment fallback | Actual approved URLs/phone/email still need entering and a real client display check |
+| SOCIAL-CONTACT-01 | P1 | Public WhatsApp/TikTok/Facebook/Instagram/email settings | Partial — Admin GET/PUT settings API, dedicated `/admin/contact-settings` screen with preview, environment fallback and public GET `/api/v1/contact` are implemented | Enter the approved production WhatsApp/social/email values and verify public display in Flutter/browser; no build/API verification or deployment has been run |
 | PAYMENT-KASHIER-01 | P1 blocked | Wallet/Fawry checkout through Kashier | Partial — hosted sessions, merchant method allow-list, server-side status lookup, signed webhook and admin payment inspection are coded | Disabled by default; merchant credentials, Live Fawry entitlement, financial/legal policy and Flutter handoff pending |
 | REGRESSION-REQUESTED-01 | P0 | Regression protection for all existing API behavior | Required before every phase | SQLite + MySQL 8.4 CI, Flutter contract checks and Staging evidence |
 
@@ -447,3 +447,8 @@ Added `GET /api/v1/admin/support-tickets/assignees`, restricted to approved lega
 ## 20. Admin Identity Document Review — 2026-11-17
 
 Added a dedicated `/admin/identity-documents` page to the legacy Admin dashboard. The screen filters Student/Owner/Broker ID cards by status and role, searches user identity/contact fields, displays the document metadata and student academic fields where applicable, privately downloads the file, and supports Admin approval or rejection with a reason. Identity review remains separate from student enrollment verification and account activation. No tests, Pint, Vite build, migrations, CI, browser E2E or deployment were run at the owner's request. Remaining gates are retention/privacy policy decisions, Flutter upload/retry integration and verification.
+
+
+## 21. Admin Public Contact Settings — 2026-11-17
+
+Added `/admin/contact-settings` as a separate Admin page over the existing `GET/PUT /api/v1/admin/contact-settings` APIs. It manages WhatsApp phone/HTTPS URL, support email and Facebook/Instagram/TikTok HTTPS links, shows a public-link preview, and can clear a value by saving it blank. The public `/api/v1/contact` contract remains unchanged. No tests, Pint, Vite build, CI, browser E2E, staging or production deployment were run at the owner's request. Actual approved public contact values and client display verification remain pending.
