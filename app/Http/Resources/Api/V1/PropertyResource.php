@@ -115,9 +115,19 @@ class PropertyResource extends JsonResource
                 $photos = $this->photos;
                 $role = $viewer?->role;
                 $roleValue = $role instanceof UserRole ? $role->value : $role;
+                $workspace = $request->attributes->get('companyWorkspace');
+                $canManageCompanyRoomMedia = $viewer instanceof User
+                    && $roleValue === UserRole::Business->value
+                    && $workspace instanceof Company
+                    && (int) $workspace->id === (int) $this->company_id
+                    && (
+                        $request->attributes->get('companyWorkspaceIsPlatformSuperAdmin') === true
+                        || $viewer->can('company.properties.view')
+                    );
+
                 $canManageRoomMedia = $viewer instanceof User && (
                     $roleValue === UserRole::Admin->value
-                    || $roleValue === UserRole::Business->value
+                    || $canManageCompanyRoomMedia
                     || (in_array($roleValue, [UserRole::Owner->value, UserRole::Broker->value], true)
                         && (int) $viewer->id === (int) $this->user_id)
                 );
@@ -313,9 +323,17 @@ class PropertyResource extends JsonResource
             return route('api.v1.owner.properties.photos.show', [$this->id, $photoId]);
         }
 
+        $workspace = $request->attributes->get('companyWorkspace');
+
         if ($role === UserRole::Business->value
+            && $workspace instanceof Company
             && $this->resource->relationLoaded('company')
-            && $this->company !== null) {
+            && $this->company !== null
+            && (int) $workspace->id === (int) $this->company->id
+            && (
+                $request->attributes->get('companyWorkspaceIsPlatformSuperAdmin') === true
+                || $user->can('company.properties.view')
+            )) {
             return route('api.v1.company.workspaces.properties.photos.show', [
                 $this->company->slug,
                 $this->id,
