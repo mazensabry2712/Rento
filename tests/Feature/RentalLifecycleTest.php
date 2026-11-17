@@ -193,3 +193,40 @@ it('validates rental dates and lets the owner cancel only an unconfirmed proposa
 
     expect(Rental::query()->findOrFail($rentalId)->cancelled_at)->not->toBeNull();
 });
+
+
+it('retains a declined proposal and allows a replacement proposal for the same approved booking', function (): void {
+    $owner = User::factory()->owner()->create(['status' => 'approved']);
+    $tenant = User::factory()->create(['role' => 'tenant', 'status' => 'approved']);
+    $property = rentalLifecycleProperty($owner);
+    $booking = rentalLifecycleBooking($property, $tenant);
+    $ownerToken = rentalLifecycleToken($owner);
+
+    $first = $this->withToken($ownerToken)
+        ->postJson('/api/v1/owner/bookings/'.$booking->id.'/rental', [
+            'starts_on' => now()->addDays(3)->toDateString(),
+        ])
+        ->assertCreated();
+
+    $firstRentalId = $first->json('data.rental.id');
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken(rentalLifecycleToken($tenant))
+        ->postJson('/api/v1/rentals/'.$firstRentalId.'/decline')
+        ->assertOk()
+        ->assertJsonPath('data.rental.status', 'declined');
+
+    $this->app['auth']->forgetGuards();
+
+    $second = $this->withToken($ownerToken)
+        ->postJson('/api/v1/owner/bookings/'.$booking->id.'/rental', [
+            'starts_on' => now()->addDays(7)->toDateString(),
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.rental.status', 'pending_confirmation');
+
+    expect(Rental::query()->where('booking_id', $booking->id)->count())->toBe(2)
+        ->and(Rental::query()->findOrFail($firstRentalId)->status)->toBe('declined')
+        ->and(Rental::query()->findOrFail($second->json('data.rental.id'))->status)->toBe('pending_confirmation');
+});

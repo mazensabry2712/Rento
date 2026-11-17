@@ -413,7 +413,7 @@ An additive migration adds the nullable column without rewriting existing studen
 
 ## 19. Rental lifecycle — phase 1 implemented on main
 
-A dedicated rentals table/model and additive API now sit beside the existing Booking workflow. An approved Booking remains approved; it does not become a Rental automatically. Individual Owner/Broker or authorized Company booking staff may propose a start date and optional end date. The renter must explicitly confirm or decline. Only one Rental proposal may exist per Booking.
+A dedicated rentals table/model and additive API now sit beside the existing Booking workflow. An approved Booking remains approved; it does not become a Rental automatically. Individual Owner/Broker or authorized Company booking staff may propose a start date and optional end date. The renter must explicitly confirm or decline. Only one pending or confirmed Rental proposal may exist per Booking at a time; declined/cancelled proposals remain as history and can be replaced.
 
 Phase 1 includes:
 - immutable copies of Booking rent and deposit snapshots;
