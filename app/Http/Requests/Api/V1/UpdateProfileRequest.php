@@ -19,7 +19,7 @@ class UpdateProfileRequest extends FormRequest
     {
         return [
             'full_name' => ['sometimes', 'required', 'string', 'min:2', 'max:255'],
-            'phone' => ['sometimes', 'required', 'string', 'max:32'],
+            'phone' => ['sometimes', 'required', 'string', 'phone:EG'],
             'guardian_phone' => ['sometimes', 'nullable', 'string', 'phone:EG'],
             'secondary_phone' => ['sometimes', 'nullable', 'string', 'phone:EG'],
             'university' => ['sometimes', 'required', 'string', 'max:255', Rule::prohibitedIf(fn () => $this->user()?->role?->value !== 'student')],
