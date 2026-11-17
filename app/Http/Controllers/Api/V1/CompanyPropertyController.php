@@ -176,7 +176,7 @@ class CompanyPropertyController extends Controller
 
         $property = Property::query()
             ->where('company_id', $company->id)
-            ->with(['owner', 'company', 'photos', 'amenities'])
+            ->with(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->withApprovedBookingsCount()
             ->findOrFail($property);
 
@@ -255,7 +255,7 @@ class CompanyPropertyController extends Controller
             return $result;
         }
 
-        $result->load(['owner', 'company', 'photos', 'amenities']);
+        $result->load(['owner', 'company', 'photos', 'amenities', 'rooms.photos']);
         $result->loadCount([
             'bookings as approved_bookings_count' => fn ($bookings) => $bookings
                 ->where('status', 'approved'),
@@ -624,11 +624,15 @@ class CompanyPropertyController extends Controller
             return $result;
         }
 
-        $result->load(['owner', 'company', 'photos', 'amenities'])
+        $result->load(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->loadCount([
                 'bookings as approved_bookings_count' => fn ($bookings) => $bookings
                     ->where('status', 'approved'),
-            ]);
+            ])
+            ->loadSum([
+                'bookings as approved_booked_beds_count' => fn ($bookings) => $bookings
+                    ->where('status', 'approved'),
+            ], 'beds_count');
 
         return response()->json([
             'success' => true,
