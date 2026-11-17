@@ -77,7 +77,7 @@ class OwnerPropertyController extends Controller
     {
         $property = $request->user()
             ->properties()
-            ->with(['photos', 'amenities'])
+            ->with(['photos', 'amenities', 'rooms.photos'])
             ->withApprovedBookingsCount()
             ->findOrFail($property);
 
@@ -357,7 +357,7 @@ class OwnerPropertyController extends Controller
             'success' => true,
             'message' => 'Property availability updated successfully.',
             'data' => [
-                'property' => new PropertyResource($this->loadApprovedBookingsCount($property->load(['photos', 'amenities']))),
+                'property' => new PropertyResource($this->loadApprovedBookingsCount($property->load(['photos', 'amenities', 'rooms.photos']))),
             ],
         ]);
     }
