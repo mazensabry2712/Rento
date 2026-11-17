@@ -34,6 +34,7 @@ const navigation: NavigationItem[] = [
     { label: 'تذاكر الدعم', path: '/admin/support-tickets', icon: 'message' },
     { label: 'المرافق', path: '/admin/amenities', icon: 'list' },
     { label: 'العمولات والعروض', path: '/admin/commissions', icon: 'wallet' },
+    { label: 'مدفوعات Kashier', path: '/admin/payments', icon: 'wallet' },
     { label: 'الإعلانات والنصائح', path: '/admin/content', icon: 'megaphone' },
     { label: 'بيانات التواصل', path: '/admin/contact-settings', icon: 'phone' },
     { label: 'إشعارات Firebase', path: '/admin/firebase', icon: 'bell' },
