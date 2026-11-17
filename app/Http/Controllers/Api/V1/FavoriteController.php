@@ -23,9 +23,21 @@ class FavoriteController extends Controller
         $properties = $request->user()
             ->favoriteProperties()
             ->visibleTo($request->user())
+            ->activeCompany()
+            ->when($request->user()->role?->value === 'student', function ($query) use ($request): void {
+                $housingType = match ($request->user()->gender) {
+                    'male' => 'boys',
+                    'female' => 'girls',
+                    default => null,
+                };
+
+                $query->where(fn ($audience) => $audience
+                    ->where('properties.property_type', '!=', 'student')
+                    ->orWhere('properties.housing_type', $housingType));
+            })
             ->where('properties.is_approved', true)
             ->where('properties.status', 'approved')
-            ->with(['owner', 'photos', 'amenities'])
+            ->with(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->orderByPivot('created_at', 'desc')
             ->orderByPivot('id', 'desc')
             ->paginate(20);
