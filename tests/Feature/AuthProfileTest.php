@@ -91,6 +91,8 @@ it('rejects invalid smoking status values and smoking status updates from non-st
         ->assertUnprocessable()
         ->assertJsonValidationErrors('smoking_status');
 
+    $this->app['auth']->forgetGuards();
+
     $tenant = User::factory()->create(['role' => 'tenant']);
 
     $this->withToken($tenant->createToken('tenant-device')->plainTextToken)
