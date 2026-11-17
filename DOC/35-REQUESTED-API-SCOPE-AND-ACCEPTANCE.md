@@ -440,4 +440,15 @@ Private evidence images are stored on the local private disk, validated as JPEG/
 On confirmed check-out, the backend stamps bookings.occupancy_released_at and recalculates availability. Capacity and remaining-spots queries exclude occupancy-released bookings, while Booking status remains approved for historical records and accepted-booking statistics. This avoids permanently consuming a room/bed after a completed stay without rewriting its original Booking.
 
 **Still outside this phase:** monetary damage assessment; refund/retention of the deposit; rent collection; late payment/default/overdue states; post-confirmation cancellation; extensions/renewals; legal contract/e-signature; owner settlement and the complete financial ledger. The added tests and migration require local execution, MySQL 8.4/CI verification, Pint, Flutter contract/device E2E and Staging rehearsal before this phase is accepted as release-ready.
-\n\n### VIEWING-01 — Viewing appointments\n\n- Property owner/company manager creates explicit future viewing time windows.\n- Student/Tenant can browse public available slots and request an appointment.\n- Owner/company manager can approve or reject a request; appointment conflicts are prevented under database locks.\n- Requester can cancel before start and request a reschedule for a confirmed appointment; the new slot is reserved until manager approval.\n- Owner/company manager can cancel or complete an appointment after its scheduled end.\n- Company actions remain workspace-scoped and require the existing booking view/respond permissions.\n- Admin read-only queue endpoint is available. Admin calendar UI and Flutter E2E remain open.\n- Automatic availability, working hours, advance notice, no-show and cancellation cutoffs require an explicit product decision.\n
+
+
+### VIEWING-01 — Viewing appointments
+
+- Property owner/company manager creates explicit future viewing time windows.
+- Student/Tenant can browse public available slots and request an appointment.
+- Owner/company manager can approve or reject a request; appointment conflicts are prevented under database locks.
+- Requester can cancel before start and request a reschedule for a confirmed appointment; the new slot is reserved until manager approval.
+- Owner/company manager can cancel or complete an appointment after its scheduled end.
+- Company actions remain workspace-scoped and require the existing booking view/respond permissions.
+- Admin read-only queue endpoint and internal Admin monitoring screen are available. Flutter E2E remains open.
+- Automatic availability, working hours, advance notice, no-show and cancellation cutoffs require an explicit product decision.
