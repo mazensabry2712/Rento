@@ -140,6 +140,10 @@
     {
       "key": "owner_support_attachment_id",
       "value": ""
+    },
+    {
+      "key": "identity_document_id",
+      "value": ""
     }
   ],
   "item": [
@@ -3675,6 +3679,172 @@
                   "  pm.expect(json.data.current_admin_id).to.be.a(\"number\");",
                   "  json.data.assignees.forEach(user => pm.expect(user).to.have.all.keys(\"id\", \"full_name\", \"email\"));",
                   "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11 - Identity Document Review",
+      "description": "Admin-only review of private identity-card files for students, owners and brokers. Student academic verification is a separate review workflow.",
+      "item": [
+        {
+          "name": "01 - Admin List Pending Identity Documents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents?status=pending",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Run when at least one identity document is pending. The test stores the first document ID for the subsequent requests."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Identity document paginator is returned\", function () { pm.expect(json.data.data).to.be.an(\"array\"); });",
+                  "if (json.data.data.length) pm.collectionVariables.set(\"identity_document_id\", String(json.data.data[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Admin Download Private Identity Document",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/pdf,image/*,*/*"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents/{{identity_document_id}}/file",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Downloads the private identity-card file using the Admin Bearer token."
+          }
+        },
+        {
+          "name": "03 - Admin Approve Identity Document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents/{{identity_document_id}}/approve",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Choose either Approve or Reject for a given identity document; the same document cannot be reviewed twice."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Identity document is approved\", function () { pm.expect(pm.response.json().data.identity_verification_status).to.eql(\"approved\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Admin Reject Identity Document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents/{{identity_document_id}}/reject",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"الصورة غير واضحة أو بيانات الهوية غير ظاهرة بشكل كامل.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Alternative to Approve. Use on a different pending identity document. The reason is sent to the user through the existing notification dispatcher."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Rejection reason is returned\", function () { pm.expect(pm.response.json().data.rejection_reason).to.be.a(\"string\").and.not.empty; });"
                 ]
               }
             }
