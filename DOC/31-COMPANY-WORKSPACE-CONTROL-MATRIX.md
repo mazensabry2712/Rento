@@ -1104,3 +1104,7 @@ All mutations call `CompanyWorkspaceMutationGuard::lockActiveWorkspace` inside t
 Property-level rent/capacity/room-count values are treated as derived when room inventory exists. Staff must update the room record instead of changing those values directly. No additional permission key is introduced; the existing property view/update permissions remain the source of authorization.
 
 **Verification:** code paths added to `main`; not yet covered by current-batch automated tests or staging checks.
+
+ 
+
+Company room lifecycle rules: adding rooms to an existing room-based property remains allowed after bookings exist; only a legacy property with old booking records and no room inventory is prevented from transitioning. A room with booking history or linked photos cannot be deleted, and a company room-based property must keep at least one room. Inactive-room photos remain accessible only through authorized management flows and are excluded from public media.
