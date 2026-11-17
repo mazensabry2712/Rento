@@ -99,6 +99,12 @@ class GoogleAuthController extends Controller
                     'owner' => [],
                     'broker' => [],
                 ],
+                'optional_role_profile_fields' => [
+                    'student' => ['smoking_status'],
+                    'tenant' => [],
+                    'owner' => [],
+                    'broker' => [],
+                ],
             ],
         ]);
     }
