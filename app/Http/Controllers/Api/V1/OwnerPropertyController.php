@@ -106,6 +106,17 @@ class OwnerPropertyController extends Controller
                 ->firstOrFail();
             $property->refresh();
             $originalPropertyType = $property->property_type;
+            $hasRoomInventory = $property->rooms()->exists();
+
+            if ($hasRoomInventory) {
+                foreach (['monthly_price', 'capacity', 'rooms_count'] as $derivedField) {
+                    if (array_key_exists($derivedField, $validated)) {
+                        throw ValidationException::withMessages([
+                            $derivedField => ['This value is calculated from the room inventory. Update the individual rooms instead.'],
+                        ]);
+                    }
+                }
+            }
 
             $property->fill($validated);
 
@@ -134,6 +145,9 @@ class OwnerPropertyController extends Controller
             $approvedBookingsCount = $property->bookings()
                 ->where('status', 'approved')
                 ->count();
+            $occupiedBeds = (int) $property->bookings()
+                ->where('status', 'approved')
+                ->sum('beds_count');
 
             if ($approvedBookingsCount > 0 && $property->property_type !== $originalPropertyType) {
                 throw ValidationException::withMessages([
@@ -141,14 +155,16 @@ class OwnerPropertyController extends Controller
                 ]);
             }
 
-            if ($property->capacity !== null && (int) $property->capacity < $approvedBookingsCount) {
+            if ($property->capacity !== null && (int) $property->capacity < $occupiedBeds) {
                 throw ValidationException::withMessages([
                     'capacity' => ['Total capacity cannot be lower than the number of approved bookings.'],
                 ]);
             }
 
-            if ($property->capacity !== null && (int) $property->capacity === $approvedBookingsCount) {
+            if ($property->capacity !== null && (int) $property->capacity === $occupiedBeds) {
                 $property->forceFill(['availability_status' => 'rented']);
+            } elseif (! $hasRoomInventory && $property->capacity !== null && (int) $property->capacity > $occupiedBeds) {
+                $property->forceFill(['availability_status' => 'available']);
             }
 
             if ($property->submitted_at !== null) {
