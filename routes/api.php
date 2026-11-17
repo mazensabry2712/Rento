@@ -49,7 +49,10 @@ use App\Http\Controllers\Api\V1\PropertyReportController;
 use App\Http\Controllers\Api\V1\PublicPropertyController;
 use App\Http\Controllers\Api\V1\RentalController;
 use App\Http\Controllers\Api\V1\RentalHandoverController;
+use App\Http\Controllers\Api\V1\ViewingController;
+use App\Http\Controllers\Api\V1\OwnerViewingController;
 use App\Http\Controllers\Api\V1\AdminRentalController;
+use App\Http\Controllers\Api\V1\AdminViewingController;
 use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\StudentVerificationController;
 use Illuminate\Support\Facades\Route;
@@ -75,6 +78,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->middleware('throttle:60,1')->name('properties.search');
     Route::get('/properties/{id}', [PublicPropertyController::class, 'show'])
         ->whereNumber('id')->middleware('throttle:60,1')->name('properties.show');
+    Route::get('/properties/{property}/viewing-slots', [ViewingController::class, 'publicSlots'])
+        ->whereNumber('property')->middleware('throttle:60,1')->name('properties.viewing-slots.index');
     Route::get('/properties/{property}/reviews', [ReviewController::class, 'index'])
         ->whereNumber('property')->middleware('throttle:60,1')->name('properties.reviews.index');
     Route::get('/properties/{slug}/photos/{photo}', [PropertyPhotoController::class, 'publicPhoto'])
@@ -159,6 +164,21 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 ->whereNumber('property')->name('destroy');
         });
 
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant'])
+        ->prefix('viewing-appointments')->name('viewing-appointments.')->controller(ViewingController::class)
+        ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{appointment}', 'show')->whereNumber('appointment')->name('show');
+            Route::post('/{appointment}/cancel', 'cancel')->whereNumber('appointment')->name('cancel');
+            Route::post('/{appointment}/reschedules', 'reschedule')->whereNumber('appointment')->name('reschedules.store');
+            Route::delete('/{appointment}/reschedules/{reschedule}', 'cancelReschedule')
+                ->whereNumber('appointment')->whereNumber('reschedule')->name('reschedules.destroy');
+        });
+
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant'])
+        ->post('/viewing-slots/{slot}/appointments', [ViewingController::class, 'store'])
+        ->whereNumber('slot')->middleware('throttle:10,1')->name('viewing-slots.appointments.store');
+
     Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner,broker'])
         ->prefix('bookings')->name('bookings.')->controller(BookingController::class)
         ->group(function (): void {
@@ -195,6 +215,24 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::patch('/{booking}/reject', 'reject')->whereNumber('booking')->name('reject');
             Route::post('/{booking}/rental', [RentalController::class, 'proposeForOwner'])
                 ->whereNumber('booking')->name('rental.store');
+        });
+
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:owner,broker'])
+        ->prefix('owner')->name('owner.viewing.')->controller(OwnerViewingController::class)
+        ->group(function (): void {
+            Route::get('/viewing-slots', 'slotsIndex')->name('slots.index');
+            Route::post('/properties/{property}/viewing-slots', 'slotsStore')->whereNumber('property')->name('slots.store');
+            Route::patch('/viewing-slots/{slot}', 'slotsUpdate')->whereNumber('slot')->name('slots.update');
+            Route::delete('/viewing-slots/{slot}', 'slotsClose')->whereNumber('slot')->name('slots.close');
+            Route::get('/viewing-appointments', 'appointmentsIndex')->name('appointments.index');
+            Route::post('/viewing-appointments/{appointment}/approve', 'approve')->whereNumber('appointment')->name('appointments.approve');
+            Route::post('/viewing-appointments/{appointment}/reject', 'reject')->whereNumber('appointment')->name('appointments.reject');
+            Route::post('/viewing-appointments/{appointment}/cancel', 'cancelAppointment')->whereNumber('appointment')->name('appointments.cancel');
+            Route::post('/viewing-appointments/{appointment}/complete', 'complete')->whereNumber('appointment')->name('appointments.complete');
+            Route::post('/viewing-appointments/{appointment}/reschedules/{reschedule}/approve', 'approveReschedule')
+                ->whereNumber('appointment')->whereNumber('reschedule')->name('appointments.reschedules.approve');
+            Route::post('/viewing-appointments/{appointment}/reschedules/{reschedule}/reject', 'rejectReschedule')
+                ->whereNumber('appointment')->whereNumber('reschedule')->name('appointments.reschedules.reject');
         });
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:owner,broker'])
@@ -305,6 +343,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('/{booking}', 'show')->whereNumber('booking')->name('show');
             });
 
+            Route::prefix('viewing-appointments')->name('viewing-appointments.')->controller(AdminViewingController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+            });
+
             Route::prefix('rentals')->name('rentals.')->controller(AdminRentalController::class)->group(function (): void {
                 Route::get('/', 'index')->name('index');
                 Route::get('/{rental}', 'show')->whereNumber('rental')->name('show');
@@ -380,6 +422,27 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                     Route::get('/settings', [CompanySettingsController::class, 'show'])->name('settings.show');
                     Route::patch('/settings', [CompanySettingsController::class, 'update'])->name('settings.update');
                     Route::get('/audit', [CompanyAuditController::class, 'index'])->name('audit.index');
+                    Route::get('/viewing-slots', [OwnerViewingController::class, 'companySlotsIndex'])->name('viewing-slots.index');
+                    Route::post('/properties/{property}/viewing-slots', [OwnerViewingController::class, 'companySlotsStore'])
+                        ->whereNumber('property')->name('viewing-slots.store');
+                    Route::patch('/viewing-slots/{slot}', [OwnerViewingController::class, 'companySlotsUpdate'])
+                        ->whereNumber('slot')->name('viewing-slots.update');
+                    Route::delete('/viewing-slots/{slot}', [OwnerViewingController::class, 'companySlotsClose'])
+                        ->whereNumber('slot')->name('viewing-slots.close');
+                    Route::get('/viewing-appointments', [OwnerViewingController::class, 'companyAppointmentsIndex'])
+                        ->name('viewing-appointments.index');
+                    Route::post('/viewing-appointments/{appointment}/approve', [OwnerViewingController::class, 'companyApprove'])
+                        ->whereNumber('appointment')->name('viewing-appointments.approve');
+                    Route::post('/viewing-appointments/{appointment}/reject', [OwnerViewingController::class, 'companyReject'])
+                        ->whereNumber('appointment')->name('viewing-appointments.reject');
+                    Route::post('/viewing-appointments/{appointment}/cancel', [OwnerViewingController::class, 'companyCancelAppointment'])
+                        ->whereNumber('appointment')->name('viewing-appointments.cancel');
+                    Route::post('/viewing-appointments/{appointment}/complete', [OwnerViewingController::class, 'companyComplete'])
+                        ->whereNumber('appointment')->name('viewing-appointments.complete');
+                    Route::post('/viewing-appointments/{appointment}/reschedules/{reschedule}/approve', [OwnerViewingController::class, 'companyApproveReschedule'])
+                        ->whereNumber('appointment')->whereNumber('reschedule')->name('viewing-appointments.reschedules.approve');
+                    Route::post('/viewing-appointments/{appointment}/reschedules/{reschedule}/reject', [OwnerViewingController::class, 'companyRejectReschedule'])
+                        ->whereNumber('appointment')->whereNumber('reschedule')->name('viewing-appointments.reschedules.reject');
                     Route::get('/rentals', [CompanyBookingController::class, 'rentalsIndex'])->name('rentals.index');
                     Route::get('/rentals/{rental}', [CompanyBookingController::class, 'rentalsShow'])->whereNumber('rental')->name('rentals.show');
                     Route::patch('/rentals/{rental}/cancel', [CompanyBookingController::class, 'cancelRental'])
