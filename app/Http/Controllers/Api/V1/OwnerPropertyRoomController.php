@@ -30,6 +30,10 @@ class OwnerPropertyRoomController extends Controller
         $property = $request->user()->properties()->findOrFail($property);
         $validated = $this->validatedRoom($request, true);
 
+        if ($property->bookings()->exists()) {
+            throw new ConflictHttpException('Room inventory must be configured before booking requests are created for this property.');
+        }
+
         $room = DB::transaction(function () use ($property, $validated): PropertyRoom {
             $lockedProperty = Property::query()->lockForUpdate()->findOrFail($property->id);
             $room = $lockedProperty->rooms()->create($validated);
@@ -56,6 +60,10 @@ class OwnerPropertyRoomController extends Controller
             Property::query()->lockForUpdate()->findOrFail($property->id);
             $lockedRoom = PropertyRoom::query()->where('property_id', $property->id)
                 ->lockForUpdate()->findOrFail($room->id);
+
+            if (($validated['is_active'] ?? true) === false && $lockedRoom->bookings()->where('status', 'approved')->exists()) {
+                throw new ConflictHttpException('A room with current approved bookings cannot be deactivated.');
+            }
 
             if (isset($validated['beds_count'])) {
                 $occupied = (int) $lockedRoom->bookings()
