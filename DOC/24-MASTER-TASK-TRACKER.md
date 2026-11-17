@@ -383,3 +383,8 @@ The following additive backend work was committed directly to main after the pre
 
 
 **Post-batch hardening on main:** room inventory now updates total capacity and availability using occupied beds (not booking-row counts); property discovery capacity uses occupied bed sums; full address and floor are required when creating a listing; direct public photo access also enforces student-housing audience matching. These commits are part of the same untested-by-request feature batch.
+
+
+**Latest hardening appended after the feature batch:** pending accounts with a rejected identity/student document can now obtain a 30-minute token restricted to the applicable upload ability; document upload endpoints accept that token but no other pending-account APIs. Student housing booking approval fails closed for non-Student/missing-gender requesters. Deleting the last room from a room-based property is blocked. Admin-managed WhatsApp accepts either a number or HTTPS URL and the public endpoint returns a `wa.me` link.
+
+**Kashier verification:** current official docs confirm Hosted Checkout v3, URL-encoded `merchantRedirect`, GET payment-session verification at `/v3/payment/sessions/{sessionId}/payment`, merchant payment-method entitlement lookup and webhook event/signature rules. Fawry remains a Live-account entitlement check; do not treat Sandbox as proof. No tests, Pint, migrations, builds or deploys were run for this batch as requested.
