@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 
 class AdminSupportTicketController extends Controller
 {
-    public function assignees(): JsonResponse
+    public function assignees(Request $request): JsonResponse
     {
         $assignees = User::query()
             ->where('role', 'admin')
@@ -30,7 +30,10 @@ class AdminSupportTicketController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => ['assignees' => $assignees],
+            'data' => [
+                'assignees' => $assignees,
+                'current_admin_id' => $request->user()->id,
+            ],
         ]);
     }
 
