@@ -750,3 +750,98 @@ Confirmed check-in transitions Rental confirmed → active and stamps checked_in
 Photo uploads are private on the local private disk, allow JPEG/PNG/WebP only, up to 10 MB each, a maximum batch size of five, and a maximum of ten images for one handover. SHA-256 is calculated server-side. Downloads require participant or Admin authorization; no public storage URL is returned.
 
 This phase does not create a contract, calculate damages in currency, deduct/refund a deposit, charge rent, accrue commission, settle owner proceeds or decide penalties. Those remain in CONTRACT-01, REFUND-01, LEDGER-01 and SETTLE-01. Confirmed check-out releases capacity only after both sides confirm; an end date by itself never closes a Rental.
+
+
+## Viewing Appointments — API v1
+
+Viewing schedules are explicit future time windows created by the property owner or authorized company staff. The API does not generate working hours or impose a fixed slot duration. Send ISO 8601 timestamps with an explicit UTC offset (for example, `2026-11-20T12:00:00+02:00`).
+
+### Public availability
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/properties/{property}/viewing-slots` | List future open slots for an approved, visible, available property |
+
+Only unreserved slots are returned. Each slot includes `id`, `property_id`, `starts_at`, `ends_at`, `status` and `is_available`.
+
+### Student / Tenant
+
+All appointment actions require an approved Sanctum account with role `student` or `tenant`.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/viewing-slots/{slot}/appointments` | Request a viewing; optional `notes` (max 1,000 characters) |
+| GET | `/api/v1/viewing-appointments` | List the current user's appointments; optional status filter |
+| GET | `/api/v1/viewing-appointments/{appointment}` | View an appointment owned by the current user |
+| POST | `/api/v1/viewing-appointments/{appointment}/cancel` | Cancel before the scheduled start |
+| POST | `/api/v1/viewing-appointments/{appointment}/reschedules` | Request a new time for a confirmed appointment |
+| DELETE | `/api/v1/viewing-appointments/{appointment}/reschedules/{reschedule}` | Withdraw a pending reschedule request |
+
+Create request:
+```json
+{
+  "notes": "I would like to see the kitchen and bedroom."
+}
+```
+
+Reschedule request:
+```json
+{
+  "target_slot_id": 18,
+  "notes": "The original time no longer works for me."
+}
+```
+
+The target slot must belong to the same property. A reschedule request reserves the target slot while pending; the original appointment remains confirmed until the owner/company accepts the change.
+
+### Owner / Broker
+
+All routes require an approved account with role `owner` or `broker`.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/owner/viewing-slots` | List own slots; optional `property_id` and `status=open|closed` |
+| POST | `/api/v1/owner/properties/{property}/viewing-slots` | Create an explicit slot with required `starts_at` and `ends_at` |
+| PATCH | `/api/v1/owner/viewing-slots/{slot}` | Change a future unreserved slot or its open/closed status |
+| DELETE | `/api/v1/owner/viewing-slots/{slot}` | Close a future unreserved slot; history is retained |
+| GET | `/api/v1/owner/viewing-appointments` | List appointments; filters: status, property_id, from, to |
+| POST | `/api/v1/owner/viewing-appointments/{appointment}/approve` | Confirm a pending request |
+| POST | `/api/v1/owner/viewing-appointments/{appointment}/reject` | Reject a pending request |
+| POST | `/api/v1/owner/viewing-appointments/{appointment}/cancel` | Cancel a pending/confirmed future appointment |
+| POST | `/api/v1/owner/viewing-appointments/{appointment}/complete` | Mark a confirmed appointment complete after its end time |
+| POST | `/api/v1/owner/viewing-appointments/{appointment}/reschedules/{reschedule}/approve` | Accept a pending reschedule |
+| POST | `/api/v1/owner/viewing-appointments/{appointment}/reschedules/{reschedule}/reject` | Reject a pending reschedule |
+
+### Company workspace
+
+Company paths are nested under `/api/v1/company/workspaces/{company}`. Read operations require `company.bookings.view`; slot changes and appointment decisions require `company.bookings.respond`. The active workspace and membership version are checked again inside every write transaction.
+
+| Method | Endpoint suffix | Purpose |
+|---|---|---|
+| GET | `/viewing-slots` | List company slots |
+| POST | `/properties/{property}/viewing-slots` | Create a slot for a company property |
+| PATCH | `/viewing-slots/{slot}` | Update a future unreserved slot |
+| DELETE | `/viewing-slots/{slot}` | Close a future unreserved slot |
+| GET | `/viewing-appointments` | List company appointments |
+| POST | `/viewing-appointments/{appointment}/approve` | Confirm a request |
+| POST | `/viewing-appointments/{appointment}/reject` | Reject a request |
+| POST | `/viewing-appointments/{appointment}/cancel` | Cancel a future appointment |
+| POST | `/viewing-appointments/{appointment}/complete` | Complete after the scheduled end |
+| POST | `/viewing-appointments/{appointment}/reschedules/{reschedule}/approve` | Accept a reschedule |
+| POST | `/viewing-appointments/{appointment}/reschedules/{reschedule}/reject` | Reject a reschedule |
+
+### Admin monitoring
+
+`GET /api/v1/admin/viewing-appointments` supports filters `status`, `property_id`, `requester_id`, `from`, `to` and `search`. It is read-only.
+
+### Lifecycle and conflict rules
+
+- Slot states are `open` and `closed`; appointment states are `pending`, `confirmed`, `rejected`, `cancelled` and `completed`; reschedule states are `pending`, `approved`, `rejected` and `cancelled`.
+- Slots for one property cannot overlap while open. One pending or confirmed appointment reserves a slot, and a requester may have only one pending/confirmed viewing for the same property.
+- Student-housing audience restrictions are enforced server-side, as for property discovery and booking.
+- Only the property owner or company staff with `company.bookings.respond` may approve/reject, cancel or complete.
+- A requester or manager may cancel before the viewing starts. No cancellation fee or automatic cutoff is currently applied.
+- Completion is available only after the scheduled end time. No-show handling is not yet defined.
+- Notifications use the existing database/FCM dispatcher; push delivery still depends on valid Firebase configuration and a running queue worker.
+
+**Product decisions still open:** automatic recurring availability, working hours, advance-notice limits, maximum booking horizon, cancellation cutoff/no-show handling and whether multiple visitors may share a slot. The initial API avoids inventing these rules by requiring each manager to create an explicit time window.
