@@ -381,6 +381,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                     Route::patch('/settings', [CompanySettingsController::class, 'update'])->name('settings.update');
                     Route::get('/audit', [CompanyAuditController::class, 'index'])->name('audit.index');
                     Route::get('/rentals', [CompanyBookingController::class, 'rentalsIndex'])->name('rentals.index');
+                    Route::get('/rentals/{rental}', [CompanyBookingController::class, 'rentalsShow'])->whereNumber('rental')->name('rentals.show');
                     Route::patch('/rentals/{rental}/cancel', [CompanyBookingController::class, 'cancelRental'])
                         ->whereNumber('rental')->name('rentals.cancel');
                     Route::post('/rentals/{rental}/handovers/{type}', [RentalHandoverController::class, 'companyStore'])

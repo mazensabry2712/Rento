@@ -254,7 +254,7 @@ class CompanyBookingController extends Controller
         $rentals = Rental::query()
             ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
             ->when(isset($validated['status']), fn (Builder $query) => $query->where('status', $validated['status']))
-            ->with(['booking.room', 'property.owner', 'tenant'])
+            ->with(['booking.room', 'property.owner', 'tenant', 'handovers.submittedBy', 'handovers.confirmedBy', 'handovers.attachments.uploadedBy'])
             ->latest()
             ->paginate(20)
             ->withQueryString();
@@ -269,6 +269,35 @@ class CompanyBookingController extends Controller
                 ],
             ])
             ->response();
+    }
+
+    public function rentalsShow(Request $request, Company $company, int $rental): JsonResponse
+    {
+        $this->ensurePermission($request->user(), 'company.bookings.view');
+
+        $record = Rental::query()
+            ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
+            ->with([
+                'booking.room',
+                'property.owner',
+                'tenant',
+                'handovers.submittedBy',
+                'handovers.confirmedBy',
+                'handovers.attachments.uploadedBy',
+            ])
+            ->findOrFail($rental);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'company' => [
+                    'id' => $company->id,
+                    'name' => $company->name,
+                    'slug' => $company->slug,
+                ],
+                'rental' => new RentalResource($record),
+            ],
+        ]);
     }
 
     public function proposeRental(

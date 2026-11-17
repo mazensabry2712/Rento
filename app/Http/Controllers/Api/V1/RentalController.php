@@ -40,7 +40,7 @@ class RentalController extends Controller
     {
         $record = Rental::query()
             ->where('tenant_id', $request->user()->id)
-            ->with(['booking.room', 'property.owner', 'tenant'])
+            ->with(['booking.room', 'property.owner', 'tenant', 'handovers.submittedBy', 'handovers.confirmedBy', 'handovers.attachments.uploadedBy'])
             ->findOrFail($rental);
 
         return response()->json([
@@ -136,7 +136,7 @@ class RentalController extends Controller
                 ->whereNull('company_id'))
             ->when(isset($validated['status']), fn (Builder $query) => $query->where('status', $validated['status']))
             ->when(isset($validated['property_id']), fn (Builder $query) => $query->where('property_id', $validated['property_id']))
-            ->with(['booking.room', 'property.owner', 'tenant'])
+            ->with(['booking.room', 'property.owner', 'tenant', 'handovers.submittedBy', 'handovers.confirmedBy', 'handovers.attachments.uploadedBy'])
             ->latest()
             ->paginate(20)
             ->withQueryString();
