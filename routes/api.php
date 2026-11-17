@@ -75,7 +75,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('/properties/{property}/reviews', [ReviewController::class, 'index'])
         ->whereNumber('property')->middleware('throttle:60,1')->name('properties.reviews.index');
     Route::get('/properties/{slug}/photos/{photo}', [PropertyPhotoController::class, 'publicPhoto'])
-        ->whereNumber('photo')->name('properties.photos.show');
+        ->whereNumber('photo')->middleware('throttle:120,1')->name('properties.photos.show');
 
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/profile/verification-document', [StudentVerificationController::class, 'store'])
@@ -178,11 +178,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::patch('/{property}', 'update')->whereNumber('property')->name('update');
             Route::delete('/{property}', 'destroy')->whereNumber('property')->name('destroy');
             Route::post('/{property}/submit', 'submit')->whereNumber('property')->name('submit');
-            Route::post('/{property}/photos', 'uploadPhotos')->whereNumber('property')->name('photos.store');
+            Route::post('/{property}/photos', 'uploadPhotos')->whereNumber('property')->middleware('throttle:10,1')->name('photos.store');
             Route::get('/{property}/rooms', [OwnerPropertyRoomController::class, 'index'])->whereNumber('property')->name('rooms.index');
-            Route::post('/{property}/rooms', [OwnerPropertyRoomController::class, 'store'])->whereNumber('property')->name('rooms.store');
-            Route::patch('/{property}/rooms/{room}', [OwnerPropertyRoomController::class, 'update'])->whereNumber('property')->whereNumber('room')->name('rooms.update');
-            Route::delete('/{property}/rooms/{room}', [OwnerPropertyRoomController::class, 'destroy'])->whereNumber('property')->whereNumber('room')->name('rooms.destroy');
+            Route::post('/{property}/rooms', [OwnerPropertyRoomController::class, 'store'])->whereNumber('property')->middleware('throttle:30,1')->name('rooms.store');
+            Route::patch('/{property}/rooms/{room}', [OwnerPropertyRoomController::class, 'update'])->whereNumber('property')->whereNumber('room')->middleware('throttle:30,1')->name('rooms.update');
+            Route::delete('/{property}/rooms/{room}', [OwnerPropertyRoomController::class, 'destroy'])->whereNumber('property')->whereNumber('room')->middleware('throttle:30,1')->name('rooms.destroy');
 
             Route::get('/{property}/photos/{photo}', [PropertyPhotoController::class, 'owner'])
                 ->whereNumber('property')->whereNumber('photo')->name('photos.show');
@@ -344,12 +344,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                             Route::patch('/{property}', 'update')->whereNumber('property')->name('update');
                             Route::delete('/{property}', 'destroy')->whereNumber('property')->name('destroy');
                             Route::get('/{property}/rooms', [CompanyPropertyRoomController::class, 'index'])->whereNumber('property')->name('rooms.index');
-                            Route::post('/{property}/rooms', [CompanyPropertyRoomController::class, 'store'])->whereNumber('property')->name('rooms.store');
+                            Route::post('/{property}/rooms', [CompanyPropertyRoomController::class, 'store'])->whereNumber('property')->middleware('throttle:30,1')->name('rooms.store');
                             Route::patch('/{property}/rooms/{room}', [CompanyPropertyRoomController::class, 'update'])
-                                ->whereNumber('property')->whereNumber('room')->name('rooms.update');
+                                ->whereNumber('property')->whereNumber('room')->middleware('throttle:30,1')->name('rooms.update');
                             Route::delete('/{property}/rooms/{room}', [CompanyPropertyRoomController::class, 'destroy'])
-                                ->whereNumber('property')->whereNumber('room')->name('rooms.destroy');
-                            Route::post('/{property}/photos', 'uploadPhotos')->whereNumber('property')->name('photos.store');
+                                ->whereNumber('property')->whereNumber('room')->middleware('throttle:30,1')->name('rooms.destroy');
+                            Route::post('/{property}/photos', 'uploadPhotos')->whereNumber('property')->middleware('throttle:10,1')->name('photos.store');
                             Route::get('/{property}/photos/{photo}', [PropertyPhotoController::class, 'company'])
                                 ->whereNumber('property')->whereNumber('photo')->name('photos.show');
                             Route::delete('/{property}/photos/{photo}', 'deletePhoto')
