@@ -83,7 +83,12 @@ class GoogleAuthController extends Controller
                 ],
                 'required_profile_fields' => [
                     'role', 'gender', 'phone', 'national_id',
-                    'governorate', 'university', 'college', 'academic_year',
+                ],
+                'role_required_profile_fields' => [
+                    'student' => ['governorate', 'university', 'college', 'academic_year'],
+                    'tenant' => ['governorate'],
+                    'owner' => [],
+                    'broker' => [],
                 ],
                 'identity_document_required_for' => ['student', 'owner', 'broker'],
                 'student_verification_document_required_for' => ['student'],
