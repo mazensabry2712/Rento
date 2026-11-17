@@ -357,3 +357,9 @@ Favorite lists apply public audience rules: Tenant accounts see only regular apa
 When the user enables `include_rented`, search may include approved properties with zero remaining spaces or `availability_status=rented`. If the flag is off, only available properties with positive room-aware capacity are listed. The client can still combine the flag with explicit minimum/maximum remaining-capacity filters.
 
 Owner-hidden properties disappear from the public Favorites list and cannot be newly saved. Their saved favorite record is retained so restoring the listing can make it reappear. Owners/Brokers cannot favorite their own listings.
+
+ 
+
+### Registration and verification notifications — 2026-11-17
+
+The registration multipart request may include `fcm_token` and optional `device_name`. This registers the device without granting the pending account a normal API token. Google profile completion supports the same FCM fields. Flutter should handle notification event types `identity_document_approved/rejected`, `student_verification_approved/rejected`, and `account_approved/account_blocked`. Rejection events include the Admin reason; no uploaded-document or national-ID data is sent in notification payloads.
