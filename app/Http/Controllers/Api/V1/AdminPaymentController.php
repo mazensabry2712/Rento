@@ -26,7 +26,11 @@ class AdminPaymentController extends Controller
             ->when(isset($validated['to']), fn ($query) => $query->whereDate('created_at', '<=', $validated['to']))
             ->latest()
             ->paginate(30)
-            ->withQueryString();
+            ->withQueryString()
+            ->through(fn (Payment $payment): Payment => $payment->makeHidden([
+                'checkout_url',
+                'provider_metadata',
+            ]));
 
         return response()->json(['success' => true, 'data' => $payments]);
     }
@@ -39,6 +43,9 @@ class AdminPaymentController extends Controller
                 'payment' => $payment->load([
                     'user:id,full_name,email,phone',
                     'booking:id,property_id,tenant_id,status',
+                ])->makeHidden([
+                    'checkout_url',
+                    'provider_metadata',
                 ]),
                 'events' => \Illuminate\Support\Facades\DB::table('kashier_webhook_events')
                     ->where('merchant_order_id', $payment->merchant_order_id)
