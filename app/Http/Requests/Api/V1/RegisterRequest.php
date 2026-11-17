@@ -29,7 +29,7 @@ class RegisterRequest extends FormRequest
             'role' => ['required', 'string', Rule::in(UserRole::publicRegistrationValues())],
             'gender' => ['required', Rule::in(['male', 'female'])],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['required', 'string', 'max:32'],
+            'phone' => ['required', 'string', 'phone:EG'],
             'guardian_phone' => ['sometimes', 'nullable', 'string', 'phone:EG'],
             'secondary_phone' => ['sometimes', 'nullable', 'string', 'phone:EG'],
             'national_id' => ['required', 'string', 'digits:14'],
