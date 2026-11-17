@@ -429,3 +429,6 @@ The following additive backend work was committed directly to main after the pre
 
 
 **Latest privacy/migration hardening:** property detail no longer exposes owner/company phones to every authenticated visitor. Contact is shown only to the listing manager, Admin, approved booking requester, or authorized matching company workspace staff; Favorites retain the approved name-and-phone rule. Legacy deposit offer backfill now uses an explicit amount differing from rent; terms-only records preserve the default rent amount and optional terms.
+
+
+**Support follow-up:** replies and status changes to a registered user's support ticket now generate in-app notifications and queued FCM through the existing dispatcher. Guest support requests remain admin-managed without a recipient account.
