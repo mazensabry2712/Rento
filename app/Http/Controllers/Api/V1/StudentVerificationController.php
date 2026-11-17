@@ -30,9 +30,7 @@ class StudentVerificationController extends Controller
             throw new RuntimeException('The student verification document is missing.');
         }
 
-        $disk = str_starts_with($document->getMimeType() ?? '', 'image/')
-            ? 'all_photos'
-            : 'local';
+        $disk = 'local';
 
         $storedDocumentPath = $document->store(
             'verification-documents/'.$user->id,
