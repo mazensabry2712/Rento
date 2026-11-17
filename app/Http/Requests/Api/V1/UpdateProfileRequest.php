@@ -21,6 +21,10 @@ class UpdateProfileRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
+            if ($this->user()?->role?->value !== 'student' && $this->exists('smoking_status')) {
+                $validator->errors()->add('smoking_status', 'The smoking status field is only available to students.');
+            }
+
             if ($this->user()?->role?->value !== 'student'
                 || (! $this->exists('university') && ! $this->exists('college'))) {
                 return;
