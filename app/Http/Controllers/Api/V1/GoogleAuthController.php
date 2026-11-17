@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Rules\EgyptianMobilePhone;
+
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
@@ -93,10 +95,10 @@ class GoogleAuthController extends Controller
             'onboarding_token' => ['required', 'string', 'max:128'],
             'role' => ['required', 'string', Rule::in(UserRole::publicRegistrationValues())],
             'gender' => ['required', Rule::in(['male', 'female'])],
-            'phone' => ['required', 'string', 'phone:EG'],
+            'phone' => ['required', 'string', new EgyptianMobilePhone()],
             'national_id' => ['required', 'string', 'digits:14'],
-            'guardian_phone' => ['sometimes', 'nullable', 'string', 'phone:EG'],
-            'secondary_phone' => ['sometimes', 'nullable', 'string', 'phone:EG'],
+            'guardian_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
+            'secondary_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
             'governorate' => [
                 'required_if:role,student,tenant',
                 'string',
