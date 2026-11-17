@@ -16,6 +16,10 @@ class IdentityDocumentController extends Controller
     {
         abort_unless(in_array($request->user()->role?->value ?? $request->user()->role, ['student', 'owner', 'broker'], true), 403);
 
+        if ($request->user()->status !== 'approved') {
+            abort_unless($request->user()->tokenCan('identity-document:upload'), 403);
+        }
+
         $validated = $request->validate([
             'document' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
