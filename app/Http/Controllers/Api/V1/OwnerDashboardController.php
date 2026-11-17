@@ -58,7 +58,7 @@ class OwnerDashboardController extends Controller
 
         $uniqueStudentUsers = Booking::query()
             ->where('status', 'approved')
-            ->whereHas('property', fn (Builder $query) => $query->where('user_id', $owner->id))
+            ->whereHas('property', fn (Builder $query) => $query->where('user_id', $owner->id)->whereNull('company_id'))
             ->whereHas('tenant', fn (Builder $query) => $query->where('role', 'student'))
             ->distinct('tenant_id')
             ->count('tenant_id');
