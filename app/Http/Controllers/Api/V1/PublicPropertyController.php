@@ -40,7 +40,7 @@ class PublicPropertyController extends Controller
             ]))
             ->applySearchFilters($filters)
             ->when($request->filled('max_capacity'), fn ($query) => $query->whereRaw(
-                '(properties.capacity - '.Property::APPROVED_BOOKINGS_COUNT_SQL.') <= ?',
+                Property::REMAINING_SPOTS_SQL.' <= ?',
                 [$request->integer('max_capacity')],
             ))
             ->applySearchSort($filters['sort'] ?? null)
