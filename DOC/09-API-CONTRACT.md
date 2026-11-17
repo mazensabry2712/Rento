@@ -20,12 +20,13 @@ HTTP: 200، 201، 401، 403، 404، 409، 422، 429.
 | POST | /api/v1/auth/logout | Bearer | fcm_token اختياري لحذف Token الجهاز الحالي ثم إبطال التوكن الحالي |
 | GET | /api/v1/auth/me | Bearer | المستخدم الحالي |
 
-Register common: full_name، role، gender، email، phone، national_id، password، password_confirmation.
-Student adds: governorate، college، verification_document (multipart).
-Tenant adds: governorate.
-Owner adds no role-specific fields.
-
-Registration creates users.status=pending and returns the user without a token. Flutter displays a waiting-for-approval state. Login issues a token only for status=approved. Pending and blocked login attempts return HTTP 403 with code=account_pending or account_blocked. Successful login updates last_login_at.
+Register common: `full_name`, `role`, `gender`, `email`, `phone`, `national_id`, `password`, `password_confirmation`; optional `guardian_phone`, `secondary_phone`, and `device_name`.
+- Student: `governorate`, `university`, `college`, `academic_year`, `identity_document`, and `verification_document` (multipart).
+- Tenant: `governorate`; identity/student documents are not required.
+- Owner/Broker: `identity_document` (multipart); no student education fields or governorate.
+- Identity documents are private uploads. Registration creates `users.status=pending` and returns no normal application token. Student/Owner/Broker accounts require the identity document to be approved before Admin can approve the account; Students additionally require their student document to be approved.
+- Login issues a full token only for an approved account. Pending accounts normally receive HTTP 403 `account_pending`; when one of their required documents has been rejected, login can issue a 30-minute upload-only token with no other API ability. Blocked accounts return HTTP 403 `account_blocked`.
+- Successful login updates `last_login_at`; login/logout support optional `fcm_token`.
 
 ### FCM Token ضمن Login / Logout
 - Login request يدعم `fcm_token` اختياريًا؛ عدم وجود Token (مثل رفض إذن Push) لا يمنع تسجيل الدخول.
@@ -35,7 +36,7 @@ Registration creates users.status=pending and returns the user without a token. 
 - لا يحذف Logout Tokens الأجهزة الأخرى.
 - يسمح التصميم بأكثر من FCM Token للمستخدم الواحد.
 
-حالة التنفيذ: هذا العقد مستهدف ولم يكن موجودًا في AuthController/LoginRequest وقت آخر مراجعة للكود.
+حالة التنفيذ الحالية موثقة في القسم 16 وما بعده؛ البنود أعلاه تعكس عقد الكود الحالي على main، لا مجرد هدف مستقبلي.
 
 ## Password Management
 | Method | Endpoint | Auth | Request |
@@ -130,13 +131,13 @@ These are additive administrator-facing detail fields. The simplified deposit re
 | Method | Endpoint | الاستخدام |
 |---|---|---|
 | GET | /api/v1/properties | بحث وقائمة العقارات المعتمدة |
-| GET | /api/v1/properties/{id} | تفاصيل عقار معتمد؛ يتطلب Bearer وحسابًا معتمدًا في Backend الحالي |
+| GET | /api/v1/properties/{id} | Public safe details for approved property; guest access is allowed, private location and contacts are role/booking-gated |
 
 Query fields implemented: `q` (يشمل البحث بعنوان الإعلان أو كوده أو منطقته أو ملاحظاته), `district`, `governorate`, `city`, `property_type`, `min_price`, `max_price`, `min_rooms`, `capacity`, `min_capacity`, `max_capacity`, `housing_type`, `include_rented`, `sort`, and `per_page` (max 50).
 
 - `capacity` (مفتاح التوافق مع Flutter الحالي) و`min_capacity` كلاهما يحددان **الحد الأدنى للأماكن المتبقية** في السكن الطلابي، وليس السعة الأصلية. `capacity=0` يعني عدم وضع حد أدنى، و`capacity=1` يعرض أي سكن به مكان واحد أو أكثر، و`capacity=3` يعرض ما تبقى به 3 أماكن أو أكثر. عند إرسال الاسمين معًا يطبق Backend القيمة الأكبر.
 - `max_capacity` يحدد الحد الأعلى للأماكن المتبقية، ويجب ألا يقل عن أي حد أدنى مرسل.
-- السعة الأصلية المخزنة في `properties.capacity` لا تتغير. قيمة `available_spots` في نتائج البحث والتفاصيل تساوي `capacity - عدد الحجوزات المعتمدة`. كل حجز `approved` يشغل مكانًا واحدًا؛ `pending` و`rejected` و`cancelled` لا تستهلك أماكن.
+- السعة الأصلية في العقار تظل متوافقة مع الإعلانات القديمة. عند وجود غرف، `available_spots` يساوي مجموع أسرة الغرف النشطة ناقص `beds_count` للحجوزات المعتمدة في هذه الغرف. دون مخزون غرف، يستخدم Backend `properties.capacity` ناقص مجموع `beds_count` للحجوزات المعتمدة. الطلبات `pending` و`rejected` و`cancelled` لا تستهلك أماكن.
 - البحث العادي لا يعرض السكن الذي امتلأ (`available_spots=0`) أو الذي ضبطه المالك كمؤجر (`availability_status = 'rented'`). عند اعتماد آخر مكان تُحوّل حالة العقار تلقائيًا إلى `rented`. كما يمنع Backend قبول حجوزات تتجاوز السعة المتاحة.
 
 - `governorate`: يقبل القيمة الإنجليزية `value` من `GET /api/v1/lookups/governorates` أو الاسم العربي `label` الظاهر للمستخدم.
