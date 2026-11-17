@@ -367,3 +367,10 @@ The support inbox UI and assignee API are source-implemented. Remaining acceptan
 A dedicated `/admin/identity-documents` page is now available in the internal Admin dashboard. It uses the existing protected Admin identity-document API to list Student/Owner/Broker identity cards, filter by review status and user role, search by name/email/phone, inspect owner and file metadata, download the private document, approve it or reject it with a recorded reason. Identity review remains distinct from student enrollment verification and final account activation.
 
 The UI is source-implemented. Remaining gates are privacy/retention policy approval, real browser review, and the requested TypeScript/Vite build, API tests and migration/CI verification. No tests, builds, migrations, CI or deployment were run for this change.
+
+
+## 22. Admin public contact settings screen — 2026-11-17
+
+A dedicated `/admin/contact-settings` page now lets legacy Admin users manage WhatsApp, support email, Facebook, Instagram and TikTok through the existing Admin contact-settings API. WhatsApp accepts the existing API's phone-number or HTTPS-link formats; social links remain HTTPS-only; blank values clear saved public values. The screen displays a preview of the public links returned by the controller and preserves the existing `/api/v1/contact` client contract.
+
+The screen is source-implemented. Remaining release gates are entering the real approved business contact details, checking the public endpoint from the actual client, and running the requested UI/API verification. No build, tests, migrations, CI or deployment was run for this change.
