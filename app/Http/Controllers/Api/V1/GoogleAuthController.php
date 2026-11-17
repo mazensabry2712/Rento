@@ -80,7 +80,7 @@ class GoogleAuthController extends Controller
                     'email' => $identity['email'],
                 ],
                 'required_profile_fields' => [
-                    'role', 'gender', 'phone', 'national_id', 'identity_document',
+                    'role', 'gender', 'phone', 'national_id',
                     'governorate', 'university', 'college', 'academic_year',
                 ],
             ],
@@ -117,7 +117,7 @@ class GoogleAuthController extends Controller
                 'prohibited_unless:role,student',
             ],
             'identity_document' => ['required_if:role,student,owner,broker', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_if:role,tenant'],
-            'verification_document' => ['sometimes', 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_unless:role,student'],
+            'verification_document' => ['required_if:role,student', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_unless:role,student'],
             'device_name' => ['sometimes', 'nullable', 'string', 'max:100'],
         ]);
 
