@@ -363,3 +363,9 @@ Owner-hidden properties disappear from the public Favorites list and cannot be n
 ### Registration and verification notifications — 2026-11-17
 
 The registration multipart request may include `fcm_token` and optional `device_name`. This registers the device without granting the pending account a normal API token. Google profile completion supports the same FCM fields. Flutter should handle notification event types `identity_document_approved/rejected`, `student_verification_approved/rejected`, and `account_approved/account_blocked`. Rejection events include the Admin reason; no uploaded-document or national-ID data is sent in notification payloads.
+
+ 
+
+### Pending verification retry screen — 2026-11-17
+
+A restricted pending-login response contains `required_uploads` and `rejection_reasons`. Display the returned reason beside the matching upload field, then submit only the rejected file to its upload endpoint. The token expires after 30 minutes and cannot access normal application features. FCM registration may be sent on ordinary registration or Google profile completion to receive review notifications.
