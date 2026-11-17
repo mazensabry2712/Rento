@@ -20,7 +20,7 @@ HTTP: 200، 201، 401، 403، 404، 409، 422، 429.
 | POST | /api/v1/auth/logout | Bearer | fcm_token اختياري لحذف Token الجهاز الحالي ثم إبطال التوكن الحالي |
 | GET | /api/v1/auth/me | Bearer | المستخدم الحالي |
 
-Register common: `full_name`, `role`, `gender`, `email`, `phone`, `national_id`, `password`, `password_confirmation`; optional `guardian_phone`, `secondary_phone`, and `device_name`.
+Register common: `full_name`, `role`, `gender`, `email`, `phone`, `national_id`, `password`, `password_confirmation`; optional `guardian_phone`, `secondary_phone`, `device_name`, and `fcm_token`.
 - Student: `governorate`, `university`, `college`, `academic_year`, `identity_document`, and `verification_document` (multipart).
 - Tenant: `governorate`; identity/student documents are not required.
 - Owner/Broker: `identity_document` (multipart); no student education fields or governorate.
@@ -589,3 +589,14 @@ Company property edits cannot overwrite room-derived `monthly_price`, `capacity`
   - `student_verification_approved`, `student_verification_rejected`
   - `account_approved`, `account_blocked`
 - Notifications are stored in the existing Laravel database notification channel and queued for FCM where configured. Rejection notifications contain the Admin-provided reason, but never include identity-document contents or national-ID values.
+
+ 
+
+### Pending login rejection reasons — 2026-11-17
+
+When a pending account receives a restricted upload-only token after a rejected document, the response includes:
+- `required_uploads`: the document fields that may be re-submitted.
+- `rejection_reasons`: a map keyed by `identity_document` and/or `verification_document`, containing the Admin-provided reason when available.
+The temporary token remains limited to the document upload endpoints for 30 minutes. The response does not grant profile, booking, property, payment or notification-list access.
+
+Normal registration accepts optional `fcm_token` and `device_name`; the FCM token is saved during account creation so pending users can receive moderation decisions before their first approved login.
