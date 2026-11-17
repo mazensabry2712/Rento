@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\StoreBookingRequest;
 use App\Http\Resources\Api\V1\BookingDetailResource;
@@ -43,6 +44,16 @@ class BookingController extends Controller
                 ]);
             }
 
+            if ($property->property_type === 'student') {
+                $expectedHousingType = $request->user()->gender === 'male' ? 'boys' : 'girls';
+
+                if ($property->housing_type !== $expectedHousingType) {
+                    throw ValidationException::withMessages([
+                        'property_id' => ['This student housing is not available for your gender.'],
+                    ]);
+                }
+            }
+
             $hasActiveBooking = $property->bookings()
                 ->where('tenant_id', $request->user()->id)
                 ->whereIn('status', ['pending', 'approved'])
@@ -54,21 +65,91 @@ class BookingController extends Controller
                 ]);
             }
 
-            if ($property->capacity !== null) {
-                $approvedBookingsCount = $property->bookings()
-                    ->where('status', 'approved')
-                    ->count();
+            $activeRooms = $property->rooms()->where('is_active', true);
+            $hasRooms = (clone $activeRooms)->exists();
+            $roomId = $validated['room_id'] ?? null;
+            $bedsCount = 1;
+            $rentSnapshot = [
+                'amount' => (float) $property->monthly_price,
+                'currency' => 'EGP',
+                'pricing_unit' => 'property',
+                'unit_price' => (float) $property->monthly_price,
+                'beds_count' => 1,
+                'room_name' => null,
+            ];
 
-                if ($approvedBookingsCount >= (int) $property->capacity) {
+            if ($hasRooms) {
+                if ($roomId === null) {
                     throw ValidationException::withMessages([
-                        'property_id' => ['No available places remain in this property.'],
+                        'room_id' => ['Choose one of the available rooms before requesting this property.'],
                     ]);
+                }
+
+                $room = (clone $activeRooms)->lockForUpdate()->whereKey($roomId)->first();
+                if ($room === null) {
+                    throw ValidationException::withMessages([
+                        'room_id' => ['The selected room is not active in this property.'],
+                    ]);
+                }
+
+                $occupiedBeds = (int) $room->bookings()
+                    ->where('status', 'approved')
+                    ->sum('beds_count');
+
+                if ($room->pricing_unit === 'room') {
+                    if ($occupiedBeds > 0) {
+                        throw ValidationException::withMessages([
+                            'room_id' => ['This room has already been booked.'],
+                        ]);
+                    }
+
+                    $bedsCount = (int) $room->beds_count;
+                    $rentAmount = (float) $room->monthly_price;
+                } else {
+                    $bedsCount = (int) ($validated['beds_count'] ?? 1);
+                    if ($bedsCount > ((int) $room->beds_count - $occupiedBeds)) {
+                        throw ValidationException::withMessages([
+                            'beds_count' => ['The selected room does not have enough available beds.'],
+                        ]);
+                    }
+
+                    $rentAmount = round((float) $room->monthly_price * $bedsCount, 2);
+                }
+
+                $rentSnapshot = [
+                    'amount' => $rentAmount,
+                    'currency' => 'EGP',
+                    'pricing_unit' => $room->pricing_unit,
+                    'unit_price' => (float) $room->monthly_price,
+                    'beds_count' => $bedsCount,
+                    'room_name' => $room->name,
+                ];
+            } else {
+                if ($roomId !== null || isset($validated['beds_count'])) {
+                    throw ValidationException::withMessages([
+                        'room_id' => ['This property does not use room-based bookings.'],
+                    ]);
+                }
+
+                if ($property->capacity !== null) {
+                    $approvedBookingsCount = $property->bookings()
+                        ->where('status', 'approved')
+                        ->count();
+
+                    if ($approvedBookingsCount >= (int) $property->capacity) {
+                        throw ValidationException::withMessages([
+                            'property_id' => ['No available places remain in this property.'],
+                        ]);
+                    }
                 }
             }
 
             return Booking::query()->create([
                 'property_id' => $property->id,
                 'tenant_id' => $request->user()->id,
+                'room_id' => $roomId,
+                'beds_count' => $bedsCount,
+                'rent_snapshot' => $rentSnapshot,
                 'status' => 'pending',
                 'notes' => $validated['notes'] ?? null,
                 'deposit_snapshot' => PropertyDeposit::snapshot($property),
