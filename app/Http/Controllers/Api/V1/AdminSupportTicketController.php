@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\SupportTicket;
+use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -67,6 +68,33 @@ class AdminSupportTicketController extends Controller
 
         if ($changes !== []) {
             $ticket->fill($changes)->save();
+
+            $ticket->loadMissing('user');
+
+            if ($ticket->user !== null) {
+                $reference = 'SUP-'.str_pad((string) $ticket->id, 8, '0', STR_PAD_LEFT);
+                $hasReply = array_key_exists('admin_reply', $changes);
+                $statusLabel = match ($ticket->status) {
+                    'in_progress' => 'قيد المعالجة',
+                    'resolved' => 'تم الحل',
+                    'closed' => 'مغلقة',
+                    default => 'مفتوحة',
+                };
+
+                app(NotificationDispatcher::class)->send(
+                    $ticket->user,
+                    $hasReply ? 'support_ticket_replied' : 'support_ticket_status_updated',
+                    $hasReply ? 'يوجد رد جديد من دعم RENTO' : 'تم تحديث حالة طلب الدعم',
+                    $hasReply
+                        ? 'تم الرد على طلب الدعم '.$reference.'. افتح الطلب لقراءة الرد.'
+                        : 'تم تحديث حالة طلب الدعم '.$reference.' إلى: '.$statusLabel.'.',
+                    [
+                        'ticket_id' => (string) $ticket->id,
+                        'ticket_reference' => $reference,
+                        'status' => $ticket->status,
+                    ],
+                );
+            }
         }
 
         return response()->json([
