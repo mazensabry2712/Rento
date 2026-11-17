@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Rules\EgyptianMobilePhone;
+
 use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -29,9 +31,9 @@ class RegisterRequest extends FormRequest
             'role' => ['required', 'string', Rule::in(UserRole::publicRegistrationValues())],
             'gender' => ['required', Rule::in(['male', 'female'])],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['required', 'string', 'phone:EG'],
-            'guardian_phone' => ['sometimes', 'nullable', 'string', 'phone:EG'],
-            'secondary_phone' => ['sometimes', 'nullable', 'string', 'phone:EG'],
+            'phone' => ['required', 'string', new EgyptianMobilePhone()],
+            'guardian_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
+            'secondary_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
             'national_id' => ['required', 'string', 'digits:14'],
             'password' => [
                 'required',
