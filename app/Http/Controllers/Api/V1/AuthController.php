@@ -60,6 +60,11 @@ class AuthController extends Controller
                         throw new RuntimeException('The student verification document is missing.');
                     }
 
+                    $documentChecksum = hash_file('sha256', $document->getPathname());
+                    if (! is_string($documentChecksum)) {
+                        throw new RuntimeException('The student verification document checksum could not be calculated.');
+                    }
+
                     $storedDocumentPath = $document->store(
                         'verification-documents/'.$user->id,
                         'local',
@@ -78,12 +83,18 @@ class AuthController extends Controller
                         'original_name' => $document->getClientOriginalName(),
                         'mime_type' => $document->getMimeType() ?? 'application/octet-stream',
                         'size_bytes' => $document->getSize() ?? 0,
+                        'checksum_sha256' => $documentChecksum,
                         'review_status' => 'pending',
                     ]);
                 }
 
                 $identityDocument = $request->file('identity_document');
                 if ($identityDocument instanceof UploadedFile) {
+                    $identityChecksum = hash_file('sha256', $identityDocument->getPathname());
+                    if (! is_string($identityChecksum)) {
+                        throw new RuntimeException('The identity document checksum could not be calculated.');
+                    }
+
                     $identityPath = $identityDocument->store(
                         'identity-documents/'.$user->id,
                         'local',
@@ -102,6 +113,7 @@ class AuthController extends Controller
                         'original_name' => basename($identityDocument->getClientOriginalName()),
                         'mime_type' => $identityDocument->getMimeType() ?? 'application/octet-stream',
                         'size_bytes' => $identityDocument->getSize() ?? 0,
+                        'checksum_sha256' => $identityChecksum,
                         'review_status' => 'pending',
                     ]);
                 }
