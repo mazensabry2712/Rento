@@ -7,6 +7,7 @@ import { renderPlatformAuditPage } from './platform-audit';
 import { renderSupportTicketsPage } from './support';
 import { renderIdentityDocumentsPage } from './identity-documents';
 import { renderContactSettingsPage } from './contact-settings';
+import { renderPaymentsPage } from './payments';
 
 type R = Record<string, any>;
 const role: R = { student: 'طالب', tenant: 'مستأجر', owner: 'مالك', broker: 'سمسار' };
@@ -237,6 +238,7 @@ export function renderSectionPage(root: HTMLElement, path: string): void {
     if (key === 'content') return contentManager(root);
     if (key === 'amenities') return amenitiesPage(root);
     if (key === 'reviews') return reviewsPage(root);
+    if (key === 'payments') return renderPaymentsPage(root);
     if (key === 'contact-settings') return renderContactSettingsPage(root);
     if (key === 'identity-documents') return renderIdentityDocumentsPage(root);
     if (key === 'support-tickets') return renderSupportTicketsPage(root);
