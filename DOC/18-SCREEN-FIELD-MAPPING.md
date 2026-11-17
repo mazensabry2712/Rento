@@ -377,3 +377,8 @@ Room management must disable the deactivate action when pending or approved book
  
 
 When a pending user signs in to re-submit a rejected document, Flutter may include the current `fcm_token` and `device_name`. The Backend saves this device to the pending user before issuing the restricted upload-only token; this lets the user receive the later account-approval notification without requiring an earlier FCM registration.
+
+
+### Contact display rules — 2026-11-17
+
+Do not assume a signed-in user can see owner/company phone numbers on Property Details. Search and public detail display name only. Show phone only for the listing Owner/Broker, Admin, approved booking requester, or authorized company workspace staff. Favorites are the explicit exception and continue to show owner display name plus phone, without owner email or personal account ID. The location_visible flag independently controls exact address and coordinates.
