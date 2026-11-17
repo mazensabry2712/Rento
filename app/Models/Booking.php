@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'property_id',
     'tenant_id',
+    'room_id',
+    'beds_count',
     'status',
     'notes',
     'deposit_snapshot',
@@ -26,6 +28,7 @@ class Booking extends Model
     {
         return [
             'deposit_snapshot' => 'array',
+            'beds_count' => 'integer',
         ];
     }
 
@@ -49,6 +52,16 @@ class Booking extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(User::class, 'tenant_id');
+    }
+
+    /**
+     * Get the room selected by this booking, if it is room-based.
+     *
+     * @return BelongsTo<PropertyRoom, $this>
+     */
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(PropertyRoom::class, 'room_id');
     }
 
     /**
