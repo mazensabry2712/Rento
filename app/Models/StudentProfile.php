@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'user_id',
     'college',
+    'university',
+    'academic_year',
     'verification_status',
     'verified_at',
     'verified_by_admin_id',
