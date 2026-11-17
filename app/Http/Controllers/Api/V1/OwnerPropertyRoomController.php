@@ -33,7 +33,7 @@ class OwnerPropertyRoomController extends Controller
         $room = DB::transaction(function () use ($property, $validated): PropertyRoom {
             $lockedProperty = Property::query()->lockForUpdate()->findOrFail($property->id);
 
-            if ($lockedProperty->bookings()->exists()) {
+            if (! $lockedProperty->rooms()->exists() && $lockedProperty->bookings()->exists()) {
                 throw new ConflictHttpException('Room inventory must be configured before booking requests are created for this property.');
             }
 
