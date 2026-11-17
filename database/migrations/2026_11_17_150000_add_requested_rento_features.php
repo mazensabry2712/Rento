@@ -42,10 +42,7 @@ return new class extends Migration
         if (Schema::hasTable('properties') && Schema::hasColumn('properties', 'deposit_amount')) {
             DB::table('properties')
                 ->whereNotNull('deposit_amount')
-                ->where(function ($query): void {
-                    $query->whereColumn('deposit_amount', '!=', 'monthly_price')
-                        ->orWhereNotNull('deposit_terms');
-                })
+                ->whereColumn('deposit_amount', '!=', 'monthly_price')
                 ->update(['deposit_is_offer' => true]);
         }
 
