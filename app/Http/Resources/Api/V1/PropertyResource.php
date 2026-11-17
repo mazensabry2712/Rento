@@ -117,7 +117,7 @@ class PropertyResource extends JsonResource
                 'sort_order' => $photo->sort_order,
                 'is_cover' => $photo->is_cover,
             ])->all()),
-            'rooms' => $this->whenLoaded('rooms', fn (): array => $this->rooms->map(function ($room) use ($request): array {
+            'rooms' => $this->whenLoaded('rooms', fn (): array => $this->rooms->where('is_active', true)->map(function ($room) use ($request): array {
                 $occupiedBeds = (int) $room->bookings()
                     ->where('status', 'approved')
                     ->sum('beds_count');
