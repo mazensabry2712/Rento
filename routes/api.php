@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\V1\BrokerCommissionOfferController;
 use App\Http\Controllers\Api\V1\AdminSupportTicketController;
 use App\Http\Controllers\Api\V1\AdminPaymentController;
 use App\Http\Controllers\Api\V1\AdminIdentityDocumentController;
+use App\Http\Controllers\Api\V1\AdminContactSettingsController;
 use App\Http\Controllers\Api\V1\AdminBrokerCommissionOfferController;
 use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\ChangePasswordController;
@@ -101,6 +102,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/auth/password/change', ChangePasswordController::class)->middleware('throttle:5,1')->name('auth.password.change');
         Route::post('/profile/change-password', ChangePasswordController::class)->middleware('throttle:5,1')->name('profile.password.change');
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+        Route::get('/support/tickets', [SupportTicketController::class, 'index'])->name('support.tickets.index');
+        Route::get('/support/tickets/{ticket}', [SupportTicketController::class, 'show'])->whereNumber('ticket')->name('support.tickets.show');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->middleware('throttle:10,1')->name('profile.avatar.update');
         Route::post('/profile/verification-document', [StudentVerificationController::class, 'store'])
@@ -187,6 +190,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:admin', 'admin.activity'])
         ->prefix('admin')->name('admin.')->group(function (): void {
+            Route::prefix('contact-settings')->name('contact-settings.')->controller(AdminContactSettingsController::class)->group(function (): void {
+                Route::get('/', 'show')->name('show');
+                Route::put('/', 'update')->name('update');
+            });
             Route::prefix('users')->name('users.')->controller(AdminUserModerationController::class)->group(function (): void {
                 Route::get('/', 'index')->name('index');
                 Route::get('/{user}', 'show')->whereNumber('user')->name('show');
