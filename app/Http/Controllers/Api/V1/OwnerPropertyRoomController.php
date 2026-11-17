@@ -154,7 +154,9 @@ class OwnerPropertyRoomController extends Controller
      */
     private function payload(PropertyRoom $room): array
     {
-        $occupied = (int) ($room->approved_booked_beds_count ?? 0);
+        $occupied = array_key_exists('approved_booked_beds_count', $room->getAttributes())
+            ? (int) $room->approved_booked_beds_count
+            : (int) $room->bookings()->where('status', 'approved')->sum('beds_count');
 
         return [
             'id' => $room->id,
