@@ -102,7 +102,9 @@ class OwnerDashboardController extends Controller
         $properties = Property::query()
             ->where('user_id', $request->user()->id)
             ->when($filter === 'student_housing', fn (Builder $query) => $query->where('property_type', 'student'))
-            ->when($filter === 'hidden', fn (Builder $query) => $query->where('availability_status', 'rented'))
+            ->when($filter === 'hidden', fn (Builder $query) => $query->where(fn (Builder $hidden) => $hidden
+                ->where('is_hidden', true)
+                ->orWhere('availability_status', 'rented')))
             ->when($filter === 'pending_review', fn (Builder $query) => $query
                 ->where('status', 'pending')->whereNotNull('submitted_at'))
             ->when($filter === 'rejected', fn (Builder $query) => $query->where('status', 'cancelled'))
@@ -113,7 +115,7 @@ class OwnerDashboardController extends Controller
             ->withQueryString();
 
         return PropertyResource::collection($properties)
-            ->additional(['success' => true, 'data' => ['active_filter' => $filter]])
+            ->additional(['success' => true, 'active_filter' => $filter])
             ->response();
     }
 }
