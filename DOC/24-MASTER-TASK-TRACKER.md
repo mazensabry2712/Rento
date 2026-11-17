@@ -414,3 +414,7 @@ The following additive backend work was committed directly to main after the pre
  
 
 **Pending-account notification path:** normal registration and Google profile completion now accept optional FCM device tokens, so Admin document/account decisions can generate in-app and FCM notifications before the user obtains a full approved-account token. Added event types for identity/student verification approval/rejection and account approval/blocking. Device registration remains optional and does not grant application access.
+
+ 
+
+**Pending rejection UX:** restricted login now returns `rejection_reasons` keyed by the rejected upload field, in addition to the upload ability list. Flutter can display why each document was rejected even when FCM is unavailable. FCM token registration is supported during normal registration as well as Google onboarding/login.
