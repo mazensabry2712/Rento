@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\CompanyAuditController;
 use App\Http\Controllers\Api\V1\CompanyAuthController;
 use App\Http\Controllers\Api\V1\CompanyBookingController;
 use App\Http\Controllers\Api\V1\CompanyPropertyController;
+use App\Http\Controllers\Api\V1\CompanyPropertyRoomController;
 use App\Http\Controllers\Api\V1\CompanySettingsController;
 use App\Http\Controllers\Api\V1\CompanyStaffController;
 use App\Http\Controllers\Api\V1\FavoriteController;
@@ -342,6 +343,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                             Route::get('/{property}', 'show')->whereNumber('property')->name('show');
                             Route::patch('/{property}', 'update')->whereNumber('property')->name('update');
                             Route::delete('/{property}', 'destroy')->whereNumber('property')->name('destroy');
+                            Route::get('/{property}/rooms', [CompanyPropertyRoomController::class, 'index'])->whereNumber('property')->name('rooms.index');
+                            Route::post('/{property}/rooms', [CompanyPropertyRoomController::class, 'store'])->whereNumber('property')->name('rooms.store');
+                            Route::patch('/{property}/rooms/{room}', [CompanyPropertyRoomController::class, 'update'])
+                                ->whereNumber('property')->whereNumber('room')->name('rooms.update');
+                            Route::delete('/{property}/rooms/{room}', [CompanyPropertyRoomController::class, 'destroy'])
+                                ->whereNumber('property')->whereNumber('room')->name('rooms.destroy');
                             Route::post('/{property}/photos', 'uploadPhotos')->whereNumber('property')->name('photos.store');
                             Route::get('/{property}/photos/{photo}', [PropertyPhotoController::class, 'company'])
                                 ->whereNumber('property')->whereNumber('photo')->name('photos.show');
