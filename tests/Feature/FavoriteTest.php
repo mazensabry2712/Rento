@@ -228,7 +228,7 @@ it('lists favorites newest first and only for the current user', function () {
 });
 
 it('hides favorites whose property is no longer visible without erroring', function () {
-    $student = User::factory()->student()->create();
+    $student = User::factory()->student()->create(['gender' => 'male']);
     $visible = favoritableProperty();
     $archived = favoritableProperty();
     $cancelled = favoritableProperty();
