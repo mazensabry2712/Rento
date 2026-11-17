@@ -2,17 +2,13 @@
   "info": {
     "_postman_id": "8cf8f315-7c38-4e2b-a5e7-7c5e5f26a001",
     "name": "RENTO API - Implemented Backend",
-    "description": "Postman collection aligned with the implemented routes on main. Covers registration, pending/approved/blocked accounts, owner property approval/cancellation, student document review, profiles and password management. Public property search/favorites/notifications are intentionally excluded because they are not implemented in this backend snapshot.",
+    "description": "Postman collection aligned with implemented RENTO API routes. Covers account approval, property moderation, booking requests, notifications/FCM, reports, profiles and support tickets. Set the active RENTO-Local environment before running the flows; additional public discovery, room, payment and company workspace routes are documented in DOC/09.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
     "type": "noauth"
   },
   "variable": [
-    {
-      "key": "base_url",
-      "value": "http://127.0.0.1:8000/api/v1"
-    },
     {
       "key": "admin_email",
       "value": "admin@smsark.com"
@@ -127,6 +123,18 @@
     },
     {
       "key": "report_id",
+      "value": ""
+    },
+    {
+      "key": "support_ticket_id",
+      "value": ""
+    },
+    {
+      "key": "owner_support_ticket_id",
+      "value": ""
+    },
+    {
+      "key": "support_attachment_id",
       "value": ""
     }
   ],
@@ -3022,6 +3030,434 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "10 - Support Tickets",
+      "description": "Guest and authenticated ticket submission, private attachments, user ticket history and Admin triage.",
+      "item": [
+        {
+          "name": "01 - Get Public Contact Settings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/contact",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Public contact payload is returned\", function () { pm.expect(json.success).to.eql(true); pm.expect(json.data).to.have.property(\"contact\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Submit Guest Support Ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/support/tickets",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Guest\",\n  \"email\": \"guest@example.com\",\n  \"subject\": \"RENTO support API check\",\n  \"category\": \"technical\",\n  \"message\": \"This is a Postman guest support ticket used to verify the support ticket intake workflow.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Guest ticket reference is returned\", function () { pm.expect(json.success).to.eql(true); pm.expect(json.data.ticket.reference).to.match(/^SUP-/); });",
+                  "pm.collectionVariables.set(\"support_ticket_id\", String(json.data.ticket.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Submit Guest Ticket With Private Attachment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/support/tickets",
+            "description": "Select a JPG, PNG or PDF file up to 5 MB in attachments[0] before sending. The response saves support_ticket_id. Guests cannot download their file through the account-owned ticket endpoint; use the Admin request below.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "name",
+                  "value": "Postman Guest",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "guest@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "subject",
+                  "value": "Private support attachment check",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "technical",
+                  "type": "text"
+                },
+                {
+                  "key": "message",
+                  "value": "This ticket verifies that an uploaded file is stored privately and exposed only to authorized Admin staff.",
+                  "type": "text"
+                },
+                {
+                  "key": "attachments[0]",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set(\"support_ticket_id\", String(json.data.ticket.id));",
+                  "pm.test(\"Private attachment was accepted\", function () { pm.expect(json.data.ticket.attachment_count).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Owner Submit Authenticated Ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/support/tickets",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Authenticated support API check\",\n  \"category\": \"account\",\n  \"message\": \"This is a support ticket submitted while signed in as the approved owner account.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set(\"owner_support_ticket_id\", String(pm.response.json().data.ticket.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Owner List My Tickets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/support/tickets",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Owner Show My Ticket",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/support/tickets/{{owner_support_ticket_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const attachments = pm.response.json().data.ticket.attachments || [];",
+                  "if (attachments.length) pm.collectionVariables.set(\"support_attachment_id\", String(attachments[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Admin List Support Tickets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/support-tickets?status=open&category=technical&priority=normal",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Admin Show Ticket And Capture Attachment ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/support-tickets/{{support_ticket_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const attachments = pm.response.json().data.ticket.attachments || [];",
+                  "if (attachments.length) pm.collectionVariables.set(\"support_attachment_id\", String(attachments[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Admin Assign Prioritize And Reply",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/support-tickets/{{support_ticket_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"technical\",\n  \"priority\": \"high\",\n  \"assigned_admin_id\": \"{{admin_id}}\",\n  \"status\": \"in_progress\",\n  \"reply\": \"Your request has been received and assigned to the support team.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const ticket = pm.response.json().data.ticket;",
+                  "pm.test(\"Ticket triage changes are saved\", function () { pm.expect(ticket.priority).to.eql(\"high\"); pm.expect(ticket.status).to.eql(\"in_progress\"); pm.expect(ticket.assigned_admin_id).to.eql(Number(pm.collectionVariables.get(\"admin_id\"))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 - Admin Download Private Attachment",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/support-tickets/{{support_ticket_id}}/attachments/{{support_attachment_id}}",
+            "description": "Run after request 08 has captured an attachment ID. Expected response is the original file download.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "11 - Owner Download Own Private Attachment",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/support/tickets/{{owner_support_ticket_id}}/attachments/{{support_attachment_id}}",
+            "description": "Run only when the authenticated owner's ticket has an attachment. The server checks both ticket ownership and attachment membership.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
         }
       ]
     }
