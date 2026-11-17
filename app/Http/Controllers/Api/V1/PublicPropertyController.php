@@ -144,7 +144,7 @@ class PublicPropertyController extends Controller
                     ->where('status', 'approved'),
             ]))
             ->withApprovedBookingsCount()
-            ->with(['owner', 'company', 'photos', 'amenities'])
+            ->with(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->withApprovedReviewSummary()
             ->where('is_approved', true)
             ->where('status', 'approved')
