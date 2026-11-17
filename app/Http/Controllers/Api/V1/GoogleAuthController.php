@@ -416,6 +416,15 @@ class GoogleAuthController extends Controller
             if ($abilities !== []) {
                 $deviceName = $validated['device_name'] ?? 'rento-google-resubmission';
                 $token = $user->createToken($deviceName, $abilities, now()->addMinutes(30));
+
+                if (filled($validated['fcm_token'] ?? null)) {
+                    app(FcmDeviceTokenManager::class)->register(
+                        $user,
+                        $validated['fcm_token'],
+                        $deviceName,
+                    );
+                }
+
                 $rejectionReasons = [];
 
                 if (in_array('identity-document:upload', $abilities, true)) {
