@@ -7,7 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
 use App\Services\FcmDeviceTokenManager;
-use Google\Client as GoogleClient;
+use App\Services\Auth\GoogleIdTokenVerifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -318,28 +318,21 @@ class GoogleAuthController extends Controller
         }
 
         try {
-            $client = new GoogleClient(['client_id' => $clientId]);
-            $payload = $client->verifyIdToken($idToken);
-        } catch (Throwable) {
-            $payload = false;
-        }
+            $identity = app(GoogleIdTokenVerifier::class)->verify($idToken, $clientId);
+        } catch (Throwable $exception) {
+            report($exception);
 
-        if (! is_array($payload)
-            || ! filled($payload['sub'] ?? null)
-            || ! filter_var($payload['email'] ?? null, FILTER_VALIDATE_EMAIL)
-            || ! filter_var($payload['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN)
-            || ! in_array($payload['iss'] ?? null, ['accounts.google.com', 'https://accounts.google.com'], true)) {
             return response()->json([
                 'success' => false,
                 'code' => 'google_token_invalid',
-                'message' => 'The Google ID token is invalid, expired, has the wrong audience, or its email is not verified.',
+                'message' => 'The Google ID token is invalid, expired, or could not be verified.',
             ], 401);
         }
 
         return [
-            'subject' => (string) $payload['sub'],
-            'email' => mb_strtolower((string) $payload['email']),
-            'full_name' => trim((string) ($payload['name'] ?? $payload['given_name'] ?? 'RENTO User')),
+            'subject' => $identity['sub'],
+            'email' => $identity['email'],
+            'full_name' => $identity['full_name'],
         ];
     }
 
