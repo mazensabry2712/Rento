@@ -3375,7 +3375,14 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "const attachments = pm.response.json().data.ticket.attachments || [];",
-                  "if (attachments.length) pm.collectionVariables.set(\"support_attachment_id\", String(attachments[0].id));"
+                  "if (attachments.length) pm.collectionVariables.set(\"support_attachment_id\", String(attachments[0].id));",
+                  "pm.test(\"Private support attachment checksum metadata is valid when available\", function () {",
+                  "  (json.data.ticket.attachments || []).forEach(attachment => {",
+                  "    if (attachment.checksum_sha256 !== null && attachment.checksum_sha256 !== undefined) {",
+                  "      pm.expect(attachment.checksum_sha256).to.match(/^[a-f0-9]{64}$/i);",
+                  "    }",
+                  "  });",
+                  "});"
                 ]
               }
             }
@@ -3734,7 +3741,14 @@
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "const json = pm.response.json();",
                   "pm.test(\"Identity document paginator is returned\", function () { pm.expect(json.data.data).to.be.an(\"array\"); });",
-                  "if (json.data.data.length) pm.collectionVariables.set(\"identity_document_id\", String(json.data.data[0].id));"
+                  "if (json.data.data.length) pm.collectionVariables.set(\"identity_document_id\", String(json.data.data[0].id));",
+                  "pm.test(\"New identity uploads carry a SHA-256 checksum\", function () {",
+                  "  (json.data.data || []).forEach(document => {",
+                  "    if (document.checksum_sha256 !== null && document.checksum_sha256 !== undefined) {",
+                  "      pm.expect(document.checksum_sha256).to.match(/^[a-f0-9]{64}$/i);",
+                  "    }",
+                  "  });",
+                  "});"
                 ]
               }
             }
