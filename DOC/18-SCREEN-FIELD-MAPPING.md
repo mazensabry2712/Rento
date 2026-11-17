@@ -320,3 +320,18 @@ The owner screen uses two client tabs: `my_listings` and `statistics`. Backend f
 - Student v1 checkout amount is calculated server-side from configured base/discount values (default EGP 100 less EGP 50 = EGP 50). Checkout remains disabled until the payment policy and merchant configuration are approved.
 - Kashier method lookup returns merchant-enabled methods; Fawry is not claimed available from sandbox results.
 - v2 Student 25%, Owner 25%, Broker 15–20% values are descriptive/inactive by default. Broker offers require Admin review; collection is not active until payer, base, trigger and refund policies are approved.
+
+ 
+
+## Company workspace — Room inventory fields (2026-11-17)
+
+Company workspace screens use the same room payload as individual owners, but through workspace-scoped paths:
+
+- `GET /api/v1/company/workspaces/{company}/properties/{property}/rooms`
+- `POST /api/v1/company/workspaces/{company}/properties/{property}/rooms`
+- `PATCH /api/v1/company/workspaces/{company}/properties/{property}/rooms/{room}`
+- `DELETE /api/v1/company/workspaces/{company}/properties/{property}/rooms/{room}`
+
+Read access requires `company.properties.view`; mutations require `company.properties.update` and are workspace-audited. Company photo uploads accept `room_id` and `space_label` on the existing company property photo endpoint. The room ID must belong to the exact company property being changed.
+
+The UI should not expose property-level rent/capacity/room-count edits with conflicting values once room inventory exists. These values are derived from rooms; edit each room's `monthly_price`, `beds_count`, and `is_active` fields instead. Existing property-only listings without rooms retain the legacy edit form.
