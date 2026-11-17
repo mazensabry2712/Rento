@@ -382,3 +382,8 @@ When a pending user signs in to re-submit a rejected document, Flutter may inclu
 ### Contact display rules — 2026-11-17
 
 Do not assume a signed-in user can see owner/company phone numbers on Property Details. Search and public detail display name only. Show phone only for the listing Owner/Broker, Admin, approved booking requester, or authorized company workspace staff. Favorites are the explicit exception and continue to show owner display name plus phone, without owner email or personal account ID. The location_visible flag independently controls exact address and coordinates.
+
+
+### Support ticket notification handling — 2026-11-17
+
+Flutter should handle `support_ticket_replied` and `support_ticket_status_updated`, then open the current user's support ticket detail using the returned `ticket_id`. The API notification payload also includes the human-readable reference and latest status. Guest-submitted tickets do not receive account notifications.
