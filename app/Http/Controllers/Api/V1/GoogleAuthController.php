@@ -85,6 +85,14 @@ class GoogleAuthController extends Controller
                     'role', 'gender', 'phone', 'national_id',
                     'governorate', 'university', 'college', 'academic_year',
                 ],
+                'identity_document_required_for' => ['student', 'owner', 'broker'],
+                'student_verification_document_required_for' => ['student'],
+                'role_profile_fields' => [
+                    'student' => ['governorate', 'university', 'college', 'academic_year'],
+                    'tenant' => ['governorate'],
+                    'owner' => [],
+                    'broker' => [],
+                ],
             ],
         ]);
     }
@@ -121,6 +129,7 @@ class GoogleAuthController extends Controller
             'identity_document' => ['required_if:role,student,owner,broker', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_if:role,tenant'],
             'verification_document' => ['required_if:role,student', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_unless:role,student'],
             'device_name' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'fcm_token' => ['sometimes', 'nullable', 'string', 'max:4096'],
         ]);
 
         if ($validated['role'] === UserRole::Student->value) {
@@ -256,6 +265,14 @@ class GoogleAuthController extends Controller
             }
 
             throw $exception;
+        }
+
+        if (filled($validated['fcm_token'] ?? null)) {
+            app(FcmDeviceTokenManager::class)->register(
+                $user,
+                $validated['fcm_token'],
+                $validated['device_name'] ?? 'rento-google-mobile',
+            );
         }
 
         return response()->json([
