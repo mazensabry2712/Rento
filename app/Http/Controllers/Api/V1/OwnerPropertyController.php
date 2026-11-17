@@ -209,7 +209,7 @@ class OwnerPropertyController extends Controller
 
     public function submit(Request $request, int $property): JsonResponse
     {
-        $property = $request->user()->properties()->findOrFail($property);
+        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
 
         if (! filled($property->address_description) || $property->floor_number === null) {
             throw ValidationException::withMessages([
@@ -249,7 +249,7 @@ class OwnerPropertyController extends Controller
 
     public function uploadPhotos(UploadPropertyPhotosRequest $request, int $property): JsonResponse
     {
-        $property = $request->user()->properties()->findOrFail($property);
+        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
         $validated = $request->validated();
         $createdPhotos = [];
         $storedPaths = [];
@@ -323,7 +323,7 @@ class OwnerPropertyController extends Controller
 
     public function deletePhoto(Request $request, int $property, int $photo): JsonResponse
     {
-        $property = $request->user()->properties()->findOrFail($property);
+        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
         $propertyPhoto = $property->photos()->findOrFail($photo);
 
         Storage::disk($propertyPhoto->disk)->delete($propertyPhoto->storage_path);
@@ -341,7 +341,7 @@ class OwnerPropertyController extends Controller
 
     public function updateVisibility(Request $request, int $property): JsonResponse
     {
-        $property = $request->user()->properties()->findOrFail($property);
+        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
         $validated = $request->validate([
             'is_hidden' => ['required', 'boolean'],
         ]);
@@ -359,7 +359,7 @@ class OwnerPropertyController extends Controller
 
     public function updateAvailability(UpdatePropertyAvailabilityRequest $request, int $property): JsonResponse
     {
-        $property = $request->user()->properties()->findOrFail($property);
+        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
 
         if (! $property->is_approved) {
             return response()->json([
