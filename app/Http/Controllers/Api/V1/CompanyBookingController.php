@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CompanyBookingResource;
 use App\Models\Booking;
@@ -128,6 +129,18 @@ class CompanyBookingController extends Controller
                     throw new ConflictHttpException('This property is no longer available.');
                 }
 
+                if ($property->property_type === 'student') {
+                    if ($booking->tenant?->role !== UserRole::Student
+                        || ! in_array($booking->tenant?->gender, ['male', 'female'], true)) {
+                        throw new ConflictHttpException('Only a student account with a verified gender can occupy student housing.');
+                    }
+
+                    $expectedHousingType = $booking->tenant->gender === 'male' ? 'boys' : 'girls';
+                    if ($property->housing_type !== $expectedHousingType) {
+                        throw new ConflictHttpException('The requester does not match this student housing audience.');
+                    }
+                }
+
                 $alreadyApprovedForRequester = $property->bookings()
                     ->where('tenant_id', $booking->tenant_id)
                     ->where('status', 'approved')
@@ -137,12 +150,34 @@ class CompanyBookingController extends Controller
                     throw new ConflictHttpException('This requester already occupies a place in this property.');
                 }
 
-                if ($property->capacity !== null) {
-                    $approvedBookingsCount = $property->bookings()
-                        ->where('status', 'approved')
-                        ->count();
+                if ($booking->room_id !== null) {
+                    $room = $property->rooms()->whereKey($booking->room_id)->lockForUpdate()->firstOrFail();
+                    if (! $room->is_active) {
+                        throw new ConflictHttpException('The selected room is no longer available.');
+                    }
 
-                    if ($approvedBookingsCount >= (int) $property->capacity) {
+                    $occupiedBeds = (int) $room->bookings()
+                        ->where('status', 'approved')
+                        ->sum('beds_count');
+
+                    if ($room->pricing_unit === 'room' && $occupiedBeds > 0) {
+                        throw new ConflictHttpException('This room has already been booked.');
+                    }
+
+                    if ($occupiedBeds + (int) $booking->beds_count > (int) $room->beds_count) {
+                        throw new ConflictHttpException('The selected room no longer has enough available beds.');
+                    }
+                } else {
+                    if ($property->rooms()->where('is_active', true)->exists()) {
+                        throw new ConflictHttpException('This property now uses room-based booking. Cancel this request and select a room.');
+                    }
+
+                    $effectiveCapacity = $property->capacity ?? ($property->property_type === 'tenant' ? 1 : null);
+                    $occupiedBeds = (int) $property->bookings()
+                        ->where('status', 'approved')
+                        ->sum('beds_count');
+
+                    if ($effectiveCapacity !== null && $occupiedBeds + (int) $booking->beds_count > $effectiveCapacity) {
                         throw new ConflictHttpException('No available places remain in this property.');
                     }
                 }
@@ -150,10 +185,26 @@ class CompanyBookingController extends Controller
 
             $booking->forceFill(['status' => $status])->save();
 
-            if ($property !== null && $property->capacity !== null) {
-                $approvedBookingsCount++;
+            if ($property !== null && $booking->room_id !== null) {
+                $activeRooms = $property->rooms()->where('is_active', true);
+                $capacity = (int) (clone $activeRooms)->sum('beds_count');
+                $occupied = (int) $property->bookings()
+                    ->where('status', 'approved')
+                    ->whereIn('room_id', (clone $activeRooms)->select('id'))
+                    ->sum('beds_count');
 
-                if ($approvedBookingsCount >= (int) $property->capacity) {
+                $property->forceFill([
+                    'availability_status' => $capacity > 0 && $occupied < $capacity
+                        ? 'available'
+                        : 'rented',
+                ])->save();
+            } elseif ($property !== null) {
+                $effectiveCapacity = $property->capacity ?? ($property->property_type === 'tenant' ? 1 : null);
+                $occupied = (int) $property->bookings()
+                    ->where('status', 'approved')
+                    ->sum('beds_count');
+
+                if ($effectiveCapacity !== null && $occupied >= $effectiveCapacity) {
                     $property->forceFill(['availability_status' => 'rented'])->save();
                 }
             }
