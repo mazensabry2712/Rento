@@ -116,9 +116,12 @@ class RentalHandoverController extends Controller
 
     public function companyStore(Request $request, Company $company, int $rental, string $type): JsonResponse
     {
-        $record = $this->companyRental($request, $company, $rental, true);
         $validated = $this->validateChecklist($request, $type);
-        $handover = $this->service->submit($record, $request->user(), $type, $validated);
+        $record = null;
+        $handover = DB::transaction(function () use ($request, $company, $rental, $type, $validated, &$record): RentalHandover {
+            $record = $this->companyRental($request, $company, $rental, true);
+            return $this->service->submit($record, $request->user(), $type, $validated);
+        });
         $this->notifyOtherParty($record, $request->user(), $type);
 
         return response()->json([
@@ -130,11 +133,13 @@ class RentalHandoverController extends Controller
 
     public function companyConfirm(Request $request, Company $company, int $rental, int $handover): JsonResponse
     {
-        $record = $this->companyRental($request, $company, $rental, true);
-        $handoverRecord = RentalHandover::query()->where('rental_id', $record->id)
-            ->with(['submittedBy', 'attachments.uploadedBy'])->findOrFail($handover);
         $validated = $request->validate(['notes' => ['sometimes', 'nullable', 'string', 'max:2000']]);
-        $result = $this->service->confirm($handoverRecord, $record, $request->user(), $validated['notes'] ?? null);
+        [$record, $result] = DB::transaction(function () use ($request, $company, $rental, $handover, $validated): array {
+            $record = $this->companyRental($request, $company, $rental, true);
+            $handoverRecord = RentalHandover::query()->where('rental_id', $record->id)
+                ->with(['submittedBy', 'attachments.uploadedBy'])->findOrFail($handover);
+            return [$record, $this->service->confirm($handoverRecord, $record, $request->user(), $validated['notes'] ?? null)];
+        });
         $this->notifySubmitter($result, $record);
 
         return response()->json([
@@ -146,11 +151,13 @@ class RentalHandoverController extends Controller
 
     public function companyDispute(Request $request, Company $company, int $rental, int $handover): JsonResponse
     {
-        $record = $this->companyRental($request, $company, $rental, true);
-        $handoverRecord = RentalHandover::query()->where('rental_id', $record->id)
-            ->with(['submittedBy', 'attachments.uploadedBy'])->findOrFail($handover);
         $validated = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:2000']]);
-        $result = $this->service->dispute($handoverRecord, $record, $request->user(), $validated['reason']);
+        [$record, $result] = DB::transaction(function () use ($request, $company, $rental, $handover, $validated): array {
+            $record = $this->companyRental($request, $company, $rental, true);
+            $handoverRecord = RentalHandover::query()->where('rental_id', $record->id)
+                ->with(['submittedBy', 'attachments.uploadedBy'])->findOrFail($handover);
+            return [$record, $this->service->dispute($handoverRecord, $record, $request->user(), $validated['reason'])];
+        });
 
         app(\App\Services\NotificationDispatcher::class)->send(
             $result->submittedBy,
@@ -169,10 +176,13 @@ class RentalHandoverController extends Controller
 
     public function companyRevise(Request $request, Company $company, int $rental, int $handover): JsonResponse
     {
-        $record = $this->companyRental($request, $company, $rental, true);
-        $handoverRecord = RentalHandover::query()->where('rental_id', $record->id)->findOrFail($handover);
-        $validated = $this->validateChecklist($request, $handoverRecord->type);
-        $result = $this->service->revise($handoverRecord, $record, $request->user(), $validated);
+        $validated = null;
+        [$record, $result, $type] = DB::transaction(function () use ($request, $company, $rental, $handover, &$validated): array {
+            $record = $this->companyRental($request, $company, $rental, true);
+            $handoverRecord = RentalHandover::query()->where('rental_id', $record->id)->findOrFail($handover);
+            $validated = $this->validateChecklist($request, $handoverRecord->type);
+            return [$record, $this->service->revise($handoverRecord, $record, $request->user(), $validated), $handoverRecord->type];
+        });
         $this->notifyOtherParty($record, $request->user(), $handoverRecord->type);
 
         return response()->json([
@@ -184,8 +194,10 @@ class RentalHandoverController extends Controller
 
     public function companyUploadAttachments(Request $request, Company $company, int $rental, int $handover): JsonResponse
     {
-        $record = $this->companyRental($request, $company, $rental, true);
-        return $this->storeAttachments($request, $record, $handover);
+        return DB::transaction(function () use ($request, $company, $rental, $handover): JsonResponse {
+            $record = $this->companyRental($request, $company, $rental, true);
+            return $this->storeAttachments($request, $record, $handover);
+        });
     }
 
     public function companyDownloadAttachment(Request $request, Company $company, int $rental, int $handover, int $attachment): StreamedResponse

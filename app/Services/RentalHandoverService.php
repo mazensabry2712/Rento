@@ -59,7 +59,10 @@ class RentalHandoverService
                 throw new ConflictHttpException('Only a pending handover can be confirmed.');
             }
 
-            if ($lockedHandover->submitted_by_user_id === $actor->id) {
+            $submitterIsTenant = $lockedHandover->submitted_by_user_id === $lockedRental->tenant_id;
+            $actorIsTenant = $actor->id === $lockedRental->tenant_id;
+
+            if ($submitterIsTenant === $actorIsTenant) {
                 throw new ConflictHttpException('The other rental party must confirm this handover.');
             }
 
@@ -92,7 +95,10 @@ class RentalHandoverService
                 throw new ConflictHttpException('Only a pending handover can be disputed.');
             }
 
-            if ($lockedHandover->submitted_by_user_id === $actor->id) {
+            $submitterIsTenant = $lockedHandover->submitted_by_user_id === $rental->tenant_id;
+            $actorIsTenant = $actor->id === $rental->tenant_id;
+
+            if ($submitterIsTenant === $actorIsTenant) {
                 throw new ConflictHttpException('The other rental party must raise a dispute.');
             }
 
