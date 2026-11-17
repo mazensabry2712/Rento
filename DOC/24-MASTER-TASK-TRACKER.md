@@ -388,3 +388,11 @@ The following additive backend work was committed directly to main after the pre
 **Latest hardening appended after the feature batch:** pending accounts with a rejected identity/student document can now obtain a 30-minute token restricted to the applicable upload ability; document upload endpoints accept that token but no other pending-account APIs. Student housing booking approval fails closed for non-Student/missing-gender requesters. Deleting the last room from a room-based property is blocked. Admin-managed WhatsApp accepts either a number or HTTPS URL and the public endpoint returns a `wa.me` link.
 
 **Kashier verification:** current official docs confirm Hosted Checkout v3, URL-encoded `merchantRedirect`, GET payment-session verification at `/v3/payment/sessions/{sessionId}/payment`, merchant payment-method entitlement lookup and webhook event/signature rules. Fawry remains a Live-account entitlement check; do not treat Sandbox as proof. No tests, Pint, migrations, builds or deploys were run for this batch as requested.
+
+ 
+
+**Company workspace completion added to main:** workspace-scoped room GET/POST/PATCH/DELETE routes now use existing company view/update permissions, re-check active membership within the mutation transaction, and write audit log events. Company room media can be uploaded using the company photo endpoint with `room_id` and `space_label`, and the room must belong to the exact company property. Company property update guards room-derived rent/capacity/room-count values.
+
+**Concurrency and eligibility hardening:** owner/admin availability changes now lock the property and check room-aware remaining beds. New bookings also verify the company workspace is active. Property type cannot change while pending or approved booking requests exist. Public capacity filters use active room inventory, and room-based listings with every room inactive do not get treated as unlimited legacy capacity.
+
+**Verification status remains unchanged:** no Tests, Pint, builds, migrations, staging or deployment were run for this batch at the owner's request.
