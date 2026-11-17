@@ -160,9 +160,13 @@ class OwnerPropertyController extends Controller
                 ->where('status', 'approved')
                 ->sum('beds_count');
 
-            if ($approvedBookingsCount > 0 && $property->property_type !== $originalPropertyType) {
+            $hasActiveBookingRequests = $property->bookings()
+                ->whereIn('status', ['pending', 'approved'])
+                ->exists();
+
+            if ($hasActiveBookingRequests && $property->property_type !== $originalPropertyType) {
                 throw ValidationException::withMessages([
-                    'property_type' => ['Property type cannot change while approved bookings exist.'],
+                    'property_type' => ['Property type cannot change while pending or approved booking requests exist.'],
                 ]);
             }
 
