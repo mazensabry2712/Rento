@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Rental;
 use App\Models\RentalHandover;
+use App\Models\Booking;
+use App\Models\Property;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -80,6 +82,40 @@ class RentalHandoverService
                 'status' => $newRentalStatus,
                 $rentalTimestamp => now(),
             ])->save();
+
+            if ($lockedHandover->type === 'check-out') {
+                $booking = Booking::query()->lockForUpdate()->findOrFail($lockedRental->booking_id);
+                $booking->forceFill(['occupancy_released_at' => now()])->save();
+
+                $property = Property::query()->lockForUpdate()->findOrFail($lockedRental->property_id);
+                $hasRoomInventory = $property->rooms()->exists();
+
+                if ($hasRoomInventory) {
+                    $activeRooms = $property->rooms()->where('is_active', true);
+                    $capacity = (int) (clone $activeRooms)->sum('beds_count');
+                    $occupied = (int) $property->bookings()
+                        ->where('status', 'approved')
+                        ->whereNull('occupancy_released_at')
+                        ->whereIn('room_id', (clone $activeRooms)->select('id'))
+                        ->sum('beds_count');
+
+                    $property->forceFill([
+                        'availability_status' => $capacity > $occupied ? 'available' : 'rented',
+                    ])->save();
+                } else {
+                    $capacity = $property->capacity ?? ($property->property_type === 'tenant' ? 1 : null);
+                    $occupied = (int) $property->bookings()
+                        ->where('status', 'approved')
+                        ->whereNull('occupancy_released_at')
+                        ->sum('beds_count');
+
+                    if ($capacity !== null) {
+                        $property->forceFill([
+                            'availability_status' => $occupied < (int) $capacity ? 'available' : 'rented',
+                        ])->save();
+                    }
+                }
+            }
 
             return $lockedHandover->load(['submittedBy', 'confirmedBy', 'attachments.uploadedBy']);
         });

@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'status',
     'notes',
     'deposit_snapshot',
+    'occupancy_released_at',
 ])]
 class Booking extends Model
 {
@@ -32,6 +33,7 @@ class Booking extends Model
             'deposit_snapshot' => 'array',
             'rent_snapshot' => 'array',
             'beds_count' => 'integer',
+            'occupancy_released_at' => 'datetime',
         ];
     }
 
