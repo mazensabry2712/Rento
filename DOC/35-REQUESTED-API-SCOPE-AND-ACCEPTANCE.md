@@ -383,3 +383,8 @@ The Admin dashboard now provides two additional workflows over existing APIs:
 - `عروض السماسرة` at `/admin/broker-offers` lists pending/approved/rejected broker commission proposals and supports approval or rejection with a reason. An approval records the decision for that reviewed case only; it does not create a debt, commission ledger entry or payment.
 
 The pages are source-implemented. They do not unblock the Kashier collection feature or the release-two commission model. Remaining gates include financial payer/base/trigger/refund/custody decisions, merchant credentials and Live-method entitlement, plus requested build/test/browser verification. No tests, builds, migrations, CI or deployment were run for these changes.
+
+
+### Broker offer decision notifications — 2026-11-17
+
+On a successful Admin review, the offer's broker receives `broker_commission_offer_approved` or `broker_commission_offer_rejected` through the existing NotificationDispatcher. The notification is stored in-app and FCM is queued only when configured. It carries the offer ID, review status, offered percentage and optional property ID; a rejection also includes the recorded reason in the message. Dispatch happens after the review transaction commits. These events inform the broker of the case decision and do not make the proposal payable or authorize collection.
