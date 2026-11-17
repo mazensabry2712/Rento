@@ -5,6 +5,7 @@ use App\Models\Booking;
 use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\Property;
+use App\Models\Rental;
 use App\Models\User;
 use App\Services\Workspaces\PermissionTeamContext;
 use Database\Seeders\PermissionCatalogSeeder;
@@ -476,4 +477,64 @@ it('allows authorized company booking staff to create a tenant-confirmed rental 
         'created_by_user_id' => $manager->id,
         'status' => 'pending_confirmation',
     ]);
+});
+
+
+it('requires the renter rather than a second company staff member to confirm a company handover', function (): void {
+    [$company, $manager] = createRentoBookingCompany($this, 'rental-handover-workspace');
+
+    $property = createRentoCompanyBookingProperty($company, $manager);
+    $tenant = User::factory()->create(['role' => UserRole::Tenant, 'status' => 'approved']);
+    $booking = createRentoPendingBooking($property, $tenant);
+    $booking->forceFill(['status' => 'approved'])->save();
+
+    $rental = Rental::query()->create([
+        'booking_id' => $booking->id,
+        'property_id' => $property->id,
+        'tenant_id' => $tenant->id,
+        'created_by_user_id' => $manager->id,
+        'status' => 'confirmed',
+        'starts_on' => now()->toDateString(),
+        'rent_snapshot' => $booking->rent_snapshot ?? [
+            'amount' => 4000,
+            'currency' => 'EGP',
+            'pricing_unit' => 'property',
+            'unit_price' => 4000,
+            'beds_count' => 1,
+        ],
+        'deposit_snapshot' => $booking->deposit_snapshot,
+    ]);
+
+    $token = createRentoBookingAccessTokenForTest($manager, 'company-rental-handover-test');
+    $payload = [
+        'checklist' => [
+            'cleanliness' => 'clean',
+            'keys_handed_over' => true,
+            'furniture_present' => true,
+            'appliances_working' => true,
+        ],
+    ];
+
+    Auth::forgetGuards();
+
+    $response = $this->withToken($token)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/rentals/'.$rental->id.'/handovers/check-in', $payload)
+        ->assertCreated()
+        ->assertJsonPath('data.handover.status', 'pending_confirmation');
+
+    $handoverId = $response->json('data.handover.id');
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/rentals/'.$rental->id.'/handovers/'.$handoverId.'/confirm')
+        ->assertStatus(409);
+
+    Auth::forgetGuards();
+
+    $this->withToken(createRentoBookingAccessTokenForTest($tenant, 'company-rental-handover-tenant'))
+        ->postJson('/api/v1/rentals/'.$rental->id.'/handovers/'.$handoverId.'/confirm')
+        ->assertOk();
+
+    expect($rental->fresh()->status)->toBe('active');
 });
