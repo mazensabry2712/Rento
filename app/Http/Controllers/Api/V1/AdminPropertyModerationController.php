@@ -143,7 +143,7 @@ class AdminPropertyModerationController extends Controller
     public function show(int $property): JsonResponse
     {
         $property = Property::query()
-            ->with(['owner', 'photos', 'amenities'])
+            ->with(['owner', 'photos', 'amenities', 'rooms.photos'])
             ->withApprovedBookingsCount()
             ->findOrFail($property);
 
@@ -256,7 +256,7 @@ class AdminPropertyModerationController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Property cancelled successfully.',
-            'data' => ['property' => new PropertyResource($property->load(['owner', 'photos', 'amenities']))],
+            'data' => ['property' => new PropertyResource($property->load(['owner', 'photos', 'amenities', 'rooms.photos']))],
         ]);
     }
 
@@ -280,7 +280,7 @@ class AdminPropertyModerationController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'تم تحديث حالة توافر العقار.',
-            'data' => ['property' => new PropertyResource($record->load(['owner', 'photos', 'amenities']))],
+            'data' => ['property' => new PropertyResource($record->load(['owner', 'photos', 'amenities', 'rooms.photos']))],
         ]);
     }
 }
