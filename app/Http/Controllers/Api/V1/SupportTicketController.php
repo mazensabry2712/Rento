@@ -7,7 +7,6 @@ use App\Models\SupportTicket;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 
 class SupportTicketController extends Controller
 {
@@ -22,8 +21,8 @@ class SupportTicketController extends Controller
             'website' => ['sometimes', 'nullable', 'prohibited'],
         ]);
 
-        $validator->after(function ($validator): void {
-            if (! filled($this->value('email')) && ! filled($this->value('phone'))) {
+        $validator->after(function ($validator) use ($request): void {
+            if (! filled($request->input('email')) && ! filled($request->input('phone'))) {
                 $validator->errors()->add('contact', 'Provide an email address or a phone number.');
             }
         });
@@ -53,10 +52,5 @@ class SupportTicketController extends Controller
                 ],
             ],
         ], 201);
-    }
-
-    private function value(string $key): mixed
-    {
-        return request()->input($key);
     }
 }
