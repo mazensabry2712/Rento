@@ -3,7 +3,7 @@
 **Date:** 2026-11-17  
 **Scope:** Laravel REST API + internal Admin workflows required by the latest product brief.  
 **Baseline:** Current reviewed code baseline remains `4948a152a2ccc371a1636f1976d4311c4518703e`; subsequent main commits reviewed in this task are documentation-only.  
-**Status:** Specification and planning only. No application code, schema, Flutter client, production service or payment processing was changed by this document.
+**Status:** Working acceptance specification. See the later dated implementation sections and DOC/24 for current source status and verification gates. This document does not imply Flutter or Production verification.
 
 > This is the authoritative implementation brief for the newly requested scope. It supplements DOC/09 (API contract), DOC/18 (screen-field mapping), DOC/24 (task tracker), DOC/26 (implementation plan), DOC/28 (business decisions), and DOC/34 (Kashier payment design). Any item marked Proposed/Blocked is not an existing API feature.
 
