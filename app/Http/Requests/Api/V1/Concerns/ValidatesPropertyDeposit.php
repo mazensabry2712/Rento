@@ -11,11 +11,11 @@ trait ValidatesPropertyDeposit
     {
         return [
             'deposit' => [
-                $amountRequired ? 'required' : 'sometimes',
+                'sometimes',
                 'array:amount,terms',
             ],
             'deposit.amount' => [
-                $amountRequired ? 'required' : 'sometimes',
+                'sometimes',
                 'numeric',
                 'gt:0',
                 'decimal:0,2',
