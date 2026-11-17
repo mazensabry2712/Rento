@@ -326,3 +326,6 @@ This is not marked acceptance-complete until tests, migrations, MySQL/SQLite CI,
  
 
 Room lifecycle acceptance now distinguishes initial conversion from normal maintenance: the first room cannot be introduced after legacy booking history exists, while additional rooms may be added to an already room-based property. A room with booking history cannot be deleted; linked photos and the final room must be removed/retained appropriately. Inactive room photos are hidden from public media and blocked by the public photo endpoint.
+
+
+Room/media endpoints now apply API-level rate limits: public property photo access 120/minute, owner/company photo uploads 10/minute, and owner/company room mutations 30/minute. Identity and student verification uploads remain 5/minute.
