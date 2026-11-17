@@ -349,3 +349,11 @@ Google onboarding clients should use `required_profile_fields` for common requir
 
 Favorite lists apply public audience rules: Tenant accounts see only regular apartments, and Students see only student housing matching their gender. Company-managed favorites include the company contact information after loading the company relation; the primary account's personal phone is not substituted for the company's number. The favorite response still restricts owner data to `full_name` and `phone`.
 
+
+ 
+
+### Search and Favorites display rules — 2026-11-17
+
+When the user enables `include_rented`, search may include approved properties with zero remaining spaces or `availability_status=rented`. If the flag is off, only available properties with positive room-aware capacity are listed. The client can still combine the flag with explicit minimum/maximum remaining-capacity filters.
+
+Owner-hidden properties disappear from the public Favorites list and cannot be newly saved. Their saved favorite record is retained so restoring the listing can make it reappear. Owners/Brokers cannot favorite their own listings.
