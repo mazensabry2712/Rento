@@ -332,3 +332,7 @@ Room/media endpoints now apply API-level rate limits: public property photo acce
 
 
 Favorites now use the same active-company and student gender-audience rules as public discovery. Google onboarding describes common and role-specific fields separately. Already-approved identity and student verification documents cannot be silently re-opened by upload; rejected files can be re-submitted with the restricted upload-only token. This remains unverified by tests or Flutter contract checks in this batch.
+
+ 
+
+The registration and Google onboarding endpoints accept an optional FCM device token while keeping the account pending and without issuing a full application token. Admin identity/student document decisions and account approval/blocking use the existing NotificationDispatcher for in-app notifications and FCM delivery when configured. Flutter must handle the new event types; current-batch device delivery has not been tested.
