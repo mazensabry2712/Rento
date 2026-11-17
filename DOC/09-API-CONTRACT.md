@@ -516,3 +516,26 @@ Approved booking request counts are not represented as checked-in residents; Ren
 | POST | `/api/v1/admin/broker-commission-offers/{offer}/reject` | Reject with reason |
 
 No financial obligation is created from the v2 percentage display or broker offer approval alone. Kashier collection remains feature-flagged off by default, and merchant Live/Fawry entitlement, refund operations, finance/legal approvals and Flutter checkout remain separate release gates.
+
+ 
+
+## 2026-11-17 — Company room inventory API
+
+Company-managed properties now expose room inventory inside the active company workspace. These routes are distinct from individual-owner routes and inherit the existing `auth:sanctum`, `account.approved`, `ability:company-dashboard`, and `company.workspace` middleware:
+
+| Method | Endpoint | Permission | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/company/workspaces/{company}/properties/{property}/rooms` | `company.properties.view` | List company property rooms with occupied/available beds and photo URLs |
+| POST | `/api/v1/company/workspaces/{company}/properties/{property}/rooms` | `company.properties.update` | Create a room and synchronize property price/capacity/availability |
+| PATCH | `/api/v1/company/workspaces/{company}/properties/{property}/rooms/{room}` | `company.properties.update` | Update room features/pricing/capacity with booking-history guards |
+| DELETE | `/api/v1/company/workspaces/{company}/properties/{property}/rooms/{room}` | `company.properties.update` | Delete an unused room only when another room remains |
+
+The company photo endpoint `POST /api/v1/company/workspaces/{company}/properties/{property}/photos` accepts optional `room_id` and `space_label`. The server verifies the room belongs to the same company property while holding the property lock, and records the room/space association in the photo row.
+
+Mutations lock the company workspace before the property and room, re-check current membership/permission, and write a WorkspaceAuditLog event. A company room cannot be deleted if booking history exists or if it is the final room. Room pricing mode cannot change after booking history; an active room cannot be deactivated while approved bookings exist; bed count cannot be reduced below occupied beds.
+
+The public search availability SQL now calculates remaining spots from all room inventory using active-room capacity minus approved occupied beds in active rooms. A room-based property with no active rooms is not treated as unlimited-capacity legacy inventory. Legacy property-only listings without rooms retain their previous capacity behavior.
+
+Company property edits cannot overwrite room-derived `monthly_price`, `capacity`, or `rooms_count` with different values; update the room inventory instead. Pending booking requests also prevent changing `property_type`, preserving the original gender/audience rules for requests already in flight.
+
+**Verification status:** source changes only; no Tests/Pint/build/migrations were executed and no deployment was performed.
