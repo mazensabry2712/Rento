@@ -37,6 +37,11 @@ class FavoriteController extends Controller
             })
             ->where('properties.is_approved', true)
             ->where('properties.status', 'approved')
+            ->withExists([
+                'bookings as viewer_has_approved_booking' => fn ($bookings) => $bookings
+                    ->where('tenant_id', $request->user()->id)
+                    ->where('status', 'approved'),
+            ])
             ->with(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->orderByPivot('created_at', 'desc')
             ->orderByPivot('id', 'desc')
