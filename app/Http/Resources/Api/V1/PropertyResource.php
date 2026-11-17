@@ -56,6 +56,7 @@ class PropertyResource extends JsonResource
             'is_approved' => $this->is_approved,
             'approval_status' => $this->status,
             'availability_status' => $this->availability_status,
+            'is_hidden' => (bool) $this->is_hidden,
             'views_count' => (int) $this->views_count,
             'rating_summary' => $this->when(
                 array_key_exists('rating_average', $this->resource->getAttributes()),
