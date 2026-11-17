@@ -294,3 +294,21 @@ A feature is Done only when:
 8. Production migration/deploy is separately approved and backed up.
 
 A documentation update is not implementation. A route without tests is not Done. A Sandbox payment is not proof of Fawry Live availability.
+
+
+## 16. Source implementation status on main — 2026-11-17
+
+The additive implementation is recorded in DOC/09 and DOC/18. It includes guest-safe property details, Google onboarding, student education/contact data, private identity/student-verification uploads with upload-only re-submission tokens, room inventory and room/space photos, room/bed booking snapshots, matching-gender student housing, deposit defaults/owner offers, owner dashboard filters/statistics, Admin-managed public contact/social links, support tickets, broker offer review and a gated Kashier integration.
+
+The following are still not release-complete:
+- Flutter action continuation after login and UI for the new features.
+- Google Cloud Client ID and actual Google sign-in device handoff.
+- Kashier merchant keys, webhook registration and Live-enabled wallet/Fawry confirmation.
+- Final financial payer/base/trigger/refund/custody decisions; release-two collection remains inactive.
+- Actual social/WhatsApp contact values to be entered by Admin.
+- Legal/privacy approval for religion and any related matching.
+- Test, Pint, migration execution, MySQL/SQLite CI, Flutter contract/device and Staging verification (the owner asked to run tests separately).
+
+## 17. Non-negotiable working rule
+
+All RENTO implementation and documentation updates are committed directly to `main`. Do not create feature branches or Pull Requests unless the owner explicitly changes this instruction. Re-read the latest main SHA before each write and use a fast-forward/expected-SHA-safe update. Never force-push. Do not deploy to Hostinger/Production until the owner explicitly approves after completion.
