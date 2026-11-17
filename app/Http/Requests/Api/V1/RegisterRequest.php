@@ -7,6 +7,7 @@ use App\Rules\EgyptianMobilePhone;
 use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use Illuminate\Validation\Rules\Password;
 
 class RegisterRequest extends FormRequest
@@ -24,6 +25,26 @@ class RegisterRequest extends FormRequest
      *
      * @return array<string, array<mixed>|string>
      */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($this->input('role') !== 'student'
+                || ! $this->filled('university')
+                || ! $this->filled('college')) {
+                return;
+            }
+
+            $matchesUniversity = collect(config('rento.lookups.colleges', []))->contains(
+                fn (array $college): bool => ($college['value'] ?? null) === $this->input('college')
+                    && ($college['university'] ?? null) === $this->input('university'),
+            );
+
+            if (! $matchesUniversity) {
+                $validator->errors()->add('college', 'The selected college does not belong to the selected university.');
+            }
+        });
+    }
+
     public function rules(): array
     {
         return [
