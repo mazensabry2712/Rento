@@ -77,7 +77,7 @@ class Property extends Model
     ];
 
     /** Fixed SQL expression for the count of occupied (approved) places. */
-    public const APPROVED_BOOKINGS_COUNT_SQL = "(select count(*) from bookings where bookings.property_id = properties.id and bookings.status = 'approved')";
+    public const APPROVED_BOOKINGS_COUNT_SQL = "(select coalesce(sum(bookings.beds_count), 0) from bookings where bookings.property_id = properties.id and bookings.status = 'approved')";
 
     protected function casts(): array
     {
@@ -300,20 +300,19 @@ class Property extends Model
     }
 
     /**
-     * Add the number of approved booking requests to each property result.
-     *
-     * One approved booking occupies one place. Pending, rejected and cancelled
-     * requests do not consume capacity.
+     * Add approved booking record and occupied-bed totals to each property result.
+     * Pending, rejected and cancelled requests do not consume capacity.
      *
      * @param  Builder<Property>  $query
      */
     #[Scope]
     protected function withApprovedBookingsCount(Builder $query): void
     {
-        $query->withCount([
-            'bookings as approved_bookings_count' => fn (Builder $bookings) => $bookings
-                ->where('status', 'approved'),
-        ]);
+        $approved = fn (Builder $bookings) => $bookings->where('status', 'approved');
+
+        $query
+            ->withCount(['bookings as approved_bookings_count' => $approved])
+            ->withSum(['bookings as approved_booked_beds_count' => $approved], 'beds_count');
     }
 
     /**
