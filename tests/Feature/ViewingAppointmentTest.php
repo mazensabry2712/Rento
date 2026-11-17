@@ -198,3 +198,34 @@ it('does not allow users to request slots for another audience or a property the
         ->postJson('/api/v1/viewing-slots/'.$tenantSlot.'/appointments')
         ->assertStatus(403);
 });
+
+
+it('rejects a viewing confirmation if the property becomes unavailable after the request', function (): void {
+    $owner = User::factory()->owner()->create(['status' => 'approved']);
+    $tenant = User::factory()->create(['role' => 'tenant', 'status' => 'approved']);
+    $property = Property::factory()->create(['user_id' => $owner->id]);
+    $ownerToken = viewingAppointmentToken($owner, 'viewing-unavailable-owner');
+    $tenantToken = viewingAppointmentToken($tenant, 'viewing-unavailable-tenant');
+
+    $slotId = $this->withToken($ownerToken)
+        ->postJson('/api/v1/owner/properties/'.$property->id.'/viewing-slots', viewingAppointmentWindow(2, 14))
+        ->assertCreated()
+        ->json('data.slot.id');
+
+    $this->app['auth']->forgetGuards();
+
+    $appointmentId = $this->withToken($tenantToken)
+        ->postJson('/api/v1/viewing-slots/'.$slotId.'/appointments')
+        ->assertCreated()
+        ->json('data.appointment.id');
+
+    $property->forceFill(['availability_status' => 'rented'])->save();
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($ownerToken)
+        ->postJson('/api/v1/owner/viewing-appointments/'.$appointmentId.'/approve')
+        ->assertStatus(409);
+
+    expect(ViewingAppointment::query()->findOrFail($appointmentId)->status)->toBe('pending');
+});
