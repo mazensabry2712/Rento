@@ -27,6 +27,7 @@ interface SupportAttachment {
     name: string;
     mime_type: string;
     size_bytes: number;
+    checksum_sha256: string | null;
     download_url: string;
     created_at: string;
 }
@@ -302,7 +303,8 @@ export function renderSupportTicketsPage(root: HTMLElement): void {
                 + '<h3 class="admin-subheading">نص الطلب</h3><p class="support-ticket-message">' + esc(ticket.message) + '</p>'
                 + (ticket.attachments?.length ? '<h3 class="admin-subheading">المرفقات (' + esc(ticket.attachments.length) + ')</h3><div class="support-ticket-attachments">'
                     + ticket.attachments.map(attachment => '<div class="support-ticket-attachment"><div><strong>' + esc(attachment.name) + '</strong>'
-                        + '<small>' + esc(attachment.mime_type) + ' · ' + esc(attachment.size_bytes) + ' bytes</small></div>'
+                        + '<small>' + esc(attachment.mime_type) + ' · ' + esc(attachment.size_bytes) + ' bytes</small>'
+                        + (attachment.checksum_sha256 ? '<small dir="ltr">SHA-256: ' + esc(attachment.checksum_sha256) + '</small>' : '') + '</div>'
                         + '<button class="admin-button admin-button-small" type="button" data-download-attachment="'
                         + esc(attachment.download_url) + '" data-attachment-name="' + esc(attachment.name) + '">تنزيل</button></div>').join('')
                     + '</div>' : '<p class="admin-muted">لا توجد مرفقات مضافة.</p>')
