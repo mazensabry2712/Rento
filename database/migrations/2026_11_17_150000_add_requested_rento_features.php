@@ -52,6 +52,7 @@ return new class extends Migration
                 $table->foreignId('property_id')->constrained()->cascadeOnDelete();
                 $table->string('name', 120);
                 $table->decimal('monthly_price', 12, 2);
+                $table->string('pricing_unit', 16)->default('bed');
                 $table->unsignedSmallInteger('beds_count')->default(1);
                 $table->boolean('has_window')->default(false);
                 $table->boolean('has_balcony')->default(false);
@@ -73,6 +74,9 @@ return new class extends Migration
             }
             if (! Schema::hasColumn('bookings', 'beds_count')) {
                 $table->unsignedSmallInteger('beds_count')->default(1);
+            }
+            if (! Schema::hasColumn('bookings', 'rent_snapshot')) {
+                $table->json('rent_snapshot')->nullable();
             }
         });
 
@@ -211,6 +215,9 @@ return new class extends Migration
             }
             if (Schema::hasColumn('bookings', 'beds_count')) {
                 $table->dropColumn('beds_count');
+            }
+            if (Schema::hasColumn('bookings', 'rent_snapshot')) {
+                $table->dropColumn('rent_snapshot');
             }
         });
         Schema::dropIfExists('property_rooms');
