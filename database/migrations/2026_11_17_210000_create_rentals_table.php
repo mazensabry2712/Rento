@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('rentals', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('booking_id')->unique()->constrained()->restrictOnDelete();
+            $table->foreignId('booking_id')->constrained()->restrictOnDelete();
             $table->foreignId('property_id')->constrained()->restrictOnDelete();
             $table->foreignId('tenant_id')->constrained('users')->restrictOnDelete();
             $table->foreignId('created_by_user_id')->nullable()->constrained('users')->nullOnDelete();
@@ -25,6 +25,7 @@ return new class extends Migration
             $table->timestamp('cancelled_at')->nullable();
             $table->timestamps();
 
+            $table->index(['booking_id', 'status'], 'rentals_booking_status_idx');
             $table->index(['tenant_id', 'status', 'created_at'], 'rentals_tenant_status_created_idx');
             $table->index(['property_id', 'status'], 'rentals_property_status_idx');
             $table->index(['status', 'starts_on'], 'rentals_status_start_idx');
