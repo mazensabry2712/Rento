@@ -27,10 +27,10 @@ class AuthController extends Controller
     public function register(RegisterRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $storedDocumentPath = null;
+        $storedDocumentPaths = [];
 
         try {
-            $user = DB::transaction(function () use ($request, $validated, &$storedDocumentPath): User {
+            $user = DB::transaction(function () use ($request, $validated, &$storedDocumentPaths): User {
                 $role = UserRole::from($validated['role']);
 
                 $user = User::create([
@@ -69,6 +69,8 @@ class AuthController extends Controller
                         throw new RuntimeException('The student verification document could not be stored.');
                     }
 
+                    $storedDocumentPaths[] = $storedDocumentPath;
+
                     $user->documents()->create([
                         'document_type' => 'student_verification',
                         'disk' => 'local',
@@ -76,6 +78,30 @@ class AuthController extends Controller
                         'original_name' => $document->getClientOriginalName(),
                         'mime_type' => $document->getMimeType() ?? 'application/octet-stream',
                         'size_bytes' => $document->getSize() ?? 0,
+                        'review_status' => 'pending',
+                    ]);
+                }
+
+                $identityDocument = $request->file('identity_document');
+                if ($identityDocument instanceof UploadedFile) {
+                    $identityPath = $identityDocument->store(
+                        'identity-documents/'.$user->id,
+                        'local',
+                    );
+
+                    if (! is_string($identityPath)) {
+                        throw new RuntimeException('The identity document could not be stored.');
+                    }
+
+                    $storedDocumentPaths[] = $identityPath;
+                    $user->forceFill(['identity_verification_status' => 'pending'])->save();
+                    $user->documents()->create([
+                        'document_type' => 'identity_card',
+                        'disk' => 'local',
+                        'storage_path' => $identityPath,
+                        'original_name' => basename($identityDocument->getClientOriginalName()),
+                        'mime_type' => $identityDocument->getMimeType() ?? 'application/octet-stream',
+                        'size_bytes' => $identityDocument->getSize() ?? 0,
                         'review_status' => 'pending',
                     ]);
                 }
@@ -91,7 +117,7 @@ class AuthController extends Controller
                 ],
             ], 201);
         } catch (Throwable $exception) {
-            if (is_string($storedDocumentPath)) {
+            foreach ($storedDocumentPaths as $storedDocumentPath) {
                 Storage::disk('local')->delete($storedDocumentPath);
             }
 
