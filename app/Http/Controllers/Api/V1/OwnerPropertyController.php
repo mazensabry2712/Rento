@@ -308,6 +308,24 @@ class OwnerPropertyController extends Controller
         ]);
     }
 
+    public function updateVisibility(Request $request, int $property): JsonResponse
+    {
+        $property = $request->user()->properties()->findOrFail($property);
+        $validated = $request->validate([
+            'is_hidden' => ['required', 'boolean'],
+        ]);
+
+        $property->forceFill(['is_hidden' => (bool) $validated['is_hidden']])->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => $property->is_hidden ? 'Property hidden successfully.' : 'Property restored successfully.',
+            'data' => ['property' => new PropertyResource($this->loadApprovedBookingsCount($property->fresh()->load([
+                'owner', 'company', 'photos', 'amenities', 'rooms.photos',
+            ])))],
+        ]);
+    }
+
     public function updateAvailability(UpdatePropertyAvailabilityRequest $request, int $property): JsonResponse
     {
         $property = $request->user()->properties()->findOrFail($property);
