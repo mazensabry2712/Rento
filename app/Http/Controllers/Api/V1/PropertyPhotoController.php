@@ -68,6 +68,13 @@ class PropertyPhotoController extends Controller
 
         $propertyPhoto = $property->photos()->findOrFail($photo);
 
+        if ($propertyPhoto->room_id !== null) {
+            abort_unless(
+                $propertyPhoto->room()->where('is_active', true)->exists(),
+                404,
+            );
+        }
+
         abort_unless(
             Storage::disk($propertyPhoto->disk)->exists($propertyPhoto->storage_path),
             404,
