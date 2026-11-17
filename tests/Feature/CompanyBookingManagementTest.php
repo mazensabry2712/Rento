@@ -143,7 +143,7 @@ it('allows a company manager with booking permission to approve a pending bookin
     [$company, $manager] = createRentoBookingCompany($this, 'approve-booking-realty');
 
     $property = createRentoCompanyBookingProperty($company, $manager, 1);
-    $tenant = User::factory()->create(['role' => UserRole::Tenant, 'status' => 'approved']);
+    $tenant = User::factory()->student()->create(['gender' => 'male', 'status' => 'approved']);
     $booking = createRentoPendingBooking($property, $tenant);
     $token = createRentoBookingAccessTokenForTest($manager, 'company-booking-approve-test');
 
