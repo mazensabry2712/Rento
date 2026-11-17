@@ -32,6 +32,7 @@ class BookingController extends Controller
             $property = Property::query()
                 ->whereKey($validated['property_id'])
                 ->visibleTo($request->user())
+                ->activeCompany()
                 ->where('status', 'approved')
                 ->where('is_approved', true)
                 ->where('availability_status', 'available')
