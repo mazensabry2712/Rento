@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Http\Requests\Api\V1;
+namespace App\\Http\\Requests\\Api\\V1;
 
-use App\Rules\EgyptianMobilePhone;
+use App\\Enums\\UserRole;
+use App\\Rules\\EgyptianMobilePhone;
 
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
+use Illuminate\\Foundation\\Http\\FormRequest;
+use Illuminate\\Validation\\Rule;
+use Illuminate\\Validation\\Validator;
 
 class UpdateProfileRequest extends FormRequest
 {
@@ -21,10 +22,6 @@ class UpdateProfileRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            if ($this->user()?->role?->value !== 'student' && $this->exists('smoking_status')) {
-                $validator->errors()->add('smoking_status', 'The smoking status field is only available to students.');
-            }
-
             if ($this->user()?->role?->value !== 'student'
                 || (! $this->exists('university') && ! $this->exists('college'))) {
                 return;
@@ -51,7 +48,7 @@ class UpdateProfileRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $rules = [
             'full_name' => ['sometimes', 'required', 'string', 'min:2', 'max:255'],
             'phone' => ['sometimes', 'required', 'string', new EgyptianMobilePhone()],
             'guardian_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
@@ -59,8 +56,14 @@ class UpdateProfileRequest extends FormRequest
             'university' => ['sometimes', 'required', 'string', 'max:255', Rule::prohibitedIf(fn () => $this->user()?->role?->value !== 'student')],
             'college' => ['sometimes', 'required', 'string', 'max:255', Rule::prohibitedIf(fn () => $this->user()?->role?->value !== 'student')],
             'academic_year' => ['sometimes', 'required', 'string', 'in:1,2,3,4,5,6,graduate', Rule::prohibitedIf(fn () => $this->user()?->role?->value !== 'student')],
-            'smoking_status' => ['sometimes', 'nullable', 'string', Rule::in(['smoker', 'non_smoker']), Rule::prohibitedIf(fn () => $this->user()?->role?->value !== 'student')],
+            'smoking_status' => ['sometimes', 'nullable', 'string', Rule::in(['smoker', 'non_smoker'])],
             'governorate' => ['sometimes', 'nullable', 'string', 'max:100'],
         ];
+
+        if ($this->user()?->role !== UserRole::Student) {
+            $rules['smoking_status'] = ['prohibited'];
+        }
+
+        return $rules;
     }
 }
