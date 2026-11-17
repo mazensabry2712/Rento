@@ -39,6 +39,8 @@ class AuthController extends Controller
                     'gender' => $validated['gender'],
                     'email' => mb_strtolower($validated['email']),
                     'phone' => $validated['phone'],
+                    'guardian_phone' => $validated['guardian_phone'] ?? null,
+                    'secondary_phone' => $validated['secondary_phone'] ?? null,
                     'national_id' => $validated['national_id'],
                     'password' => $validated['password'],
                     'governorate' => $validated['governorate'] ?? null,
@@ -47,7 +49,9 @@ class AuthController extends Controller
 
                 if ($role === UserRole::Student) {
                     $user->studentProfile()->create([
+                        'university' => $validated['university'] ?? null,
                         'college' => $validated['college'],
+                        'academic_year' => $validated['academic_year'] ?? null,
                     ]);
 
                     $document = $request->file('verification_document');
