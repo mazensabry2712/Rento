@@ -345,12 +345,12 @@ Reporter identity is visible to admins only. No owner-facing report endpoint is 
 - لا يتم تحصيل التأمين أو تنفيذ مدفوعات إلكترونية في هذا التعديل.
 
 
-## Appendix — Requested API scope (proposed; not implemented)
-This appendix records the 2026-11-17 feature brief. It is a target contract, not evidence that these routes or fields exist in the running API. Existing routes and response keys remain supported.
+## Appendix — Historical requested API scope (original intake snapshot)
+This appendix preserves the original 2026-11-17 feature brief as historical context. Its proposed endpoints and field names are superseded by the actual implementation contract in the main sections and the implementation snapshots in sections 16 onward. Do not build against proposed paths here when a current route is documented above.
 
 ### Public property detail
-- Existing `GET /api/v1/properties/{id}` is currently in the authenticated route group in the reviewed routes file.
-- Target: make the same read URI public for approved/published properties, returning only public-safe fields. Keep write routes protected.
+- Original intake observation: property detail was previously authenticated.
+- Implemented later: the same `GET /api/v1/properties/{id}` read URI is now public for approved/published listings and returns role-safe fields. Write routes remain protected.
 - Hide owner private phone/email, exact private address, ID documents, moderation fields, internal notes and booking records from guests.
 - An unauthenticated write action continues returning the standard 401 response. Flutter should return to sign-in and only retry after explicit user confirmation.
 
