@@ -388,3 +388,10 @@ The pages are source-implemented. They do not unblock the Kashier collection fea
 ### Broker offer decision notifications — 2026-11-17
 
 On a successful Admin review, the offer's broker receives `broker_commission_offer_approved` or `broker_commission_offer_rejected` through the existing NotificationDispatcher. The notification is stored in-app and FCM is queued only when configured. It carries the offer ID, review status, offered percentage and optional property ID; a rejection also includes the recorded reason in the message. Dispatch happens after the review transaction commits. These events inform the broker of the case decision and do not make the proposal payable or authorize collection.
+
+
+## 24. Private document checksum metadata — 2026-11-17
+
+New uploaded identity cards, student-enrollment documents and support-ticket attachments now receive a server-calculated SHA-256 (`checksum_sha256`) alongside their private storage metadata. The migration adds nullable fields to `user_documents` and `support_ticket_attachments`, preserving all existing rows. Authenticated/admin upload flows calculate the checksum before saving; only authorized Admin document and support-ticket review responses expose it. The user-facing support-ticket attachment response does not include the checksum, and no public file path or URL is exposed.
+
+Existing legacy files are not read or rewritten by the migration; their checksum remains `null` until re-upload. This is checksum/integrity metadata, not malware scanning; malware scanning and retention/deletion policy still require an operational solution and approved policy. Source-only update: no migration run, tests, Pint, Vite build, CI or deployment was performed.
