@@ -353,3 +353,10 @@ The API now supports the complete ticket metadata and private attachment contrac
 - Admin inbox filters include category and priority. Admin updates support category, priority, status, approved-Admin assignment and replies; customers cannot set their own priority or assignee.
 
 Implementation is additive and does not change the current ticket submission route. Registered-user replies and actual status changes send the established notification event types through NotificationDispatcher; guest tickets have no account recipient. This source change has not been run through migrations, Pest, Pint, SQLite/MySQL CI or Flutter/Admin UI verification at the owner's request.
+
+
+## 20. Admin support inbox — 2026-11-17
+
+The internal Admin dashboard now has a dedicated `تذاكر الدعم` page at `/admin/support-tickets`. It uses the existing Admin Bearer-token transport and supports status/category/priority/search filters, pagination, ticket details, contact information, private attachment downloads, triage updates, approved Admin assignment and replies. A protected `GET /api/v1/admin/support-tickets/assignees` endpoint supplies only approved legacy Admin accounts and the current Admin ID for the assignment selector.
+
+The support inbox UI and assignee API are source-implemented. Remaining acceptance gates are browser verification, the TypeScript/Vite build, API migrations/tests and the still-undecided support owner, working hours, response SLA and escalation process. No test, build, migration execution, CI, staging or production deployment was run for this change.
