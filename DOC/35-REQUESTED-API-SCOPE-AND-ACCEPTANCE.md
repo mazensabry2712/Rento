@@ -329,3 +329,6 @@ Room lifecycle acceptance now distinguishes initial conversion from normal maint
 
 
 Room/media endpoints now apply API-level rate limits: public property photo access 120/minute, owner/company photo uploads 10/minute, and owner/company room mutations 30/minute. Identity and student verification uploads remain 5/minute.
+
+
+Favorites now use the same active-company and student gender-audience rules as public discovery. Google onboarding describes common and role-specific fields separately. Already-approved identity and student verification documents cannot be silently re-opened by upload; rejected files can be re-submitted with the restricted upload-only token. This remains unverified by tests or Flutter contract checks in this batch.
