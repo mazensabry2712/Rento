@@ -85,8 +85,7 @@ class PropertyResource extends JsonResource
                     'name' => $company->name,
                 ];
 
-                // Search cards keep contact details private, just like individual owners.
-                if (! $request->routeIs('api.v1.properties.search') && $viewer instanceof User) {
+                if ($this->canViewPrivateContact($request)) {
                     $data['contact_phone'] = $company->contact_phone;
                 }
 
@@ -98,8 +97,9 @@ class PropertyResource extends JsonResource
                     : null;
                 $displayName = $company?->name ?? $this->owner->full_name;
 
-                // Preserve the existing owner contract, but identify company-managed listings by company.
-                if ($request->routeIs('api.v1.properties.search') || ! ($viewer instanceof User)) {
+                // Public visitors and unrelated authenticated accounts see only the display name.
+                // Favorites retain the approved product decision to show owner name and phone.
+                if (! $this->canViewPrivateContact($request) || ! ($viewer instanceof User)) {
                     return [
                         'full_name' => $displayName,
                     ];
@@ -212,6 +212,54 @@ class PropertyResource extends JsonResource
             10 => 'عاشر علوي',
             default => ((int) $this->floor_number).' علوي',
         };
+    }
+
+    private function canViewPrivateContact(Request $request): bool
+    {
+        if ($request->routeIs('api.v1.properties.search')) {
+            return false;
+        }
+
+        if ($request->routeIs('api.v1.favorites.index')) {
+            return true;
+        }
+
+        $user = $this->viewer($request);
+
+        if ($user === null) {
+            return false;
+        }
+
+        $role = $user->role instanceof UserRole
+            ? $user->role->value
+            : (string) $user->role;
+
+        if ($role === UserRole::Admin->value) {
+            return true;
+        }
+
+        $workspace = $request->attributes->get('companyWorkspace');
+
+        if ($role === UserRole::Business->value
+            && $workspace instanceof Company
+            && (int) $workspace->id === (int) $this->company_id) {
+            return $request->attributes->get('companyWorkspaceIsPlatformSuperAdmin') === true
+                || $user->can('company.properties.view');
+        }
+
+        if (in_array($role, [UserRole::Owner->value, UserRole::Broker->value], true)
+            && (int) $this->user_id === (int) $user->id) {
+            return true;
+        }
+
+        if (array_key_exists('viewer_has_approved_booking', $this->resource->getAttributes())) {
+            return (bool) $this->viewer_has_approved_booking;
+        }
+
+        return $this->resource->bookings()
+            ->where('tenant_id', $user->id)
+            ->where('status', 'approved')
+            ->exists();
     }
 
     private function canViewPrivateLocation(Request $request): bool
