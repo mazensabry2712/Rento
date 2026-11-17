@@ -132,12 +132,13 @@ class BookingController extends Controller
                     ]);
                 }
 
-                if ($property->capacity !== null) {
+                $effectiveCapacity = $property->capacity ?? ($property->property_type === 'tenant' ? 1 : null);
+                if ($effectiveCapacity !== null) {
                     $approvedBookingsCount = $property->bookings()
                         ->where('status', 'approved')
                         ->count();
 
-                    if ($approvedBookingsCount >= (int) $property->capacity) {
+                    if ($approvedBookingsCount >= (int) $effectiveCapacity) {
                         throw ValidationException::withMessages([
                             'property_id' => ['No available places remain in this property.'],
                         ]);
@@ -182,6 +183,9 @@ class BookingController extends Controller
                     'property_id' => $booking->property_id,
                     'property_code' => $booking->property?->code,
                     'notes' => $booking->notes,
+                    'room_id' => $booking->room_id,
+                    'beds_count' => (int) $booking->beds_count,
+                    'rent' => $booking->rent_snapshot,
                     'deposit' => PropertyDeposit::normalizeSnapshot($booking->deposit_snapshot),
                     'created_at' => $booking->created_at,
                 ],
@@ -224,7 +228,7 @@ class BookingController extends Controller
         $booking = Booking::query()
             ->where('tenant_id', $request->user()->id)
             ->whereHas('property', fn (Builder $query) => $query->visibleTo($request->user()))
-            ->with(['property.photos', 'property.amenities', 'property.owner'])
+            ->with(['property.photos', 'property.amenities', 'property.owner', 'room.photos'])
             ->findOrFail($booking);
 
         return response()->json([
