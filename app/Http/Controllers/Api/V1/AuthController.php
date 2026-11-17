@@ -107,11 +107,15 @@ class AuthController extends Controller
                 }
 
                 if (filled($validated['fcm_token'] ?? null)) {
-                    app(FcmDeviceTokenManager::class)->register(
-                        $user,
-                        $validated['fcm_token'],
-                        $validated['device_name'] ?? 'rento-registration',
-                    );
+                    try {
+                        app(FcmDeviceTokenManager::class)->register(
+                            $user,
+                            $validated['fcm_token'],
+                            $validated['device_name'] ?? 'rento-registration',
+                        );
+                    } catch (Throwable $exception) {
+                        report($exception);
+                    }
                 }
 
                 return $user->load('studentProfile');
@@ -159,6 +163,20 @@ class AuthController extends Controller
         }
 
         if ($user->status === 'pending') {
+            $pendingDeviceName = $validated['device_name'] ?? 'rento-pending-mobile';
+
+            if (filled($validated['fcm_token'] ?? null)) {
+                try {
+                    app(FcmDeviceTokenManager::class)->register(
+                        $user,
+                        $validated['fcm_token'],
+                        $pendingDeviceName,
+                    );
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            }
+
             $abilities = [];
 
             if (in_array($user->role, [UserRole::Student, UserRole::Owner, UserRole::Broker], true)
@@ -174,14 +192,6 @@ class AuthController extends Controller
             if ($abilities !== []) {
                 $deviceName = $validated['device_name'] ?? 'rento-document-resubmission';
                 $token = $user->createToken($deviceName, $abilities, now()->addMinutes(30));
-
-                if (filled($validated['fcm_token'] ?? null)) {
-                    app(FcmDeviceTokenManager::class)->register(
-                        $user,
-                        $validated['fcm_token'],
-                        $deviceName,
-                    );
-                }
 
                 $rejectionReasons = [];
 
@@ -259,11 +269,15 @@ class AuthController extends Controller
             );
 
             if (filled($validated['fcm_token'] ?? null)) {
-                app(FcmDeviceTokenManager::class)->register(
-                    $user,
-                    $validated['fcm_token'],
-                    $deviceName,
-                );
+                try {
+                    app(FcmDeviceTokenManager::class)->register(
+                        $user,
+                        $validated['fcm_token'],
+                        $deviceName,
+                    );
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
             }
 
             return $token;
