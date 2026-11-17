@@ -33,6 +33,7 @@ class OwnerDashboardController extends Controller
                 if ($activeRoomIds !== []) {
                     $occupied += (int) $property->bookings()
                         ->where('status', 'approved')
+                        ->whereNull('occupancy_released_at')
                         ->whereIn('room_id', $activeRoomIds)
                         ->sum('beds_count');
                 }
@@ -47,6 +48,7 @@ class OwnerDashboardController extends Controller
             $capacity += $legacyCapacity;
             $occupied += (int) $property->bookings()
                 ->where('status', 'approved')
+                ->whereNull('occupancy_released_at')
                 ->whereNull('room_id')
                 ->sum('beds_count');
         }

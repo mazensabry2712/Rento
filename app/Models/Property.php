@@ -77,7 +77,7 @@ class Property extends Model
     ];
 
     /** Fixed SQL expression for the count of occupied (approved) beds across legacy property-only bookings. */
-    public const APPROVED_BOOKINGS_COUNT_SQL = "(select coalesce(sum(bookings.beds_count), 0) from bookings where bookings.property_id = properties.id and bookings.status = 'approved')";
+    public const APPROVED_BOOKINGS_COUNT_SQL = "(select coalesce(sum(bookings.beds_count), 0) from bookings where bookings.property_id = properties.id and bookings.status = 'approved' and bookings.occupancy_released_at is null)";
 
     /** Fixed SQL expression for whether a property has any active room inventory. */
     public const ACTIVE_ROOM_EXISTS_SQL = "exists (select 1 from property_rooms where property_rooms.property_id = properties.id and property_rooms.is_active = 1)";
@@ -90,7 +90,7 @@ class Property extends Model
     public const ACTIVE_ROOM_CAPACITY_SQL = "(select coalesce(sum(property_rooms.beds_count), 0) from property_rooms where property_rooms.property_id = properties.id and property_rooms.is_active = 1)";
 
     /** Fixed SQL expression for the approved occupied beds in active rooms only. */
-    public const ACTIVE_ROOM_OCCUPIED_BEDS_SQL = "(select coalesce(sum(bookings.beds_count), 0) from bookings where bookings.property_id = properties.id and bookings.status = 'approved' and bookings.room_id in (select property_rooms.id from property_rooms where property_rooms.property_id = properties.id and property_rooms.is_active = 1))";
+    public const ACTIVE_ROOM_OCCUPIED_BEDS_SQL = "(select coalesce(sum(bookings.beds_count), 0) from bookings where bookings.property_id = properties.id and bookings.status = 'approved' and bookings.occupancy_released_at is null and bookings.room_id in (select property_rooms.id from property_rooms where property_rooms.property_id = properties.id and property_rooms.is_active = 1))";
 
     /** Remaining capacity for room-based listings, falling back to the legacy property capacity. */
     public const REMAINING_SPOTS_SQL = "(case when ".self::ROOM_INVENTORY_EXISTS_SQL." then ".self::ACTIVE_ROOM_CAPACITY_SQL." - ".self::ACTIVE_ROOM_OCCUPIED_BEDS_SQL." else (properties.capacity - ".self::APPROVED_BOOKINGS_COUNT_SQL.") end)";
@@ -196,7 +196,8 @@ class Property extends Model
         return $this->hasMany(PropertyRoom::class)
             ->withSum([
                 'bookings as approved_booked_beds_count' => fn (Builder $bookings) => $bookings
-                    ->where('status', 'approved'),
+                    ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at'),
             ], 'beds_count')
             ->orderBy('id');
     }
@@ -330,10 +331,13 @@ class Property extends Model
     protected function withApprovedBookingsCount(Builder $query): void
     {
         $approved = fn (Builder $bookings) => $bookings->where('status', 'approved');
+        $occupying = fn (Builder $bookings) => $bookings
+            ->where('status', 'approved')
+            ->whereNull('occupancy_released_at');
 
         $query
             ->withCount(['bookings as approved_bookings_count' => $approved])
-            ->withSum(['bookings as approved_booked_beds_count' => $approved], 'beds_count');
+            ->withSum(['bookings as approved_booked_beds_count' => $occupying], 'beds_count');
     }
 
     /**
