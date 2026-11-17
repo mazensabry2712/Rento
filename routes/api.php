@@ -105,6 +105,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('throttle:5,1')->name('profile.verification-document.store');
         Route::post('/profile/identity-document', [IdentityDocumentController::class, 'store'])->middleware('throttle:5,1')->name('profile.identity-document.store');
         Route::post('/auth/google/link', [GoogleAuthController::class, 'link'])->middleware('throttle:5,1')->name('auth.google.link');
+        Route::get('/payments/methods', [PaymentController::class, 'methods'])->middleware('throttle:20,1')->name('payments.methods');
         Route::post('/payments/checkout-sessions', [PaymentController::class, 'createCheckoutSession'])->middleware('throttle:5,1')->name('payments.checkout-sessions.store');
         Route::get('/payments/{payment}', [PaymentController::class, 'show'])->whereNumber('payment')->name('payments.show');
     });
