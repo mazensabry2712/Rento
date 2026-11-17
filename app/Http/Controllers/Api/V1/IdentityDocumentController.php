@@ -42,6 +42,10 @@ class IdentityDocumentController extends Controller
             $document = DB::transaction(function () use ($userId, $file, $path): UserDocument {
                 $user = User::query()->lockForUpdate()->findOrFail($userId);
 
+                if ($user->identity_verification_status === 'approved') {
+                    throw new ConflictHttpException('The identity document is already approved. Contact RENTO support if a verified identity update is required.');
+                }
+
                 if (UserDocument::query()
                     ->where('user_id', $user->id)
                     ->where('document_type', 'identity_card')
