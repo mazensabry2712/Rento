@@ -42,6 +42,7 @@ class OwnerBookingResource extends JsonResource
                 'id' => $tenant->id,
                 'full_name' => $tenant->full_name,
                 'phone' => $tenant->phone,
+                'secondary_phone' => $tenant->secondary_phone,
                 'role' => $roleValue,
                 'gender' => $tenant->gender,
                 'governorate' => EgyptLocationLabels::governorate($tenant->governorate),
