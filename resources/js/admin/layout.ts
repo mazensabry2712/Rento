@@ -29,6 +29,7 @@ const navigation: NavigationItem[] = [
     { label: 'العقارات', path: '/admin/properties', icon: 'home' },
     { label: 'الحجوزات', path: '/admin/bookings', icon: 'calendar' },
     { label: 'مراجعة الطلاب', path: '/admin/student-documents', icon: 'file' },
+    { label: 'مراجعة الهوية', path: '/admin/identity-documents', icon: 'file' },
     { label: 'البلاغات', path: '/admin/reports', icon: 'flag' },
     { label: 'تذاكر الدعم', path: '/admin/support-tickets', icon: 'message' },
     { label: 'المرافق', path: '/admin/amenities', icon: 'list' },
