@@ -557,3 +557,14 @@ Company property edits cannot overwrite room-derived `monthly_price`, `capacity`
 - Company workspace property photo uploads: `10/minute`.
 - Individual and company room create/update/delete mutations: `30/minute`.
 - Identity document and student verification uploads remain `5/minute`.
+
+
+### Favorites and Google onboarding alignment — 2026-11-17
+
+- Favorite creation now accepts only approved, non-archived listings in an active company workspace.
+- Student favorites apply the same student-housing audience filter as public search and property details. Tenant favorites remain limited to regular apartments.
+- Favorite list eager-loads the company, rooms and room photos, and the viewer's approved-booking flag. Company-managed favorites therefore expose the company display/contact fields instead of falling back to the primary owner's personal phone. Precise location remains governed by the approved-booking/owner/Admin rule.
+- Google start response now separates common required fields (`role`, `gender`, `phone`, `national_id`) from role-specific fields: Student requires governorate/university/college/academic year; Tenant requires governorate; Owner/Broker have no additional profile fields. Identity document is required for Student/Owner/Broker; student verification document is Student-only.
+- An already-approved identity document or student verification record cannot be silently re-opened by an ordinary upload. A rejected document can still be re-submitted through the time-limited upload-only token flow.
+- Admin user moderation lists now include the student's education profile in the UserResource.
+
