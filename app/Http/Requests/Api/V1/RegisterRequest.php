@@ -70,6 +70,7 @@ class RegisterRequest extends FormRequest
             ],
             'university' => ['required_if:role,student', 'string', 'max:255', 'prohibited_unless:role,student'],
             'academic_year' => ['required_if:role,student', 'string', Rule::in(['1', '2', '3', '4', '5', '6', 'graduate']), 'prohibited_unless:role,student'],
+            'smoking_status' => ['sometimes', 'nullable', 'string', Rule::in(['smoker', 'non_smoker']), Rule::prohibitedIf(fn () => $this->input('role') !== 'student')],
             'college' => [
                 'required_if:role,student',
                 'string',
