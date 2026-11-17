@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\AdminIdentityDocumentController;
 use App\Http\Controllers\Api\V1\AdminBrokerCommissionOfferController;
 use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\ChangePasswordController;
+use App\Http\Controllers\Api\V1\CommissionPolicyController;
 use App\Http\Controllers\Api\V1\CompanyAuditController;
 use App\Http\Controllers\Api\V1\CompanyAuthController;
 use App\Http\Controllers\Api\V1\CompanyBookingController;
@@ -57,6 +58,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('/amenities', [AmenityController::class, 'index'])->name('amenities.index');
     Route::get('/content', [AdminContentController::class, 'publicIndex'])->name('content.index');
     Route::get('/contact', [PublicContactController::class, 'show'])->name('contact.show');
+    Route::get('/commission-policy', [CommissionPolicyController::class, 'show'])->name('commission-policy.show');
     Route::post('/support/tickets', [SupportTicketController::class, 'store'])->middleware('throttle:3,1')->name('support.tickets.store');
     Route::post('/webhooks/kashier', [PaymentController::class, 'webhook'])->middleware('throttle:120,1')->name('webhooks.kashier');
     Route::post('/auth/google', [GoogleAuthController::class, 'start'])->middleware('throttle:10,1')->name('auth.google');
