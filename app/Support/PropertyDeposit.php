@@ -30,6 +30,10 @@ final class PropertyDeposit
                 : trim((string) $configuration['terms']);
         }
 
+        if (array_key_exists('amount', $configuration) || array_key_exists('terms', $configuration)) {
+            $attributes['deposit_is_offer'] = true;
+        }
+
         return $attributes;
     }
 
@@ -37,7 +41,7 @@ final class PropertyDeposit
      * Normalize current and historical booking snapshots to the public API contract.
      *
      * @param  array<string, mixed>|null  $snapshot
-     * @return array{amount: float|null, currency: string, terms: string|null}
+     * @return array{amount: float|null, currency: string, terms: string|null, is_offer: bool}
      */
     public static function normalizeSnapshot(?array $snapshot): array
     {
@@ -50,13 +54,14 @@ final class PropertyDeposit
             'terms' => is_string($terms) && trim($terms) !== ''
                 ? trim($terms)
                 : null,
+            'is_offer' => (bool) ($snapshot['is_offer'] ?? false),
         ];
     }
 
     /**
      * Build the simple deposit representation used by property and booking APIs.
      *
-     * @return array{amount: float|null, currency: string, terms: string|null}
+     * @return array{amount: float|null, currency: string, terms: string|null, is_offer: bool}
      */
     public static function snapshot(Property $property): array
     {
@@ -66,6 +71,7 @@ final class PropertyDeposit
                 : (float) $property->deposit_amount,
             'currency' => 'EGP',
             'terms' => $property->deposit_terms,
+            'is_offer' => (bool) $property->deposit_is_offer,
         ];
     }
 }
