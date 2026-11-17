@@ -340,3 +340,15 @@ The registration and Google onboarding endpoints accept an optional FCM device t
  
 
 The restricted pending-login response now contains the rejected document reason(s) keyed by upload field, alongside the upload-only token and required upload list. This lets Flutter guide re-submission without granting access to the rest of the application. FCM registration is accepted during ordinary registration and Google profile completion so moderation notifications can be delivered before normal login.
+
+
+## 19. Support ticket intake and triage hardening — 2026-11-17
+
+The API now supports the complete ticket metadata and private attachment contract additively:
+- Tickets carry a category (general, account, verification, property, booking, payment, technical, other) and an Admin-managed priority (low, normal, high, urgent).
+- Public and authenticated submissions may include up to three private JPG/JPEG/PNG/PDF attachments, each up to 5 MB. Files are stored on the private local disk and attachment metadata is kept in a separate table.
+- Authenticated submissions bind the ticket to the authenticated user and use account contact details; guests still provide a name and at least one contact channel.
+- Ticket owners can download only attachments belonging to their own tickets. Admins can download attachments through the protected Admin route. API payloads expose metadata and authorized download URLs, never storage paths or public file URLs.
+- Admin inbox filters include category and priority. Admin updates support category, priority, status, approved-Admin assignment and replies; customers cannot set their own priority or assignee.
+
+Implementation is additive and does not change the current ticket submission route or the existing registered-user reply/status notification events. This source change has not been run through migrations, Pest, Pint, SQLite/MySQL CI or Flutter/Admin UI verification at the owner's request.
