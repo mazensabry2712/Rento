@@ -215,3 +215,8 @@ The requested backend/API work has been added incrementally on `main` (guest-saf
 **Deposit migration note:** a legacy row with no deposit amount receives the new default amount equal to monthly rent while its existing free-text terms remain intact. Terms by themselves do not change the default into an amount offer; an explicitly supplied fixed amount is the offer. This preserves the approved BD-20 simple fixed-amount/optional-terms model while satisfying the rent-based default requested for new listings.
 
 **Pending account FCM note:** device tokens may be registered during normal registration, Google completion, or restricted pending document-retry login. No normal application access token is issued by registering an FCM device.
+
+
+**BD-20 migration clarification:** a legacy explicit amount is classified as a fixed offer only when it differs from the property's monthly rent. If the previous amount is null, migration fills the rent default while preserving any optional terms. Terms by themselves never imply an amount offer.
+
+**Contact privacy clarification (2026-11-17):** Property search/detail shows display name but hides phone from unrelated visitors, including signed-in accounts. Phone is visible to listing Owner/Broker, Admin, a requester with an approved booking, or authorized staff in the matching company workspace. Favorites remain the approved exception and return owner display name and phone only.
