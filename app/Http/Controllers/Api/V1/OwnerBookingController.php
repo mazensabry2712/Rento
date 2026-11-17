@@ -87,7 +87,12 @@ class OwnerBookingController extends Controller
                 }
 
                 if ($property->property_type === 'student') {
-                    $expectedHousingType = $booking->tenant?->gender === 'male' ? 'boys' : 'girls';
+                    if ($booking->tenant?->role !== UserRole::Student
+                        || ! in_array($booking->tenant?->gender, ['male', 'female'], true)) {
+                        throw new ConflictHttpException('Only a student account with a verified gender can occupy student housing.');
+                    }
+
+                    $expectedHousingType = $booking->tenant->gender === 'male' ? 'boys' : 'girls';
                     if ($property->housing_type !== $expectedHousingType) {
                         throw new ConflictHttpException('The requester does not match this student housing audience.');
                     }
