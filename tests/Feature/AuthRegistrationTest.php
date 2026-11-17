@@ -58,8 +58,10 @@ it('registers a tenant as pending without issuing an API token', function () {
     $this->assertDatabaseCount('personal_access_tokens', 0);
 });
 
-it('registers a broker with the same common details as an owner and no student-only fields', function () {
-    $response = $this->postJson('/api/v1/auth/register', [
+it('registers a broker with an identity document and no student-only fields', function () {
+    Storage::fake('local');
+
+    $response = $this->post('/api/v1/auth/register', [
         'full_name' => 'Broker Account',
         'role' => 'broker',
         'gender' => 'male',
@@ -68,7 +70,8 @@ it('registers a broker with the same common details as an owner and no student-o
         'national_id' => '29501011234580',
         'password' => 'BrokerPass123',
         'password_confirmation' => 'BrokerPass123',
-    ]);
+        'identity_document' => UploadedFile::fake()->create('broker-id.pdf', 120, 'application/pdf'),
+    ], ['Accept' => 'application/json']);
 
     $response
         ->assertCreated()
@@ -86,10 +89,16 @@ it('registers a broker with the same common details as an owner and no student-o
         'phone' => '+201001234580',
     ]);
 
+    $this->assertDatabaseHas('user_documents', [
+        'user_id' => User::query()->where('email', 'broker@example.com')->value('id'),
+        'document_type' => 'identity_card',
+        'review_status' => 'pending',
+    ]);
+
     $this->assertDatabaseCount('personal_access_tokens', 0);
 });
 
-it('registers a student with a pending verification profile and a private document', function () {
+it('registers a student with required education details and private identity and verification documents', function () {
     Storage::fake('local');
 
     $payload = [
@@ -102,7 +111,14 @@ it('registers a student with a pending verification profile and a private docume
         'password' => 'StudentPass123',
         'password_confirmation' => 'StudentPass123',
         'governorate' => 'Asyut',
+        'university' => 'جامعة أسيوط',
         'college' => 'كلية الحاسبات والمعلومات',
+        'academic_year' => '4',
+        'identity_document' => UploadedFile::fake()->create(
+            'student-id.pdf',
+            120,
+            'application/pdf',
+        ),
         'verification_document' => UploadedFile::fake()->create(
             'university-card.pdf',
             120,
@@ -127,8 +143,16 @@ it('registers a student with a pending verification profile and a private docume
 
     $this->assertDatabaseHas('student_profiles', [
         'user_id' => $user->id,
+        'university' => 'جامعة أسيوط',
         'college' => 'كلية الحاسبات والمعلومات',
+        'academic_year' => '4',
         'verification_status' => 'pending',
+    ]);
+
+    $this->assertDatabaseHas('user_documents', [
+        'user_id' => $user->id,
+        'document_type' => 'identity_card',
+        'review_status' => 'pending',
     ]);
 
     $this->assertDatabaseHas('user_documents', [
@@ -138,6 +162,7 @@ it('registers a student with a pending verification profile and a private docume
     ]);
 
     Storage::disk('local')->assertExists($document->storage_path);
+    Storage::disk('local')->assertExists($user->documents()->where('document_type', 'identity_card')->firstOrFail()->storage_path);
 });
 
 it('does not allow an administrator role through public registration', function () {
@@ -172,7 +197,7 @@ it('requires student verification details when the selected role is student', fu
 
     $response
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['college', 'verification_document']);
+        ->assertJsonValidationErrors(['university', 'college', 'academic_year', 'identity_document', 'verification_document']);
 
     $this->assertDatabaseCount('users', 0);
 });
