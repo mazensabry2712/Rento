@@ -151,10 +151,11 @@ class OwnerBookingController extends Controller
                         ? 'rented'
                         : 'available',
                 ])->save();
-            } elseif ($property !== null && $property->capacity !== null) {
+            } elseif ($property !== null && ($property->capacity !== null || $property->property_type === 'tenant')) {
                 $approvedBookingsCount++;
+                $effectiveCapacity = $property->capacity ?? 1;
 
-                if ($approvedBookingsCount >= (int) $property->capacity) {
+                if ($approvedBookingsCount >= (int) $effectiveCapacity) {
                     $property->forceFill(['availability_status' => 'rented'])->save();
                 }
             }
