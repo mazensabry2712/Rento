@@ -187,7 +187,8 @@ it('returns full non-sensitive account details for the user detail view', functi
         ->assertJsonPath('data.status_changed_by_admin_id', $admin->id)
         ->assertJsonPath('data.status_changed_by_admin.full_name', $admin->full_name)
         ->assertJsonMissingPath('data.user.national_id')
-        ->assertJsonMissingPath('data.user.password');
+        ->assertJsonMissingPath('data.user.password')
+        ->assertJsonMissingPath('data.user.student_profile.smoking_status');
 });
 
 it('allows administrators to block a pending account with a reason', function () {
