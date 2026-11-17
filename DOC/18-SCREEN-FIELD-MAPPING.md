@@ -239,3 +239,84 @@ Proposed public keys: `whatsapp_url`, `tiktok_url`, `facebook_url`, `instagram_u
 
 ### Guest flow
 Property search/detail are read-only guest capabilities. Booking, favorite, report, profile update, document upload and payment require the applicable authenticated account state. Flutter should not assume that a successful Google identity check bypasses profile completion or admin approval.
+
+
+
+## Actual field mapping implemented on main — 2026-11-17
+
+This section replaces the earlier "proposed; not implemented" appendix where the listed mappings now exist in backend code. Keep this as the Flutter-facing contract; do not rename existing keys.
+
+### Account and profile
+
+| Screen field | Actual API key | Rule |
+|---|---|---|
+| Google identity | `id_token` | Google ID token verified server-side; no email-only auto-link |
+| Name/email | Google verified claims | Returned in onboarding grant, not editable from untrusted request values |
+| Role | `role` | `student`, `tenant`, `owner`, `broker` |
+| Gender | `gender` | `male` / `female` |
+| Mobile | `phone` | Required Egyptian mobile |
+| National ID | `national_id` | 14 digits; stored using existing protected model behavior |
+| University | `university` | Required for Student; must match college mapping |
+| College | `college` | Existing field retained; required for Student |
+| Academic year | `academic_year` | `1`–`6` or `graduate` |
+| Parent phone | `guardian_phone` | Optional contact-only number |
+| Additional phone | `secondary_phone` | Optional contact-only number |
+| Identity card | `identity_document` / `document` | Private multipart upload; Student/Owner/Broker |
+| Student verification | `verification_document` | Private multipart upload; Student only |
+| Account status | `status` | `pending`, `approved`, `blocked`; document approval does not itself approve account |
+| Identity status | `identity_verification_status` | `not_submitted`, `pending`, `approved`, `rejected` |
+
+Guardian and secondary phone values are returned only to the account owner. A pending account with a rejected document can receive a temporary upload-only token; no other pending-account access is granted.
+
+Religion is intentionally not collected and has no API field pending legal/privacy approval.
+
+### Property and deposit
+
+| Screen field | Actual API key | Rule |
+|---|---|---|
+| Monthly rent | `monthly_price` | Existing field retained; with room inventory it is derived from the lowest active room price |
+| Deposit | `deposit.amount` | Optional owner-supplied offer; otherwise the API defaults to one applicable month of rent |
+| Deposit terms | `deposit.terms` | Optional free text |
+| Deposit offer marker | `deposit.is_offer` | Response-only flag; not a client-authoritative field |
+| Governorate/city/district | `governorate`, `city`, `district` | Required on create |
+| Detailed address | `address_description` | Required on create and before submit; private in public guest resource |
+| Floor | `floor_number` | Required on create and before submit |
+| Student housing audience | `housing_type` | `boys` / `girls`; server checks matching Student gender |
+
+### Room and media
+
+| Screen field | Actual API key | Rule |
+|---|---|---|
+| Room name/number | `name` | Required |
+| Price | `monthly_price` | Positive EGP monthly amount |
+| Pricing unit | `pricing_unit` | `bed` or `room` |
+| Beds | `beds_count` | Positive integer, at most 50 |
+| Window/balcony | `has_window`, `has_balcony` | Boolean |
+| AC/fan | `has_ac`, `has_fan` | Boolean |
+| Private bathroom | `has_private_bathroom` | Boolean |
+| Desk/wardrobe | `has_desk`, `has_wardrobe` | Boolean |
+| Room photos | `room_id`, `space_label`, `category`, `photos[]` | Multiple property/room photos; each photo remains attached to its property |
+
+Booking requests for room-based listings require `room_id`; bed pricing uses `beds_count`. The server snapshots selected rent and deposit. Legacy listings without rooms keep the property-only booking path.
+
+### Owner screen
+
+The owner screen uses two client tabs: `my_listings` and `statistics`. Backend filters are `all`, `student_housing`, `hidden`, `pending_review`, and `rejected`. The statistics API distinguishes unique students with approved bookings from actual residents; do not label approved bookings as move-ins until Rental/check-in exists.
+
+### Support / social links
+
+| Screen field | Actual API key | Notes |
+|---|---|---|
+| WhatsApp | `contact.whatsapp` | Public endpoint returns HTTPS wa.me link; Admin may enter phone number or HTTPS URL |
+| TikTok | `contact.tiktok` | HTTPS URL configured by Admin |
+| Facebook | `contact.facebook` | HTTPS URL configured by Admin |
+| Instagram | `contact.instagram` | HTTPS URL configured by Admin |
+| Email | `contact.email` | Valid email configured by Admin |
+| Support form | `name`, `email`, `phone`, `subject`, `message` | Email or phone required; public rate limit |
+| Ticket status/reply | `status`, `admin_reply`, `replied_at` | User can see only own tickets |
+
+### Payments and commissions
+
+- Student v1 checkout amount is calculated server-side from configured base/discount values (default EGP 100 less EGP 50 = EGP 50). Checkout remains disabled until the payment policy and merchant configuration are approved.
+- Kashier method lookup returns merchant-enabled methods; Fawry is not claimed available from sandbox results.
+- v2 Student 25%, Owner 25%, Broker 15–20% values are descriptive/inactive by default. Broker offers require Admin review; collection is not active until payer, base, trigger and refund policies are approved.
