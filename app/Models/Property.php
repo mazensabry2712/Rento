@@ -76,8 +76,20 @@ class Property extends Model
         'most_viewed' => [['properties.views_count', 'desc'], ['properties.created_at', 'desc']],
     ];
 
-    /** Fixed SQL expression for the count of occupied (approved) places. */
+    /** Fixed SQL expression for the count of occupied (approved) beds across legacy property-only bookings. */
     public const APPROVED_BOOKINGS_COUNT_SQL = "(select coalesce(sum(bookings.beds_count), 0) from bookings where bookings.property_id = properties.id and bookings.status = 'approved')";
+
+    /** Fixed SQL expression for whether a property has any active room inventory. */
+    public const ACTIVE_ROOM_EXISTS_SQL = "exists (select 1 from property_rooms where property_rooms.property_id = properties.id and property_rooms.is_active = 1)";
+
+    /** Fixed SQL expression for the total capacity of active rooms. */
+    public const ACTIVE_ROOM_CAPACITY_SQL = "(select coalesce(sum(property_rooms.beds_count), 0) from property_rooms where property_rooms.property_id = properties.id and property_rooms.is_active = 1)";
+
+    /** Fixed SQL expression for the approved occupied beds in active rooms only. */
+    public const ACTIVE_ROOM_OCCUPIED_BEDS_SQL = "(select coalesce(sum(bookings.beds_count), 0) from bookings where bookings.property_id = properties.id and bookings.status = 'approved' and bookings.room_id in (select property_rooms.id from property_rooms where property_rooms.property_id = properties.id and property_rooms.is_active = 1))";
+
+    /** Remaining capacity for room-based listings, falling back to the legacy property capacity. */
+    public const REMAINING_SPOTS_SQL = "(case when ".self::ACTIVE_ROOM_EXISTS_SQL." then ".self::ACTIVE_ROOM_CAPACITY_SQL." - ".self::ACTIVE_ROOM_OCCUPIED_BEDS_SQL." else (properties.capacity - ".self::APPROVED_BOOKINGS_COUNT_SQL.") end)";
 
     protected function casts(): array
     {
@@ -330,8 +342,16 @@ class Property extends Model
     protected function hasAvailableSpots(Builder $query): void
     {
         $query->where(function (Builder $query): void {
-            $query->whereNull('properties.capacity')
-                ->orWhereRaw('(properties.capacity - '.self::APPROVED_BOOKINGS_COUNT_SQL.') > 0');
+            $query->where(function (Builder $roomBased): void {
+                $roomBased->whereRaw(self::ACTIVE_ROOM_EXISTS_SQL)
+                    ->whereRaw(self::REMAINING_SPOTS_SQL.' > 0');
+            })->orWhere(function (Builder $legacy): void {
+                $legacy->whereRaw('not '.self::ACTIVE_ROOM_EXISTS_SQL)
+                    ->where(function (Builder $capacity): void {
+                        $capacity->whereNull('properties.capacity')
+                            ->orWhereRaw('(properties.capacity - '.self::APPROVED_BOOKINGS_COUNT_SQL.') > 0');
+                    });
+            });
         });
     }
 
@@ -366,7 +386,7 @@ class Property extends Model
             (int) ($filters['capacity'] ?? 0),
             (int) ($filters['min_capacity'] ?? 0),
         );
-        $remainingSpotsSql = '(properties.capacity - '.self::APPROVED_BOOKINGS_COUNT_SQL.')';
+        $remainingSpotsSql = self::REMAINING_SPOTS_SQL;
 
         $query
             ->when(filled($filters['q'] ?? null), function (Builder $query) use ($filters): void {
