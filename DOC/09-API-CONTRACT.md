@@ -607,3 +607,9 @@ Normal registration accepts optional `fcm_token` and `device_name`; the FCM toke
 
 - A room cannot be deactivated while it has pending or approved booking requests. Resolve pending requests and existing approved occupancy first.
 - When Google sign-in begins a new onboarding session and the start request included `fcm_token`, the response returns `fcm_token_must_be_sent_on_complete=true`. The token is not persisted in the onboarding session; Flutter must send it again with `POST /api/v1/auth/google/complete` so it is associated with the newly-created RENTO account.
+
+ 
+
+### FCM token during restricted document retry login
+
+If a pending user sends `fcm_token` while signing in to re-submit a rejected identity/student document, the Backend registers that device token to the pending account before returning the upload-only access token. The same behavior applies to linked-Google sign-in. This preserves notification delivery for final account approval even when the initial registration request did not include a device token.
