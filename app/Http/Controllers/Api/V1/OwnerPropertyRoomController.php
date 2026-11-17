@@ -30,14 +30,15 @@ class OwnerPropertyRoomController extends Controller
         $property = $request->user()->properties()->findOrFail($property);
         $validated = $this->validatedRoom($request, true);
 
-        if ($property->bookings()->exists()) {
-            throw new ConflictHttpException('Room inventory must be configured before booking requests are created for this property.');
-        }
-
         $room = DB::transaction(function () use ($property, $validated): PropertyRoom {
             $lockedProperty = Property::query()->lockForUpdate()->findOrFail($property->id);
+
+            if ($lockedProperty->bookings()->exists()) {
+                throw new ConflictHttpException('Room inventory must be configured before booking requests are created for this property.');
+            }
+
             $room = $lockedProperty->rooms()->create($validated);
-            $lockedProperty->forceFill(['rooms_count' => $lockedProperty->rooms()->count()])->save();
+            $this->syncPropertyRoomTotals($lockedProperty);
             $this->returnPropertyToReview($lockedProperty);
 
             return $room;
@@ -84,6 +85,7 @@ class OwnerPropertyRoomController extends Controller
             }
 
             $lockedRoom->fill($validated)->save();
+            $this->syncPropertyRoomTotals($property);
             $this->returnPropertyToReview($property);
         });
 
@@ -107,7 +109,7 @@ class OwnerPropertyRoomController extends Controller
             }
 
             $lockedRoom->delete();
-            $lockedProperty->forceFill(['rooms_count' => $lockedProperty->rooms()->count()])->save();
+            $this->syncPropertyRoomTotals($lockedProperty);
             $this->returnPropertyToReview($lockedProperty);
         });
 
@@ -172,6 +174,29 @@ class OwnerPropertyRoomController extends Controller
                 'url' => route('api.v1.properties.photos.show', [$room->property->slug, $photo->id]),
             ])->values()->all() : [],
         ];
+    }
+
+    private function syncPropertyRoomTotals(Property $property): void
+    {
+        $activeRooms = $property->rooms()->where('is_active', true);
+        $attributes = [
+            'rooms_count' => $property->rooms()->count(),
+        ];
+
+        $minimumRoomPrice = (clone $activeRooms)->min('monthly_price');
+        if ($minimumRoomPrice !== null) {
+            $attributes['monthly_price'] = $minimumRoomPrice;
+
+            if (! $property->deposit_is_offer) {
+                $attributes['deposit_amount'] = $minimumRoomPrice;
+            }
+        }
+
+        if ($property->property_type === 'student') {
+            $attributes['capacity'] = (int) (clone $activeRooms)->sum('beds_count');
+        }
+
+        $property->forceFill($attributes)->save();
     }
 
     private function returnPropertyToReview(Property $property): void
