@@ -73,6 +73,7 @@ class ViewingAppointmentService
             $this->ensureFutureWindow($startsAt, $endsAt);
 
             if ($status === 'open') {
+                $this->ensurePropertyCanBeViewed($property);
                 $this->ensureNoOpenSlotOverlap($property->id, $startsAt, $endsAt, $record->id);
             }
 
@@ -243,6 +244,8 @@ class ViewingAppointmentService
             if ($record->status !== 'confirmed') {
                 throw new ConflictHttpException('Only a confirmed appointment can be rescheduled.');
             }
+
+            $this->ensurePropertyCanBeViewed($property);
 
             $currentSlot = ViewingSlot::query()->findOrFail($record->viewing_slot_id);
             if ($currentSlot->starts_at->isPast()) {
