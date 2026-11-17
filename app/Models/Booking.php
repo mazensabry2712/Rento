@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'tenant_id',
     'room_id',
     'beds_count',
+    'rent_snapshot',
     'status',
     'notes',
     'deposit_snapshot',
@@ -28,6 +29,7 @@ class Booking extends Model
     {
         return [
             'deposit_snapshot' => 'array',
+            'rent_snapshot' => 'array',
             'beds_count' => 'integer',
         ];
     }
