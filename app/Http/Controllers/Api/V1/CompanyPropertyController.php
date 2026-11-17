@@ -663,12 +663,27 @@ class CompanyPropertyController extends Controller
 
             if ($validated['availability_status'] === 'available') {
                 $hasRoomInventory = $property->rooms()->exists();
-                $capacity = $hasRoomInventory
-                    ? (int) $property->rooms()->where('is_active', true)->sum('beds_count')
-                    : ($property->capacity ?? ($property->property_type === 'tenant' ? 1 : null));
-                $occupied = (int) $property->bookings()
-                    ->where('status', 'approved')
-                    ->sum('beds_count');
+
+                if ($hasRoomInventory) {
+                    $activeRoomIds = DB::table('property_rooms')
+                        ->where('property_id', $property->id)
+                        ->where('is_active', true)
+                        ->select('id');
+                    $capacity = (int) DB::table('property_rooms')
+                        ->where('property_id', $property->id)
+                        ->where('is_active', true)
+                        ->sum('beds_count');
+                    $occupied = (int) $property->bookings()
+                        ->where('status', 'approved')
+                        ->whereIn('room_id', $activeRoomIds)
+                        ->sum('beds_count');
+                } else {
+                    $capacity = $property->capacity ?? ($property->property_type === 'tenant' ? 1 : null);
+                    $occupied = (int) $property->bookings()
+                        ->where('status', 'approved')
+                        ->whereNull('room_id')
+                        ->sum('beds_count');
+                }
 
                 if ($capacity !== null && $occupied >= $capacity) {
                     throw ValidationException::withMessages([
