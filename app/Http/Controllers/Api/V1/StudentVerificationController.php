@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Throwable;
 
 class StudentVerificationController extends Controller
@@ -20,6 +21,10 @@ class StudentVerificationController extends Controller
     public function store(UploadStudentVerificationDocumentRequest $request): JsonResponse
     {
         $user = $request->user();
+
+        if ($user->studentProfile?->verification_status === 'approved') {
+            throw new ConflictHttpException('Student verification is already approved. Contact RENTO support if an updated document is required.');
+        }
 
         if ($user->status !== 'approved') {
             abort_unless($user->tokenCan('student-verification:upload'), 403);
