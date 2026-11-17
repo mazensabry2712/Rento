@@ -79,6 +79,13 @@ class OwnerDashboardController extends Controller
                         ? round(min(100, ($occupied / $capacity) * 100), 2)
                         : 0,
                 ],
+                'filter_counts' => [
+                    'all' => $properties->count(),
+                    'student_housing' => $properties->where('property_type', 'student')->count(),
+                    'hidden' => $properties->filter(fn ($property): bool => $property->is_hidden || $property->availability_status === 'rented')->count(),
+                    'pending_review' => $properties->filter(fn ($property): bool => $property->status === 'pending' && $property->submitted_at !== null)->count(),
+                    'rejected' => $properties->where('status', 'cancelled')->count(),
+                ],
                 'filters' => [
                     ['value' => 'all', 'label' => 'كل العقارات'],
                     ['value' => 'student_housing', 'label' => 'سكن الطلبة'],
