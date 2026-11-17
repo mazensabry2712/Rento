@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-17  
-**Main code implementation baseline:** current backend/Admin support batch through 5e1aae1ca51bbc1053c052e476fa3d36a6e98936 (2026-11-17), including guest/authenticated support intake, private attachments and scoped downloads, reply/status notifications, protected approved-Admin assignee lookup, and the responsive Admin support ticket inbox. The requested feature batch remains untested by explicit owner instruction. Guest-detail tests had a prior local run of 354 tests / 2,357 assertions on 90d6580 before this feature batch.
+**Main code implementation baseline:** current backend/Admin source batch through 3a0a1fb110159941eca3c3a05e3fb01d05508606 (2026-11-17), including support ticket intake/triage/private attachments/notifications and Admin inbox, plus a dedicated Admin identity-card review page for Student/Owner/Broker documents. The requested feature batch remains untested by explicit owner instruction. Guest-detail tests had a prior local run of 354 tests / 2,357 assertions on 90d6580 before this feature batch.
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -330,7 +330,7 @@ No item above should be marked Done from a written plan alone. Required evidence
 | GUEST-DETAIL-01 | P0 | Guest property detail with private-field filtering | Implemented on main; owner locally ran 354 tests / 2,357 assertions at 90d6580 before the current feature batch | Guest sees safe details; exact address and private contact remain hidden |
 | AUTH-GOOGLE-01 | P1 | Google ID-token sign-in | Partial — main has RS256 signature/JWK-certificate verification, Google subject linking and approved-account token flow; no client/device E2E | Requires GOOGLE_CLIENT_ID, Flutter ID-token flow and user-side checks |
 | PROFILE-COMPLETE-01 | P1 | Post-Google profile completion | Partial — one-use hashed onboarding grant and role-specific profile/document validation are implemented; no Flutter handoff/E2E | Account remains pending admin approval; Google token does not bypass approval |
-| IDENTITY-OWNER-01 | P1 | Owner identity document upload/review | Partial — owner/student ID-card upload, private storage and admin review/download endpoints added | Requires admin workflow UI, retention/privacy policy and verification run |
+| IDENTITY-OWNER-01 | P1 | Owner identity document upload/review | Partial — private Student/Owner/Broker ID-card upload, protected storage, Admin queue/download/approve/reject APIs and dedicated `/admin/identity-documents` screen with filters/details/review actions | Approve retention/privacy policy and access-audit requirements; connect Flutter upload/retry UX and verify browser/API/build/migration behavior |
 | STUDENT-EDU-01 | P1 | University + academic year + faculty mapping | Partial — additive university/academic_year fields, lookups, registration and profile updates added | College/university catalogue is currently seeded launch data; expand/approve full catalogue |
 | PROFILE-CONTACT-01 | P1 | Optional parent and secondary numbers | Partial — guardian_phone and secondary_phone supported in registration/profile; response privacy is owner-only | Phone-package Composer changes are still local pending main lockfile sync |
 | RELIGION-01 | P0 blocked | Student religion and listing religion preference | Decision required | Sensitive personal data; legal/privacy clearance before collection |
@@ -442,3 +442,8 @@ Added a migration for support ticket category/priority and private attachment me
 ## 19. Admin Support Inbox — 2026-11-17
 
 Added `GET /api/v1/admin/support-tickets/assignees`, restricted to approved legacy Admin accounts, plus the dedicated `/admin/support-tickets` dashboard page. The page has status/category/priority/search filters, pagination, ticket detail/contact display, private attachment download, and a form to update category/priority/status, assign an approved Admin and reply. The navigation item is visible within the existing Admin-only menu boundary. Existing API endpoints and ticket payload envelopes remain additive. No migrations, tests, Pint, Vite build, CI, browser E2E, staging or production deployment were run at the owner's request.
+
+
+## 20. Admin Identity Document Review — 2026-11-17
+
+Added a dedicated `/admin/identity-documents` page to the legacy Admin dashboard. The screen filters Student/Owner/Broker ID cards by status and role, searches user identity/contact fields, displays the document metadata and student academic fields where applicable, privately downloads the file, and supports Admin approval or rejection with a reason. Identity review remains separate from student enrollment verification and account activation. No tests, Pint, Vite build, migrations, CI, browser E2E or deployment were run at the owner's request. Remaining gates are retention/privacy policy decisions, Flutter upload/retry integration and verification.
