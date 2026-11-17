@@ -335,3 +335,9 @@ Company workspace screens use the same room payload as individual owners, but th
 Read access requires `company.properties.view`; mutations require `company.properties.update` and are workspace-audited. Company photo uploads accept `room_id` and `space_label` on the existing company property photo endpoint. The room ID must belong to the exact company property being changed.
 
 The UI should not expose property-level rent/capacity/room-count edits with conflicting values once room inventory exists. These values are derived from rooms; edit each room's `monthly_price`, `beds_count`, and `is_active` fields instead. Existing property-only listings without rooms retain the legacy edit form.
+
+ 
+
+### Room inventory lifecycle
+
+An existing room-based listing can add rooms even after bookings exist. A listing without any rooms cannot be converted to room-based inventory after legacy booking history has been created. Rooms with booking history cannot be deleted; rooms with linked photos require photo deletion first; the last room must remain. Inactive room photos are not shown in public property media and their public image URLs return 404. The owner/company management screens may still access their own inactive room data.
