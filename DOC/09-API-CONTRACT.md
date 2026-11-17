@@ -633,7 +633,7 @@ Payload includes `ticket_id`, `ticket_reference`, and `status`; it does not expo
 
 ## Support Tickets — Attachments and Triage (2026-11-17)
 
-The existing POST /api/v1/support/tickets endpoint remains the submission URI for both guests and authenticated users. It accepts optional category and attachments fields. Category values: general, account, verification, property, booking, payment, technical, other. Omitted category defaults to general. Priority is assigned server-side as normal and cannot be set by the submitter.
+The existing POST /api/v1/support/tickets endpoint remains the submission URI for both guests and authenticated users. It accepts optional category and attachments fields. Only approved accounts are bound to the ticket; restricted pending-account upload tokens use the guest form context. Category values: general, account, verification, property, booking, payment, technical, other. Omitted category defaults to general. Priority is assigned server-side as normal and cannot be set by the submitter.
 
 Attachments are optional and limited to three files per ticket. Each file must be JPG, JPEG, PNG or PDF and no larger than 5 MB. Files are stored on the private local disk. The API stores metadata separately and never returns the storage path or a public file URL. An authenticated ticket owner can list attachment metadata in GET /api/v1/support/tickets/{ticket} and download an attachment through GET /api/v1/support/tickets/{ticket}/attachments/{attachment}. A guest-submitted attachment is accessible only to authorized Admin staff because the guest has no account-bound ticket history.
 
