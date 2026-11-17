@@ -25,6 +25,13 @@ class BookingResource extends JsonResource
             'status' => $this->status,
             'property_id' => $this->property_id,
             'notes' => $this->notes,
+            'room' => $this->whenLoaded('room', fn (): ?array => $this->room ? [
+                'id' => $this->room->id,
+                'name' => $this->room->name,
+                'pricing_unit' => $this->room->pricing_unit,
+                'beds_count' => (int) $this->beds_count,
+            ] : null),
+            'rent' => $this->rent_snapshot,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
             'property' => $this->whenLoaded('property', function (): array {
