@@ -127,7 +127,7 @@ class AdminPropertyModerationController extends Controller
     private function listing(Builder $query, array $summary = []): JsonResponse
     {
         $properties = $query
-            ->with(['owner', 'photos', 'amenities'])
+            ->with(['owner', 'photos', 'amenities', 'rooms.photos'])
             ->withApprovedBookingsCount()
             ->latest()
             ->latest('id')
