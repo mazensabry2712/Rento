@@ -61,6 +61,12 @@ class OwnerPropertyRoomController extends Controller
             $lockedRoom = PropertyRoom::query()->where('property_id', $property->id)
                 ->lockForUpdate()->findOrFail($room->id);
 
+            if (isset($validated['pricing_unit'])
+                && $validated['pricing_unit'] !== $lockedRoom->pricing_unit
+                && $lockedRoom->bookings()->exists()) {
+                throw new ConflictHttpException('Room pricing unit cannot change after booking history exists.');
+            }
+
             if (($validated['is_active'] ?? true) === false && $lockedRoom->bookings()->where('status', 'approved')->exists()) {
                 throw new ConflictHttpException('A room with current approved bookings cannot be deactivated.');
             }
