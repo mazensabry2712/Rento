@@ -45,7 +45,7 @@ class KashierPaymentService
             'amount' => number_format((float) $payment->amount, 2, '.', ''),
             'currency' => $payment->currency,
             'order' => $payment->merchant_order_id,
-            'merchantRedirect' => rawurlencode($redirectUrl),
+            'merchantRedirect' => $redirectUrl,
             'display' => 'ar',
             'type' => 'one-time',
             'allowedMethods' => implode(',', $allowedMethods),
@@ -154,10 +154,24 @@ class KashierPaymentService
         $payload = $response->json();
         $data = is_array($payload['data'] ?? null) ? $payload['data'] : $payload;
 
+        $sessionId = $data['sessionId'] ?? $data['_id'] ?? null;
+        $merchantOrderId = $data['merchantOrderId'] ?? null;
+        $merchantId = $data['merchantId'] ?? null;
+        $amount = $data['amount'] ?? null;
+        $currency = $data['currency'] ?? null;
+        $expectedMerchantId = $credentials['merchant_id'];
+
         if (! is_array($data)
-            || (isset($data['amount']) && number_format((float) $data['amount'], 2, '.', '') !== number_format((float) $payment->amount, 2, '.', ''))
-            || (isset($data['currency']) && strtoupper((string) $data['currency']) !== $payment->currency)
-            || (isset($data['merchantOrderId']) && (string) $data['merchantOrderId'] !== $payment->merchant_order_id)) {
+            || ! is_string($sessionId)
+            || ! hash_equals($payment->provider_session_id, $sessionId)
+            || ! is_string($merchantOrderId)
+            || ! hash_equals($payment->merchant_order_id, $merchantOrderId)
+            || ! is_string($merchantId)
+            || ! hash_equals($expectedMerchantId, $merchantId)
+            || ! is_numeric($amount)
+            || number_format((float) $amount, 2, '.', '') !== number_format((float) $payment->amount, 2, '.', '')
+            || ! is_string($currency)
+            || strtoupper($currency) !== $payment->currency) {
             throw new RuntimeException('Kashier payment session verification data does not match the RENTO payment record.');
         }
 
