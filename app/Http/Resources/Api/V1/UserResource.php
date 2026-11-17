@@ -25,6 +25,9 @@ class UserResource extends JsonResource
             'gender' => $this->gender,
             'email' => $this->email,
             'phone' => $this->phone,
+            'guardian_phone' => $this->guardian_phone,
+            'secondary_phone' => $this->secondary_phone,
+            'identity_verification_status' => $this->identity_verification_status,
             'avatar_url' => $this->avatar_path === null
                 ? null
                 : route('api.v1.users.avatar', $this->id),
@@ -39,7 +42,9 @@ class UserResource extends JsonResource
                 }
 
                 return [
+                    'university' => $this->studentProfile->university,
                     'college' => $this->studentProfile->college,
+                    'academic_year' => $this->studentProfile->academic_year,
                     'verification_status' => $this->studentProfile->verification_status,
                     'verified_at' => $this->studentProfile->verified_at,
                 ];
