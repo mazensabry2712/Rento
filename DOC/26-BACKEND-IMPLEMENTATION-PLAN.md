@@ -355,3 +355,30 @@ Current implementation extends the PR #26 foundation with:
 Kashier is the approved provider. The implementation target is Payment Sessions v3 with Hosted Checkout. Create payments server-side, calculate amounts from trusted RENTO records, return only a local payment reference plus checkout hand-off to Flutter, and finalize the payment from a verified and idempotent webhook or server-side session verification. Use Hosted Checkout for the requested wallet + Fawry scope; do not assume the published Flutter SDK includes Fawry. Fawry must be enabled and verified on the RENTO Live merchant account because Kashier's hosted-checkout Sandbox cannot test it. Provider credentials remain server-only. No payment amount, commission payer, deposit custody, refund or owner payout policy is implied by provider selection.
 
 Full API contract, state model, signature algorithm, test/live requirements, refund rules and outstanding approvals: [DOC/34 — Kashier Payment Integration Design](34-KASHIER-PAYMENT-INTEGRATION-DESIGN.md).
+
+
+## 18. Requested RENTO API scope — 2026-11-17
+The detailed feature contract and acceptance criteria live in [DOC/35](35-REQUESTED-API-SCOPE-AND-ACCEPTANCE.md). This section fixes the delivery order and compatibility rules.
+
+### 18.1 Sequence
+
+1. **Guest detail and API regression baseline:** move the existing detail GET to public-safe read access at the same URI; filter owner contact, exact address, private documents and moderation fields. Keep writes protected and preserve response envelope.
+2. **Identity/onboarding:** add verified Google ID-token flow, restricted profile-completion grant, optional guardian/secondary phones and owner identity-document workflow. Preserve current pending/approved/blocked account rules.
+3. **Student profile and location:** add university/academic year without renaming `college`; align required property governorate/district/address/floor with existing clients.
+4. **Deposit and room inventory:** server-calculated one-month deposit proposal, explicit offer snapshots, Room entity, room/bed price unit and room-linked multi-photo uploads. Backfill existing data conservatively; maintain property-only legacy booking path.
+5. **Eligibility and owner analytics:** audience compatibility enforced server-side; combined owner listings/statistics data with unambiguous moderation, availability, booking and occupancy definitions.
+6. **Support and public links:** Admin-managed contact/social settings, support ticket API, rate limits and staff authorization.
+7. **Kashier payment implementation:** only after payable product, final price, payer, trigger, refund/custody and legal payment role are approved. Follow DOC/34 exactly; test/live keys remain server-only.
+8. **Release-two commissions:** separate policy version and pending broker-offer review. Implement only after payer/base/coexistence and legal/tax decisions are signed off.
+
+### 18.2 Backward-compatibility controls
+
+- Existing `monthly_price`, `deposit_amount`, `deposit_terms`, property photo routes, `housing_type`, booking create/response, existing owner property routes and Company workspace endpoints remain supported.
+- New fields should be nullable/additive during migration, then required only for new submissions after old Flutter builds and stored records are accounted for.
+- Do not add a mandatory Room foreign key to legacy Booking records.
+- Use additive API resources or optional response fields; do not rename/remove keys in DOC/09 until Flutter version rollout is coordinated.
+- Preserve company membership and cross-company isolation on any room/property/dashboard endpoint.
+
+### 18.3 Release gates
+
+No payment collection before BDQ-35/36-related price/payer/trigger and BD-29 legal custody role are resolved. No religion fields before BDQ-30 clearance. No public release of exact address or identity documents. Each phase must pass SQLite and MySQL 8.4 migrations/full Pest suite, existing regression tests, Pint, dependency audit, Flutter contract compatibility and Staging smoke tests before deployment.
