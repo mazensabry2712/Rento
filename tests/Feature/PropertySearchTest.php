@@ -139,6 +139,21 @@ it('shows company identity on company listings without exposing staff contact de
     $this->withToken($student->createToken('company-property-details')->plainTextToken)
         ->getJson('/api/v1/properties/'.$property->id)
         ->assertOk()
+        ->assertJsonMissingPath('data.company.contact_phone')
+        ->assertJsonPath('data.owner.full_name', 'Al Noor Real Estate')
+        ->assertJsonMissingPath('data.owner.phone');
+
+    Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'approved',
+    ]);
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($student->createToken('company-property-approved-booking')->plainTextToken)
+        ->getJson('/api/v1/properties/'.$property->id)
+        ->assertOk()
         ->assertJsonPath('data.company.contact_phone', '+201055551111')
         ->assertJsonPath('data.owner.full_name', 'Al Noor Real Estate')
         ->assertJsonPath('data.owner.phone', '+201055551111');
@@ -248,7 +263,7 @@ it('hides a broker\'s own listings from public apartment discovery', function ()
 });
 
 it('allows students to discover both student housing and regular apartments', function () {
-    $student = User::factory()->student()->create();
+    $student = User::factory()->student()->create(['gender' => 'female']);
     Property::factory()->create(['title' => 'Regular apartment']);
     Property::factory()->student('girls')->create(['title' => 'Student beds']);
     $token = $student->createToken('student-search')->plainTextToken;
@@ -535,6 +550,11 @@ it('returns owner phone but never exposes owner email in property details', func
     ]);
     $property = Property::factory()->create(['user_id' => $owner->id]);
     $student = User::factory()->student()->create();
+    Booking::query()->create([
+        'property_id' => $property->id,
+        'tenant_id' => $student->id,
+        'status' => 'approved',
+    ]);
 
     $this->withToken($student->createToken('property-details')->plainTextToken)
         ->getJson('/api/v1/properties/'.$property->id)
