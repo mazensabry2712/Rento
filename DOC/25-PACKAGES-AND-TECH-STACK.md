@@ -137,3 +137,12 @@ The GitHub Actions pipeline uses:
 - `composer audit --locked` and `npm audit --audit-level=high`
 
 Verified in [CI run #491](https://github.com/mazensabry2712/Rento/actions/runs/43644644251): Composer reported no security vulnerability advisories and NPM reported zero vulnerabilities. This is a point-in-time result; repeat after every dependency change.
+
+
+## 9. RENTO Google and Egyptian phone validation
+
+The current API does not require `google/apiclient` or `propaganistas/laravel-phone` to support the requested flows:
+- `App\\Services\\Auth\\GoogleIdTokenVerifier` verifies the RS256 signature against Google's published X.509 certificates and checks issuer, audience/authorized party, expiry, issued-at, subject and verified email.
+- `App\\Rules\\EgyptianMobilePhone` validates local and international Egyptian mobile formats.
+
+The owner installed the two proposed Composer packages locally, but the package changes were not committed into the repository lockfile as of this snapshot. The source code uses its own verifier/rule, so the current GitHub `composer.json` and `composer.lock` remain the authoritative install set. Do not add unused dependencies just because they were installed in a local working tree.
