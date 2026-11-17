@@ -19,6 +19,11 @@ class StudentVerificationController extends Controller
     public function store(UploadStudentVerificationDocumentRequest $request): JsonResponse
     {
         $user = $request->user();
+
+        if ($user->status !== 'approved') {
+            abort_unless($user->tokenCan('student-verification:upload'), 403);
+        }
+
         $document = $request->file('verification_document');
 
         if (! $document instanceof UploadedFile) {
