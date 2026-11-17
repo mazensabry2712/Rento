@@ -33,6 +33,7 @@ class AdminUserModerationController extends Controller
             : null;
 
         $users = User::query()
+            ->with(['studentProfile', 'statusChangedByAdmin:id,full_name'])
             ->where('role', '!=', UserRole::Admin->value)
             ->when(
                 ($validated['status'] ?? 'pending') !== 'all',
