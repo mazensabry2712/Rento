@@ -31,6 +31,11 @@ class IdentityDocumentController extends Controller
         ]);
 
         $file = $validated['document'];
+        $checksum = hash_file('sha256', $file->getPathname());
+        if (! is_string($checksum)) {
+            throw new RuntimeException('The identity document checksum could not be calculated.');
+        }
+
         $userId = (int) $request->user()->id;
         $path = $file->store('identity-documents/'.$userId, 'local');
 
@@ -39,7 +44,7 @@ class IdentityDocumentController extends Controller
         }
 
         try {
-            $document = DB::transaction(function () use ($userId, $file, $path): UserDocument {
+            $document = DB::transaction(function () use ($userId, $file, $path, $checksum): UserDocument {
                 $user = User::query()->lockForUpdate()->findOrFail($userId);
 
                 if ($user->identity_verification_status === 'approved') {
@@ -61,6 +66,7 @@ class IdentityDocumentController extends Controller
                     'original_name' => basename($file->getClientOriginalName()),
                     'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
                     'size_bytes' => $file->getSize() ?? 0,
+                    'checksum_sha256' => $checksum,
                     'review_status' => 'pending',
                 ]);
 
