@@ -21,8 +21,8 @@ class RentalLifecycleService
             throw new ConflictHttpException('Only an approved booking can start a rental proposal.');
         }
 
-        if ($booking->rental()->exists()) {
-            throw new ConflictHttpException('A rental proposal already exists for this booking.');
+        if ($booking->rentals()->whereIn('status', ['pending_confirmation', 'confirmed'])->exists()) {
+            throw new ConflictHttpException('An open or confirmed rental already exists for this booking.');
         }
 
         $property = $booking->property()->firstOrFail();

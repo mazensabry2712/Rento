@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
@@ -67,13 +68,14 @@ class Booking extends Model
     }
 
     /**
-     * Get the separate rental lifecycle created from this approved booking.
+     * Get rental proposals created from this approved booking.
+     * Declined/cancelled proposals remain as history; only one may be open at a time.
      *
-     * @return HasOne<Rental, $this>
+     * @return HasMany<Rental, $this>
      */
-    public function rental(): HasOne
+    public function rentals(): HasMany
     {
-        return $this->hasOne(Rental::class);
+        return $this->hasMany(Rental::class);
     }
 
     /**
