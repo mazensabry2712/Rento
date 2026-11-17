@@ -68,7 +68,7 @@ class OwnerBookingController extends Controller
         $booking = DB::transaction(function () use ($request, $bookingId, $status): Booking {
             $booking = Booking::query()
                 ->whereKey($bookingId)
-                ->whereHas('property', fn (Builder $query) => $query->where('user_id', $request->user()->id))
+                ->whereHas('property', fn (Builder $query) => $query->where('user_id', $request->user()->id)->whereNull('company_id'))
                 ->lockForUpdate()
                 ->firstOrFail();
 
