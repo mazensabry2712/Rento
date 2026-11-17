@@ -348,6 +348,7 @@ The API now supports the complete ticket metadata and private attachment contrac
 - Tickets carry a category (general, account, verification, property, booking, payment, technical, other) and an Admin-managed priority (low, normal, high, urgent).
 - Public and authenticated submissions may include up to three private JPG/JPEG/PNG/PDF attachments, each up to 5 MB. Files are stored on the private local disk and attachment metadata is kept in a separate table.
 - Authenticated submissions bind the ticket to the authenticated user and use account contact details; guests still provide a name and at least one contact channel.
+- Only approved accounts are bound as authenticated ticket owners. Restricted tokens for pending document re-submission do not acquire this optional authentication behavior; users without approved account access submit through the public guest form and provide contact details.
 - Ticket owners can download only attachments belonging to their own tickets. Admins can download attachments through the protected Admin route. API payloads expose metadata and authorized download URLs, never storage paths or public file URLs.
 - Admin inbox filters include category and priority. Admin updates support category, priority, status, approved-Admin assignment and replies; customers cannot set their own priority or assignee.
 
