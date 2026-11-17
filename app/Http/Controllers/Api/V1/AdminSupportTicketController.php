@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketAttachment;
+use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -66,8 +67,13 @@ class AdminSupportTicketController extends Controller
         ]);
     }
 
-    public function update(Request $request, SupportTicket $ticket): JsonResponse
-    {
+    public function update(
+        Request $request,
+        SupportTicket $ticket,
+        NotificationDispatcher $notifications,
+    ): JsonResponse {
+        $previousStatus = $ticket->status;
+
         $validated = $request->validate([
             'status' => ['sometimes', Rule::in(['open', 'in_progress', 'resolved', 'closed'])],
             'category' => ['sometimes', Rule::in(['general', 'account', 'verification', 'property', 'booking', 'payment', 'technical', 'other'])],
@@ -103,6 +109,34 @@ class AdminSupportTicketController extends Controller
         }
 
         $ticket->refresh()->load(['user:id,full_name,email,phone', 'assignedAdmin:id,full_name', 'attachments']);
+
+        if ($ticket->user !== null && array_key_exists('reply', $validated)) {
+            $notifications->send(
+                $ticket->user,
+                'support_ticket_replied',
+                'تم الرد على طلب الدعم',
+                'يوجد رد جديد من فريق دعم RENTO على طلبك.',
+                [
+                    'ticket_id' => $ticket->id,
+                    'ticket_reference' => 'SUP-'.str_pad((string) $ticket->id, 8, '0', STR_PAD_LEFT),
+                    'status' => $ticket->status,
+                ],
+            );
+        } elseif ($ticket->user !== null
+            && array_key_exists('status', $validated)
+            && $previousStatus !== $ticket->status) {
+            $notifications->send(
+                $ticket->user,
+                'support_ticket_status_updated',
+                'تم تحديث حالة طلب الدعم',
+                'تم تحديث حالة طلب الدعم الخاص بك في RENTO.',
+                [
+                    'ticket_id' => $ticket->id,
+                    'ticket_reference' => 'SUP-'.str_pad((string) $ticket->id, 8, '0', STR_PAD_LEFT),
+                    'status' => $ticket->status,
+                ],
+            );
+        }
 
         return response()->json([
             'success' => true,
