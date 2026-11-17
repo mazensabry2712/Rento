@@ -254,33 +254,54 @@ class OwnerPropertyController extends Controller
         $createdPhotos = [];
         $storedPaths = [];
         $roomId = $validated['room_id'] ?? null;
-
-        if ($roomId !== null && ! $property->rooms()->whereKey($roomId)->exists()) {
-            throw ValidationException::withMessages([
-                'room_id' => ['The selected room does not belong to this property.'],
-            ]);
-        }
-
-        $existingPhotoCount = $property->photos()->count();
         $incomingPhotoCount = count($request->file('photos', []));
 
-        if ($existingPhotoCount + $incomingPhotoCount > 30) {
-            throw ValidationException::withMessages([
-                'photos' => ['A property cannot have more than 30 photos in total.'],
-            ]);
-        }
-
         try {
-            DB::transaction(function () use ($request, $property, $validated, $roomId, &$createdPhotos, &$storedPaths, $existingPhotoCount): void {
+            DB::transaction(function () use (
+                $request,
+                $property,
+                $validated,
+                $roomId,
+                $incomingPhotoCount,
+                &$createdPhotos,
+                &$storedPaths,
+            ): void {
+                $lockedProperty = Property::query()
+                    ->whereKey($property->id)
+                    ->where('user_id', $request->user()->id)
+                    ->whereNull('company_id')
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $existingPhotoCount = $lockedProperty->photos()->count();
+                if ($existingPhotoCount + $incomingPhotoCount > 30) {
+                    throw ValidationException::withMessages([
+                        'photos' => ['A property cannot have more than 30 photos in total.'],
+                    ]);
+                }
+
+                if ($roomId !== null) {
+                    $roomExists = $lockedProperty->rooms()
+                        ->lockForUpdate()
+                        ->whereKey($roomId)
+                        ->exists();
+
+                    if (! $roomExists) {
+                        throw ValidationException::withMessages([
+                            'room_id' => ['The selected room does not belong to this property.'],
+                        ]);
+                    }
+                }
+
                 foreach ($request->file('photos', []) as $index => $photo) {
-                    $path = $photo->store('properties/'.$property->id, 'all_photos');
+                    $path = $photo->store('properties/'.$lockedProperty->id, 'all_photos');
 
                     if (! is_string($path)) {
                         throw new \RuntimeException('A property photo could not be stored.');
                     }
 
                     $storedPaths[] = $path;
-                    $createdPhotos[] = $property->photos()->create([
+                    $createdPhotos[] = $lockedProperty->photos()->create([
                         'category' => $validated['category'],
                         'room_id' => $roomId,
                         'space_label' => $validated['space_label'] ?? null,
@@ -291,7 +312,7 @@ class OwnerPropertyController extends Controller
                     ]);
                 }
 
-                $this->sendSubmittedPropertyBackToReview($property);
+                $this->sendSubmittedPropertyBackToReview($lockedProperty);
             });
         } catch (Throwable $exception) {
             foreach ($storedPaths as $storedPath) {
