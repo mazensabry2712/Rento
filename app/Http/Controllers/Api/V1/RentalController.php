@@ -20,13 +20,13 @@ class RentalController extends Controller
     public function tenantIndex(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['sometimes', 'string', Rule::in(['pending_confirmation', 'confirmed', 'declined', 'cancelled'])],
+            'status' => ['sometimes', 'string', Rule::in(['pending_confirmation', 'confirmed', 'active', 'completed', 'declined', 'cancelled'])],
         ]);
 
         $rentals = Rental::query()
             ->where('tenant_id', $request->user()->id)
             ->when(isset($validated['status']), fn (Builder $query) => $query->where('status', $validated['status']))
-            ->with(['booking.room', 'property.owner', 'tenant'])
+            ->with(['booking.room', 'property.owner', 'tenant', 'handovers.submittedBy', 'handovers.confirmedBy', 'handovers.attachments.uploadedBy'])
             ->latest()
             ->paginate(20)
             ->withQueryString();

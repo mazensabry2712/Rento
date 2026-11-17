@@ -48,6 +48,7 @@ use App\Http\Controllers\Api\V1\PropertyPhotoController;
 use App\Http\Controllers\Api\V1\PropertyReportController;
 use App\Http\Controllers\Api\V1\PublicPropertyController;
 use App\Http\Controllers\Api\V1\RentalController;
+use App\Http\Controllers\Api\V1\RentalHandoverController;
 use App\Http\Controllers\Api\V1\AdminRentalController;
 use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\StudentVerificationController;
@@ -130,6 +131,18 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('/{rental}', 'tenantShow')->whereNumber('rental')->name('show');
                 Route::post('/{rental}/confirm', 'confirm')->whereNumber('rental')->name('confirm');
                 Route::post('/{rental}/decline', 'decline')->whereNumber('rental')->name('decline');
+                Route::post('/{rental}/handovers/{type}', [RentalHandoverController::class, 'store'])
+                    ->whereNumber('rental')->where('type', 'check-in|check-out')->middleware('throttle:10,1')->name('handovers.store');
+                Route::post('/{rental}/handovers/{handover}/confirm', [RentalHandoverController::class, 'confirm'])
+                    ->whereNumber('rental')->whereNumber('handover')->middleware('throttle:20,1')->name('handovers.confirm');
+                Route::post('/{rental}/handovers/{handover}/dispute', [RentalHandoverController::class, 'dispute'])
+                    ->whereNumber('rental')->whereNumber('handover')->middleware('throttle:10,1')->name('handovers.dispute');
+                Route::patch('/{rental}/handovers/{handover}', [RentalHandoverController::class, 'revise'])
+                    ->whereNumber('rental')->whereNumber('handover')->name('handovers.revise');
+                Route::post('/{rental}/handovers/{handover}/attachments', [RentalHandoverController::class, 'uploadAttachments'])
+                    ->whereNumber('rental')->whereNumber('handover')->middleware('throttle:10,1')->name('handovers.attachments.store');
+                Route::get('/{rental}/handovers/{handover}/attachments/{attachment}', [RentalHandoverController::class, 'downloadAttachment'])
+                    ->whereNumber('rental')->whereNumber('handover')->whereNumber('attachment')->name('handovers.attachments.download');
             });
     });
 
@@ -295,6 +308,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::prefix('rentals')->name('rentals.')->controller(AdminRentalController::class)->group(function (): void {
                 Route::get('/', 'index')->name('index');
                 Route::get('/{rental}', 'show')->whereNumber('rental')->name('show');
+                Route::get('/{rental}/handovers/{handover}/attachments/{attachment}', [RentalHandoverController::class, 'adminDownloadAttachment'])
+                    ->whereNumber('rental')->whereNumber('handover')->whereNumber('attachment')->name('handovers.attachments.download');
             });
 
             Route::prefix('reports')->name('reports.')->controller(PropertyReportController::class)->group(function (): void {
@@ -368,6 +383,18 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                     Route::get('/rentals', [CompanyBookingController::class, 'rentalsIndex'])->name('rentals.index');
                     Route::patch('/rentals/{rental}/cancel', [CompanyBookingController::class, 'cancelRental'])
                         ->whereNumber('rental')->name('rentals.cancel');
+                    Route::post('/rentals/{rental}/handovers/{type}', [RentalHandoverController::class, 'companyStore'])
+                        ->whereNumber('rental')->where('type', 'check-in|check-out')->middleware('throttle:10,1')->name('rentals.handovers.store');
+                    Route::post('/rentals/{rental}/handovers/{handover}/confirm', [RentalHandoverController::class, 'companyConfirm'])
+                        ->whereNumber('rental')->whereNumber('handover')->name('rentals.handovers.confirm');
+                    Route::post('/rentals/{rental}/handovers/{handover}/dispute', [RentalHandoverController::class, 'companyDispute'])
+                        ->whereNumber('rental')->whereNumber('handover')->name('rentals.handovers.dispute');
+                    Route::patch('/rentals/{rental}/handovers/{handover}', [RentalHandoverController::class, 'companyRevise'])
+                        ->whereNumber('rental')->whereNumber('handover')->name('rentals.handovers.revise');
+                    Route::post('/rentals/{rental}/handovers/{handover}/attachments', [RentalHandoverController::class, 'companyUploadAttachments'])
+                        ->whereNumber('rental')->whereNumber('handover')->middleware('throttle:10,1')->name('rentals.handovers.attachments.store');
+                    Route::get('/rentals/{rental}/handovers/{handover}/attachments/{attachment}', [RentalHandoverController::class, 'companyDownloadAttachment'])
+                        ->whereNumber('rental')->whereNumber('handover')->whereNumber('attachment')->name('rentals.handovers.attachments.download');
 
                     Route::prefix('properties')->name('properties.')
                         ->controller(CompanyPropertyController::class)
