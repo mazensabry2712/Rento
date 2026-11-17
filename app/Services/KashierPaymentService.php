@@ -50,6 +50,7 @@ class KashierPaymentService
             ],
             'customer' => [
                 'email' => $payment->user?->email,
+                'reference' => (string) $payment->user_id,
             ],
         ];
 
