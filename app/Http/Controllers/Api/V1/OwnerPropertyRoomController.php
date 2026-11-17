@@ -19,7 +19,7 @@ class OwnerPropertyRoomController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => ['rooms' => $property->rooms()->with('photos')->get()->map(
+            'data' => ['rooms' => $property->rooms()->with(['photos', 'property'])->get()->map(
                 fn (PropertyRoom $room): array => $this->payload($room),
             )],
         ]);
@@ -42,7 +42,7 @@ class OwnerPropertyRoomController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Room created successfully.',
-            'data' => ['room' => $this->payload($room->load('photos'))],
+            'data' => ['room' => $this->payload($room->load(['photos', 'property']))],
         ], 201);
     }
 
@@ -76,7 +76,7 @@ class OwnerPropertyRoomController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Room updated successfully.',
-            'data' => ['room' => $this->payload($room->fresh()->load('photos'))],
+            'data' => ['room' => $this->payload($room->fresh()->load(['photos', 'property']))],
         ]);
     }
 
@@ -113,6 +113,7 @@ class OwnerPropertyRoomController extends Controller
         return $request->validate([
             'name' => [$presence, 'string', 'min:1', 'max:120'],
             'monthly_price' => [$presence, 'numeric', 'gt:0', 'max:99999999'],
+            'pricing_unit' => [$presence, 'string', 'in:bed,room'],
             'beds_count' => [$presence, 'integer', 'min:1', 'max:50'],
             'has_window' => ['sometimes', 'boolean'],
             'has_balcony' => ['sometimes', 'boolean'],
@@ -137,6 +138,7 @@ class OwnerPropertyRoomController extends Controller
             'id' => $room->id,
             'name' => $room->name,
             'monthly_price' => (float) $room->monthly_price,
+            'pricing_unit' => $room->pricing_unit,
             'beds_count' => (int) $room->beds_count,
             'occupied_beds' => $occupied,
             'available_beds' => max(0, (int) $room->beds_count - $occupied),
