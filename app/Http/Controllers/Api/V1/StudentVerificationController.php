@@ -51,6 +51,11 @@ class StudentVerificationController extends Controller
             DB::transaction(function () use ($user, $document, $storedDocumentPath, $disk): void {
                 $lockedUser = \App\Models\User::query()->lockForUpdate()->findOrFail($user->id);
 
+                $lockedProfile = $lockedUser->studentProfile()->firstOrFail();
+                if ($lockedProfile->verification_status === 'approved') {
+                    throw new ConflictHttpException('Student verification is already approved. Contact RENTO support if an updated document is required.');
+                }
+
                 if (UserDocument::query()
                     ->where('user_id', $lockedUser->id)
                     ->where('document_type', 'student_verification')
@@ -61,7 +66,7 @@ class StudentVerificationController extends Controller
                     );
                 }
 
-                $studentProfile = $lockedUser->studentProfile()->firstOrFail();
+                $studentProfile = $lockedProfile;
 
                 $lockedUser->documents()->create([
                     'document_type' => 'student_verification',
