@@ -693,3 +693,27 @@ New private uploads to identity-card, student-verification and support-ticket at
 
 
 Admin identity-card and student-verification detail screens show `checksum_sha256` beside the protected file metadata; Admin support-ticket attachment details show the same checksum. Historical null values are labeled as unavailable in the Admin UI. No checksum is returned to ordinary end users.
+
+
+## Rental Lifecycle — Phase 1
+
+Booking approval does not automatically create a Rental. The property owner (or authorized company booking staff) proposes a start date from an approved booking, and the renter must explicitly confirm or decline. A separate Rental record preserves the approved Booking rent/deposit snapshots.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /api/v1/rentals | Current renter's proposals and confirmed rentals; optional status filter |
+| GET | /api/v1/rentals/{id} | One rental belonging to the current renter |
+| POST | /api/v1/rentals/{id}/confirm | Confirm a pending proposal |
+| POST | /api/v1/rentals/{id}/decline | Decline a pending proposal |
+| GET | /api/v1/owner/rentals | Rentals for properties owned by the current Owner/Broker; optional status/property filters |
+| POST | /api/v1/owner/bookings/{booking}/rental | Propose a Rental from an approved individual-owner booking |
+| PATCH | /api/v1/owner/rentals/{id}/cancel | Cancel a proposal before renter confirmation |
+| GET | /api/v1/company/workspaces/{company}/rentals | Company-scoped rental list; requires company.bookings.view |
+| POST | /api/v1/company/workspaces/{company}/bookings/{booking}/rental | Company staff proposes a Rental; requires company.bookings.respond |
+| PATCH | /api/v1/company/workspaces/{company}/rentals/{id}/cancel | Cancel a proposal before renter confirmation; requires company.bookings.respond |
+| GET | /api/v1/admin/rentals | Admin read-only rental monitoring, filters and summary |
+| GET | /api/v1/admin/rentals/{id} | Admin read-only rental detail |
+
+Proposal fields: starts_on (required, YYYY-MM-DD, today or later), ends_on (optional, YYYY-MM-DD and not before starts_on), and notes (optional, maximum 2,000 characters). The response includes preserved rent and deposit snapshots. No endpoint accepts a client-supplied rent/deposit amount.
+
+Initial statuses: pending_confirmation, confirmed, declined, cancelled. Confirmed does not mean physically checked in. Check-in activation, check-out completion, damage assessment, cancellation penalties, payments, refunds and owner settlements are separate features and are not implied by this phase.

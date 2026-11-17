@@ -90,7 +90,7 @@
 | ID | Priority | Feature | Backend deliverables | Admin deliverables / dependency |
 |---|---|---|---|---|
 | VIEWING-01 | P1 | Viewing appointments | Slots, requests, owner decision, conflict prevention, cancel/reschedule | Calendar and viewing queues; decide slot duration, limits and cancellation rules |
-| RENTAL-01 | P0 | Rental entity/lifecycle | Rental records and state transitions independent from Booking | Active/ended/late/cancelled rental queues; define when approved booking becomes rental |
+| RENTAL-01 | P0 | Rental entity/lifecycle | **Partial — phase 1 on main:** separate Rental table/model; Owner/Broker and authorized company staff can propose a start date from an approved Booking; renter can confirm/decline; owner/company can cancel an unconfirmed proposal; tenant/owner/company/Admin scoped read APIs; rent/deposit snapshots and notifications | Actual move-in/check-in activation and move-out/completion remain in CHECKIN-01/CHECKOUT-01; cancellation after confirmation, late/overdue policy and operational queues remain open |
 | CONTRACT-01 | P1 | Rental contracts | Contract templates, versions, parties, acceptance evidence | Contract review, versions and status; legal approval/e-signature requirements |
 | CHECKIN-01 | P1 | Move-in/check-in | Handover record, date, checklist, photos and notes | Check-in review and history |
 | CHECKOUT-01 | P1 | Move-out/check-out | Exit inspection, damages, deposit assessment | Check-out review and deposit decision |
@@ -127,9 +127,9 @@
 
 | ID | Decision | Must be agreed before |
 |---|---|---|
-| DEC-01 | When does Booking become a Rental? | RENTAL-01 |
-| DEC-02 | Are multiple pending bookings allowed for one property/requester? | Booking concurrency/validation changes |
-| DEC-03 | Move-in date required? Minimum/maximum rental period? | RENTAL-01 / CONTRACT-01 |
+| DEC-01 | When does Booking become a Rental? | **Resolved for phase 1:** an approved Booking remains a Booking; owner/company proposes a start date; renter explicitly confirms; a separate Rental record is created. See BDQ-01 in DOC/28. |
+| DEC-02 | Are multiple pending bookings allowed for one property/requester? | Existing behavior allows competing pending requests from different users; duplicate pending/approved requests by the same requester/property are blocked; approval rechecks capacity under locks. Review again with viewing/holding workflow. |
+| DEC-03 | Move-in date required? Minimum/maximum rental period? | Rental proposal requires starts_on; ends_on is optional. Minimum/maximum rental duration and contract units remain undecided and are not enforced in phase 1. |
 | DEC-04 | Viewing slot duration, advance notice, cancellation and rescheduling | VIEWING-01 |
 | DEC-05 | Contract form, e-signature and legal enforceability | CONTRACT-01 |
 | DEC-06 | Kashier is selected; verify Live merchant activation, enabled payment methods (especially Fawry), credentials and webhook setup | PAYMENT-01 / DOC/34 |
@@ -473,3 +473,10 @@ Added nullable `checksum_sha256` metadata to `user_documents` and `support_ticke
 ## 25. Admin display of private upload checksums — 2026-11-17
 
 The dedicated identity-card review page, the existing student-enrollment review modal and the support ticket Admin details view now show the stored SHA-256 checksum to authorized Admin reviewers. New uploads populate it from the original temporary upload; legacy records with null checksums are identified as historical. User-facing support responses remain unchanged and do not reveal checksums. This UI metadata addition was source-committed only; no build, tests, migration, CI or deployment was run.
+
+
+### Rental lifecycle phase 1 — 2026-11-17
+
+Added a separate rentals table and model without changing Booking status semantics. An approved Booking is eligible for one Rental proposal. The individual Owner/Broker or authorized company booking staff creates the proposal with a required start date and optional end date; the renter must confirm or decline. An unconfirmed proposal can be cancelled by its owner/company manager. Tenant, owner, company and Admin reads are scoped to their relationship/workspace. Rent and deposit are copied from the immutable Booking snapshots; this phase does not collect rent/deposit, create commission debt, or create payment/ledger entries.
+
+**Still partial:** confirmed Rental is not yet an actual checked-in residence. CHECKIN-01 and CHECKOUT-01 must supply the physical handover, activation, completion and inspection transitions. Cancellation after renter confirmation, minimum/maximum duration and contract/legal policy remain open. Automated tests were added but were not run by the assistant; owner-local and MySQL 8.4/CI verification remain required.
