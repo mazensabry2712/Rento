@@ -11,6 +11,18 @@ use App\Http\Controllers\Api\V1\AdminStudentVerificationController;
 use App\Http\Controllers\Api\V1\AdminUserModerationController;
 use App\Http\Controllers\Api\V1\AmenityController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\SupportTicketController;
+use App\Http\Controllers\Api\V1\PublicContactController;
+use App\Http\Controllers\Api\V1\PaymentController;
+use App\Http\Controllers\Api\V1\OwnerPropertyRoomController;
+use App\Http\Controllers\Api\V1\OwnerDashboardController;
+use App\Http\Controllers\Api\V1\IdentityDocumentController;
+use App\Http\Controllers\Api\V1\GoogleAuthController;
+use App\Http\Controllers\Api\V1\BrokerCommissionOfferController;
+use App\Http\Controllers\Api\V1\AdminSupportTicketController;
+use App\Http\Controllers\Api\V1\AdminPaymentController;
+use App\Http\Controllers\Api\V1\AdminIdentityDocumentController;
+use App\Http\Controllers\Api\V1\AdminBrokerCommissionOfferController;
 use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\ChangePasswordController;
 use App\Http\Controllers\Api\V1\CompanyAuditController;
@@ -42,6 +54,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('/lookups/colleges', [LookupController::class, 'colleges'])->name('lookups.colleges');
     Route::get('/amenities', [AmenityController::class, 'index'])->name('amenities.index');
     Route::get('/content', [AdminContentController::class, 'publicIndex'])->name('content.index');
+    Route::get('/contact', [PublicContactController::class, 'show'])->name('contact.show');
+    Route::post('/support/tickets', [SupportTicketController::class, 'store'])->middleware('throttle:3,1')->name('support.tickets.store');
+    Route::post('/webhooks/kashier', [PaymentController::class, 'webhook'])->middleware('throttle:120,1')->name('webhooks.kashier');
+    Route::post('/auth/google', [GoogleAuthController::class, 'start'])->middleware('throttle:10,1')->name('auth.google');
+    Route::post('/auth/google/complete', [GoogleAuthController::class, 'complete'])->middleware('throttle:10,1')->name('auth.google.complete');
     Route::get('/users/{user}/avatar', [ProfileController::class, 'avatar'])
         ->whereNumber('user')->name('users.avatar');
 
@@ -84,6 +101,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->middleware('throttle:10,1')->name('profile.avatar.update');
         Route::post('/profile/verification-document', [StudentVerificationController::class, 'store'])
             ->middleware('throttle:5,1')->name('profile.verification-document.store');
+        Route::post('/profile/identity-document', [IdentityDocumentController::class, 'store'])->middleware('throttle:5,1')->name('profile.identity-document.store');
+        Route::post('/auth/google/link', [GoogleAuthController::class, 'link'])->middleware('throttle:5,1')->name('auth.google.link');
+        Route::post('/payments/checkout-sessions', [PaymentController::class, 'createCheckoutSession'])->middleware('throttle:5,1')->name('payments.checkout-sessions.store');
+        Route::get('/payments/{payment}', [PaymentController::class, 'show'])->whereNumber('payment')->name('payments.show');
     });
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner,broker'])
@@ -113,6 +134,21 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         });
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:owner,broker'])
+        ->prefix('owner/dashboard')->name('owner.dashboard.')->controller(OwnerDashboardController::class)
+        ->group(function (): void {
+            Route::get('/', 'summary')->name('summary');
+            Route::get('/properties', 'properties')->name('properties');
+        });
+
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:broker'])
+        ->prefix('broker/commission-offers')->name('broker.commission-offers.')
+        ->controller(BrokerCommissionOfferController::class)
+        ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
+        });
+
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:owner,broker'])
         ->prefix('owner/bookings')->name('owner.bookings.')->controller(OwnerBookingController::class)
         ->group(function (): void {
             Route::get('/', 'index')->name('index');
@@ -130,6 +166,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::delete('/{property}', 'destroy')->whereNumber('property')->name('destroy');
             Route::post('/{property}/submit', 'submit')->whereNumber('property')->name('submit');
             Route::post('/{property}/photos', 'uploadPhotos')->whereNumber('property')->name('photos.store');
+            Route::get('/{property}/rooms', [OwnerPropertyRoomController::class, 'index'])->whereNumber('property')->name('rooms.index');
+            Route::post('/{property}/rooms', [OwnerPropertyRoomController::class, 'store'])->whereNumber('property')->name('rooms.store');
+            Route::patch('/{property}/rooms/{room}', [OwnerPropertyRoomController::class, 'update'])->whereNumber('property')->whereNumber('room')->name('rooms.update');
+            Route::delete('/{property}/rooms/{room}', [OwnerPropertyRoomController::class, 'destroy'])->whereNumber('property')->whereNumber('room')->name('rooms.destroy');
+
             Route::get('/{property}/photos/{photo}', [PropertyPhotoController::class, 'owner'])
                 ->whereNumber('property')->whereNumber('photo')->name('photos.show');
             Route::delete('/{property}/photos/{photo}', 'deletePhoto')
@@ -159,6 +200,34 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::post('/{property}/cancel', [AdminPropertyModerationController::class, 'cancel'])->whereNumber('property')->name('cancel');
                 Route::post('/{property}/reject', [AdminPropertyModerationController::class, 'cancel'])->whereNumber('property')->name('reject');
             });
+
+            Route::prefix('identity-documents')->name('identity-documents.')
+                ->controller(AdminIdentityDocumentController::class)->group(function (): void {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('/{document}/file', 'download')->whereNumber('document')->name('file');
+                    Route::post('/{document}/approve', 'approve')->whereNumber('document')->name('approve');
+                    Route::post('/{document}/reject', 'reject')->whereNumber('document')->name('reject');
+                });
+
+            Route::prefix('support-tickets')->name('support-tickets.')
+                ->controller(AdminSupportTicketController::class)->group(function (): void {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('/{ticket}', 'show')->whereNumber('ticket')->name('show');
+                    Route::patch('/{ticket}', 'update')->whereNumber('ticket')->name('update');
+                });
+
+            Route::prefix('payments')->name('payments.')
+                ->controller(AdminPaymentController::class)->group(function (): void {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('/{payment}', 'show')->whereNumber('payment')->name('show');
+                });
+
+            Route::prefix('broker-commission-offers')->name('broker-commission-offers.')
+                ->controller(AdminBrokerCommissionOfferController::class)->group(function (): void {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/{offer}/approve', 'approve')->whereNumber('offer')->name('approve');
+                    Route::post('/{offer}/reject', 'reject')->whereNumber('offer')->name('reject');
+                });
 
             Route::prefix('student-documents')->name('student-documents.')->controller(AdminStudentVerificationController::class)->group(function (): void {
                 Route::get('/', 'index')->name('index');
