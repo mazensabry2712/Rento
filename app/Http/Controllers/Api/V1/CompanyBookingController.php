@@ -74,7 +74,7 @@ class CompanyBookingController extends Controller
 
         $booking = Booking::query()
             ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
-            ->with(['tenant.studentProfile', 'property'])
+            ->with(['tenant.studentProfile', 'property', 'room'])
             ->findOrFail($booking);
 
         return response()->json([
