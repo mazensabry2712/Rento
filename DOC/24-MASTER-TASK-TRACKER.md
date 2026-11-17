@@ -400,3 +400,6 @@ The following additive backend work was committed directly to main after the pre
  
 
 **Room lifecycle follow-up:** adding a new room remains available on already room-based properties even after bookings exist. The initial legacy-to-room conversion stays blocked when legacy booking history exists. A room with booking history cannot be deleted; linked photos must be deleted first; the final room cannot be deleted. Public property media hides inactive-room photos and direct public photo URLs reject them.
+
+
+**Rate-limit hardening:** public property photo access is capped at 120/minute; owner/company property photo uploads at 10/minute; owner/company room mutations at 30/minute. Existing identity/student document uploads remain capped at 5/minute.
