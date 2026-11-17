@@ -336,3 +336,7 @@ Favorites now use the same active-company and student gender-audience rules as p
  
 
 The registration and Google onboarding endpoints accept an optional FCM device token while keeping the account pending and without issuing a full application token. Admin identity/student document decisions and account approval/blocking use the existing NotificationDispatcher for in-app notifications and FCM delivery when configured. Flutter must handle the new event types; current-batch device delivery has not been tested.
+
+ 
+
+The restricted pending-login response now contains the rejected document reason(s) keyed by upload field, alongside the upload-only token and required upload list. This lets Flutter guide re-submission without granting access to the rest of the application. FCM registration is accepted during ordinary registration and Google profile completion so moderation notifications can be delivered before normal login.
