@@ -59,6 +59,9 @@ class BookingResource extends JsonResource
                         'phone' => $this->status === 'approved'
                             ? $property->owner?->phone
                             : null,
+                        'secondary_phone' => $this->status === 'approved'
+                            ? $property->owner?->secondary_phone
+                            : null,
                     ],
                 ];
             }),
