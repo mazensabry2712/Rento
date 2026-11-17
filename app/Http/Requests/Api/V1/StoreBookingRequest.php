@@ -35,6 +35,8 @@ class StoreBookingRequest extends FormRequest
                         ),
                 ),
             ],
+            'room_id' => ['sometimes', 'nullable', 'integer', 'exists:property_rooms,id'],
+            'beds_count' => ['sometimes', 'integer', 'between:1,50'],
             'notes' => ['sometimes', 'nullable', 'string'],
         ];
     }
