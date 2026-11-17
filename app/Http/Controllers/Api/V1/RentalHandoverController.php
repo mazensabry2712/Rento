@@ -183,7 +183,7 @@ class RentalHandoverController extends Controller
             $validated = $this->validateChecklist($request, $handoverRecord->type);
             return [$record, $this->service->revise($handoverRecord, $record, $request->user(), $validated), $handoverRecord->type];
         });
-        $this->notifyOtherParty($record, $request->user(), $handoverRecord->type);
+        $this->notifyOtherParty($record, $request->user(), $type);
 
         return response()->json([
             'success' => true,

@@ -31,6 +31,7 @@ function rentalHandoverTestProperty(User $owner): Property
         'submitted_at' => now(),
         'reviewed_at' => now(),
         'availability_status' => 'rented',
+        'capacity' => 1,
     ]);
 }
 
@@ -140,7 +141,25 @@ it('activates and completes a rental only after the other party confirms each ha
         ->assertJsonPath('data.handover.status', 'confirmed');
 
     expect($rental->fresh()->status)->toBe('completed')
-        ->and($rental->fresh()->checked_out_at)->not->toBeNull();
+        ->and($rental->fresh()->checked_out_at)->not->toBeNull()
+        ->and($rental->booking()->firstOrFail()->fresh()->occupancy_released_at)->not->toBeNull()
+        ->and($rental->booking()->firstOrFail()->fresh()->status)->toBe('approved')
+        ->and($rental->property()->firstOrFail()->availability_status)->toBe('available');
+
+    $nextTenant = User::factory()->create(['role' => 'tenant', 'status' => 'approved']);
+    $nextBooking = $rental->property->bookings()->create([
+        'tenant_id' => $nextTenant->id,
+        'status' => 'pending',
+        'beds_count' => 1,
+        'rent_snapshot' => ['amount' => 4200, 'currency' => 'EGP', 'pricing_unit' => 'property', 'unit_price' => 4200, 'beds_count' => 1],
+    ]);
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($ownerToken)
+        ->patchJson('/api/v1/owner/bookings/'.$nextBooking->id.'/approve')
+        ->assertOk()
+        ->assertJsonPath('data.booking.status', 'approved');
 
     $this->assertDatabaseCount('payments', 0);
     $this->assertDatabaseCount('commission_entries', 0);

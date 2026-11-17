@@ -87,7 +87,7 @@ class RentalHandoverService
                 $booking = Booking::query()->lockForUpdate()->findOrFail($lockedRental->booking_id);
                 $booking->forceFill(['occupancy_released_at' => now()])->save();
 
-                $property = Property::query()->lockForUpdate()->findOrFail($lockedRental->property_id);
+                $property = Property::withTrashed()->lockForUpdate()->findOrFail($lockedRental->property_id);
                 $hasRoomInventory = $property->rooms()->exists();
 
                 if ($hasRoomInventory) {
