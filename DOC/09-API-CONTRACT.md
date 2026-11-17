@@ -600,3 +600,10 @@ When a pending account receives a restricted upload-only token after a rejected 
 The temporary token remains limited to the document upload endpoints for 30 minutes. The response does not grant profile, booking, property, payment or notification-list access.
 
 Normal registration accepts optional `fcm_token` and `device_name`; the FCM token is saved during account creation so pending users can receive moderation decisions before their first approved login.
+
+ 
+
+### Room deactivation and Google FCM handoff — 2026-11-17
+
+- A room cannot be deactivated while it has pending or approved booking requests. Resolve pending requests and existing approved occupancy first.
+- When Google sign-in begins a new onboarding session and the start request included `fcm_token`, the response returns `fcm_token_must_be_sent_on_complete=true`. The token is not persisted in the onboarding session; Flutter must send it again with `POST /api/v1/auth/google/complete` so it is associated with the newly-created RENTO account.
