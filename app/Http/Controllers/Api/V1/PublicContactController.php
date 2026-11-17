@@ -13,11 +13,11 @@ class PublicContactController extends Controller
         $saved = DB::table('public_contact_settings')->where('id', 1)->first();
 
         $contact = [
-            'whatsapp' => $saved?->whatsapp_url ?? config('rento.contact.whatsapp'),
-            'tiktok' => $saved?->tiktok_url ?? config('rento.contact.tiktok'),
-            'facebook' => $saved?->facebook_url ?? config('rento.contact.facebook'),
-            'instagram' => $saved?->instagram_url ?? config('rento.contact.instagram'),
-            'email' => $saved?->email ?? config('rento.contact.email'),
+            'whatsapp' => $saved !== null ? $saved->whatsapp_url : config('rento.contact.whatsapp'),
+            'tiktok' => $saved !== null ? $saved->tiktok_url : config('rento.contact.tiktok'),
+            'facebook' => $saved !== null ? $saved->facebook_url : config('rento.contact.facebook'),
+            'instagram' => $saved !== null ? $saved->instagram_url : config('rento.contact.instagram'),
+            'email' => $saved !== null ? $saved->email : config('rento.contact.email'),
         ];
 
         $contact = collect($contact)
