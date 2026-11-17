@@ -423,7 +423,7 @@ class OwnerViewingController extends Controller
     {
         return $request->validate([
             'starts_at' => [$partial ? 'sometimes' : 'required', 'date'],
-            'ends_at' => [$partial ? 'sometimes' : 'required', 'date', 'after:starts_at'],
+            'ends_at' => [$partial ? 'sometimes' : 'required', 'date'],
             'status' => ['sometimes', 'string', Rule::in(['open', 'closed'])],
         ]);
     }
