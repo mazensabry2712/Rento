@@ -34,6 +34,7 @@ class BrokerCommissionOfferController extends Controller
             Property::query()
                 ->where('id', $validated['property_id'])
                 ->where('user_id', $request->user()->id)
+                ->whereNull('company_id')
                 ->firstOrFail();
         }
 
