@@ -25,8 +25,8 @@ class UserResource extends JsonResource
             'gender' => $this->gender,
             'email' => $this->email,
             'phone' => $this->phone,
-            'guardian_phone' => $this->guardian_phone,
-            'secondary_phone' => $this->secondary_phone,
+            'guardian_phone' => $this->when($request->user()?->is($this->resource), $this->guardian_phone),
+            'secondary_phone' => $this->when($request->user()?->is($this->resource), $this->secondary_phone),
             'identity_verification_status' => $this->identity_verification_status,
             'avatar_url' => $this->avatar_path === null
                 ? null
