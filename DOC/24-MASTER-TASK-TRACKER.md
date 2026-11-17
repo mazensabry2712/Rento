@@ -426,3 +426,6 @@ The following additive backend work was committed directly to main after the pre
  
 
 **FCM retry-path fix:** email/password and linked-Google login now register an optional device FCM token even when the account is pending and the response is a restricted document re-submission token. This closes the notification gap for users who did not send the token during initial registration.
+
+
+**Latest privacy/migration hardening:** property detail no longer exposes owner/company phones to every authenticated visitor. Contact is shown only to the listing manager, Admin, approved booking requester, or authorized matching company workspace staff; Favorites retain the approved name-and-phone rule. Legacy deposit offer backfill now uses an explicit amount differing from rent; terms-only records preserve the default rent amount and optional terms.
