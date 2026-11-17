@@ -28,6 +28,7 @@ const navigation: NavigationItem[] = [
     { label: 'طلبات التسجيل', path: '/admin/users', icon: 'users' },
     { label: 'العقارات', path: '/admin/properties', icon: 'home' },
     { label: 'الحجوزات', path: '/admin/bookings', icon: 'calendar' },
+    { label: 'دورة الإيجار', path: '/admin/rentals', icon: 'calendar' },
     { label: 'مراجعة الطلاب', path: '/admin/student-documents', icon: 'file' },
     { label: 'مراجعة الهوية', path: '/admin/identity-documents', icon: 'file' },
     { label: 'البلاغات', path: '/admin/reports', icon: 'flag' },
