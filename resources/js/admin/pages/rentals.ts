@@ -1,5 +1,5 @@
 import { renderAdminLayout } from '../layout';
-import { adminApiRequest, escapeHtml } from '../utils';
+import { adminApiRequest, appPath, escapeHtml } from '../utils';
 
 type R = Record<string, any>;
 
@@ -14,6 +14,21 @@ interface RentalRecord {
     notes: string | null;
     created_at: string;
     confirmed_at: string | null;
+    checked_in_at?: string | null;
+    checked_out_at?: string | null;
+    handovers?: Array<{
+        id: number;
+        type: string;
+        status: string;
+        recorded_at: string;
+        checklist: Record<string, unknown>;
+        notes: string | null;
+        confirmation_notes: string | null;
+        dispute_reason: string | null;
+        submitted_by?: { id: number; full_name: string } | null;
+        confirmed_by?: { id: number; full_name: string } | null;
+        attachments?: Array<{ id: number; name: string; mime_type: string; size_bytes: number; checksum_sha256: string }>;
+    }>;
     property?: { id: number; code: string; title: string; governorate: string; city: string; district: string } | null;
     tenant?: { id: number; full_name: string; role: string } | null;
     owner?: { id: number; full_name: string } | null;
@@ -36,6 +51,8 @@ interface RentalEnvelope<T> {
 const statuses: Record<string, string> = {
     pending_confirmation: 'بانتظار تأكيد المستأجر',
     confirmed: 'مؤكد — بانتظار الاستلام',
+    active: 'إقامة جارية — تم الاستلام',
+    completed: 'مكتمل — تم التسليم',
     declined: 'رفضه المستأجر',
     cancelled: 'ملغي قبل التأكيد',
 };
@@ -191,6 +208,43 @@ export function renderRentalsPage(root: HTMLElement): void {
             const body = dialog.querySelector<HTMLElement>('.admin-dialog-body');
             if (!body) return;
 
+            const handovers = Array.isArray(rental.handovers) ? rental.handovers : [];
+            const handoverLabels: Record<string, string> = {
+                'check-in': 'استلام الوحدة',
+                'check-out': 'تسليم الوحدة',
+            };
+            const handoverStatuses: Record<string, string> = {
+                pending_confirmation: 'بانتظار تأكيد الطرف الآخر',
+                confirmed: 'تم التأكيد من الطرفين',
+                disputed: 'يوجد اعتراض',
+            };
+            const handoverMarkup = handovers.length
+                ? handovers.map(handover => {
+                    const checklist = Object.entries(handover.checklist ?? {})
+                        .map(([key, value]) => detail(key, typeof value === 'boolean' ? (value ? 'نعم' : 'لا') : value))
+                        .join('');
+                    const attachments = (handover.attachments ?? []).map(file =>
+                        '<button type="button" class="admin-button admin-button-small" data-rental-attachment="'
+                        + esc(rental.id) + '" data-handover-attachment="'
+                        + esc(handover.id) + '" data-attachment-id="'
+                        + esc(file.id) + '">' + esc(file.name) + ' · تنزيل</button>'
+                    ).join(' ');
+                    return '<article class="admin-card"><div class="admin-page-heading"><div><h3 class="admin-subheading">'
+                        + esc(handoverLabels[handover.type] ?? handover.type) + ' #' + esc(handover.id) + '</h3>'
+                        + '<p class="admin-muted">' + esc(handoverStatuses[handover.status] ?? handover.status)
+                        + ' · ' + esc(dateLabel(handover.recorded_at)) + '</p></div></div>'
+                        + '<div class="admin-detail-grid">' + detail('مقدم المحضر', handover.submitted_by?.full_name)
+                        + detail('مؤكد المحضر', handover.confirmed_by?.full_name)
+                        + '</div><h4 class="admin-subheading">قائمة الفحص والعدادات</h4>'
+                        + '<div class="admin-detail-grid">' + checklist + '</div>'
+                        + '<p class="admin-note">' + esc(handover.notes || 'لا توجد ملاحظات بالمحضر.') + '</p>'
+                        + (handover.confirmation_notes ? '<p class="admin-note">ملاحظات التأكيد: ' + esc(handover.confirmation_notes) + '</p>' : '')
+                        + (handover.dispute_reason ? '<p class="admin-note admin-error">سبب الاعتراض: ' + esc(handover.dispute_reason) + '</p>' : '')
+                        + '<div class="admin-toolbar">' + (attachments || '<span class="admin-muted">لا توجد صور مرفقة.</span>') + '</div>'
+                        + '</article>';
+                }).join('')
+                : '<div class="admin-empty">لا توجد محاضر استلام أو تسليم مسجلة بعد.</div>';
+
             body.innerHTML = '<section class="admin-dialog-section"><h3 class="admin-subheading">بيانات الإيجار</h3>'
                 + '<div class="admin-detail-grid">'
                 + detail('الحالة', statuses[rental.status] ?? rental.status)
@@ -199,6 +253,8 @@ export function renderRentalsPage(root: HTMLElement): void {
                 + detail('تاريخ البداية المتفق عليه', dateLabel(rental.starts_on))
                 + detail('تاريخ النهاية المتوقع', dateLabel(rental.ends_on))
                 + detail('تاريخ تأكيد المستأجر', dateLabel(rental.confirmed_at))
+                + detail('تاريخ الاستلام الفعلي', dateLabel(rental.checked_in_at))
+                + detail('تاريخ التسليم الفعلي', dateLabel(rental.checked_out_at))
                 + detail('الإيجار الشهري', money(rental.rent?.amount))
                 + detail('وحدة التسعير', rental.rent?.pricing_unit)
                 + detail('عدد الأسرة', rental.rent?.beds_count)
@@ -217,8 +273,10 @@ export function renderRentalsPage(root: HTMLElement): void {
                 + detail('تاريخ إنشاء السجل', dateLabel(rental.created_at))
                 + '</div>'
                 + '<p class="admin-note">' + esc(rental.notes || 'لا توجد ملاحظات إضافية.') + '</p>'
-                + '<p class="admin-note">هذا السجل لا يثبت استلام الوحدة ولا تحصيل الإيجار أو التأمين. تتم إضافة التسليم والفحص والتسوية في المراحل المستقلة.</p>'
-                + '</section>';
+                + '<p class="admin-note">حالة الإقامة تعتمد على تأكيد محضري الاستلام والتسليم. سجل التسليم لا ينفذ خصمًا أو ردًا ماليًا تلقائيًا.</p>'
+                + '</section>'
+                + '<section class="admin-dialog-section"><h3 class="admin-subheading">محاضر الاستلام والتسليم</h3>'
+                + handoverMarkup + '</section>';
         } catch (error) {
             const body = dialog.querySelector<HTMLElement>('.admin-dialog-body');
             if (body) body.innerHTML = '<p class="admin-error">'
@@ -260,6 +318,37 @@ export function renderRentalsPage(root: HTMLElement): void {
         if (pageButton && !pageButton.disabled) {
             page = Number(pageButton.dataset.rentalPage ?? 1);
             void load();
+            return;
+        }
+
+        const attachmentButton = target.closest<HTMLButtonElement>('[data-rental-attachment]');
+        if (attachmentButton) {
+            const rentalId = Number(attachmentButton.dataset.rentalAttachment);
+            const handoverId = Number(attachmentButton.dataset.handoverAttachment);
+            const attachmentId = Number(attachmentButton.dataset.attachmentId);
+            if (rentalId > 0 && handoverId > 0 && attachmentId > 0) {
+                void (async () => {
+                    const tab = window.open('', '_blank');
+                    if (!tab) throw new Error('اسمح بفتح النوافذ المنبثقة لتنزيل صورة المحضر.');
+                    tab.opener = null;
+                    try {
+                        const token = sessionStorage.getItem('rento_admin_token');
+                        const response = await fetch(appPath('/api/v1/admin/rentals/' + rentalId
+                            + '/handovers/' + handoverId + '/attachments/' + attachmentId), {
+                            credentials: 'omit',
+                            headers: { Authorization: 'Bearer ' + token, Accept: 'application/octet-stream' },
+                        });
+                        if (!response.ok) throw new Error('تعذر تنزيل صورة المحضر.');
+                        const blob = await response.blob();
+                        const url = URL.createObjectURL(blob);
+                        tab.location.replace(url);
+                        window.setTimeout(() => URL.revokeObjectURL(url), 120000);
+                    } catch (error) {
+                        tab.close();
+                        throw error;
+                    }
+                })().catch(error => window.alert(error instanceof Error ? error.message : 'تعذر تنزيل الملف.'));
+            }
             return;
         }
 
