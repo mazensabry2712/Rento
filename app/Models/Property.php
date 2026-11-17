@@ -177,7 +177,12 @@ class Property extends Model
      */
     public function rooms(): HasMany
     {
-        return $this->hasMany(PropertyRoom::class)->orderBy('id');
+        return $this->hasMany(PropertyRoom::class)
+            ->withSum([
+                'bookings as approved_booked_beds_count' => fn (Builder $bookings) => $bookings
+                    ->where('status', 'approved'),
+            ], 'beds_count')
+            ->orderBy('id');
     }
 
     /**
