@@ -318,3 +318,41 @@ No item above should be marked Done from a written plan alone. Required evidence
 - Detailed design and proposed additive API contract: [DOC/34 — Kashier Payment Integration Design](34-KASHIER-PAYMENT-INTEGRATION-DESIGN.md).
 - Remaining gates: merchant credentials/activation, actual enabled methods, payable product/pricing and payer decisions, deposit custody/refund policy, legal payment role, webhook registration, Flutter E2E and Staging verification.
 - No payment source code, database migration, credentials, Production configuration or customer collection was changed as part of this decision record.
+
+
+## 6. Requested API scope added 2026-11-17
+**Specification:** [DOC/35 — Requested API Scope & Acceptance](35-REQUESTED-API-SCOPE-AND-ACCEPTANCE.md). The statuses below reflect the reviewed code/doc baseline, not a completed implementation.
+
+| ID | Priority | Feature | Current status | Dependency / guard |
+|---|---|---|---|---|
+| GUEST-DETAIL-01 | P0 | Guest property detail with private-field filtering | Not started; property search is public but detail route is currently authenticated | Same URI, safe public resource; keep all writes protected |
+| AUTH-GOOGLE-01 | P1 | Google ID-token sign-in | Not started | Verify token server-side; account-link and onboarding policy BDQ-31 |
+| PROFILE-COMPLETE-01 | P1 | Post-Google profile completion | Not started | Restricted onboarding grant; never bypass account approval |
+| IDENTITY-OWNER-01 | P1 | Owner identity document upload/review | Not started as a documented owner workflow; Student verification exists | Private storage, reviewer permissions, retention and audit |
+| STUDENT-EDU-01 | P1 | University + academic year + faculty mapping | Partial: college lookup/field exists | Add fields compatibly; preserve `college` |
+| PROFILE-CONTACT-01 | P1 | Optional parent and secondary numbers | Not started | Do not use secondary phone for login/OTP without independent verification |
+| RELIGION-01 | P0 blocked | Student religion and listing religion preference | Decision required | Sensitive personal data; legal/privacy clearance before collection |
+| DEPOSIT-RULE-01 | P1 | Deposit defaults to one applicable month of rent | Partial: fixed deposit and booking snapshot exist; requested formula does not | Define offers and legacy fixed-deposit migration (BDQ-33) |
+| ROOM-INVENTORY-01 | P1 | Per-room attributes/pricing/beds | Not started | Room-vs-bed booking and concurrency decisions (BDQ-34/44) |
+| ROOM-MEDIA-01 | P1 | Multiple images per room/space | Partial: property-level categorized media exists | Add room relation while preserving old photo URLs |
+| COMMISSION-V1-01 | P1 blocked | Student EGP 50 after 50% discount | Existing commission preview/settings are not an implemented payment obligation | Confirm final amount, reference price, payer, trigger and refunds (BDQ-35) |
+| COMMISSION-V2-01 | P2 blocked | Student 25%, Owner 25%, Broker 15–20% with negotiation/review | Not started | Release 2 only; resolve base, payer, coexistence and approval (BDQ-36/37/44) |
+| GENDER-MATCH-01 | P1 | Prevent cross-gender housing requests | Partial: user gender and housing type exist; server-side audience rule not verified | Define listing audience and missing-gender behavior (BDQ-38) |
+| PROPERTY-LOCATION-01 | P1 | Required governorate, district, detailed address and floor | Partial: location/floor fields exist; requiredness/public visibility need alignment | Do not expose exact private address to guests (BDQ-43) |
+| OWNER-DASH-01 | P1 | Combined My Listings + Statistics screen data | Partial: owner listings/bookings exist; dedicated owner analytics not verified | New owner-scoped metrics; avoid calling bookings residents (BDQ-39) |
+| SUPPORT-01 | P1 | Support WhatsApp + form/tickets | Not started as a verified ticket API | Guest-ticket policy, SLA and support roles (BDQ-40) |
+| SOCIAL-CONTACT-01 | P1 | Admin-managed WhatsApp/TikTok/Facebook/Instagram/email settings | Not started as a verified public settings API | Admin edit permissions and link validation (BDQ-41) |
+| PAYMENT-KASHIER-01 | P1 blocked | Wallet/Fawry checkout through Kashier | Design only in DOC/34; no payment code | Merchant activation/methods, approved payable purposes, payer and legal role |
+| REGRESSION-REQUESTED-01 | P0 | Regression protection for all existing API behavior | Required before every phase | SQLite + MySQL 8.4 CI, Flutter contract checks and Staging evidence |
+
+### Required acceptance rules for this scope
+- Do not alter existing booking, property moderation, company workspace or authentication semantics while adding the features.
+- Guest detail responses must not leak private contact/address/identity data.
+- Google sign-in must not bypass verification, role restrictions, account approval or profile completion.
+- Room/bed inventory must prevent duplicate last-bed allocation under concurrent requests.
+- Deposit and commission values must be calculated from trusted server-side policy snapshots.
+- Owner statistics must reconcile with the filtered listings and booking data.
+- Private files and support attachments must enforce ownership and staff authorization.
+- Kashier payment status must be finalized only from a valid webhook or server-side provider verification.
+- No religion field or religious preference is released without a legal/privacy approval record.
+
