@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-17  
-**Main code implementation baseline:** current backend source batch through cfe610c01d5e6d984d1db7ab4b17a45dacd40b14 (2026-11-17), including support ticket intake/triage, private attachments, owner/Admin download scopes and reply/status notifications. Requested-feature source remains untested by explicit owner instruction. Guest-detail tests had a prior local run of 354 tests / 2,357 assertions on 90d6580 before this feature batch.
+**Main code implementation baseline:** current backend source batch through 02bd216126bf5414f02e2c6d837dc14594906546 (2026-11-17), including support ticket intake/triage, private attachments, owner/Admin download scopes, reply/status notifications and approved-account-only ticket binding. Requested-feature source remains untested by explicit owner instruction. Guest-detail tests had a prior local run of 354 tests / 2,357 assertions on 90d6580 before this feature batch.
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
