@@ -112,7 +112,7 @@ class PublicPropertyController extends Controller
 
     public function show(Request $request, int $id, PropertyViewTracker $viewTracker): JsonResponse
     {
-        $viewer = $request->user();
+        $viewer = $request->user('sanctum') ?? $request->user();
         $property = Property::query()
             ->visibleTo($viewer instanceof User ? $viewer : null)
             ->activeCompany()
