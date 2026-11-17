@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'original_name',
     'mime_type',
     'size_bytes',
+    'checksum_sha256',
 ])]
 class SupportTicketAttachment extends Model
 {
