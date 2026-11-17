@@ -3638,6 +3638,47 @@
               }
             }
           ]
+        },
+        {
+          "name": "16 - Admin List Approved Support Assignees",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/support-tickets/assignees",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Returns only approved legacy Admin users and the current Admin ID for the assignment selector."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Approved Admin assignees are returned\", function () {",
+                  "  pm.expect(json.data.assignees).to.be.an(\"array\");",
+                  "  pm.expect(json.data.current_admin_id).to.be.a(\"number\");",
+                  "  json.data.assignees.forEach(user => pm.expect(user).to.have.all.keys(\"id\", \"full_name\", \"email\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
