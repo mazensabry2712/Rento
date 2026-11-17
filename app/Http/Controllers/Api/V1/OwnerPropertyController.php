@@ -25,6 +25,7 @@ class OwnerPropertyController extends Controller
     {
         $properties = $request->user()
             ->properties()
+            ->whereNull('company_id')
             ->with(['photos', 'amenities', 'rooms.photos'])
             ->withApprovedBookingsCount()
             ->latest()
@@ -91,7 +92,7 @@ class OwnerPropertyController extends Controller
 
     public function update(UpdatePropertyRequest $request, int $property): JsonResponse
     {
-        $property = $request->user()->properties()->findOrFail($property);
+        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
         $validated = $request->validated();
         $amenitiesWereSent = array_key_exists('amenities', $validated);
         $depositWasSent = array_key_exists('deposit', $validated);
@@ -399,7 +400,7 @@ class OwnerPropertyController extends Controller
 
     public function destroy(Request $request, int $property): JsonResponse
     {
-        $property = $request->user()->properties()->with('photos')->findOrFail($property);
+        $property = $request->user()->properties()->whereNull('company_id')->with('photos')->findOrFail($property);
 
         foreach ($property->photos as $photo) {
             Storage::disk($photo->disk)->delete($photo->storage_path);
