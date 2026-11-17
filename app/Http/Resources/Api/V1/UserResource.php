@@ -45,6 +45,7 @@ class UserResource extends JsonResource
                     'university' => $this->studentProfile->university,
                     'college' => $this->studentProfile->college,
                     'academic_year' => $this->studentProfile->academic_year,
+                    ...($request->user()?->is($this->resource) ? ['smoking_status' => $this->studentProfile->smoking_status] : []),
                     'verification_status' => $this->studentProfile->verification_status,
                     'verified_at' => $this->studentProfile->verified_at,
                 ];
