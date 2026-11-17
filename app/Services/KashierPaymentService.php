@@ -45,7 +45,7 @@ class KashierPaymentService
             'amount' => number_format((float) $payment->amount, 2, '.', ''),
             'currency' => $payment->currency,
             'order' => $payment->merchant_order_id,
-            'merchantRedirect' => $redirectUrl,
+            'merchantRedirect' => urlencode($redirectUrl),
             'display' => 'ar',
             'type' => 'one-time',
             'allowedMethods' => implode(',', $allowedMethods),
