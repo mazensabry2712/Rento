@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\RejectStudentVerificationDocumentRequest;
+use App\Models\User;
 use App\Models\UserDocument;
 use App\Support\EgyptLocationLabels;
 use Illuminate\Database\Eloquent\Builder;
@@ -134,15 +135,21 @@ class AdminStudentVerificationController extends Controller
     private function review(Request $request, UserDocument $document, string $status, ?string $reason = null): void
     {
         DB::transaction(function () use ($request, $document, $status, $reason): void {
+            $userId = UserDocument::query()->whereKey($document->id)->value('user_id');
+            abort_unless($userId !== null, 404);
+
+            $user = User::query()->lockForUpdate()->findOrFail($userId);
             $lockedDocument = UserDocument::query()
-                ->with('user')
+                ->where('user_id', $user->id)
                 ->lockForUpdate()
                 ->findOrFail($document->id);
 
             abort_unless($lockedDocument->document_type === 'student_verification', 404);
             abort_unless($lockedDocument->review_status === 'pending', 409, 'تمت مراجعة هذا المستند بالفعل.');
 
+            $studentProfile = $user->studentProfile()->firstOrFail();
             $reviewedAt = now();
+
             $lockedDocument->forceFill([
                 'review_status' => $status,
                 'reviewed_by_admin_id' => $request->user()->id,
@@ -150,7 +157,7 @@ class AdminStudentVerificationController extends Controller
                 'rejection_reason' => $reason,
             ])->save();
 
-            $lockedDocument->user->studentProfile()->update([
+            $studentProfile->update([
                 'verification_status' => $status,
                 'verified_at' => $status === 'approved' ? $reviewedAt : null,
                 'verified_by_admin_id' => $request->user()->id,
