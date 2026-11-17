@@ -7,6 +7,7 @@ use App\Http\Requests\Api\V1\RejectStudentVerificationDocumentRequest;
 use App\Models\User;
 use App\Models\UserDocument;
 use App\Support\EgyptLocationLabels;
+use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -110,6 +111,17 @@ class AdminStudentVerificationController extends Controller
     public function approve(Request $request, UserDocument $document): JsonResponse
     {
         $this->review($request, $document, 'approved');
+        $recipient = User::query()->find($document->user_id);
+
+        if ($recipient !== null) {
+            app(NotificationDispatcher::class)->send(
+                $recipient,
+                'student_verification_approved',
+                'تم قبول إثبات القيد',
+                'تم قبول مستند إثبات القيد. إذا كان حسابك لا يزال قيد المراجعة، فانتظر الموافقة النهائية من الإدارة.',
+                ['document_id' => (string) $document->id],
+            );
+        }
 
         return response()->json([
             'success' => true,
@@ -121,6 +133,17 @@ class AdminStudentVerificationController extends Controller
     public function reject(RejectStudentVerificationDocumentRequest $request, UserDocument $document): JsonResponse
     {
         $this->review($request, $document, 'rejected', $request->validated('reason'));
+        $recipient = User::query()->find($document->user_id);
+
+        if ($recipient !== null) {
+            app(NotificationDispatcher::class)->send(
+                $recipient,
+                'student_verification_rejected',
+                'مطلوب إعادة رفع إثبات القيد',
+                'لم يتم قبول مستند إثبات القيد. السبب: '.$request->validated('reason').' يمكنك تسجيل الدخول لإعادة رفع المستند.',
+                ['document_id' => (string) $document->id],
+            );
+        }
 
         return response()->json([
             'success' => true,
