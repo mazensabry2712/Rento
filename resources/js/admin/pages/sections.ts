@@ -4,6 +4,7 @@ import { renderFirebasePage } from './firebase';
 import { renderCompaniesPage } from './companies';
 import { renderPlatformStaffPage } from './platform-staff';
 import { renderPlatformAuditPage } from './platform-audit';
+import { renderSupportTicketsPage } from './support';
 
 type R = Record<string, any>;
 const role: R = { student: 'طالب', tenant: 'مستأجر', owner: 'مالك', broker: 'سمسار' };
@@ -234,6 +235,7 @@ export function renderSectionPage(root: HTMLElement, path: string): void {
     if (key === 'content') return contentManager(root);
     if (key === 'amenities') return amenitiesPage(root);
     if (key === 'reviews') return reviewsPage(root);
+    if (key === 'support-tickets') return renderSupportTicketsPage(root);
     if (key === 'firebase') return renderFirebasePage(root);
     const config = pages[key];
     if (!config) return shell(root, 'القسم غير موجود', '', '<section class="admin-card">القسم المطلوب غير متاح.</section>');
