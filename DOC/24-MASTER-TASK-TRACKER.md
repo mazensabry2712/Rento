@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-17  
-**Main code implementation baseline:** `main @ 22c52215310dee1fb56cc43514ed677dd2613872` (latest reviewed code/test state before this tracker refresh; all implementation remains directly on `main`)  
+**Main code implementation baseline:** `main code @ 4948a152a2ccc371a1636f1976d4311c4518703e` (subsequent commits in this update are documentation-only) (latest reviewed code/test state before this tracker refresh; all implementation remains directly on `main`)  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -166,8 +166,8 @@
 |---|---|
 | 2026-11-14 | Initial master tracker established against main commit c749a8e. PR #19 CI: 303 tests / 1,888 assertions. |
 | 2026-11-16 | PR #26 squash-merged to main as `e7cec8c57c68861c624bfee949fdf6d98bc93fc7`. PR-head CI run 43766964797 passed: SQLite + MySQL 8.4, 313 tests / 1,955 assertions per job, Composer/NPM audits, Pint and responsive dashboard Vite/TypeScript build. Main push CI was triggered separately. No production migration or deployment. |
-| 2026-11-17 | Kashier selected as RENTO's payment gateway after reviewing official Payment Sessions, Hosted Checkout, Flutter SDK, webhook, API-key, Live activation and refund documentation. Added DOC/34 payment integration design. Documentation only: no payment code, migrations, credentials, merchant activation, Live test or deployment. |
 | 2026-11-16 | Platform/Company hardening on main: fixed platform staff access guard tests; added Platform and Company membership access-version revocation checks, staff/company privacy boundaries and audit/settings UI; local SQLite full suite 349 / 2,295 passed at `8f7c54f`. After that run, the Tenant Contact backfill rollback was made provenance-aware and a rollback regression test was added (`afc781c` / `6074435`); latest tests must be rerun. CI retry `43875465186` still failed before runner allocation. DOC/31 v2.4 and companion docs refreshed; no Production migration/deploy. |
+| 2026-11-17 | Kashier selected as RENTO's payment gateway after reviewing official Payment Sessions, Hosted Checkout, Flutter SDK, webhook, API-key, Live activation and refund documentation. Added DOC/34 payment integration design. Documentation only: no payment code, migrations, credentials, merchant activation, Live test or deployment. |
 
 ## 5. Business launch blockers — evidence required
 
