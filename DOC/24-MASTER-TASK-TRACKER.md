@@ -396,3 +396,7 @@ The following additive backend work was committed directly to main after the pre
 **Concurrency and eligibility hardening:** owner/admin availability changes now lock the property and check room-aware remaining beds. New bookings also verify the company workspace is active. Property type cannot change while pending or approved booking requests exist. Public capacity filters use active room inventory, and room-based listings with every room inactive do not get treated as unlimited legacy capacity.
 
 **Verification status remains unchanged:** no Tests, Pint, builds, migrations, staging or deployment were run for this batch at the owner's request.
+
+ 
+
+**Room lifecycle follow-up:** adding a new room remains available on already room-based properties even after bookings exist. The initial legacy-to-room conversion stays blocked when legacy booking history exists. A room with booking history cannot be deleted; linked photos must be deleted first; the final room cannot be deleted. Public property media hides inactive-room photos and direct public photo URLs reject them.
