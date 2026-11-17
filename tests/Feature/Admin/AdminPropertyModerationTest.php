@@ -225,6 +225,7 @@ it('returns floor, elevator and deposit settings in admin property details', fun
         'has_elevator' => false,
         'floor_number' => 4,
         'deposit_amount' => 1500,
+        'deposit_is_offer' => true,
         'deposit_terms' => 'Agreed deposit terms.',
     ]);
 
