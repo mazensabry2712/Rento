@@ -1135,7 +1135,7 @@ function rowFor(key: string, x: R): string {
             + ' data-verification-status="' + esc(state[student.verification_status] ?? student.verification_status) + '"'
             + ' data-student-verified-at="' + esc(date(student.verified_at)) + '"'
             + ' data-file-name="' + esc(x.original_name) + '" data-mime-type="' + esc(x.mime_type) + '"'
-            + ' data-file-size="' + esc(bytesLabel(x.size_bytes)) + '" data-uploaded-at="' + esc(date(x.created_at)) + '"'
+            + ' data-file-size="' + esc(bytesLabel(x.size_bytes)) + '" data-file-checksum="' + esc(x.checksum_sha256) + '" data-uploaded-at="' + esc(date(x.created_at)) + '"'
             + ' data-reviewed-at="' + esc(date(x.reviewed_at)) + '" data-reviewer="' + esc(reviewerName) + '"'
             + ' data-rejection-reason="' + esc(x.rejection_reason) + '" data-url="' + esc(x.file_url) + '">تفاصيل</button>'
             + '<button type="button" class="admin-button" data-doc-open="' + esc(x.id) + '" data-url="' + esc(x.file_url) + '" data-file-name="' + esc(x.original_name) + '">فتح الملف</button>'
@@ -1516,6 +1516,7 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
             + info('اسم الملف', docDetails.dataset.fileName)
             + info('نوع الملف', documentTypeLabel(docDetails.dataset.mimeType))
             + info('حجم الملف', docDetails.dataset.fileSize)
+            + info('بصمة SHA-256', docDetails.dataset.fileChecksum || 'غير متاحة للسجلات القديمة')
             + info('تاريخ الرفع', docDetails.dataset.uploadedAt)
             + '</div>' + reviewInfo + rejectionReason
             + '<div class="admin-dialog-actions"><button type="button" class="admin-button admin-button-primary" data-detail-doc-open>فتح المستند</button></div>');
