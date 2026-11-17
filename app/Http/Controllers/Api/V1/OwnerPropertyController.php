@@ -111,10 +111,14 @@ class OwnerPropertyController extends Controller
 
             if ($depositWasSent) {
                 $depositAttributes = PropertyDeposit::toAttributes($deposit);
-                $depositAttributes += [
-                    'deposit_amount' => $property->monthly_price,
-                    'deposit_is_offer' => false,
-                ];
+
+                if (array_key_exists('amount', $deposit ?? [])) {
+                    $depositAttributes['deposit_is_offer'] = true;
+                } elseif (! $property->deposit_is_offer) {
+                    $depositAttributes['deposit_amount'] = $property->monthly_price;
+                    $depositAttributes['deposit_is_offer'] = false;
+                }
+
                 $property->fill($depositAttributes);
             } elseif (! $property->deposit_is_offer) {
                 $property->forceFill(['deposit_amount' => $property->monthly_price]);
