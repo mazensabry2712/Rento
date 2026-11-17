@@ -421,7 +421,7 @@ class CompanyPropertyController extends Controller
 
         $property = Property::query()
             ->where('company_id', $company->id)
-            ->with(['owner', 'company', 'photos', 'amenities'])
+            ->with(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->withApprovedBookingsCount()
             ->findOrFail($propertyId);
 
