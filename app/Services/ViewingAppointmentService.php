@@ -431,7 +431,7 @@ class ViewingAppointmentService
         $overlap = ViewingSlot::query()
             ->where('property_id', $propertyId)
             ->where('status', 'open')
-            ->when($exceptSlotId !== null, fn (Builder $query) => $query->whereKeyNot($exceptSlotId))
+            ->when($exceptSlotId !== null, fn (Builder $query) => $query->where('id', '<>', $exceptSlotId))
             ->where('starts_at', '<', $endsAt)
             ->where('ends_at', '>', $startsAt)
             ->exists();
@@ -449,7 +449,7 @@ class ViewingAppointmentService
         $appointmentReserved = ViewingAppointment::query()
             ->where('viewing_slot_id', $slotId)
             ->whereIn('status', ['pending', 'confirmed'])
-            ->when($exceptAppointmentId !== null, fn (Builder $query) => $query->whereKeyNot($exceptAppointmentId))
+            ->when($exceptAppointmentId !== null, fn (Builder $query) => $query->where('id', '<>', $exceptAppointmentId))
             ->exists();
 
         if ($appointmentReserved) {
@@ -459,7 +459,7 @@ class ViewingAppointmentService
         return ViewingAppointmentReschedule::query()
             ->where('requested_slot_id', $slotId)
             ->where('status', 'pending')
-            ->when($exceptRescheduleId !== null, fn (Builder $query) => $query->whereKeyNot($exceptRescheduleId))
+            ->when($exceptRescheduleId !== null, fn (Builder $query) => $query->where('id', '<>', $exceptRescheduleId))
             ->when($exceptAppointmentId !== null, fn (Builder $query) => $query->where('viewing_appointment_id', '<>', $exceptAppointmentId))
             ->exists();
     }
