@@ -177,6 +177,7 @@ export function renderIdentityDocumentsPage(root: HTMLElement): void {
         role: '',
         search: '',
     };
+    let currentDocuments: IdentityDocument[] = [];
 
     const load = async (): Promise<void> => {
         if (busy) return;
@@ -194,6 +195,7 @@ export function renderIdentityDocumentsPage(root: HTMLElement): void {
             );
             const result = response.data;
             const documents = Array.isArray(result?.data) ? result.data : [];
+            currentDocuments = documents;
             const total = Number(result?.total ?? documents.length);
             const lastPage = Math.max(1, Number(result?.last_page ?? 1));
 
@@ -251,12 +253,7 @@ export function renderIdentityDocumentsPage(root: HTMLElement): void {
     };
 
     const findDocument = async (documentId: number): Promise<IdentityDocument | null> => {
-        const params = new URLSearchParams({ status: 'all', page: '1' });
-        const response = await adminApiRequest<IdentityEnvelope<IdentityDocumentPage>>(
-            '/api/v1/admin/identity-documents?' + params.toString(),
-        );
-        const all = response.data?.data ?? [];
-        return all.find(item => item.id === documentId) ?? null;
+        return currentDocuments.find(item => item.id === documentId) ?? null;
     };
 
     const openDetails = async (documentId: number): Promise<void> => {
