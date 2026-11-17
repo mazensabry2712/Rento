@@ -34,6 +34,9 @@ return new class extends Migration
             if (! Schema::hasColumn('properties', 'deposit_is_offer')) {
                 $table->boolean('deposit_is_offer')->default(false);
             }
+            if (! Schema::hasColumn('properties', 'is_hidden')) {
+                $table->boolean('is_hidden')->default(false)->index();
+            }
         });
 
         if (Schema::hasTable('properties') && Schema::hasColumn('properties', 'deposit_amount')) {
@@ -223,6 +226,10 @@ return new class extends Migration
         Schema::dropIfExists('property_rooms');
 
         Schema::table('properties', function (Blueprint $table): void {
+            if (Schema::hasColumn('properties', 'is_hidden')) {
+                $table->dropIndex(['is_hidden']);
+                $table->dropColumn('is_hidden');
+            }
             if (Schema::hasColumn('properties', 'deposit_is_offer')) {
                 $table->dropColumn('deposit_is_offer');
             }
