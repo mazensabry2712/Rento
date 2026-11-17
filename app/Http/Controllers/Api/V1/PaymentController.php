@@ -1,0 +1,301 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\Payment;
+use App\Services\KashierPaymentService;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
+
+class PaymentController extends Controller
+{
+    public function createCheckoutSession(Request $request, KashierPaymentService $kashier): JsonResponse
+    {
+        if (! config('rento.payments.student_fee_enabled')) {
+            return response()->json([
+                'success' => false,
+                'code' => 'student_fee_checkout_disabled',
+                'message' => 'Student fee checkout is not enabled until the RENTO payment policy and Kashier merchant settings are approved.',
+            ], 503);
+        }
+
+        abort_unless($request->user()->role === UserRole::Student, 403);
+
+        $validated = $request->validate([
+            'booking_id' => ['required', 'integer', 'exists:bookings,id'],
+        ]);
+
+        $booking = Booking::query()
+            ->whereKey($validated['booking_id'])
+            ->where('tenant_id', $request->user()->id)
+            ->where('status', 'approved')
+            ->first();
+
+        if ($booking === null) {
+            throw ValidationException::withMessages([
+                'booking_id' => ['An approved booking belonging to the authenticated student is required.'],
+            ]);
+        }
+
+        $existingPaid = Payment::query()
+            ->where('booking_id', $booking->id)
+            ->where('user_id', $request->user()->id)
+            ->where('purpose', 'student_service_fee')
+            ->where('status', 'paid')
+            ->first();
+
+        if ($existingPaid !== null) {
+            return response()->json([
+                'success' => false,
+                'code' => 'fee_already_paid',
+                'message' => 'The service fee for this booking has already been paid.',
+            ], 409);
+        }
+
+        $pending = Payment::query()
+            ->where('booking_id', $booking->id)
+            ->where('user_id', $request->user()->id)
+            ->where('purpose', 'student_service_fee')
+            ->whereIn('status', ['initiated', 'pending'])
+            ->whereNotNull('checkout_url')
+            ->where('expires_at', '>', now())
+            ->latest('id')
+            ->first();
+
+        if ($pending !== null) {
+            return response()->json([
+                'success' => true,
+                'message' => 'An active checkout session already exists.',
+                'data' => $this->paymentPayload($pending),
+            ]);
+        }
+
+        $baseAmount = (float) config('rento.commission.student.version_1_base_amount', 100);
+        $discountAmount = (float) config('rento.commission.student.version_1_discount_amount', 50);
+        $amount = round($baseAmount - $discountAmount, 2);
+
+        if ($baseAmount <= 0 || $discountAmount < 0 || $amount <= 0 || $discountAmount > $baseAmount) {
+            return response()->json([
+                'success' => false,
+                'code' => 'student_fee_policy_invalid',
+                'message' => 'The configured student fee policy is invalid.',
+            ], 503);
+        }
+
+        $mode = config('rento.payments.mode') === 'live' ? 'live' : 'test';
+
+        $payment = Payment::query()->create([
+            'user_id' => $request->user()->id,
+            'booking_id' => $booking->id,
+            'provider' => 'kashier',
+            'purpose' => 'student_service_fee',
+            'status' => 'initiated',
+            'base_amount' => $baseAmount,
+            'discount_amount' => $discountAmount,
+            'amount' => $amount,
+            'currency' => 'EGP',
+            'mode' => $mode,
+            'merchant_order_id' => 'RENTO-'.Str::upper(Str::ulid()),
+            'expires_at' => now()->addMinutes(20),
+        ]);
+
+        try {
+            $session = $kashier->createSession($payment->load('user'));
+            $payment->forceFill([
+                'provider_session_id' => $session['session_id'],
+                'checkout_url' => $session['session_url'],
+                'status' => 'pending',
+                'provider_metadata' => $session['metadata'],
+            ])->save();
+        } catch (Throwable $exception) {
+            $payment->forceFill(['status' => 'failed'])->save();
+            report($exception);
+
+            return response()->json([
+                'success' => false,
+                'code' => 'payment_session_creation_failed',
+                'message' => 'The payment provider could not create a checkout session. Please try again later.',
+            ], 502);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kashier checkout session created successfully.',
+            'data' => $this->paymentPayload($payment->fresh()),
+        ], 201);
+    }
+
+    public function show(Request $request, Payment $payment): JsonResponse
+    {
+        abort_unless((int) $payment->user_id === (int) $request->user()->id, 404);
+
+        return response()->json([
+            'success' => true,
+            'data' => ['payment' => $this->paymentPayload($payment)],
+        ]);
+    }
+
+    public function webhook(Request $request, KashierPaymentService $kashier): JsonResponse
+    {
+        $body = $request->json()->all();
+        $data = $body['data'] ?? null;
+
+        if (! is_array($data)
+            || ! is_array($data['signatureKeys'] ?? null)
+            || ! filled($data['merchantOrderId'] ?? null)) {
+            return response()->json(['message' => 'Invalid webhook payload.'], 400);
+        }
+
+        $payment = Payment::query()
+            ->where('merchant_order_id', (string) $data['merchantOrderId'])
+            ->first();
+
+        if ($payment === null) {
+            return response()->json(['message' => 'Unknown payment.'], 404);
+        }
+
+        $paymentApiKey = $kashier->paymentApiKey($payment->mode);
+        $receivedSignature = (string) $request->header('x-kashier-signature');
+
+        if ($paymentApiKey === null || $receivedSignature === '') {
+            return response()->json(['message' => 'Webhook signature is not configured.'], 401);
+        }
+
+        $keys = array_values(array_unique(array_filter($data['signatureKeys'], 'is_string')));
+        sort($keys, SORT_STRING);
+        $pairs = [];
+
+        foreach ($keys as $key) {
+            if (! array_key_exists($key, $data) || is_array($data[$key]) || is_object($data[$key])) {
+                return response()->json(['message' => 'Invalid signature payload.'], 400);
+            }
+
+            $pairs[] = $key.'='.rawurlencode((string) ($data[$key] ?? ''));
+        }
+
+        $computedSignature = hash_hmac('sha256', implode('&', $pairs), $paymentApiKey);
+
+        if (! hash_equals(strtolower($computedSignature), strtolower($receivedSignature))) {
+            return response()->json(['message' => 'Invalid webhook signature.'], 401);
+        }
+
+        $amount = number_format((float) ($data['amount'] ?? 0), 2, '.', '');
+        $expectedAmount = number_format((float) $payment->amount, 2, '.', '');
+
+        if ($amount !== $expectedAmount
+            || strtoupper((string) ($data['currency'] ?? '')) !== $payment->currency) {
+            return response()->json(['message' => 'Payment amount or currency mismatch.'], 422);
+        }
+
+        $transactionId = (string) ($data['transactionId'] ?? '');
+        $providerStatus = strtoupper((string) ($data['status'] ?? ''));
+        if ($transactionId === '' || ! in_array($providerStatus, ['SUCCESS', 'FAILURE', 'PENDING'], true)) {
+            return response()->json(['message' => 'Unsupported webhook status.'], 422);
+        }
+
+        $fingerprint = hash('sha256', $transactionId.'::'.$providerStatus);
+        $event = (string) ($body['event'] ?? 'unknown');
+        $safePayload = [
+            'event' => $event,
+            'data' => array_intersect_key($data, array_flip([
+                'amount', 'currency', 'kashierOrderId', 'merchantOrderId',
+                'method', 'orderReference', 'status', 'transactionId',
+                'transactionResponseCode',
+            ])),
+        ];
+
+        $processed = DB::transaction(function () use (
+            $payment,
+            $fingerprint,
+            $event,
+            $safePayload,
+            $data,
+            $providerStatus,
+            $transactionId,
+        ): bool {
+            $inserted = DB::table('kashier_webhook_events')->insertOrIgnore([
+                'event_fingerprint' => $fingerprint,
+                'event_type' => $event,
+                'merchant_order_id' => $payment->merchant_order_id,
+                'payload' => json_encode($safePayload, JSON_THROW_ON_ERROR),
+                'processed_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            if ($inserted === 0) {
+                return false;
+            }
+
+            $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+            if ($lockedPayment->status === 'paid') {
+                return false;
+            }
+
+            $status = match ($providerStatus) {
+                'SUCCESS' => 'paid',
+                'FAILURE' => 'failed',
+                default => 'pending',
+            };
+
+            if (in_array($event, ['refund', 'partial_refund'], true) && $providerStatus === 'SUCCESS') {
+                $refundAmount = (float) ($data['amount'] ?? 0);
+                $refundedTotal = min(
+                    (float) $lockedPayment->amount,
+                    (float) $lockedPayment->refunded_amount + $refundAmount,
+                );
+                $lockedPayment->forceFill([
+                    'refunded_amount' => $refundedTotal,
+                    'status' => $refundedTotal >= (float) $lockedPayment->amount ? 'refunded' : 'partially_refunded',
+                ])->save();
+
+                return true;
+            }
+
+            $lockedPayment->forceFill([
+                'status' => $status,
+                'provider_status' => $providerStatus,
+                'provider_order_id' => $data['kashierOrderId'] ?? $lockedPayment->provider_order_id,
+                'transaction_id' => $transactionId,
+                'payment_method' => $data['method'] ?? $lockedPayment->payment_method,
+                'paid_at' => $status === 'paid' ? now() : $lockedPayment->paid_at,
+            ])->save();
+
+            return true;
+        });
+
+        return response()->json(
+            ['message' => $processed ? 'Webhook processed.' : 'Webhook already processed.'],
+            $processed ? 200 : 409,
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function paymentPayload(Payment $payment): array
+    {
+        return [
+            'id' => $payment->id,
+            'purpose' => $payment->purpose,
+            'status' => $payment->status,
+            'base_amount' => (float) $payment->base_amount,
+            'discount_amount' => (float) $payment->discount_amount,
+            'amount' => (float) $payment->amount,
+            'currency' => $payment->currency,
+            'provider' => $payment->provider,
+            'checkout_url' => $payment->checkout_url,
+            'expires_at' => $payment->expires_at,
+            'paid_at' => $payment->paid_at,
+        ];
+    }
+}
