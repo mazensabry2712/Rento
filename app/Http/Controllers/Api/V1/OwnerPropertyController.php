@@ -61,14 +61,14 @@ class OwnerPropertyController extends Controller
             return $property;
         });
 
-        $property->refresh()->load(['photos', 'amenities']);
+        $property->refresh()->load(['photos', 'amenities', 'rooms.photos']);
         $this->loadApprovedBookingsCount($property);
 
         return response()->json([
             'success' => true,
             'message' => 'Property created successfully.',
             'data' => [
-                'property' => new PropertyResource($property->load(['photos', 'amenities'])),
+                'property' => new PropertyResource($property->load(['photos', 'amenities', 'rooms.photos'])),
             ],
         ], 201);
     }
@@ -171,7 +171,7 @@ class OwnerPropertyController extends Controller
             'success' => true,
             'message' => 'Property updated successfully.',
             'data' => [
-                'property' => new PropertyResource($this->loadApprovedBookingsCount($property->fresh()->load(['photos', 'amenities']))),
+                'property' => new PropertyResource($this->loadApprovedBookingsCount($property->fresh()->load(['photos', 'amenities', 'rooms.photos']))),
             ],
         ]);
     }
@@ -211,7 +211,7 @@ class OwnerPropertyController extends Controller
             'success' => true,
             'message' => 'Property submitted for review successfully.',
             'data' => [
-                'property' => new PropertyResource($property->load(['photos', 'amenities'])),
+                'property' => new PropertyResource($property->load(['photos', 'amenities', 'rooms.photos'])),
             ],
         ]);
     }
@@ -240,7 +240,7 @@ class OwnerPropertyController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $property, $validated, &$createdPhotos, &$storedPaths, $existingPhotoCount): void {
+            DB::transaction(function () use ($request, $property, $validated, $roomId, &$createdPhotos, &$storedPaths, $existingPhotoCount): void {
                 foreach ($request->file('photos', []) as $index => $photo) {
                     $path = $photo->store('properties/'.$property->id, 'all_photos');
 
