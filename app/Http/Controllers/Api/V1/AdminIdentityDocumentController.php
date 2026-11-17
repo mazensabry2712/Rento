@@ -60,6 +60,12 @@ class AdminIdentityDocumentController extends Controller
                     'phone' => $document->user->phone,
                     'role' => $document->user->role?->value ?? $document->user->role,
                     'identity_verification_status' => $document->user->identity_verification_status,
+                    'student_profile' => $document->user->studentProfile ? [
+                        'university' => $document->user->studentProfile->university,
+                        'college' => $document->user->studentProfile->college,
+                        'academic_year' => $document->user->studentProfile->academic_year,
+                        'verification_status' => $document->user->studentProfile->verification_status,
+                    ] : null,
                 ] : null,
                 'file_url' => route('api.v1.admin.identity-documents.file', $document),
             ]);
