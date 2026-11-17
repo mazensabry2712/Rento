@@ -18,6 +18,20 @@ class BookingDetailResource extends BookingResource
         $data = parent::toArray($request);
         $property = $this->property;
 
+        $data['room'] = $this->room === null ? null : [
+            'id' => $this->room->id,
+            'name' => $this->room->name,
+            'pricing_unit' => $this->room->pricing_unit,
+            'monthly_price' => (float) $this->room->monthly_price,
+            'beds_count' => (int) $this->beds_count,
+            'photos' => $this->room->photos->map(fn ($photo): array => [
+                'id' => $photo->id,
+                'category' => $photo->category,
+                'space_label' => $photo->space_label,
+                'url' => route('api.v1.properties.photos.show', [$this->property->slug, $photo->id]),
+            ])->values()->all(),
+        ];
+
         $data['property'] = array_merge($data['property'], [
             'rooms_count' => $property->rooms_count,
             'bathrooms_count' => $property->bathrooms_count,
