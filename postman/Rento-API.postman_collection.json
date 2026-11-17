@@ -136,6 +136,10 @@
     {
       "key": "support_attachment_id",
       "value": ""
+    },
+    {
+      "key": "owner_support_attachment_id",
+      "value": ""
     }
   ],
   "item": [
@@ -3283,7 +3287,7 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "const attachments = pm.response.json().data.ticket.attachments || [];",
-                  "if (attachments.length) pm.collectionVariables.set(\"support_attachment_id\", String(attachments[0].id));"
+                  "if (attachments.length) pm.collectionVariables.set(\"owner_support_attachment_id\", String(attachments[0].id));"
                 ]
               }
             }
@@ -3445,7 +3449,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/support/tickets/{{owner_support_ticket_id}}/attachments/{{support_attachment_id}}",
+            "url": "{{base_url}}/support/tickets/{{owner_support_ticket_id}}/attachments/{{owner_support_attachment_id}}",
             "description": "Run only when the authenticated owner's ticket has an attachment. The server checks both ticket ownership and attachment membership.",
             "auth": {
               "type": "bearer",
