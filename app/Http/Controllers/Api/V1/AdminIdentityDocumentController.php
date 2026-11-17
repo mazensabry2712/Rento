@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Models\UserDocument;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -120,7 +121,15 @@ class AdminIdentityDocumentController extends Controller
     private function review(Request $request, UserDocument $document, string $status, ?string $reason = null): void
     {
         DB::transaction(function () use ($request, $document, $status, $reason): void {
-            $locked = UserDocument::query()->with('user')->lockForUpdate()->findOrFail($document->id);
+            $userId = UserDocument::query()->whereKey($document->id)->value('user_id');
+            abort_unless($userId !== null, 404);
+
+            $user = User::query()->lockForUpdate()->findOrFail($userId);
+            $locked = UserDocument::query()
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->findOrFail($document->id);
+
             abort_unless($locked->document_type === 'identity_card', 404);
             abort_unless($locked->review_status === 'pending', 409, 'This identity document has already been reviewed.');
 
@@ -131,7 +140,7 @@ class AdminIdentityDocumentController extends Controller
                 'rejection_reason' => $reason,
             ])->save();
 
-            $locked->user?->forceFill(['identity_verification_status' => $status])->save();
+            $user->forceFill(['identity_verification_status' => $status])->save();
         });
     }
 }
