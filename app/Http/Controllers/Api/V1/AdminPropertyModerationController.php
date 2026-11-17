@@ -276,33 +276,46 @@ class AdminPropertyModerationController extends Controller
             'availability_status' => ['required', Rule::in(['available', 'rented'])],
         ]);
 
-        $record = Property::query()->findOrFail($property);
+        $record = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $property, $validated): Property {
+            $record = Property::query()->lockForUpdate()->findOrFail($property);
 
-        if ($record->status !== 'approved' || ! $record->is_approved) {
-            return response()->json([
-                'success' => false,
-                'message' => 'لا يمكن تغيير توافر عقار غير معتمد.',
-            ], Response::HTTP_CONFLICT);
-        }
-
-        if ($validated['availability_status'] === 'available') {
-            $hasRoomInventory = $record->rooms()->exists();
-            $capacity = $hasRoomInventory
-                ? (int) $record->rooms()->where('is_active', true)->sum('beds_count')
-                : ($record->capacity ?? ($record->property_type === 'tenant' ? 1 : null));
-            $occupied = (int) $record->bookings()
-                ->where('status', 'approved')
-                ->sum('beds_count');
-
-            if ($capacity !== null && $occupied >= $capacity) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
-                    'availability_status' => ['No available places remain in this property.'],
-                ]);
+            if ($record->status !== 'approved' || ! $record->is_approved) {
+                throw new \Symfony\Component\HttpKernel\Exception\ConflictHttpException(
+                    'لا يمكن تغيير توافر عقار غير معتمد.',
+                );
             }
-        }
 
-        $record->update(['availability_status' => $validated['availability_status']]);
-        $record->load(['owner', 'photos', 'amenities', 'rooms.photos'])
+            if ($validated['availability_status'] === 'available') {
+                $hasRoomInventory = $record->rooms()->exists();
+
+                if ($hasRoomInventory) {
+                    $activeRooms = $record->rooms()->where('is_active', true);
+                    $capacity = (int) (clone $activeRooms)->sum('beds_count');
+                    $occupied = (int) $record->bookings()
+                        ->where('status', 'approved')
+                        ->whereIn('room_id', (clone $activeRooms)->select('id'))
+                        ->sum('beds_count');
+                } else {
+                    $capacity = $record->capacity
+                        ?? ($record->property_type === 'tenant' ? 1 : null);
+                    $occupied = (int) $record->bookings()
+                        ->where('status', 'approved')
+                        ->sum('beds_count');
+                }
+
+                if ($capacity !== null && $occupied >= (int) $capacity) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'availability_status' => ['No available places remain in this property.'],
+                    ]);
+                }
+            }
+
+            $record->update(['availability_status' => $validated['availability_status']]);
+
+            return $record;
+        });
+
+        $record->load(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->loadCount([
                 'bookings as approved_bookings_count' => fn ($bookings) => $bookings
                     ->where('status', 'approved'),
