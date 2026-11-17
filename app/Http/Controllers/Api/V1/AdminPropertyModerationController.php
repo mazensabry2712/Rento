@@ -128,7 +128,7 @@ class AdminPropertyModerationController extends Controller
     private function listing(Builder $query, array $summary = []): JsonResponse
     {
         $properties = $query
-            ->with(['owner', 'photos', 'amenities', 'rooms.photos'])
+            ->with(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->withApprovedBookingsCount()
             ->latest()
             ->latest('id')
@@ -206,7 +206,7 @@ class AdminPropertyModerationController extends Controller
             );
         }
 
-        $record->load(['owner', 'photos', 'amenities', 'rooms.photos']);
+        $record->load(['owner', 'company', 'photos', 'amenities', 'rooms.photos']);
         $record->loadCount([
             'bookings as approved_bookings_count' => fn ($bookings) => $bookings
                 ->where('status', 'approved'),
