@@ -192,7 +192,7 @@ it('allows students to book student housing but prevents tenants from booking it
         'capacity' => 3,
         'housing_type' => 'girls',
     ]);
-    $student = User::factory()->student()->create();
+    $student = User::factory()->student()->create(['gender' => 'female']);
     $tenant = User::factory()->create();
 
     $this->withToken(bookingTestToken($student))
@@ -528,7 +528,7 @@ it('lists only bookings for the current owner and includes requester role and go
         ->assertJsonPath('meta.total', 2);
 });
 
-it('lets the owner approve a pending booking without changing property availability', function () {
+it('marks a fully occupied regular apartment as rented after booking approval', function () {
     $owner = User::factory()->owner()->create();
     $property = bookingTestProperty($owner);
     $student = User::factory()->student()->create();
@@ -550,7 +550,7 @@ it('lets the owner approve a pending booking without changing property availabil
         ->assertJsonPath('data.booking.tenant.college', 'Faculty of Engineering');
 
     expect($booking->fresh()->status)->toBe('approved')
-        ->and($property->fresh()->availability_status)->toBe('available');
+        ->and($property->fresh()->availability_status)->toBe('rented');
 });
 
 it('lets the owner reject a pending booking', function () {
@@ -676,9 +676,9 @@ it('deducts approved bookings from remaining student housing spots and prevents 
         'capacity' => 2,
         'housing_type' => 'boys',
     ]);
-    $firstStudent = User::factory()->student()->create();
-    $secondStudent = User::factory()->student()->create();
-    $thirdStudent = User::factory()->student()->create();
+    $firstStudent = User::factory()->student()->create(['gender' => 'male']);
+    $secondStudent = User::factory()->student()->create(['gender' => 'male']);
+    $thirdStudent = User::factory()->student()->create(['gender' => 'male']);
 
     $firstBooking = Booking::query()->create([
         'property_id' => $property->id,
@@ -752,8 +752,8 @@ it('rejects a new booking if old approved bookings already consumed every spot',
         // Simulate a legacy record whose availability flag was not synchronized.
         'availability_status' => 'available',
     ]);
-    $existingStudent = User::factory()->student()->create();
-    $newStudent = User::factory()->student()->create();
+    $existingStudent = User::factory()->student()->create(['gender' => 'female']);
+    $newStudent = User::factory()->student()->create(['gender' => 'female']);
 
     Booking::query()->create([
         'property_id' => $property->id,
@@ -804,7 +804,7 @@ it('allows only one pending or approved booking per requester and property', fun
         'capacity' => 3,
         'housing_type' => 'boys',
     ]);
-    $student = User::factory()->student()->create();
+    $student = User::factory()->student()->create(['gender' => 'male']);
     $studentToken = bookingTestToken($student);
 
     $this->withToken($studentToken)
