@@ -143,7 +143,7 @@ class AdminPropertyModerationController extends Controller
     public function show(int $property): JsonResponse
     {
         $property = Property::query()
-            ->with(['owner', 'photos', 'amenities', 'rooms.photos'])
+            ->with(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->withApprovedBookingsCount()
             ->findOrFail($property);
 
@@ -253,7 +253,7 @@ class AdminPropertyModerationController extends Controller
             );
         }
 
-        $property->load(['owner', 'photos', 'amenities', 'rooms.photos'])
+        $property->load(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->loadCount([
                 'bookings as approved_bookings_count' => fn ($bookings) => $bookings
                     ->where('status', 'approved'),
