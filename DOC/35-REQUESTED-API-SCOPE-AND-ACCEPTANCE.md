@@ -420,7 +420,7 @@ Phase 1 includes:
 - tenant list/detail/confirm/decline APIs;
 - individual Owner/Broker list/propose/cancel-pending APIs;
 - company-scoped list/propose/cancel-pending APIs guarded by existing workspace permissions and mutation locking;
-- Admin read-only list/detail APIs and status summaries;
+- Admin read-only list/detail APIs, status summaries and an Admin navigation/page for monitoring;
 - in-app/push notification dispatch for proposal and decision events;
 - authorization boundaries, duplicate protection and date validation covered by new feature tests.
 
