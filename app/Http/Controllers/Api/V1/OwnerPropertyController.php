@@ -384,42 +384,57 @@ class OwnerPropertyController extends Controller
 
     public function updateAvailability(UpdatePropertyAvailabilityRequest $request, int $property): JsonResponse
     {
-        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
-
-        if (! $property->is_approved) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Availability can only be changed after approval.',
-            ], Response::HTTP_CONFLICT);
-        }
-
         $validated = $request->validated();
 
-        if ($validated['availability_status'] === 'available') {
-            $hasRoomInventory = $property->rooms()->exists();
-            $effectiveCapacity = $hasRoomInventory
-                ? (int) $property->rooms()->where('is_active', true)->sum('beds_count')
-                : ($property->capacity ?? ($property->property_type === 'tenant' ? 1 : null));
+        $record = DB::transaction(function () use ($request, $property, $validated): Property {
+            $lockedProperty = Property::query()
+                ->where('user_id', $request->user()->id)
+                ->whereNull('company_id')
+                ->whereKey($property)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            $occupiedBeds = (int) $property->bookings()
-                ->where('status', 'approved')
-                ->sum('beds_count');
-
-            if ($effectiveCapacity !== null && $occupiedBeds >= $effectiveCapacity) {
-                throw ValidationException::withMessages([
-                    'availability_status' => ['No available places remain in this property.'],
-                ]);
+            if (! $lockedProperty->is_approved) {
+                throw new ConflictHttpException('Availability can only be changed after approval.');
             }
-        }
 
-        $property->update($validated);
+            if ($validated['availability_status'] === 'available') {
+                $hasRoomInventory = $lockedProperty->rooms()->exists();
+
+                if ($hasRoomInventory) {
+                    $activeRooms = $lockedProperty->rooms()->where('is_active', true);
+                    $capacity = (int) (clone $activeRooms)->sum('beds_count');
+                    $occupiedBeds = (int) $lockedProperty->bookings()
+                        ->where('status', 'approved')
+                        ->whereIn('room_id', (clone $activeRooms)->select('id'))
+                        ->sum('beds_count');
+                } else {
+                    $capacity = $lockedProperty->capacity
+                        ?? ($lockedProperty->property_type === 'tenant' ? 1 : null);
+                    $occupiedBeds = (int) $lockedProperty->bookings()
+                        ->where('status', 'approved')
+                        ->sum('beds_count');
+                }
+
+                if ($capacity !== null && $occupiedBeds >= (int) $capacity) {
+                    throw ValidationException::withMessages([
+                        'availability_status' => ['No available places remain in this property.'],
+                    ]);
+                }
+            }
+
+            $lockedProperty->update($validated);
+
+            return $lockedProperty;
+        });
+
+        $record->load(['owner', 'company', 'photos', 'amenities', 'rooms.photos']);
+        $this->loadApprovedBookingsCount($record);
 
         return response()->json([
             'success' => true,
             'message' => 'Property availability updated successfully.',
-            'data' => [
-                'property' => new PropertyResource($this->loadApprovedBookingsCount($property->load(['photos', 'amenities', 'rooms.photos']))),
-            ],
+            'data' => ['property' => new PropertyResource($record)],
         ]);
     }
 
