@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketAttachment;
+use App\Models\User;
 use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +15,25 @@ use Illuminate\Validation\Rule;
 
 class AdminSupportTicketController extends Controller
 {
+    public function assignees(): JsonResponse
+    {
+        $assignees = User::query()
+            ->where('role', 'admin')
+            ->where('status', 'approved')
+            ->orderBy('full_name')
+            ->get(['id', 'full_name', 'email'])
+            ->map(fn (User $user): array => [
+                'id' => $user->id,
+                'full_name' => $user->full_name,
+                'email' => $user->email,
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => ['assignees' => $assignees],
+        ]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate([
