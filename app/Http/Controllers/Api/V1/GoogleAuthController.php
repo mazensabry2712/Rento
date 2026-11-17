@@ -415,6 +415,19 @@ class GoogleAuthController extends Controller
             if ($abilities !== []) {
                 $deviceName = $validated['device_name'] ?? 'rento-google-resubmission';
                 $token = $user->createToken($deviceName, $abilities, now()->addMinutes(30));
+                $rejectionReasons = [];
+
+                if (in_array('identity-document:upload', $abilities, true)) {
+                    $rejectionReasons['identity_document'] = $user->documents()
+                        ->where('document_type', 'identity_card')
+                        ->where('review_status', 'rejected')
+                        ->latest('id')
+                        ->value('rejection_reason');
+                }
+
+                if (in_array('student-verification:upload', $abilities, true)) {
+                    $rejectionReasons['verification_document'] = $user->studentProfile?->rejection_reason;
+                }
 
                 return response()->json([
                     'success' => true,
@@ -432,6 +445,10 @@ class GoogleAuthController extends Controller
                             },
                             $abilities,
                         )),
+                        'rejection_reasons' => array_filter(
+                            $rejectionReasons,
+                            fn ($reason): bool => is_string($reason) && $reason !== '',
+                        ),
                     ],
                 ]);
             }
