@@ -36,7 +36,7 @@ class UserResource extends JsonResource
             'last_login_at' => $this->last_login_at,
             'governorate' => EgyptLocationLabels::governorate($this->governorate),
             'governorate_value' => $this->governorate,
-            'student_profile' => $this->whenLoaded('studentProfile', function (): ?array {
+            'student_profile' => $this->whenLoaded('studentProfile', function () use ($request): ?array {
                 if ($this->studentProfile === null) {
                     return null;
                 }
