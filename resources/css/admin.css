@@ -3398,3 +3398,125 @@ body,
     .company-create-dialog .company-form footer { flex-direction:column-reverse; }
     .company-create-dialog .company-form footer .admin-button { width:100%; }
 }
+
+
+/* Support ticket administration */
+.support-ticket-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.support-ticket-dialog {
+    width: min(780px, calc(100vw - 28px));
+    max-width: none;
+    max-height: calc(100dvh - 28px);
+    overflow: auto;
+}
+
+.support-ticket-dialog .admin-dialog-body {
+    display: grid;
+    gap: 20px;
+}
+
+.support-ticket-message {
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--admin-border, #e7e7e4);
+    border-radius: 12px;
+    background: var(--admin-subtle, #f6f6f4);
+    color: var(--admin-text, #1a1a1a);
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.support-ticket-attachments {
+    display: grid;
+    gap: 8px;
+}
+
+.support-ticket-attachment {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--admin-border, #e7e7e4);
+    border-radius: 10px;
+}
+
+.support-ticket-attachment > div {
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+}
+
+.support-ticket-attachment strong,
+.support-ticket-attachment small {
+    overflow-wrap: anywhere;
+}
+
+.support-ticket-attachment small {
+    color: var(--admin-muted, #777);
+    font-size: 12px;
+}
+
+.support-ticket-update-form {
+    display: grid;
+    gap: 14px;
+    padding-top: 18px;
+    border-top: 1px solid var(--admin-border, #e7e7e4);
+}
+
+.support-ticket-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.support-ticket-form-grid label,
+.support-ticket-reply-label {
+    display: grid;
+    gap: 7px;
+    color: var(--admin-text, #1a1a1a);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.support-ticket-form-grid .admin-select,
+.support-ticket-reply {
+    width: 100%;
+    min-width: 0;
+}
+
+.support-ticket-reply {
+    min-height: 112px;
+    resize: vertical;
+    padding: 12px;
+    line-height: 1.7;
+}
+
+.support-ticket-dialog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+    .support-ticket-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .support-ticket-attachment {
+        align-items: flex-start;
+    }
+
+    .support-ticket-dialog {
+        width: calc(100vw - 16px);
+        max-height: calc(100dvh - 16px);
+    }
+}
