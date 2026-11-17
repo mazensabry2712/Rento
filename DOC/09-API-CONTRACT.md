@@ -717,3 +717,36 @@ Booking approval does not automatically create a Rental. The property owner (or 
 Proposal fields: starts_on (required, YYYY-MM-DD, today or later), ends_on (optional, YYYY-MM-DD and not before starts_on), and notes (optional, maximum 2,000 characters). The response includes preserved rent and deposit snapshots. No endpoint accepts a client-supplied rent/deposit amount.
 
 Initial statuses: pending_confirmation, confirmed, declined, cancelled. Confirmed does not mean physically checked in. Check-in activation, check-out completion, damage assessment, cancellation penalties, payments, refunds and owner settlements are separate features and are not implied by this phase.
+
+
+## Rental check-in and check-out — Phase 2
+
+Rental state changes are based on mutually confirmed handover records, not on the calendar alone.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /api/v1/rentals/{rental}/handovers/check-in | Submit a check-in checklist for a confirmed Rental |
+| POST | /api/v1/rentals/{rental}/handovers/check-out | Submit a check-out checklist for an active Rental |
+| POST | /api/v1/rentals/{rental}/handovers/{handover}/confirm | Opposite party confirms the pending handover |
+| POST | /api/v1/rentals/{rental}/handovers/{handover}/dispute | Opposite party records an objection and reason |
+| PATCH | /api/v1/rentals/{rental}/handovers/{handover} | Original submitter revises a disputed checklist and resubmits |
+| POST | /api/v1/rentals/{rental}/handovers/{handover}/attachments | Upload private evidence photos; batch 1–5, maximum 10 photos per handover |
+| GET | /api/v1/rentals/{rental}/handovers/{handover}/attachments/{attachment} | Download a private attachment; limited to rental parties |
+| GET | /api/v1/admin/rentals/{rental}/handovers/{handover}/attachments/{attachment} | Admin-protected evidence download |
+| GET | /api/v1/company/workspaces/{company}/rentals/{rental} | Company rental detail including handover history |
+| POST | /api/v1/company/workspaces/{company}/rentals/{rental}/handovers/{type} | Company-side check-in/check-out submission; type is check-in or check-out |
+| POST | /api/v1/company/workspaces/{company}/rentals/{rental}/handovers/{handover}/confirm | Company-side confirmation by the opposite party |
+| POST | /api/v1/company/workspaces/{company}/rentals/{rental}/handovers/{handover}/dispute | Company-side objection |
+| PATCH | /api/v1/company/workspaces/{company}/rentals/{rental}/handovers/{handover} | Company-side revision by the original submitter |
+| POST | /api/v1/company/workspaces/{company}/rentals/{rental}/handovers/{handover}/attachments | Company-side private photo upload |
+| GET | /api/v1/company/workspaces/{company}/rentals/{rental}/handovers/{handover}/attachments/{attachment} | Company workspace-protected photo download |
+
+Check-in checklist required keys: cleanliness=clean|needs_cleaning, keys_handed_over, furniture_present, and appliances_working. Check-out keys: cleanliness, keys_returned, furniture_complete, and damages_reported. Both checklists may include electricity_meter_reading, water_meter_reading, and condition_notes; the handover also accepts optional notes. The API validates all submitted values and does not accept client-supplied Rental state, actor IDs, file paths or deposit deductions.
+
+A pending handover has status pending_confirmation. The other party may confirm it (confirmed) or dispute it (disputed). A dispute leaves Rental state unchanged. Only the original submitter may revise it; revision returns the same handover to pending confirmation and retains existing evidence.
+
+Confirmed check-in transitions Rental confirmed → active and stamps checked_in_at. Confirmed check-out transitions active → completed, stamps checked_out_at, and sets bookings.occupancy_released_at. Property/room capacity calculations and public remaining-spots filters exclude bookings with released occupancy. The historical Booking remains approved, and accepted-booking history counts continue to include it.
+
+Photo uploads are private on the local private disk, allow JPEG/PNG/WebP only, up to 10 MB each, a maximum batch size of five, and a maximum of ten images for one handover. SHA-256 is calculated server-side. Downloads require participant or Admin authorization; no public storage URL is returned.
+
+This phase does not create a contract, calculate damages in currency, deduct/refund a deposit, charge rent, accrue commission, settle owner proceeds or decide penalties. Those remain in CONTRACT-01, REFUND-01, LEDGER-01 and SETTLE-01. Confirmed check-out releases capacity only after both sides confirm; an end date by itself never closes a Rental.

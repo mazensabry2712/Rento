@@ -425,3 +425,18 @@ Phase 1 includes:
 - authorization boundaries, duplicate protection and date validation covered by new feature tests.
 
 This phase deliberately does not implement check-in/out, actual occupancy activation, contracts/e-signatures, cancellation after renter confirmation, rent collection, deposit custody/refunds, commission accrual, owner payout or a financial ledger. Those are separate roadmap items and must retain their own legal/financial decisions. Do not treat confirmed as checked in or as evidence that funds changed hands.
+
+
+## 20. Rental handover and occupancy release — phase 2 implemented on main
+
+The Rental lifecycle now includes two-party check-in and check-out records. One rental party submits a structured handover; the opposite rental party confirms or disputes it. A disputed handover leaves Rental state unchanged; only the original submitter can revise it, retaining attached evidence and requesting confirmation again.
+
+Check-in captures cleanliness, keys, furniture, appliances, optional electricity/water meter readings, condition notes and private photos. Opposite-party confirmation transitions Rental from confirmed to active. Check-out captures returned keys, furniture completeness, a damage-reported flag, cleanliness, optional meter readings, notes and private photos. Opposite-party confirmation transitions Rental from active to completed.
+
+Company-managed Rentals expose the same flow inside the matching workspace. All company mutations revalidate the active workspace and booking-response permission inside the same database transaction as the handover operation. An employee on the company side cannot confirm or dispute a handover submitted by another employee on that same side; the other rental party must respond.
+
+Private evidence images are stored on the local private disk, validated as JPEG/PNG/WebP, up to 10 MB each, at most five per upload and ten per handover. The backend stores original display name, MIME, size and SHA-256; ordinary resources do not expose storage paths. Rental parties and Admin have distinct protected download endpoints.
+
+On confirmed check-out, the backend stamps bookings.occupancy_released_at and recalculates availability. Capacity and remaining-spots queries exclude occupancy-released bookings, while Booking status remains approved for historical records and accepted-booking statistics. This avoids permanently consuming a room/bed after a completed stay without rewriting its original Booking.
+
+**Still outside this phase:** monetary damage assessment; refund/retention of the deposit; rent collection; late payment/default/overdue states; post-confirmation cancellation; extensions/renewals; legal contract/e-signature; owner settlement and the complete financial ledger. The added tests and migration require local execution, MySQL 8.4/CI verification, Pint, Flutter contract/device E2E and Staging rehearsal before this phase is accepted as release-ready.

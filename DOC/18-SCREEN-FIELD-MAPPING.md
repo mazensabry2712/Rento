@@ -388,3 +388,15 @@ Do not assume a signed-in user can see owner/company phone numbers on Property D
 ### Support ticket notification handling — 2026-11-17
 
 Flutter should handle `support_ticket_replied` and `support_ticket_status_updated`, then open the current user's support ticket detail using the returned `ticket_id`. The API notification payload also includes the human-readable reference and latest status. Guest-submitted tickets do not receive account notifications.
+
+
+### Rental lifecycle, check-in and check-out — 2026-11-17
+
+Rental screens must keep Booking and Rental as separate records. After an approved Booking, the owner/Broker or authorized Company booking staff proposes a start date (and optional end date). The renter confirms or declines. The renter and listing party then exchange mutually confirmed handover records:
+
+- **Check-in:** cleanliness, key handover, furniture/appliance condition, optional electricity/water meter readings, condition notes and private photos. The other rental party confirms or disputes. Only confirmation by the opposite party changes Rental to active.
+- **Check-out:** key return, furniture completeness, damage-reported indicator, cleanliness, optional meter readings, condition notes and private photos. The other party confirms or disputes. Only mutual confirmation changes Rental to completed and releases Booking capacity.
+- A disputed record does not advance Rental state. Only its original submitter can revise it; revision clears the prior dispute and asks the other party to respond again.
+- Admin sees read-only rental/handover history and can download private handover photos through the Admin-protected endpoint. Company screens use the matching workspace routes and permissions.
+
+Handover checklist keys are API fields; clients should display localized labels rather than exposing raw keys. Photos are uploaded separately after creating the handover and remain private. The API allows at most 10 photos per handover, in batches of up to 5 images, each up to 10 MB. The API exposes SHA-256 for integrity review. A damage flag is evidence only; it does not calculate or deduct a deposit.

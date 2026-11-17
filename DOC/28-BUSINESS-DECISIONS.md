@@ -49,8 +49,8 @@
 | BDQ-04 | Minimum/maximum rental duration and allowed units? | Define monthly/weekly/daily rules and supported contract periods. | Rental/Contract |
 | BDQ-05 | Viewing slot duration and availability rules? | Define slot length, advance notice, working hours, timezone and blackout periods. | Viewing appointments |
 | BDQ-06 | Viewing cancellation/reschedule policy? | Define actor, cutoff time and no-show handling. | Viewing appointments |
-| BDQ-07 | Who confirms the lease and the check-in handover? | Specify owner, tenant and optional Admin evidence/confirmation. | Rental/Check-in |
-| BDQ-08 | What makes a rental complete? | Use check-out confirmation and final settlement rules; do not infer from date alone. | Reviews/commission/refunds |
+| BDQ-07 | Who confirms the lease and the check-in handover? | **MVP implementation:** one rental party submits the handover; the opposite rental party must confirm or dispute. Company staff can represent the company side only with active workspace membership and company.bookings.respond. Admin is a read-only evidence reviewer, not a substitute signatory. Formal contract witnesses/signatures remain subject to legal review. | Rental/Check-in/Contract |
+| BDQ-08 | What makes a rental complete? | **Operational MVP completion:** a check-out handover is submitted and confirmed by the opposite rental party; Rental becomes completed and occupancy capacity is released. This is not financial settlement: deposit assessment/refund, outstanding rent, damage valuation and owner payout remain separate. | Rental/Check-out/Refund/Settlement |
 | BDQ-09 | Contract form and electronic signatures? | Obtain Egyptian legal review; define versioning, consent evidence, witnesses and enforceability. | Contracts |
 | BDQ-10 | Kashier merchant readiness and enabled payment methods? | Confirm Live activation, account-specific wallet/Fawry methods, webhook configuration and the required API-key permissions. | Payment integration go-live |
 | BDQ-11 | Who pays gateway fees and RENTO commission? | Explicitly define payer, calculation basis, VAT/taxes if applicable, and timing. | Finance |
@@ -220,3 +220,6 @@ The requested backend/API work has been added incrementally on `main` (guest-saf
 **BD-20 migration clarification:** a legacy explicit amount is classified as a fixed offer only when it differs from the property's monthly rent. If the previous amount is null, migration fills the rent default while preserving any optional terms. Terms by themselves never imply an amount offer.
 
 **Contact privacy clarification (2026-11-17):** Property search/detail shows display name but hides phone from unrelated visitors, including signed-in accounts. Phone is visible to listing Owner/Broker, Admin, a requester with an approved booking, or authorized staff in the matching company workspace. Favorites remain the approved exception and return owner display name and phone only.
+
+
+**Rental operational lifecycle clarification — 2026-11-17:** confirmed means the renter accepted the proposed Rental terms; it does not prove possession. Active means the check-in handover was confirmed by the opposite party. Completed means the check-out handover was confirmed by the opposite party and property capacity has been released. A damage flag is not a monetary assessment, and no amount is deducted from or refunded out of the deposit by these handover transitions.
