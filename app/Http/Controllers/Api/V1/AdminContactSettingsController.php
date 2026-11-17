@@ -17,11 +17,16 @@ class AdminContactSettingsController extends Controller
             'success' => true,
             'data' => [
                 'contact' => [
-                    'whatsapp' => $settings?->whatsapp_url,
-                    'tiktok' => $settings?->tiktok_url,
-                    'facebook' => $settings?->facebook_url,
-                    'instagram' => $settings?->instagram_url,
-                    'email' => $settings?->email,
+                    'whatsapp' => $this->whatsappLink($settings !== null
+                        ? $settings->whatsapp_url
+                        : config('rento.contact.whatsapp')),
+                    'whatsapp_value' => $settings !== null
+                        ? $settings->whatsapp_url
+                        : config('rento.contact.whatsapp'),
+                    'tiktok' => $settings !== null ? $settings->tiktok_url : config('rento.contact.tiktok'),
+                    'facebook' => $settings !== null ? $settings->facebook_url : config('rento.contact.facebook'),
+                    'instagram' => $settings !== null ? $settings->instagram_url : config('rento.contact.instagram'),
+                    'email' => $settings !== null ? $settings->email : config('rento.contact.email'),
                     'updated_at' => $settings?->updated_at,
                     'updated_by_admin_id' => $settings?->updated_by_admin_id,
                 ],
