@@ -163,9 +163,40 @@ class PaymentController extends Controller
         ]);
     }
 
-    public function show(Request $request, Payment $payment): JsonResponse
+    public function show(Request $request, Payment $payment, KashierPaymentService $kashier): JsonResponse
     {
         abort_unless((int) $payment->user_id === (int) $request->user()->id, 404);
+
+        if (in_array($payment->status, ['initiated', 'pending'], true) && filled($payment->provider_session_id)) {
+            try {
+                $provider = $kashier->verifySession($payment);
+                $providerStatus = strtoupper((string) ($provider['status'] ?? ''));
+
+                $nextStatus = match ($providerStatus) {
+                    'PAID', 'AUTHORIZED', 'SUCCESS' => 'paid',
+                    'FAILED', 'FAILURE', 'REJECTED' => 'failed',
+                    'EXPIRED' => 'expired',
+                    'ABANDONED' => 'cancelled',
+                    'REFUNDED' => 'refunded',
+                    default => null,
+                };
+
+                if ($nextStatus !== null) {
+                    $payment->forceFill([
+                        'status' => $nextStatus,
+                        'provider_status' => $providerStatus,
+                        'provider_order_id' => $provider['orderId'] ?? $payment->provider_order_id,
+                        'transaction_id' => $provider['transactionId'] ?? $payment->transaction_id,
+                        'payment_method' => $provider['method'] ?? $payment->payment_method,
+                        'paid_at' => $nextStatus === 'paid' ? now() : $payment->paid_at,
+                    ])->save();
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+
+            $payment->refresh();
+        }
 
         return response()->json([
             'success' => true,
