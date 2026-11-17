@@ -21,7 +21,7 @@ HTTP: 200، 201، 401، 403، 404، 409، 422، 429.
 | GET | /api/v1/auth/me | Bearer | المستخدم الحالي |
 
 Register common: `full_name`, `role`, `gender`, `email`, `phone`, `national_id`, `password`, `password_confirmation`; optional `guardian_phone`, `secondary_phone`, `device_name`, and `fcm_token`.
-- Student: `governorate`, `university`, `college`, `academic_year`, `identity_document`, and `verification_document` (multipart).
+- Student: `governorate`, `university`, `college`, `academic_year`, optional `smoking_status` (`smoker` or `non_smoker`), `identity_document`, and `verification_document` (multipart).
 - Tenant: `governorate`; identity/student documents are not required.
 - Owner/Broker: `identity_document` (multipart); no student education fields or governorate.
 - Identity documents are private uploads. Registration creates `users.status=pending` and returns no normal application token. Student/Owner/Broker accounts require the identity document to be approved before Admin can approve the account; Students additionally require their student document to be approved.
@@ -54,10 +54,10 @@ OTP أربعة أرقام. Verify يصدر reset_token قصير العمر. Rese
 | Method | Endpoint | Auth | Request |
 |---|---|---|---|
 | GET | /api/v1/profile | Bearer | قراءة الملف |
-| PATCH | /api/v1/profile | Bearer | full_name, phone, governorate? |
+| PATCH | /api/v1/profile | Bearer | full_name, phone, governorate?, `smoking_status?` (Student only) |
 | POST | /api/v1/profile/avatar | Bearer | avatar (multipart/form-data) |
 
-الاستجابة لصاحب الحساب تعرض full_name وphone وavatar_url وnational_id للقراءة فقط وفق سياسة الأمان. PATCH يقبل governorate اختيارية (nullable، string بحد أقصى 100 حرف) عند إرسالها من Flutter، ولا يقبل national_id أو role أو email أو avatar. رفع/استبدال الصورة يتم منفصلًا عبر POST /api/v1/profile/avatar باستخدام multipart key avatar.
+الاستجابة لصاحب الحساب تعرض full_name وphone وavatar_url وnational_id للقراءة فقط وفق سياسة الأمان. حقل `smoking_status` اختياري للطالب فقط، وقيمتاه `smoker` و`non_smoker`؛ إرساله عبر PATCH /api/v1/profile يحدث `student_profiles.smoking_status`. يظهر الحقل لصاحب الحساب فقط في `student_profile`، ولا يُكشف في موارد المستخدمين الآخرين أو بيانات الحجز. PATCH يقبل governorate اختيارية (nullable، string بحد أقصى 100 حرف) عند إرسالها من Flutter، ولا يقبل national_id أو role أو email أو avatar. رفع/استبدال الصورة يتم منفصلًا عبر POST /api/v1/profile/avatar باستخدام multipart key avatar.
 
 ## Lookup Dropdowns
 | Method | Endpoint | الاستخدام |
