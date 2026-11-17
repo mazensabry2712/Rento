@@ -52,6 +52,7 @@ class AuthController extends Controller
                         'university' => $validated['university'] ?? null,
                         'college' => $validated['college'],
                         'academic_year' => $validated['academic_year'] ?? null,
+                        'smoking_status' => $validated['smoking_status'] ?? null,
                     ]);
 
                     $document = $request->file('verification_document');
