@@ -32,7 +32,21 @@ class AdminContactSettingsController extends Controller
     public function update(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'whatsapp' => ['sometimes', 'nullable', 'url:https', 'max:255'],
+            'whatsapp' => ['sometimes', 'nullable', 'string', 'max:255', function (string $attribute, mixed $value, \Closure $fail): void {
+                if ($value === null || $value === '') {
+                    return;
+                }
+
+                $isHttpsUrl = is_string($value)
+                    && filter_var($value, FILTER_VALIDATE_URL)
+                    && str_starts_with($value, 'https://');
+                $isPhone = is_string($value)
+                    && preg_match('/\\A\\+?[0-9]{8,15}\\z/', $value) === 1;
+
+                if (! $isHttpsUrl && ! $isPhone) {
+                    $fail('WhatsApp must be a secure HTTPS URL or an international phone number.');
+                }
+            }],
             'tiktok' => ['sometimes', 'nullable', 'url:https', 'max:255'],
             'facebook' => ['sometimes', 'nullable', 'url:https', 'max:255'],
             'instagram' => ['sometimes', 'nullable', 'url:https', 'max:255'],
@@ -41,13 +55,21 @@ class AdminContactSettingsController extends Controller
 
         $current = DB::table('public_contact_settings')->where('id', 1)->first();
         $values = [
-            'whatsapp_url' => array_key_exists('whatsapp', $validated) ? $validated['whatsapp'] : $current?->whatsapp_url,
-            'tiktok_url' => array_key_exists('tiktok', $validated) ? $validated['tiktok'] : $current?->tiktok_url,
-            'facebook_url' => array_key_exists('facebook', $validated) ? $validated['facebook'] : $current?->facebook_url,
-            'instagram_url' => array_key_exists('instagram', $validated) ? $validated['instagram'] : $current?->instagram_url,
+            'whatsapp_url' => array_key_exists('whatsapp', $validated)
+                ? $validated['whatsapp']
+                : ($current === null ? config('rento.contact.whatsapp') : $current->whatsapp_url),
+            'tiktok_url' => array_key_exists('tiktok', $validated)
+                ? $validated['tiktok']
+                : ($current === null ? config('rento.contact.tiktok') : $current->tiktok_url),
+            'facebook_url' => array_key_exists('facebook', $validated)
+                ? $validated['facebook']
+                : ($current === null ? config('rento.contact.facebook') : $current->facebook_url),
+            'instagram_url' => array_key_exists('instagram', $validated)
+                ? $validated['instagram']
+                : ($current === null ? config('rento.contact.instagram') : $current->instagram_url),
             'email' => array_key_exists('email', $validated)
                 ? (filled($validated['email']) ? mb_strtolower($validated['email']) : null)
-                : $current?->email,
+                : ($current === null ? config('rento.contact.email') : $current->email),
         ];
 
         DB::table('public_contact_settings')->updateOrInsert(
@@ -64,7 +86,8 @@ class AdminContactSettingsController extends Controller
             'message' => 'Public contact settings updated successfully.',
             'data' => [
                 'contact' => [
-                    'whatsapp' => $values['whatsapp_url'],
+                    'whatsapp' => $this->whatsappLink($values['whatsapp_url']),
+                    'whatsapp_value' => $values['whatsapp_url'],
                     'tiktok' => $values['tiktok_url'],
                     'facebook' => $values['facebook_url'],
                     'instagram' => $values['instagram_url'],
@@ -72,5 +95,22 @@ class AdminContactSettingsController extends Controller
                 ],
             ],
         ]);
+    }
+
+    private function whatsappLink(?string $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        if (str_starts_with($value, 'https://')) {
+            return $value;
+        }
+
+        $digits = preg_replace('/\\D+/', '', $value);
+
+        return is_string($digits) && $digits !== ''
+            ? 'https://wa.me/'.$digits
+            : null;
     }
 }
