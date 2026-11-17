@@ -187,3 +187,55 @@ Request:
 - Property Details ونتائج البحث والمفضلة ولوحة الإدارة تعرض `deposit.amount` بالجنيه المصري و`deposit.terms` فقط، مع `deposit.currency = EGP`.
 - Booking يحفظ Snapshot من المبلغ والشروط وقت إرسال الطلب. تغيير بيانات العقار لاحقًا لا يغير Snapshot الطلبات السابقة.
 - الإعدادات القديمة لكل فرد التي لا يمكن تحويلها تلقائيًا لا تُحوّل بالتخمين؛ يجب مراجعة المالك وإعادة إدخال مبلغ ثابت.
+
+
+## Appendix — New product brief field mapping (proposed; not implemented)
+The following mappings support the request dated 2026-11-17. They are proposals for upcoming API work, not currently available Flutter/API fields. Preserve all fields above until a coordinated additive migration is completed.
+
+### Account and profile
+| Screen field | Proposed API key | Type / rule |
+|---|---|---|
+| Google identity token | `id_token` | String; verify server-side, never trust email alone |
+| University | `university_id` or `university` | Normalized lookup preferred |
+| Faculty / College | `college` | Preserve existing mapping |
+| Academic year | `academic_year` | Controlled enum/list once approved |
+| Parent / Guardian phone | `guardian_phone` | Optional |
+| Additional phone | `secondary_phone` | Optional for Student/Tenant/Owner/Broker |
+| Identity document | `identity_document` | Private multipart file; never public media |
+| Profile completion state | `profile_completion_required` | Server-calculated; never client-authoritative |
+
+Religion is not mapped until legal/privacy review approves collection and use.
+
+### Property
+| Screen field | Proposed API key | Type / rule |
+|---|---|---|
+| Rent | `rent_amount` | Additive alias; keep `monthly_price` working |
+| Deposit | `deposit_amount` | Server-calculated default equal to one applicable rental month; preserve existing `deposit_terms` and approved offers |
+| Deposit offer | `deposit_offer_id` | Optional, Admin-approved offer; server validates eligibility |
+| Audience | `audience` | Proposed `all`, `male_only`, `female_only`; independent from legacy `housing_type` |
+| Governorate | `governorate` | Required on new property submissions after compatibility plan |
+| District | `district` | Required on new property submissions |
+| Detailed address | `address_description` or new private `full_address` | Clarify private vs public representation |
+| Floor | `floor_number` | Preserve existing key |
+
+### Room
+| Screen field | Proposed API key | Type / rule |
+|---|---|---|
+| Room number | `room_number` | Required per room |
+| Pricing mode | `pricing_unit` | `room` or `bed` |
+| Room rent | `rent_amount` | Server-validated amount |
+| Bed count | `beds_count` | Positive integer |
+| Window / Balcony | `has_window` / `has_balcony` | Boolean |
+| AC / Fan | `has_air_conditioner` / `has_fan` | Boolean |
+| Bathroom | `has_private_bathroom` | Boolean |
+| Desk / Wardrobe | `has_desk` / `has_wardrobe` | Boolean |
+| Room photos | `photos[]` | Multiple private/authorized files linked to room and category |
+
+### Owner screen
+The single owner screen uses two client-side tabs: `my_listings` and `statistics`. The API must expose consistent owner-scoped counts/filters. “Students currently living with me” must not be presented until active Rental + check-in data exists; before then show accepted booking requests.
+
+### Support / socials
+Proposed public keys: `whatsapp_url`, `tiktok_url`, `facebook_url`, `instagram_url`, `support_email`, and optional `support_phone`. Ticket fields: `category`, `subject`, `message`, optional private `attachments[]`, and guest contact fields only if guest tickets are approved.
+
+### Guest flow
+Property search/detail are read-only guest capabilities. Booking, favorite, report, profile update, document upload and payment require the applicable authenticated account state. Flutter should not assume that a successful Google identity check bypasses profile completion or admin approval.
