@@ -47,6 +47,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
     Route::get('/properties', [PublicPropertyController::class, 'search'])
         ->middleware('throttle:60,1')->name('properties.search');
+    Route::get('/properties/{id}', [PublicPropertyController::class, 'show'])
+        ->whereNumber('id')->middleware('throttle:60,1')->name('properties.show');
     Route::get('/properties/{property}/reviews', [ReviewController::class, 'index'])
         ->whereNumber('property')->middleware('throttle:60,1')->name('properties.reviews.index');
     Route::get('/properties/{slug}/photos/{photo}', [PropertyPhotoController::class, 'publicPhoto'])
@@ -75,7 +77,6 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::patch('/{notification}/read', 'markRead')->name('read');
         });
 
-        Route::get('/properties/{id}', [PublicPropertyController::class, 'show'])->whereNumber('id')->name('properties.show');
         Route::post('/auth/password/change', ChangePasswordController::class)->middleware('throttle:5,1')->name('auth.password.change');
         Route::post('/profile/change-password', ChangePasswordController::class)->middleware('throttle:5,1')->name('profile.password.change');
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');

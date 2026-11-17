@@ -70,6 +70,34 @@ it('shows the owner name in public search results without exposing contact or id
         ->assertJsonMissingPath('data.0.cancellation_reason');
 });
 
+it('allows guests to view approved property details without exposing private owner or exact location data', function () {
+    $owner = User::factory()->owner()->create([
+        'email' => 'private.guest.owner@example.com',
+        'phone' => '+201011112233',
+    ]);
+    $property = Property::factory()->create([
+        'user_id' => $owner->id,
+        'title' => 'Guest visible apartment',
+        'address_description' => 'Building 12, Apartment 4',
+        'latitude' => 31.034,
+        'longitude' => 30.468,
+    ]);
+
+    $this->getJson('/api/v1/properties/'.$property->id)
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.id', $property->id)
+        ->assertJsonPath('data.title', 'Guest visible apartment')
+        ->assertJsonPath('data.owner.full_name', $owner->full_name)
+        ->assertJsonMissingPath('data.owner.id')
+        ->assertJsonMissingPath('data.owner.phone')
+        ->assertJsonMissingPath('data.owner.email')
+        ->assertJsonPath('data.address_description', null)
+        ->assertJsonPath('data.latitude', null)
+        ->assertJsonPath('data.longitude', null)
+        ->assertJsonPath('data.location_visible', false);
+});
+
 it('shows company identity on company listings without exposing staff contact details', function () {
     $company = Company::query()->create([
         'name' => 'Al Noor Real Estate',
@@ -97,6 +125,15 @@ it('shows company identity on company listings without exposing staff contact de
         ->assertJsonMissingPath('data.0.owner.phone')
         ->assertJsonMissingPath('data.0.owner.id')
         ->assertJsonMissingPath('data.0.company.contact_phone');
+
+    $this->getJson('/api/v1/properties/'.$property->id)
+        ->assertOk()
+        ->assertJsonPath('data.company.id', $company->id)
+        ->assertJsonPath('data.company.name', 'Al Noor Real Estate')
+        ->assertJsonMissingPath('data.company.contact_phone')
+        ->assertJsonPath('data.owner.full_name', 'Al Noor Real Estate')
+        ->assertJsonMissingPath('data.owner.id')
+        ->assertJsonMissingPath('data.owner.phone');
 
     $student = User::factory()->student()->create();
     $this->withToken($student->createToken('company-property-details')->plainTextToken)

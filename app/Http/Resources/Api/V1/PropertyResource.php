@@ -5,6 +5,7 @@ namespace App\Http\Resources\Api\V1;
 use App\Enums\UserRole;
 use App\Models\Company;
 use App\Models\Property;
+use App\Models\User;
 use App\Support\EgyptLocationLabels;
 use App\Support\PropertyDeposit;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class PropertyResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $viewer = $this->viewer($request);
         $locationVisible = $this->canViewPrivateLocation($request);
 
         return [
@@ -67,7 +69,7 @@ class PropertyResource extends JsonResource
                 $this->cancellation_reason,
             ),
             'slug' => $this->slug,
-            'company' => $this->whenLoaded('company', function () use ($request): ?array {
+            'company' => $this->whenLoaded('company', function () use ($request, $viewer): ?array {
                 $company = $this->company;
 
                 if ($company === null) {
@@ -80,20 +82,20 @@ class PropertyResource extends JsonResource
                 ];
 
                 // Search cards keep contact details private, just like individual owners.
-                if (! $request->routeIs('api.v1.properties.search')) {
+                if (! $request->routeIs('api.v1.properties.search') && $viewer instanceof User) {
                     $data['contact_phone'] = $company->contact_phone;
                 }
 
                 return $data;
             }),
-            'owner' => $this->whenLoaded('owner', function () use ($request): array {
+            'owner' => $this->whenLoaded('owner', function () use ($request, $viewer): array {
                 $company = $this->resource->relationLoaded('company')
                     ? $this->company
                     : null;
                 $displayName = $company?->name ?? $this->owner->full_name;
 
                 // Preserve the existing owner contract, but identify company-managed listings by company.
-                if ($request->routeIs('api.v1.properties.search')) {
+                if ($request->routeIs('api.v1.properties.search') || ! ($viewer instanceof User)) {
                     return [
                         'full_name' => $displayName,
                     ];
@@ -124,6 +126,13 @@ class PropertyResource extends JsonResource
         ];
     }
 
+    private function viewer(Request $request): ?User
+    {
+        $user = $request->user('sanctum') ?? $request->user();
+
+        return $user instanceof User ? $user : null;
+    }
+
     private function floorLabel(): ?string
     {
         if ($this->floor_number === null) {
@@ -150,7 +159,7 @@ class PropertyResource extends JsonResource
 
     private function canViewPrivateLocation(Request $request): bool
     {
-        $user = $request->user();
+        $user = $this->viewer($request);
 
         if ($user === null) {
             return false;
@@ -188,7 +197,7 @@ class PropertyResource extends JsonResource
 
     private function photoUrl(Request $request, int $photoId): ?string
     {
-        $user = $request->user();
+        $user = $this->viewer($request);
         $role = $user?->role;
 
         if ($role instanceof UserRole) {
