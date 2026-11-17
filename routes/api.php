@@ -231,6 +231,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
             Route::prefix('support-tickets')->name('support-tickets.')
                 ->controller(AdminSupportTicketController::class)->group(function (): void {
+                    Route::get('/assignees', 'assignees')->name('assignees');
                     Route::get('/', 'index')->name('index');
                     Route::get('/{ticket}/attachments/{attachment}', 'downloadAttachment')
                         ->whereNumber('ticket')->whereNumber('attachment')->name('attachments.download');
