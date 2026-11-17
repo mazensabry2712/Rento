@@ -16,7 +16,7 @@ class KashierPaymentService
     public function createSession(Payment $payment): array
     {
         $mode = $payment->mode;
-        $credentials = $this->credentials($mode);
+        $credentials = $this->credentials($mode, false);
         $baseUrl = $mode === 'live'
             ? 'https://api.kashier.io'
             : 'https://test-api.kashier.io';
@@ -30,6 +30,15 @@ class KashierPaymentService
             throw new RuntimeException('Kashier redirect and webhook URLs must be configured.');
         }
 
+        $enabledMethods = $this->availableMethods($mode);
+        $allowedMethods = $mode === 'test'
+            ? ['card', 'wallet']
+            : array_values(array_intersect(['wallet', 'fawry'], array_keys(array_filter($enabledMethods))));
+
+        if ($allowedMethods === []) {
+            throw new RuntimeException('Neither wallet nor Fawry is enabled for this Kashier merchant in the selected mode.');
+        }
+
         $body = [
             'expireAt' => now()->addMinutes(20)->toIso8601String(),
             'maxFailureAttempts' => 3,
@@ -39,6 +48,7 @@ class KashierPaymentService
             'merchantRedirect' => rawurlencode($redirectUrl),
             'display' => 'ar',
             'type' => 'one-time',
+            'allowedMethods' => implode(',', $allowedMethods),
             'mode' => $mode,
             'merchantId' => $credentials['merchant_id'],
             'description' => 'RENTO Student Service Fee',
@@ -93,7 +103,7 @@ class KashierPaymentService
      */
     public function availableMethods(string $mode): array
     {
-        $credentials = $this->credentials($mode);
+        $credentials = $this->credentials($mode, false);
         $baseUrl = $mode === 'live'
             ? 'https://api.kashier.io'
             : 'https://test-api.kashier.io';
@@ -116,9 +126,47 @@ class KashierPaymentService
             ->all();
     }
 
+    /**
+     * Confirm the current state of a hosted checkout session directly with Kashier.
+     *
+     * @return array<string, mixed>
+     */
+    public function verifySession(Payment $payment): array
+    {
+        if (! filled($payment->provider_session_id)) {
+            throw new RuntimeException('Kashier payment session ID is missing.');
+        }
+
+        $credentials = $this->credentials($payment->mode, false);
+        $baseUrl = $payment->mode === 'live'
+            ? 'https://api.kashier.io'
+            : 'https://test-api.kashier.io';
+
+        $response = Http::acceptJson()
+            ->timeout(15)
+            ->withHeaders(['Authorization' => $credentials['secret_key']])
+            ->get($baseUrl.'/v3/payment/sessions/'.rawurlencode($payment->provider_session_id).'/payment');
+
+        if ($response->failed()) {
+            throw new RuntimeException('Kashier session verification failed. HTTP '.$response->status());
+        }
+
+        $payload = $response->json();
+        $data = is_array($payload['data'] ?? null) ? $payload['data'] : $payload;
+
+        if (! is_array($data)
+            || (isset($data['amount']) && number_format((float) $data['amount'], 2, '.', '') !== number_format((float) $payment->amount, 2, '.', ''))
+            || (isset($data['currency']) && strtoupper((string) $data['currency']) !== $payment->currency)
+            || (isset($data['merchantOrderId']) && (string) $data['merchantOrderId'] !== $payment->merchant_order_id)) {
+            throw new RuntimeException('Kashier payment session verification data does not match the RENTO payment record.');
+        }
+
+        return $data;
+    }
+
     public function paymentApiKey(string $mode): ?string
     {
-        $credentials = $this->credentials($mode);
+        $credentials = $this->credentials($mode, true);
 
         return $credentials['payment_api_key'] !== '' ? $credentials['payment_api_key'] : null;
     }
@@ -126,7 +174,7 @@ class KashierPaymentService
     /**
      * @return array{merchant_id:string,api_key:string,secret_key:string,payment_api_key:string}
      */
-    private function credentials(string $mode): array
+    private function credentials(string $mode, bool $requirePaymentApiKey = false): array
     {
         $prefix = $mode === 'live' ? 'live' : 'test';
 
@@ -137,8 +185,8 @@ class KashierPaymentService
             'payment_api_key' => (string) config('rento.payments.'.$prefix.'_payment_api_key'),
         ];
 
-        foreach ($credentials as $value) {
-            if ($value === '') {
+        foreach ($credentials as $key => $value) {
+            if ($value === '' && ($key !== 'payment_api_key' || $requirePaymentApiKey)) {
                 throw new RuntimeException('Kashier '.$mode.' credentials are incomplete.');
             }
         }
