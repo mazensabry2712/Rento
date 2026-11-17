@@ -589,12 +589,16 @@ class CompanyPropertyController extends Controller
                 ], Response::HTTP_CONFLICT);
             }
 
-            if ($validated['availability_status'] === 'available' && $property->capacity !== null) {
-                $approvedBookingsCount = $property->bookings()
+            if ($validated['availability_status'] === 'available') {
+                $hasRoomInventory = $property->rooms()->exists();
+                $capacity = $hasRoomInventory
+                    ? (int) $property->rooms()->where('is_active', true)->sum('beds_count')
+                    : ($property->capacity ?? ($property->property_type === 'tenant' ? 1 : null));
+                $occupied = (int) $property->bookings()
                     ->where('status', 'approved')
-                    ->count();
+                    ->sum('beds_count');
 
-                if ($approvedBookingsCount >= (int) $property->capacity) {
+                if ($capacity !== null && $occupied >= $capacity) {
                     throw ValidationException::withMessages([
                         'availability_status' => ['No available places remain in this property.'],
                     ]);
