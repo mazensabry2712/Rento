@@ -685,3 +685,8 @@ After an Admin decision is committed, the broker who submitted the offer receive
 - `broker_commission_offer_rejected`: identifies the offer and includes the Admin rejection reason.
 
 Both use the existing NotificationDispatcher for an in-app database notification and optional queued FCM when configured. The review transaction is committed before notification dispatch. This does not change the pending/non-binding status before review or authorize collection/ledger accrual.
+
+
+### Private upload SHA-256 metadata — 2026-11-17
+
+New private uploads to identity-card, student-verification and support-ticket attachment pipelines calculate a SHA-256 checksum from the uploaded file before storage metadata is committed. The `user_documents.checksum_sha256` and `support_ticket_attachments.checksum_sha256` columns are nullable 64-character fields so existing rows and older clients remain compatible. Authorized Admin identity/student-document review payloads and Admin support-ticket attachment metadata include the checksum; user-facing support-ticket payloads do not expose it. Storage paths and file contents are never included in ordinary API responses. Historical rows remain null until re-upload; this migration does not read or rewrite existing private files.
