@@ -410,3 +410,7 @@ The following additive backend work was committed directly to main after the pre
  
 
 **Public visibility follow-up:** `include_rented=true` now bypasses both the available-status and remaining-capacity scopes, while explicit capacity bounds remain active. Hidden owner listings disappear from the Favorites list and cannot be newly saved; prior favorite rows remain for later restoration. Property managers cannot favorite their own listings.
+
+ 
+
+**Pending-account notification path:** normal registration and Google profile completion now accept optional FCM device tokens, so Admin document/account decisions can generate in-app and FCM notifications before the user obtains a full approved-account token. Added event types for identity/student verification approval/rejection and account approval/blocking. Device registration remains optional and does not grant application access.
