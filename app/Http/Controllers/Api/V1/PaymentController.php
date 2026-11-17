@@ -34,51 +34,6 @@ class PaymentController extends Controller
             'booking_id' => ['required', 'integer', 'exists:bookings,id'],
         ]);
 
-        $booking = Booking::query()
-            ->whereKey($validated['booking_id'])
-            ->where('tenant_id', $request->user()->id)
-            ->where('status', 'approved')
-            ->first();
-
-        if ($booking === null) {
-            throw ValidationException::withMessages([
-                'booking_id' => ['An approved booking belonging to the authenticated student is required.'],
-            ]);
-        }
-
-        $existingPaid = Payment::query()
-            ->where('booking_id', $booking->id)
-            ->where('user_id', $request->user()->id)
-            ->where('purpose', 'student_service_fee')
-            ->where('status', 'paid')
-            ->first();
-
-        if ($existingPaid !== null) {
-            return response()->json([
-                'success' => false,
-                'code' => 'fee_already_paid',
-                'message' => 'The service fee for this booking has already been paid.',
-            ], 409);
-        }
-
-        $pending = Payment::query()
-            ->where('booking_id', $booking->id)
-            ->where('user_id', $request->user()->id)
-            ->where('purpose', 'student_service_fee')
-            ->whereIn('status', ['initiated', 'pending'])
-            ->whereNotNull('checkout_url')
-            ->where('expires_at', '>', now())
-            ->latest('id')
-            ->first();
-
-        if ($pending !== null) {
-            return response()->json([
-                'success' => true,
-                'message' => 'An active checkout session already exists.',
-                'data' => $this->paymentPayload($pending),
-            ]);
-        }
-
         $baseAmount = (float) config('rento.commission.student.version_1_base_amount', 100);
         $discountAmount = (float) config('rento.commission.student.version_1_discount_amount', 50);
         $amount = round($baseAmount - $discountAmount, 2);
@@ -93,20 +48,101 @@ class PaymentController extends Controller
 
         $mode = config('rento.payments.mode') === 'live' ? 'live' : 'test';
 
-        $payment = Payment::query()->create([
-            'user_id' => $request->user()->id,
-            'booking_id' => $booking->id,
-            'provider' => 'kashier',
-            'purpose' => 'student_service_fee',
-            'status' => 'initiated',
-            'base_amount' => $baseAmount,
-            'discount_amount' => $discountAmount,
-            'amount' => $amount,
-            'currency' => 'EGP',
-            'mode' => $mode,
-            'merchant_order_id' => 'RENTO-'.Str::upper(Str::ulid()),
-            'expires_at' => now()->addMinutes(20),
-        ]);
+        $decision = DB::transaction(function () use ($request, $validated, $baseAmount, $discountAmount, $amount, $mode): array {
+            $booking = Booking::query()
+                ->whereKey($validated['booking_id'])
+                ->where('tenant_id', $request->user()->id)
+                ->where('status', 'approved')
+                ->lockForUpdate()
+                ->first();
+
+            if ($booking === null) {
+                throw ValidationException::withMessages([
+                    'booking_id' => ['An approved booking belonging to the authenticated student is required.'],
+                ]);
+            }
+
+            $existingPaid = Payment::query()
+                ->where('booking_id', $booking->id)
+                ->where('user_id', $request->user()->id)
+                ->where('purpose', 'student_service_fee')
+                ->where('status', 'paid')
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingPaid !== null) {
+                return ['kind' => 'paid', 'payment' => $existingPaid];
+            }
+
+            Payment::query()
+                ->where('booking_id', $booking->id)
+                ->where('user_id', $request->user()->id)
+                ->where('purpose', 'student_service_fee')
+                ->whereIn('status', ['initiated', 'pending'])
+                ->where('expires_at', '<=', now())
+                ->update(['status' => 'expired', 'updated_at' => now()]);
+
+            $activePayment = Payment::query()
+                ->where('booking_id', $booking->id)
+                ->where('user_id', $request->user()->id)
+                ->where('purpose', 'student_service_fee')
+                ->whereIn('status', ['initiated', 'pending'])
+                ->where('expires_at', '>', now())
+                ->lockForUpdate()
+                ->latest('id')
+                ->first();
+
+            if ($activePayment !== null) {
+                return [
+                    'kind' => filled($activePayment->checkout_url) ? 'existing' : 'in_progress',
+                    'payment' => $activePayment,
+                ];
+            }
+
+            $payment = Payment::query()->create([
+                'user_id' => $request->user()->id,
+                'booking_id' => $booking->id,
+                'provider' => 'kashier',
+                'purpose' => 'student_service_fee',
+                'status' => 'initiated',
+                'base_amount' => $baseAmount,
+                'discount_amount' => $discountAmount,
+                'amount' => $amount,
+                'currency' => 'EGP',
+                'mode' => $mode,
+                'merchant_order_id' => 'RENTO-'.Str::upper(Str::ulid()),
+                'expires_at' => now()->addMinutes(20),
+            ]);
+
+            return ['kind' => 'new', 'payment' => $payment];
+        });
+
+        if ($decision['kind'] === 'paid') {
+            return response()->json([
+                'success' => false,
+                'code' => 'fee_already_paid',
+                'message' => 'The service fee for this booking has already been paid.',
+            ], 409);
+        }
+
+        if ($decision['kind'] === 'existing') {
+            return response()->json([
+                'success' => true,
+                'message' => 'An active checkout session already exists.',
+                'data' => $this->paymentPayload($decision['payment']),
+            ]);
+        }
+
+        if ($decision['kind'] === 'in_progress') {
+            return response()->json([
+                'success' => false,
+                'code' => 'payment_session_in_progress',
+                'message' => 'A checkout session is already being created for this booking. Retry shortly.',
+            ], 409);
+        }
+
+        /** @var Payment $payment */
+        $payment = $decision['payment'];
 
         try {
             $session = $kashier->createSession($payment->load('user'));
