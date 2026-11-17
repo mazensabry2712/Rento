@@ -190,9 +190,11 @@ class OwnerPropertyRoomController extends Controller
 
     private function syncPropertyRoomTotals(Property $property): void
     {
-        $activeRooms = $property->rooms()->where('is_active', true);
+        $activeRooms = PropertyRoom::query()
+            ->where('property_id', $property->id)
+            ->where('is_active', true);
         $attributes = [
-            'rooms_count' => $property->rooms()->count(),
+            'rooms_count' => PropertyRoom::query()->where('property_id', $property->id)->count(),
         ];
 
         $minimumRoomPrice = (clone $activeRooms)->min('monthly_price');
@@ -208,6 +210,7 @@ class OwnerPropertyRoomController extends Controller
             $capacity = (int) (clone $activeRooms)->sum('beds_count');
             $occupied = (int) $property->bookings()
                 ->where('status', 'approved')
+                ->whereIn('room_id', (clone $activeRooms)->select('id'))
                 ->sum('beds_count');
 
             if ($property->property_type === 'student') {
