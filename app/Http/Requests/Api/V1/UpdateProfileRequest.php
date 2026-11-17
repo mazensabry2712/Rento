@@ -24,7 +24,7 @@ class UpdateProfileRequest extends FormRequest
             'secondary_phone' => ['sometimes', 'nullable', 'string', 'phone:EG'],
             'university' => ['sometimes', 'required', 'string', 'max:255', Rule::prohibitedIf(fn () => $this->user()?->role?->value !== 'student')],
             'college' => ['sometimes', 'required', 'string', 'max:255', Rule::prohibitedIf(fn () => $this->user()?->role?->value !== 'student')],
-            'academic_year' => ['sometimes', 'required', 'string', 'in:1,2,3,4,5,6,graduate', 'prohibited_unless:role,student'],
+            'academic_year' => ['sometimes', 'required', 'string', 'in:1,2,3,4,5,6,graduate', Rule::prohibitedIf(fn () => $this->user()?->role?->value !== 'student')],
             'governorate' => ['sometimes', 'nullable', 'string', 'max:100'],
         ];
     }
