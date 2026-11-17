@@ -164,3 +164,32 @@ Do not interpret the remaining proposals in this section as approved product pol
 
 The provider decision does **not** approve a specific payable item, price, commission payer, deposit-custody model, refund policy, owner payout model or RENTO's regulatory role. These remain open under BDQ-11 through BDQ-15 and BD-29. The requested student fee/discount must be finalized before the backend creates an actual charge.
 
+
+
+## 4. Product decisions raised by the 2026-11-17 feature brief
+Provider selection remains approved (BD-40..BD-42). The following additional decisions are open and block the affected behavior until approved. Recommendations are not approvals.
+
+| ID | Decision required | Working recommendation / safe default | Blocks |
+|---|---|---|---|
+| BDQ-30 | May RENTO collect/store religion or a landlord's religious housing preference? | Do not collect or expose either field until Egyptian privacy/legal counsel approves the purpose, lawful basis, notices/explicit consent, access, retention and required regulatory steps. Never infer religion. | Student profile and property preference |
+| BDQ-31 | Google onboarding and existing-account linking | Verify Google ID token server-side. Never auto-link by matching email alone. Use a short-lived onboarding-only grant if required; preserve existing pending/blocked account gates. | Google sign-in |
+| BDQ-32 | Required student education fields and lookup source | Confirm university catalog, faculty/college mapping, academic-year values and whether students can edit them after verification. Preserve existing `college`. | Student profile |
+| BDQ-33 | Deposit rule and offers | Proposed default = one month of the applicable rent (property, room or bed selected). Define offer eligibility, who approves offers, override limits, rounding, expiry and migration for existing fixed deposits. | Property/room deposit calculation |
+| BDQ-34 | Room reservation unit and capacity behavior | Decide whether a booking reserves a whole room or one/more beds, whether roommates can book separately, and the locking/allocation rules. | Room inventory and bookings |
+| BDQ-35 | Release-one student service fee | Confirm whether EGP 50 is the final amount after displaying a 100 EGP reference amount and 50% discount, or whether “50 EGP after discount” means another calculation. Define payer, charge trigger, tax/gateway fee display and refund rules. | Kashier charge creation |
+| BDQ-36 | Release-two commission model | Confirm the relationship between Student 25%, Owner 25%, Broker 15–20% of one month's rent, negotiability, payer, calculation base, coexistence/double charging, trigger, tax and refund treatment. Each obligation needs a separate policy snapshot. | Release-two commissions |
+| BDQ-37 | Broker offer review workflow | Define whether a broker offer is per property, booking or rental; define permitted range, expiry, counter-offer and Admin approval authority. Pending offers are non-binding and non-payable. | Broker commission negotiation |
+| BDQ-38 | Gender-restricted housing | Approve audience values and define treatment of Student vs Tenant, missing gender, account changes and exceptions. Enforce matching server-side and obtain legal/privacy review. | Property discovery/booking restrictions |
+| BDQ-39 | Owner dashboard metric definitions | Use property counts by mutually exclusive moderation/availability buckets. Until Rental/check-in exists, show accepted booking requests, not current residents. Define occupancy denominator from room/bed capacity. | Owner dashboard |
+| BDQ-40 | Support form guest access | Decide whether guests may submit tickets; if yes, require contact validation, rate limiting and spam protection. Define categories, SLA, attachments and support roles. | Support tickets |
+| BDQ-41 | Public social/contact settings ownership | Confirm which Admin role can edit WhatsApp, TikTok, Facebook, Instagram, email and support phone; validate link formats and change audit. | Public contact settings |
+| BDQ-42 | Identity-document requirements for Owners | Confirm exact identity document, whether front/back are required, acceptable file formats/size, review states, re-submission and retention. Keep files private. | Owner verification |
+| BDQ-43 | Property exact address visibility | Decide when exact address is revealed (e.g. after owner approval/accepted viewing) and whether map coordinates are approximate for guests. | Guest property detail |
+| BDQ-44 | Room-price and commission period | Confirm whether room/bed rent is monthly and whether release-two 25% is calculated on one month of the selected bed or whole-room amount. | Room pricing and commission |
+| BDQ-45 | Additional phone usage | Define which number is primary, whether secondary phone can be used for login/OTP, visibility, and verification requirements. Safe default: optional contact-only number; never authentication unless separately verified. | Profile and contact exposure |
+
+### Status of latest requested scope
+
+- Approved as requirements to design: guest browsing, Google sign-in, profile completion, private ID uploads, student education fields, optional contact numbers, per-room details/media, owner two-tab dashboard, support and public social links, Kashier as selected provider.
+- Not yet approved for implementation: religion and religious listing preference, final deposit-offer mechanics, exact release-one payable amount/trigger, release-two percentage coexistence, room/bed reservation semantics, gender eligibility policy details, guest support-ticket rules and exact-address disclosure.
+- No item in this new brief should be marked implemented until code, migrations, tests, API contract and environment checks exist.
