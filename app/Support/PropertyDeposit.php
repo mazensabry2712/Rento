@@ -63,12 +63,12 @@ final class PropertyDeposit
      *
      * @return array{amount: float|null, currency: string, terms: string|null, is_offer: bool}
      */
-    public static function snapshot(Property $property): array
+    public static function snapshot(Property $property, ?float $defaultRentAmount = null): array
     {
         return [
-            'amount' => $property->deposit_amount === null
-                ? null
-                : (float) $property->deposit_amount,
+            'amount' => $property->deposit_is_offer
+                ? ($property->deposit_amount === null ? null : (float) $property->deposit_amount)
+                : round($defaultRentAmount ?? (float) $property->monthly_price, 2),
             'currency' => 'EGP',
             'terms' => $property->deposit_terms,
             'is_offer' => (bool) $property->deposit_is_offer,
