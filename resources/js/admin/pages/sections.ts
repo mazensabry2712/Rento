@@ -8,6 +8,7 @@ import { renderSupportTicketsPage } from './support';
 import { renderIdentityDocumentsPage } from './identity-documents';
 import { renderContactSettingsPage } from './contact-settings';
 import { renderPaymentsPage } from './payments';
+import { renderRentalsPage } from './rentals';
 import { renderBrokerOffersPage } from './broker-offers';
 
 type R = Record<string, any>;
@@ -241,6 +242,7 @@ export function renderSectionPage(root: HTMLElement, path: string): void {
     if (key === 'reviews') return reviewsPage(root);
     if (key === 'broker-offers') return renderBrokerOffersPage(root);
     if (key === 'payments') return renderPaymentsPage(root);
+    if (key === 'rentals') return renderRentalsPage(root);
     if (key === 'contact-settings') return renderContactSettingsPage(root);
     if (key === 'identity-documents') return renderIdentityDocumentsPage(root);
     if (key === 'support-tickets') return renderSupportTicketsPage(root);
