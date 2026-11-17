@@ -360,3 +360,10 @@ Implementation is additive and does not change the current ticket submission rou
 The internal Admin dashboard now has a dedicated `تذاكر الدعم` page at `/admin/support-tickets`. It uses the existing Admin Bearer-token transport and supports status/category/priority/search filters, pagination, ticket details, contact information, private attachment downloads, triage updates, approved Admin assignment and replies. A protected `GET /api/v1/admin/support-tickets/assignees` endpoint supplies only approved legacy Admin accounts and the current Admin ID for the assignment selector.
 
 The support inbox UI and assignee API are source-implemented. Remaining acceptance gates are browser verification, the TypeScript/Vite build, API migrations/tests and the still-undecided support owner, working hours, response SLA and escalation process. No test, build, migration execution, CI, staging or production deployment was run for this change.
+
+
+## 21. Admin identity document review screen — 2026-11-17
+
+A dedicated `/admin/identity-documents` page is now available in the internal Admin dashboard. It uses the existing protected Admin identity-document API to list Student/Owner/Broker identity cards, filter by review status and user role, search by name/email/phone, inspect owner and file metadata, download the private document, approve it or reject it with a recorded reason. Identity review remains distinct from student enrollment verification and final account activation.
+
+The UI is source-implemented. Remaining gates are privacy/retention policy approval, real browser review, and the requested TypeScript/Vite build, API tests and migration/CI verification. No tests, builds, migrations, CI or deployment were run for this change.
