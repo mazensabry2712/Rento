@@ -205,7 +205,7 @@ class PaymentController extends Controller
     {
         abort_unless((int) $payment->user_id === (int) $request->user()->id, 404);
 
-        if (in_array($payment->status, ['initiated', 'pending'], true) && filled($payment->provider_session_id)) {
+        if (in_array($payment->status, ['initiated', 'pending', 'authorized'], true) && filled($payment->provider_session_id)) {
             try {
                 $provider = $kashier->verifySession($payment);
                 $providerStatus = strtoupper((string) ($provider['status'] ?? ''));
