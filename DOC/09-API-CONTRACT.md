@@ -434,3 +434,85 @@ The following additive routes now exist on main (they remain unverified by tests
 Guest property detail remains public and safe. Mutations, favorites and booking/report actions remain protected by existing Sanctum/account middleware. Guest-to-login action continuation requires Flutter client state and is not supplied by a server endpoint alone.
 
 **Important:** Kashier student-fee checkout remains disabled by default; no production credentials or Fawry availability are assumed. Version-2 percentage settings are informational only and do not create payable ledger entries.
+
+
+
+## Actual additive contracts implemented on main — 2026-11-17
+
+The paths below are implemented in `routes/api.php`. All IDs are scoped by the authenticated owner/admin where applicable.
+
+### Guest, Google and profile
+
+| Method | Endpoint | Authentication / behavior |
+|---|---|---|
+| GET | `/api/v1/properties` | Public safe search; authenticated Student results are restricted to matching student-housing gender |
+| GET | `/api/v1/properties/{id}` | Public safe property detail; exact address/contact remain protected |
+| POST | `/api/v1/auth/google` | Public, rate-limited; verifies Google ID token, signs into linked account or issues a short-lived profile-completion grant |
+| POST | `/api/v1/auth/google/complete` | Public, rate-limited, one-use grant; role fields and private identity documents required by role; account stays pending |
+| POST | `/api/v1/auth/google/link` | Authenticated, approved account; link only a verified Google identity whose email matches the signed-in account |
+| GET | `/api/v1/lookups/universities` | Public lookup derived from configured college/university mappings |
+| GET | `/api/v1/lookups/academic-years` | Public controlled academic-year lookup |
+| PATCH | `/api/v1/profile` | Existing authenticated profile route; additive guardian/secondary phone and student education fields |
+| POST | `/api/v1/profile/verification-document` | Sanctum authenticated; approved account or restricted `student-verification:upload` token after a rejected student document |
+| POST | `/api/v1/profile/identity-document` | Sanctum authenticated; approved account or restricted `identity-document:upload` token after a rejected ID card |
+
+Google onboarding fields: `role`, `gender`, `phone`, `national_id`; `governorate` for Student/Tenant; `university`, `college`, `academic_year` for Student; optional `guardian_phone` and `secondary_phone`; `identity_document` for Student/Owner/Broker; `verification_document` for Student. Profile completion does not approve an account or bypass moderation.
+
+When a pending account has a rejected identity/student document, password or linked-Google sign-in can return a 30-minute token with only the applicable document-upload ability. It cannot access the rest of the approved-account API group.
+
+### Property, room and media
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/owner/properties` | Create listing; new submissions require governorate, city, district, detailed address and floor |
+| GET/PATCH/DELETE | `/api/v1/owner/properties/{property}` | Existing owner-scoped property management |
+| POST | `/api/v1/owner/properties/{property}/submit` | Submit for moderation; detailed address and floor are checked |
+| GET/POST | `/api/v1/owner/properties/{property}/rooms` | List/create individually priced rooms |
+| PATCH/DELETE | `/api/v1/owner/properties/{property}/rooms/{room}` | Update/delete room; historic booking rules apply |
+| POST | `/api/v1/owner/properties/{property}/photos` | Multiple categorized photos; optional `room_id` and `space_label` |
+| PATCH | `/api/v1/owner/properties/{property}/visibility` | Owner hide/restore |
+| POST | `/api/v1/bookings` | Optional `room_id` and `beds_count`; server prices and snapshots rent/deposit |
+| PATCH | `/api/v1/owner/bookings/{booking}/approve` | Owner approval rechecks room/gender/capacity under locks |
+
+Room payload: `name`, `monthly_price`, `pricing_unit=bed|room`, `beds_count`, `has_window`, `has_balcony`, `has_ac`, `has_fan`, `has_private_bathroom`, `has_desk`, `has_wardrobe`, `is_active`, `notes`, and linked photos. Existing property-only bookings remain supported for listings without room inventory. A room-based listing must retain at least one room; a room with booking history cannot be deleted.
+
+Deposit defaults to one applicable monthly rent. An explicitly supplied `deposit.amount` is treated as an owner offer and retained; booking snapshots capture the selected room/bed rent and default deposit basis. Existing deposit fields and response envelope remain.
+
+### Owner dashboard
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/owner/dashboard` | Returns `tabs: [my_listings, statistics]`, counts, pending requests, unique students with approved bookings and occupancy |
+| GET | `/api/v1/owner/dashboard/properties?filter=...` | Filters: `all`, `student_housing`, `hidden`, `pending_review`, `rejected` |
+
+Approved booking request counts are not represented as checked-in residents; Rental/check-in workflow does not yet exist.
+
+### Support and public contact
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/contact` | Public WhatsApp link, TikTok, Facebook, Instagram and email |
+| POST | `/api/v1/support/tickets` | Public form; rate-limited; requires email or phone |
+| GET | `/api/v1/support/tickets` | Authenticated user's tickets only |
+| GET | `/api/v1/support/tickets/{ticket}` | Authenticated user's ticket detail/reply |
+| GET/PUT | `/api/v1/admin/contact-settings` | Admin-managed public links and email; WhatsApp accepts phone or HTTPS URL |
+| GET | `/api/v1/admin/support-tickets` | Admin inbox |
+| GET/PATCH | `/api/v1/admin/support-tickets/{ticket}` | Admin detail/reply/status |
+
+### Kashier and commissions
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/payments/methods` | Read merchant-enabled methods; Fawry is not asserted from Test mode |
+| POST | `/api/v1/payments/checkout-sessions` | Server-calculated student v1 fee; disabled until configuration/policy is approved |
+| GET | `/api/v1/payments/{payment}` | Owner-only payment state; pending session is verified directly with Kashier |
+| POST | `/api/v1/webhooks/kashier` | HMAC signature verification, event transitions and idempotency |
+| GET | `/api/v1/admin/payments` | Admin payment records |
+| GET | `/api/v1/admin/payments/{payment}` | Admin payment and webhook event detail |
+| GET | `/api/v1/commission-policy` | Public v1/v2 policy description; v2 remains inactive by default |
+| GET/POST | `/api/v1/broker/commission-offers` | Broker offers constrained to 15–20%, pending Admin review |
+| GET | `/api/v1/admin/broker-commission-offers` | Admin offer inbox |
+| POST | `/api/v1/admin/broker-commission-offers/{offer}/approve` | Approve a reviewed offer |
+| POST | `/api/v1/admin/broker-commission-offers/{offer}/reject` | Reject with reason |
+
+No financial obligation is created from the v2 percentage display or broker offer approval alone. Kashier collection remains feature-flagged off by default, and merchant Live/Fawry entitlement, refund operations, finance/legal approvals and Flutter checkout remain separate release gates.
