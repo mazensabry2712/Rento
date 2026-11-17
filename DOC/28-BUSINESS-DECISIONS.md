@@ -28,12 +28,16 @@
 | BD-17 | Commission settings | EGP commission can be percentage or fixed amount with explicit calculation basis/frequency/payer configuration. | Settings implemented |
 | BD-18 | Launch campaign | A launch campaign is configured for a 100% discount for all roles; highest valid discount wins rather than stacking discounts. | Campaign implementation exists; legal/business policy may be revised |
 | BD-19 | Financial safety | Preview/estimated commission is not a debt, collection or payment. Booking approval alone creates no payable obligation. | Enforced boundary |
-| BD-20 | Deposit configuration | Every new property requires one fixed EGP deposit amount; optional free-text deposit terms are the only additional field. No enable/disable state, percentage calculation, basis, installments or refund flag. | Implemented in the simplified API; Flutter alignment and local smoke test pending |
+| BD-20 | Deposit configuration | Default deposit is one month of the applicable selected rent (property, room or bed). Owner may explicitly supply a fixed EGP amount as a deposit offer; free-text terms remain optional. No percentage calculation, installments or refund automation. | Implemented in API; Flutter alignment and operational verification pending |
 | BD-21 | Deposit snapshot | Booking preserves the fixed EGP deposit amount and optional terms from request creation; later property edits do not rewrite the booking snapshot. | Implemented |
 | BD-22 | Property listing code | A permanent unique property code is generated and retained independently from property deletion. | Implemented |
 | BD-23 | Search availability | Public search includes approved/eligible properties; approval status is separate from availability. | Implemented |
 | BD-24 | Admin booking authority | Admin booking details are read-only; owner remains the booking decision maker. | Implemented |
 | BD-25 | Admin design | Custom Blade + TypeScript dashboard; no Filament/React/Vue migration in the current scope. | Implemented |
+
+
+
+**BD-20 clarification (2026-11-17):** The earlier fixed-deposit wording is superseded by the latest requested scope. A new property defaults to its applicable monthly rent. If the owner explicitly sends `deposit.amount`, that fixed EGP amount is stored as an offer (`deposit_is_offer=true`); omitting the amount keeps the rent-based default while optional terms may still be saved. This does not introduce percentage deposits, installments or automated deposit collection/refunds. Legacy records retain their terms and explicit amounts through the pending migration backfill.
 
 ## 2. Decisions required before future modules
 
