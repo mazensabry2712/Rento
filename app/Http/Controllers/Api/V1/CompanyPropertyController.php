@@ -379,6 +379,7 @@ class CompanyPropertyController extends Controller
                     ->sum('beds_count');
                 $occupiedBeds = (int) $property->bookings()
                     ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at')
                     ->whereIn('room_id', $activeRoomIds)
                     ->sum('beds_count');
             } else {
@@ -386,6 +387,7 @@ class CompanyPropertyController extends Controller
                     ?? ($property->property_type === 'tenant' ? 1 : null);
                 $occupiedBeds = (int) $property->bookings()
                     ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at')
                     ->whereNull('room_id')
                     ->sum('beds_count');
             }
@@ -675,6 +677,7 @@ class CompanyPropertyController extends Controller
                         ->sum('beds_count');
                     $occupied = (int) $property->bookings()
                         ->where('status', 'approved')
+                        ->whereNull('occupancy_released_at')
                         ->whereIn('room_id', $activeRoomIds)
                         ->sum('beds_count');
                 } else {
@@ -722,7 +725,8 @@ class CompanyPropertyController extends Controller
             ])
             ->loadSum([
                 'bookings as approved_booked_beds_count' => fn ($bookings) => $bookings
-                    ->where('status', 'approved'),
+                    ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at'),
             ], 'beds_count');
 
         return response()->json([

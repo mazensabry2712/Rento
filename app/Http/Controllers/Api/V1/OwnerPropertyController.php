@@ -176,6 +176,7 @@ class OwnerPropertyController extends Controller
                     ->sum('beds_count');
                 $occupiedBeds = (int) $property->bookings()
                     ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at')
                     ->whereIn('room_id', $activeRoomIds)
                     ->sum('beds_count');
             } else {
@@ -183,6 +184,7 @@ class OwnerPropertyController extends Controller
                     ?? ($property->property_type === 'tenant' ? 1 : null);
                 $occupiedBeds = (int) $property->bookings()
                     ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at')
                     ->whereNull('room_id')
                     ->sum('beds_count');
             }
@@ -428,6 +430,7 @@ class OwnerPropertyController extends Controller
                     $capacity = (int) (clone $activeRooms)->sum('beds_count');
                     $occupiedBeds = (int) $lockedProperty->bookings()
                         ->where('status', 'approved')
+                        ->whereNull('occupancy_released_at')
                         ->whereIn('room_id', (clone $activeRooms)->select('id'))
                         ->sum('beds_count');
                 } else {
@@ -435,6 +438,7 @@ class OwnerPropertyController extends Controller
                         ?? ($lockedProperty->property_type === 'tenant' ? 1 : null);
                     $occupiedBeds = (int) $lockedProperty->bookings()
                         ->where('status', 'approved')
+                        ->whereNull('occupancy_released_at')
                         ->sum('beds_count');
                 }
 
@@ -479,10 +483,13 @@ class OwnerPropertyController extends Controller
     private function loadApprovedBookingsCount(Property $property): Property
     {
         $approved = fn ($bookings) => $bookings->where('status', 'approved');
+        $occupying = fn ($bookings) => $bookings
+            ->where('status', 'approved')
+            ->whereNull('occupancy_released_at');
 
         return $property
             ->loadCount(['bookings as approved_bookings_count' => $approved])
-            ->loadSum(['bookings as approved_booked_beds_count' => $approved], 'beds_count');
+            ->loadSum(['bookings as approved_booked_beds_count' => $occupying], 'beds_count');
     }
 
     private function sendSubmittedPropertyBackToReview(Property $property): void
