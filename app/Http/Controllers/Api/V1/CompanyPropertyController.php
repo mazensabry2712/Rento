@@ -433,11 +433,25 @@ class CompanyPropertyController extends Controller
                 $this->mutationGuard->lockActiveWorkspace($company, $actor);
                 $this->ensurePermission($actor, 'company.properties.update');
 
-                Property::query()
+                $lockedProperty = Property::query()
                     ->where('company_id', $company->id)
                     ->whereKey($property->id)
                     ->lockForUpdate()
                     ->firstOrFail();
+
+                $roomId = $validated['room_id'] ?? null;
+                if ($roomId !== null) {
+                    $roomExists = $lockedProperty->rooms()
+                        ->whereKey($roomId)
+                        ->lockForUpdate()
+                        ->exists();
+
+                    if (! $roomExists) {
+                        throw ValidationException::withMessages([
+                            'room_id' => ['The selected room does not belong to this company property.'],
+                        ]);
+                    }
+                }
 
                 foreach ($request->file('photos', []) as $index => $photo) {
                     $path = $photo->store('properties/'.$property->id, 'all_photos');
@@ -448,6 +462,8 @@ class CompanyPropertyController extends Controller
 
                     $storedPaths[] = $path;
                     $createdPhotos[] = $property->photos()->create([
+                        'room_id' => $roomId,
+                        'space_label' => $validated['space_label'] ?? null,
                         'category' => $validated['category'],
                         'disk' => 'all_photos',
                         'storage_path' => $path,
@@ -489,6 +505,8 @@ class CompanyPropertyController extends Controller
                 'photos' => collect($createdPhotos)->map(fn (PropertyPhoto $photo): array => [
                     'id' => $photo->id,
                     'category' => $photo->category,
+                    'room_id' => $photo->room_id,
+                    'space_label' => $photo->space_label,
                     'url' => route('api.v1.company.workspaces.properties.photos.show', [
                         $company->slug,
                         $property->id,
