@@ -58,7 +58,7 @@ class OwnerPropertyRoomController extends Controller
         $validated = $this->validatedRoom($request, false);
 
         DB::transaction(function () use ($property, $room, $validated): void {
-            Property::query()->lockForUpdate()->findOrFail($property->id);
+            $lockedProperty = Property::query()->lockForUpdate()->findOrFail($property->id);
             $lockedRoom = PropertyRoom::query()->where('property_id', $property->id)
                 ->lockForUpdate()->findOrFail($room->id);
 
@@ -85,8 +85,8 @@ class OwnerPropertyRoomController extends Controller
             }
 
             $lockedRoom->fill($validated)->save();
-            $this->syncPropertyRoomTotals($property);
-            $this->returnPropertyToReview($property);
+            $this->syncPropertyRoomTotals($lockedProperty);
+            $this->returnPropertyToReview($lockedProperty);
         });
 
         return response()->json([
