@@ -89,6 +89,7 @@ class BookingController extends Controller
             $hasActiveBooking = $property->bookings()
                 ->where('tenant_id', $request->user()->id)
                 ->whereIn('status', ['pending', 'approved'])
+                ->whereNull('occupancy_released_at')
                 ->exists();
 
             if ($hasActiveBooking) {
@@ -127,6 +128,7 @@ class BookingController extends Controller
 
                 $occupiedBeds = (int) $room->bookings()
                     ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at')
                     ->sum('beds_count');
 
                 if ($room->pricing_unit === 'room') {
@@ -169,6 +171,7 @@ class BookingController extends Controller
                 if ($effectiveCapacity !== null) {
                     $approvedBookingsCount = $property->bookings()
                         ->where('status', 'approved')
+                        ->whereNull('occupancy_released_at')
                         ->count();
 
                     if ($approvedBookingsCount >= (int) $effectiveCapacity) {

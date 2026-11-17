@@ -146,7 +146,7 @@ it('activates and completes a rental only after the other party confirms each ha
         ->and($rental->booking()->firstOrFail()->fresh()->status)->toBe('approved')
         ->and($rental->property()->firstOrFail()->availability_status)->toBe('available');
 
-    $nextTenant = User::factory()->create(['role' => 'tenant', 'status' => 'approved']);
+    $nextTenant = $tenant;
     $nextBooking = $rental->property->bookings()->create([
         'tenant_id' => $nextTenant->id,
         'status' => 'pending',
