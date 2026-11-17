@@ -19,7 +19,9 @@ class UploadPropertyPhotosRequest extends FormRequest
     {
         return [
             'category' => ['required', Rule::in(['main', 'bedroom', 'bathroom', 'kitchen', 'elevator', 'other'])],
-            'photos' => ['required', 'array', 'min:6', 'max:30'],
+            'room_id' => ['sometimes', 'nullable', 'integer', 'exists:property_rooms,id'],
+            'space_label' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'photos' => ['required', 'array', 'min:1', 'max:30'],
             'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
