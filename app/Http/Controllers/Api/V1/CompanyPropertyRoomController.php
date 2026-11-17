@@ -115,8 +115,8 @@ class CompanyPropertyRoomController extends Controller
 
             if (array_key_exists('is_active', $validated)
                 && ! filter_var($validated['is_active'], FILTER_VALIDATE_BOOLEAN)
-                && $lockedRoom->bookings()->where('status', 'approved')->exists()) {
-                throw new ConflictHttpException('A room with current approved bookings cannot be deactivated.');
+                && $lockedRoom->bookings()->whereIn('status', ['pending', 'approved'])->exists()) {
+                throw new ConflictHttpException('A room with pending or approved booking requests cannot be deactivated.');
             }
 
             if (isset($validated['beds_count'])) {
