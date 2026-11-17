@@ -24,7 +24,9 @@ class KashierPaymentService
         $redirectUrl = (string) config('rento.payments.merchant_redirect_url');
         $webhookUrl = (string) config('rento.payments.webhook_url');
 
-        if ($redirectUrl === '' || $webhookUrl === '') {
+        if ($redirectUrl === '' || $webhookUrl === ''
+            || ! str_starts_with($redirectUrl, 'https://')
+            || ! str_starts_with($webhookUrl, 'https://')) {
             throw new RuntimeException('Kashier redirect and webhook URLs must be configured.');
         }
 
@@ -81,6 +83,36 @@ class KashierPaymentService
                 'merchant_id' => $payload['merchantId'] ?? null,
             ],
         ];
+    }
+
+    /**
+     * Retrieve methods enabled for this merchant in the selected Kashier mode.
+     *
+     * @return array<string, bool>
+     */
+    public function availableMethods(string $mode): array
+    {
+        $credentials = $this->credentials($mode);
+        $baseUrl = $mode === 'live'
+            ? 'https://api.kashier.io'
+            : 'https://test-api.kashier.io';
+
+        $response = Http::acceptJson()
+            ->timeout(15)
+            ->withHeaders([
+                'Authorization' => $credentials['secret_key'],
+                'api-key' => $credentials['api_key'],
+            ])
+            ->get($baseUrl.'/v2/merchants/'.$credentials['merchant_id'].'/paymentMethods');
+
+        if ($response->failed()) {
+            throw new RuntimeException('Kashier could not return the merchant payment methods. HTTP '.$response->status());
+        }
+
+        return collect($response->json() ?? [])
+            ->filter(fn ($enabled): bool => is_bool($enabled))
+            ->map(fn (bool $enabled): bool => $enabled)
+            ->all();
     }
 
     public function paymentApiKey(string $mode): ?string
