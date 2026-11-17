@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\UpdateProfileRequest;
 use App\Http\Requests\Api\V1\UploadProfileAvatarRequest;
 use App\Http\Resources\Api\V1\UserResource;
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,7 +30,15 @@ class ProfileController extends Controller
     public function update(UpdateProfileRequest $request): JsonResponse
     {
         $user = $request->user();
-        $user->fill($request->validated())->save();
+        $validated = $request->validated();
+        $studentFields = Arr::only($validated, ['university', 'college', 'academic_year']);
+        $userFields = Arr::except($validated, ['university', 'college', 'academic_year']);
+
+        $user->fill($userFields)->save();
+
+        if ($studentFields !== [] && $user->role === UserRole::Student) {
+            $user->studentProfile()->updateOrCreate([], $studentFields);
+        }
 
         return response()->json([
             'success' => true,
