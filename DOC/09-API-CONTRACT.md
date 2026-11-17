@@ -613,3 +613,11 @@ Normal registration accepts optional `fcm_token` and `device_name`; the FCM toke
 ### FCM token during restricted document retry login
 
 If a pending user sends `fcm_token` while signing in to re-submit a rejected identity/student document, the Backend registers that device token to the pending account before returning the upload-only access token. The same behavior applies to linked-Google sign-in. This preserves notification delivery for final account approval even when the initial registration request did not include a device token.
+
+
+### Property contact privacy and deposit migration clarification — 2026-11-17
+
+- Property search cards and public details expose owner/company display names, but never reveal the owner or company phone merely because a visitor is authenticated.
+- Owner/company phone is available to the listing Owner/Broker, Admin, an approved booking requester, or an authorized staff member in the matching company workspace. Favorites retain the explicit product decision that owner data contains display name and phone only.
+- Private address/coordinates retain the existing separate location-visibility rule.
+- Deposit migration treats an existing amount different from the monthly rent as a fixed offer. Optional deposit_terms alone do not turn a rent-default deposit into an offer. When the old amount is null, the new amount is backfilled from monthly rent while preserving the terms.
