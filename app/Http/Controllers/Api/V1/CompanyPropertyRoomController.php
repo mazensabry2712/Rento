@@ -268,7 +268,9 @@ class CompanyPropertyRoomController extends Controller
 
     private function syncPropertyRoomTotals(Property $property): void
     {
-        $activeRooms = $property->rooms()->where('is_active', true);
+        $activeRooms = PropertyRoom::query()
+            ->where('property_id', $property->id)
+            ->where('is_active', true);
         $activeRoomIds = (clone $activeRooms)->select('id');
         $capacity = (int) (clone $activeRooms)->sum('beds_count');
         $minimumRoomPrice = (clone $activeRooms)->min('monthly_price');
@@ -278,7 +280,7 @@ class CompanyPropertyRoomController extends Controller
             ->sum('beds_count');
 
         $attributes = [
-            'rooms_count' => $property->rooms()->count(),
+            'rooms_count' => PropertyRoom::query()->where('property_id', $property->id)->count(),
             'availability_status' => $capacity > 0 && $occupiedBeds < $capacity ? 'available' : 'rented',
         ];
 
