@@ -177,6 +177,7 @@ class AdminPropertyModerationController extends Controller
                     ->sum('beds_count');
                 $occupiedBeds = (int) $record->bookings()
                     ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at')
                     ->whereIn('room_id', $activeRoomIds)
                     ->sum('beds_count');
                 $availability = $capacity > $occupiedBeds ? 'available' : 'rented';
@@ -184,6 +185,7 @@ class AdminPropertyModerationController extends Controller
                 $capacity = $record->capacity ?? ($record->property_type === 'tenant' ? 1 : null);
                 $occupiedBeds = (int) $record->bookings()
                     ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at')
                     ->whereNull('room_id')
                     ->sum('beds_count');
                 $availability = $capacity === null || $occupiedBeds < $capacity
@@ -224,7 +226,8 @@ class AdminPropertyModerationController extends Controller
         ]);
         $record->loadSum([
             'bookings as approved_booked_beds_count' => fn ($bookings) => $bookings
-                ->where('status', 'approved'),
+                ->where('status', 'approved')
+                ->whereNull('occupancy_released_at'),
         ], 'beds_count');
 
         return response()->json([
@@ -271,7 +274,8 @@ class AdminPropertyModerationController extends Controller
             ])
             ->loadSum([
                 'bookings as approved_booked_beds_count' => fn ($bookings) => $bookings
-                    ->where('status', 'approved'),
+                    ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at'),
             ], 'beds_count');
 
         return response()->json([
@@ -333,7 +337,8 @@ class AdminPropertyModerationController extends Controller
             ])
             ->loadSum([
                 'bookings as approved_booked_beds_count' => fn ($bookings) => $bookings
-                    ->where('status', 'approved'),
+                    ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at'),
             ], 'beds_count');
 
         return response()->json([

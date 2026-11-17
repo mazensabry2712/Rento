@@ -77,6 +77,7 @@ class OwnerPropertyRoomController extends Controller
             if (isset($validated['beds_count'])) {
                 $occupied = (int) $lockedRoom->bookings()
                     ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at')
                     ->sum('beds_count');
 
                 if ($validated['beds_count'] < $occupied) {
@@ -160,7 +161,8 @@ class OwnerPropertyRoomController extends Controller
     {
         $occupied = array_key_exists('approved_booked_beds_count', $room->getAttributes())
             ? (int) $room->approved_booked_beds_count
-            : (int) $room->bookings()->where('status', 'approved')->sum('beds_count');
+            : (int) $room->bookings()->where('status', 'approved')
+                    ->whereNull('occupancy_released_at')->sum('beds_count');
 
         return [
             'id' => $room->id,
@@ -210,6 +212,7 @@ class OwnerPropertyRoomController extends Controller
             $capacity = (int) (clone $activeRooms)->sum('beds_count');
             $occupied = (int) $property->bookings()
                 ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at')
                 ->whereIn('room_id', (clone $activeRooms)->select('id'))
                 ->sum('beds_count');
 

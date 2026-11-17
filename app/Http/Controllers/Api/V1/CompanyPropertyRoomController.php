@@ -122,6 +122,7 @@ class CompanyPropertyRoomController extends Controller
             if (isset($validated['beds_count'])) {
                 $occupiedBeds = (int) $lockedRoom->bookings()
                     ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at')
                     ->sum('beds_count');
 
                 if ((int) $validated['beds_count'] < $occupiedBeds) {
@@ -224,7 +225,8 @@ class CompanyPropertyRoomController extends Controller
             ->where('property_id', $property)
             ->withSum([
                 'bookings as approved_booked_beds_count' => fn (Builder $bookings) => $bookings
-                    ->where('status', 'approved'),
+                    ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at'),
             ], 'beds_count')
             ->with(['photos', 'property' => fn (Builder $query) => $query->where('company_id', $company->id)]);
     }
@@ -276,6 +278,7 @@ class CompanyPropertyRoomController extends Controller
         $minimumRoomPrice = (clone $activeRooms)->min('monthly_price');
         $occupiedBeds = (int) $property->bookings()
             ->where('status', 'approved')
+                    ->whereNull('occupancy_released_at')
             ->whereIn('room_id', $activeRoomIds)
             ->sum('beds_count');
 
