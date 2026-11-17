@@ -193,7 +193,9 @@ class PaymentController extends Controller
                 'mode' => $mode,
                 'available_methods' => $methods,
                 'wallet_available' => (bool) ($methods['wallet'] ?? false),
-                'fawry_available' => (bool) ($methods['fawry'] ?? $methods['allowFawry'] ?? false),
+                'fawry_available' => $mode === 'live'
+                    ? (bool) ($methods['fawry'] ?? false)
+                    : null,
                 'fawry_live_verification_required' => $mode !== 'live',
             ],
         ]);
@@ -209,22 +211,26 @@ class PaymentController extends Controller
                 $providerStatus = strtoupper((string) ($provider['status'] ?? ''));
 
                 $nextStatus = match ($providerStatus) {
-                    'PAID', 'AUTHORIZED', 'SUCCESS' => 'paid',
+                    'PAID', 'SUCCESS' => 'paid',
+                    'AUTHORIZED' => 'authorized',
                     'FAILED', 'FAILURE', 'REJECTED' => 'failed',
                     'EXPIRED' => 'expired',
                     'ABANDONED' => 'cancelled',
+                    'VOIDED' => 'voided',
+                    'REVERSED' => 'reversed',
                     'REFUNDED' => 'refunded',
                     default => null,
                 };
 
-                if ($nextStatus !== null) {
+                if ($nextStatus !== null && ! in_array($payment->status, ['paid', 'refunded', 'partially_refunded', 'reversed', 'voided'], true)) {
                     $payment->forceFill([
                         'status' => $nextStatus,
                         'provider_status' => $providerStatus,
-                        'provider_order_id' => $provider['orderId'] ?? $payment->provider_order_id,
+                        'provider_order_id' => $provider['orderId'] ?? $provider['kashierOrderId'] ?? $payment->provider_order_id,
                         'transaction_id' => $provider['transactionId'] ?? $payment->transaction_id,
                         'payment_method' => $provider['method'] ?? $payment->payment_method,
                         'paid_at' => $nextStatus === 'paid' ? now() : $payment->paid_at,
+                        'refunded_amount' => $nextStatus === 'refunded' ? $payment->amount : $payment->refunded_amount,
                     ])->save();
                 }
             } catch (Throwable $exception) {
