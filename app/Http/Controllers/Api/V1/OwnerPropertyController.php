@@ -110,7 +110,17 @@ class OwnerPropertyController extends Controller
 
             if ($hasRoomInventory) {
                 foreach (['monthly_price', 'capacity', 'rooms_count'] as $derivedField) {
-                    if (array_key_exists($derivedField, $validated)) {
+                    if (! array_key_exists($derivedField, $validated)) {
+                        continue;
+                    }
+
+                    $matchesCurrent = match ($derivedField) {
+                        'monthly_price' => number_format((float) $validated[$derivedField], 2, '.', '')
+                            === number_format((float) $property->monthly_price, 2, '.', ''),
+                        default => (int) $validated[$derivedField] === (int) $property->{$derivedField},
+                    };
+
+                    if (! $matchesCurrent) {
                         throw ValidationException::withMessages([
                             $derivedField => ['This value is calculated from the room inventory. Update the individual rooms instead.'],
                         ]);
@@ -400,10 +410,11 @@ class OwnerPropertyController extends Controller
 
     private function loadApprovedBookingsCount(Property $property): Property
     {
-        return $property->loadCount([
-            'bookings as approved_bookings_count' => fn ($bookings) => $bookings
-                ->where('status', 'approved'),
-        ]);
+        $approved = fn ($bookings) => $bookings->where('status', 'approved');
+
+        return $property
+            ->loadCount(['bookings as approved_bookings_count' => $approved])
+            ->loadSum(['bookings as approved_booked_beds_count' => $approved], 'beds_count');
     }
 
     private function sendSubmittedPropertyBackToReview(Property $property): void
