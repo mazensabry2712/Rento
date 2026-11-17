@@ -274,11 +274,15 @@ class GoogleAuthController extends Controller
         }
 
         if (filled($validated['fcm_token'] ?? null)) {
-            app(FcmDeviceTokenManager::class)->register(
-                $user,
-                $validated['fcm_token'],
-                $validated['device_name'] ?? 'rento-google-mobile',
-            );
+            try {
+                app(FcmDeviceTokenManager::class)->register(
+                    $user,
+                    $validated['fcm_token'],
+                    $validated['device_name'] ?? 'rento-google-mobile',
+                );
+            } catch (Throwable $exception) {
+                report($exception);
+            }
         }
 
         return response()->json([
@@ -401,6 +405,20 @@ class GoogleAuthController extends Controller
         }
 
         if ($user->status === 'pending') {
+            $pendingDeviceName = $validated['device_name'] ?? 'rento-google-pending';
+
+            if (filled($validated['fcm_token'] ?? null)) {
+                try {
+                    app(FcmDeviceTokenManager::class)->register(
+                        $user,
+                        $validated['fcm_token'],
+                        $pendingDeviceName,
+                    );
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            }
+
             $abilities = [];
 
             if (in_array($user->role, [UserRole::Student, UserRole::Owner, UserRole::Broker], true)
@@ -416,14 +434,6 @@ class GoogleAuthController extends Controller
             if ($abilities !== []) {
                 $deviceName = $validated['device_name'] ?? 'rento-google-resubmission';
                 $token = $user->createToken($deviceName, $abilities, now()->addMinutes(30));
-
-                if (filled($validated['fcm_token'] ?? null)) {
-                    app(FcmDeviceTokenManager::class)->register(
-                        $user,
-                        $validated['fcm_token'],
-                        $deviceName,
-                    );
-                }
 
                 $rejectionReasons = [];
 
@@ -483,7 +493,11 @@ class GoogleAuthController extends Controller
             $created = $user->createToken($deviceName, ['*'], now()->addDays(7));
 
             if (filled($validated['fcm_token'] ?? null)) {
-                app(FcmDeviceTokenManager::class)->register($user, $validated['fcm_token'], $deviceName);
+                try {
+                    app(FcmDeviceTokenManager::class)->register($user, $validated['fcm_token'], $deviceName);
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
             }
 
             return $created;
