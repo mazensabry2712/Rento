@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-17  
-**Main code implementation baseline:** implementation batch through main @ 9801ccd77c2688091def3d3daf4d7ff580bd97a2 (2026-11-17); requested features are code-present but untested by explicit owner instruction. Guest-detail tests had a prior local run of 354 tests / 2,357 assertions on 90d6580 before this feature batch.  
+**Main code implementation baseline:** implementation batch through main @ 47d3796fc79db52ca6655415ba483912bab0fee9 (2026-11-17); requested features are code-present but untested by explicit owner instruction. Guest-detail tests had a prior local run of 354 tests / 2,357 assertions on 90d6580 before this feature batch.  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -343,7 +343,7 @@ No item above should be marked Done from a written plan alone. Required evidence
 | PROPERTY-LOCATION-01 | P1 | Required governorate, district, detailed address and floor | Partial — governorate/city/district validated; detailed address and floor enforced before submit; guest exact location stays private | Requires client-side required fields and owner workflow verification |
 | OWNER-DASH-01 | P1 | Combined My Listings + Statistics screen data | Partial — dashboard summary, two-tab metadata, counts, filters, occupancy and hide/restore API added | Flutter screen integration pending; accepted bookings are not rental check-ins |
 | SUPPORT-01 | P1 | Support WhatsApp + form/tickets | Partial — public rate-limited ticket submission, admin inbox/reply and contact endpoint added | WhatsApp number, SLA, CAPTCHA/abuse review and UI configuration are pending |
-| SOCIAL-CONTACT-01 | P1 | Public WhatsApp/TikTok/Facebook/Instagram/email settings | Partial — sanitized public contact endpoint reads environment configuration | Actual approved URLs/phone/email and admin-managed editing are not supplied/implemented |
+| SOCIAL-CONTACT-01 | P1 | Public WhatsApp/TikTok/Facebook/Instagram/email settings | Partial — existing Admin contact settings CRUD is connected to the public GET /api/v1/contact endpoint, with environment fallback | Actual approved URLs/phone/email still need entering and a real client display check |
 | PAYMENT-KASHIER-01 | P1 blocked | Wallet/Fawry checkout through Kashier | Partial — hosted sessions, merchant method allow-list, server-side status lookup, signed webhook and admin payment inspection are coded | Disabled by default; merchant credentials, Live Fawry entitlement, financial/legal policy and Flutter handoff pending |
 | REGRESSION-REQUESTED-01 | P0 | Regression protection for all existing API behavior | Required before every phase | SQLite + MySQL 8.4 CI, Flutter contract checks and Staging evidence |
 
@@ -377,6 +377,9 @@ The following additive backend work was committed directly to main after the pre
 
 **Verification status:** per owner instruction, no tests, Pint, migrations or builds were run for this batch. The 354/2,357 local test result predates these changes and is not evidence for the current head. Do not mark these rows Done until the owner runs requested tests and records SQLite/MySQL/Flutter checks.
 
-**Operational/product blockers:** Flutter guest-action continuation and new screens; GOOGLE_CLIENT_ID; merchant Kashier credentials, webhook registration and confirmed Fawry Live entitlement; actual social/WhatsApp contact details; legal/privacy approval for religion (still intentionally excluded); agreed version-2 commission/financial rules; Admin-managed contact editing; verification of Composer dependency changes currently present only in the owner's local working tree.
+**Operational/product blockers:** Flutter guest-action continuation and new screens; GOOGLE_CLIENT_ID; merchant Kashier credentials, webhook registration and confirmed Fawry Live entitlement; actual social/WhatsApp contact details; legal/privacy approval for religion (still intentionally excluded); agreed version-2 commission/financial rules; verification of Composer dependency changes currently present only in the owner's local working tree; actual public contact links must be entered in Admin settings.
 
 **Deployment:** none. No Hostinger deployment, Production migration or Production configuration was performed.
+
+
+**Post-batch hardening on main:** room inventory now updates total capacity and availability using occupied beds (not booking-row counts); property discovery capacity uses occupied bed sums; full address and floor are required when creating a listing; direct public photo access also enforces student-housing audience matching. These commits are part of the same untested-by-request feature batch.
