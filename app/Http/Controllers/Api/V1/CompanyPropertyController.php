@@ -113,9 +113,15 @@ class CompanyPropertyController extends Controller
                 'The company primary account has not been configured.',
             );
 
+            $depositAttributes = PropertyDeposit::toAttributes($deposit);
+            $depositAttributes += [
+                'deposit_amount' => $validated['monthly_price'],
+                'deposit_is_offer' => false,
+            ];
+
             $property = $primaryOwner->properties()->create(array_merge(
                 $validated,
-                PropertyDeposit::toAttributes($deposit),
+                $depositAttributes,
             ));
 
             $property->forceFill([
@@ -201,6 +207,13 @@ class CompanyPropertyController extends Controller
                 ->whereKey($property)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if (! filled($record->address_description) || $record->floor_number === null) {
+                throw ValidationException::withMessages([
+                    'address_description' => ['The detailed address is required before submitting the property.'],
+                    'floor_number' => ['The floor number is required before submitting the property.'],
+                ]);
+            }
 
             if ($record->status === 'pending' && $record->submitted_at !== null) {
                 return response()->json([
@@ -302,7 +315,14 @@ class CompanyPropertyController extends Controller
             $property->fill($validated);
 
             if ($depositWasSent) {
-                $property->fill(PropertyDeposit::toAttributes($deposit));
+                $depositAttributes = PropertyDeposit::toAttributes($deposit);
+                $depositAttributes += [
+                    'deposit_amount' => $property->monthly_price,
+                    'deposit_is_offer' => false,
+                ];
+                $property->fill($depositAttributes);
+            } elseif (! $property->deposit_is_offer) {
+                $property->forceFill(['deposit_amount' => $property->monthly_price]);
             }
 
             if ($property->property_type === 'tenant') {
