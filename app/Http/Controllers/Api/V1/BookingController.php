@@ -35,6 +35,7 @@ class BookingController extends Controller
                 ->where('status', 'approved')
                 ->where('is_approved', true)
                 ->where('availability_status', 'available')
+                ->where('is_hidden', false)
                 ->lockForUpdate()
                 ->first();
 
