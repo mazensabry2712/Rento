@@ -45,3 +45,11 @@ Support attachments are stored privately. A guest has no account-owned ticket hi
 
 
 6. Run **12–15** with the Admin and approved Owner tokens to verify that an Admin reply triggers `support_ticket_replied`, and a later status change triggers `support_ticket_status_updated` in the Owner's unread notifications. Keep the Owner account approved and unblocked until these requests finish.
+
+
+## Identity document review
+
+1. Open **11 - Identity Document Review / 01 - Admin List Pending Identity Documents** with the Admin token. When at least one pending identity card exists, the request saves the first `identity_document_id` in the collection variables.
+2. Run **02 - Admin Download Private Identity Document** to confirm the file is delivered through the protected Admin endpoint.
+3. Choose **03 - Admin Approve Identity Document** OR **04 - Admin Reject Identity Document** for that document. Do not run both against the same ID; reviewed documents cannot be reviewed a second time. Use a different pending document for the alternative action.
+4. Identity approval is separate from student enrollment verification and final account activation. A user account still requires the independent moderation decision and, for students, approved enrollment verification.
