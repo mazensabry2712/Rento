@@ -204,7 +204,7 @@ class BookingController extends Controller
                 isset($validated['status']),
                 fn (Builder $query) => $query->where('status', $validated['status']),
             )
-            ->with(['property.photos', 'property.owner'])
+            ->with(['property.photos', 'property.owner', 'room.photos'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(20)
