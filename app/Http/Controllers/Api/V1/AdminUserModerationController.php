@@ -10,6 +10,8 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpFoundation\Response;
 
 class AdminUserModerationController extends Controller
@@ -128,49 +130,46 @@ class AdminUserModerationController extends Controller
 
     public function approve(Request $request, int $user): JsonResponse
     {
-        $target = User::query()
-            ->where('role', '!=', UserRole::Admin->value)
-            ->findOrFail($user);
+        $target = DB::transaction(function () use ($request, $user): User {
+            $target = User::query()
+                ->where('role', '!=', UserRole::Admin->value)
+                ->with('studentProfile')
+                ->lockForUpdate()
+                ->findOrFail($user);
 
-        if ($target->status === 'approved') {
-            return response()->json([
-                'success' => false,
-                'message' => 'This account is already approved.',
-            ], Response::HTTP_CONFLICT);
-        }
+            if ($target->status === 'approved') {
+                throw new ConflictHttpException('This account is already approved.');
+            }
 
-        if (in_array($target->role, [UserRole::Student, UserRole::Owner, UserRole::Broker], true)
-            && $target->identity_verification_status !== 'approved') {
-            return response()->json([
-                'success' => false,
-                'code' => 'identity_verification_required',
-                'message' => 'The national identity document must be approved before this account can be approved.',
-                'data' => ['identity_verification_status' => $target->identity_verification_status],
-            ], Response::HTTP_CONFLICT);
-        }
+            if (in_array($target->role, [UserRole::Student, UserRole::Owner, UserRole::Broker], true)
+                && $target->identity_verification_status !== 'approved') {
+                throw new ConflictHttpException(
+                    'The national identity document must be approved before this account can be approved.',
+                );
+            }
 
-        if ($target->role === UserRole::Student
-            && $target->studentProfile?->verification_status !== 'approved') {
-            return response()->json([
-                'success' => false,
-                'code' => 'student_verification_required',
-                'message' => 'The student verification document must be approved before this account can be approved.',
-                'data' => ['verification_status' => $target->studentProfile?->verification_status],
-            ], Response::HTTP_CONFLICT);
-        }
+            if ($target->role === UserRole::Student
+                && $target->studentProfile?->verification_status !== 'approved') {
+                throw new ConflictHttpException(
+                    'The student verification document must be approved before this account can be approved.',
+                );
+            }
 
-        $target->forceFill([
-            'status' => 'approved',
-            'status_changed_by_admin_id' => $request->user()->id,
-            'status_changed_at' => now(),
-            'blocked_reason' => null,
-        ])->save();
+            $target->forceFill([
+                'status' => 'approved',
+                'status_changed_by_admin_id' => $request->user()->id,
+                'status_changed_at' => now(),
+                'blocked_reason' => null,
+            ])->save();
+
+            return $target->fresh(['studentProfile']);
+        });
 
         return response()->json([
             'success' => true,
             'message' => 'User account approved successfully.',
             'data' => [
-                'user' => new UserResource($target->fresh()),
+                'user' => new UserResource($target),
             ],
         ]);
     }
