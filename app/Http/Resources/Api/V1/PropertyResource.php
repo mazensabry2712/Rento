@@ -48,8 +48,8 @@ class PropertyResource extends JsonResource
             'capacity' => $this->capacity,
             'available_spots' => $this->when(
                 $this->capacity !== null
-                    && array_key_exists('approved_bookings_count', $this->resource->getAttributes()),
-                fn (): int => max(0, (int) $this->capacity - (int) $this->approved_bookings_count),
+                    && array_key_exists('approved_booked_beds_count', $this->resource->getAttributes()),
+                fn (): int => max(0, (int) $this->capacity - (int) $this->approved_booked_beds_count),
             ),
             'housing_type' => $this->housing_type,
             'status' => $this->status,
