@@ -47,6 +47,8 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PropertyPhotoController;
 use App\Http\Controllers\Api\V1\PropertyReportController;
 use App\Http\Controllers\Api\V1\PublicPropertyController;
+use App\Http\Controllers\Api\V1\RentalController;
+use App\Http\Controllers\Api\V1\AdminRentalController;
 use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\StudentVerificationController;
 use Illuminate\Support\Facades\Route;
@@ -120,6 +122,15 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/payments/methods', [PaymentController::class, 'methods'])->middleware('throttle:20,1')->name('payments.methods');
         Route::post('/payments/checkout-sessions', [PaymentController::class, 'createCheckoutSession'])->middleware('throttle:5,1')->name('payments.checkout-sessions.store');
         Route::get('/payments/{payment}', [PaymentController::class, 'show'])->whereNumber('payment')->name('payments.show');
+
+        Route::middleware('role:student,tenant,owner,broker')
+            ->prefix('rentals')->name('rentals.')->controller(RentalController::class)
+            ->group(function (): void {
+                Route::get('/', 'tenantIndex')->name('index');
+                Route::get('/{rental}', 'tenantShow')->whereNumber('rental')->name('show');
+                Route::post('/{rental}/confirm', 'confirm')->whereNumber('rental')->name('confirm');
+                Route::post('/{rental}/decline', 'decline')->whereNumber('rental')->name('decline');
+            });
     });
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner,broker'])
@@ -169,6 +180,16 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::get('/', 'index')->name('index');
             Route::patch('/{booking}/approve', 'approve')->whereNumber('booking')->name('approve');
             Route::patch('/{booking}/reject', 'reject')->whereNumber('booking')->name('reject');
+            Route::post('/{booking}/rental', [RentalController::class, 'proposeForOwner'])
+                ->whereNumber('booking')->name('rental.store');
+        });
+
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:owner,broker'])
+        ->prefix('owner/rentals')->name('owner.rentals.')->controller(RentalController::class)
+        ->group(function (): void {
+            Route::get('/', 'ownerIndex')->name('index');
+            Route::patch('/{rental}/cancel', 'cancelPendingForOwner')
+                ->whereNumber('rental')->name('cancel');
         });
 
     Route::middleware(['auth:sanctum', 'account.approved', 'role:owner,broker'])
@@ -271,6 +292,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('/{booking}', 'show')->whereNumber('booking')->name('show');
             });
 
+            Route::prefix('rentals')->name('rentals.')->controller(AdminRentalController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{rental}', 'show')->whereNumber('rental')->name('show');
+            });
+
             Route::prefix('reports')->name('reports.')->controller(PropertyReportController::class)->group(function (): void {
                 Route::get('/', 'adminIndex')->name('index');
                 Route::post('/', 'adminStore')->name('store');
@@ -339,6 +365,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                     Route::get('/settings', [CompanySettingsController::class, 'show'])->name('settings.show');
                     Route::patch('/settings', [CompanySettingsController::class, 'update'])->name('settings.update');
                     Route::get('/audit', [CompanyAuditController::class, 'index'])->name('audit.index');
+                    Route::get('/rentals', [CompanyBookingController::class, 'rentalsIndex'])->name('rentals.index');
+                    Route::patch('/rentals/{rental}/cancel', [CompanyBookingController::class, 'cancelRental'])
+                        ->whereNumber('rental')->name('rentals.cancel');
 
                     Route::prefix('properties')->name('properties.')
                         ->controller(CompanyPropertyController::class)
@@ -371,6 +400,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                             Route::get('/{booking}', 'show')->whereNumber('booking')->name('show');
                             Route::patch('/{booking}/approve', 'approve')->whereNumber('booking')->name('approve');
                             Route::patch('/{booking}/reject', 'reject')->whereNumber('booking')->name('reject');
+                            Route::post('/{booking}/rental', 'proposeRental')->whereNumber('booking')->name('rental.store');
                         });
                 });
         });

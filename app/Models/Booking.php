@@ -67,6 +67,16 @@ class Booking extends Model
     }
 
     /**
+     * Get the separate rental lifecycle created from this approved booking.
+     *
+     * @return HasOne<Rental, $this>
+     */
+    public function rental(): HasOne
+    {
+        return $this->hasOne(Rental::class);
+    }
+
+    /**
      * Get the single review submitted for this booking, if any.
      *
      * @return HasOne<Review, $this>
