@@ -88,7 +88,9 @@ Consumer Protection Law 181/2018 and E-Signature Law 15/2004 may be relevant dep
 
 ### F. Payments and deposits
 - [ ] Decide whether all money is paid directly between parties or through RENTO's licensed payment partner.
-- [ ] Select a bank/PSP authorized for the intended service in Egypt.
+- [x] Payment gateway provider selected: Kashier. This does not by itself approve the RENTO fund-custody or payment-intermediary model.
+- [ ] Confirm RENTO's Kashier merchant account is Live-active and that the required wallet methods and Fawry are enabled in the actual merchant configuration.
+- [ ] Confirm the Kashier integration/contract is suitable for the intended payment flow and obtain legal advice on whether the RENTO model itself requires any CBE license/registration.
 - [ ] Obtain legal advice on whether the RENTO model itself requires any CBE license/registration.
 - [ ] Define who holds the deposit, who refunds it, what deductions are allowed and how disputes are handled.
 - [ ] Define RENTO commission, payer, trigger, fee display, tax and refund interactions.
