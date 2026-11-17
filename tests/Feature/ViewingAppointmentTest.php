@@ -166,7 +166,6 @@ it('prevents overlapping owner slots and requires owner approval before a reques
 it('does not allow users to request slots for another audience or a property they manage', function (): void {
     $owner = User::factory()->owner()->create(['status' => 'approved']);
     $tenant = User::factory()->create(['role' => 'tenant', 'status' => 'approved']);
-    $student = User::factory()->student()->create(['gender' => 'male', 'status' => 'approved']);
     $studentProperty = Property::factory()->student('boys', 2)->create(['user_id' => $owner->id]);
     $tenantProperty = Property::factory()->create(['user_id' => $owner->id]);
 
@@ -178,6 +177,12 @@ it('does not allow users to request slots for another audience or a property the
         ->postJson('/api/v1/owner/properties/'.$studentProperty->id.'/viewing-slots', viewingAppointmentWindow(4, 11))
         ->assertCreated()
         ->json('data.slot.id');
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($tenantToken)
+        ->getJson('/api/v1/properties/'.$studentProperty->id.'/viewing-slots')
+        ->assertNotFound();
 
     $this->app['auth']->forgetGuards();
 
