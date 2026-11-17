@@ -70,6 +70,7 @@ class BookingController extends Controller
             $hasRooms = (clone $activeRooms)->exists();
             $roomId = $validated['room_id'] ?? null;
             $bedsCount = 1;
+            $depositRentAmount = (float) $property->monthly_price;
             $rentSnapshot = [
                 'amount' => (float) $property->monthly_price,
                 'currency' => 'EGP',
@@ -117,6 +118,7 @@ class BookingController extends Controller
                     $rentAmount = round((float) $room->monthly_price * $bedsCount, 2);
                 }
 
+                $depositRentAmount = $rentAmount;
                 $rentSnapshot = [
                     'amount' => $rentAmount,
                     'currency' => 'EGP',
@@ -154,7 +156,7 @@ class BookingController extends Controller
                 'rent_snapshot' => $rentSnapshot,
                 'status' => 'pending',
                 'notes' => $validated['notes'] ?? null,
-                'deposit_snapshot' => PropertyDeposit::snapshot($property),
+                'deposit_snapshot' => PropertyDeposit::snapshot($property, $depositRentAmount),
             ]);
         });
 
