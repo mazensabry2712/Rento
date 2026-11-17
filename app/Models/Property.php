@@ -34,6 +34,7 @@ use Illuminate\Support\Str;
     'floor_number',
     'deposit_amount',
     'deposit_terms',
+    'deposit_is_offer',
     'rooms_count',
     'bathrooms_count',
     'property_type',
@@ -84,6 +85,7 @@ class Property extends Model
             'has_elevator' => 'boolean',
             'floor_number' => 'integer',
             'deposit_amount' => 'decimal:2',
+            'deposit_is_offer' => 'boolean',
             'is_approved' => 'boolean',
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
@@ -164,6 +166,16 @@ class Property extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by_admin_id');
+    }
+
+    /**
+     * Get the individually priced rooms attached to this property.
+     *
+     * @return HasMany<PropertyRoom, $this>
+     */
+    public function rooms(): HasMany
+    {
+        return $this->hasMany(PropertyRoom::class)->orderBy('id');
     }
 
     /**
