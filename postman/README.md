@@ -31,3 +31,14 @@ The collection includes response assertions for Booking list/detail/cancel, owne
 
 ## Local URL
 The environment defaults to `http://rento.test/api/v1` for Laravel Herd. When using `php artisan serve`, change `base_url` to `http://127.0.0.1:8000/api/v1`.
+
+
+## Support ticket flow
+
+1. **10 - Support Tickets / 01 - Get Public Contact Settings**: verifies the public WhatsApp/social/email payload.
+2. Run **02 - Submit Guest Support Ticket** for a JSON guest request, or **03 - Submit Guest Ticket With Private Attachment** and select a JPG/PNG/PDF file up to 5 MB. The collection saves the created support ticket ID.
+3. Run **06 - Block User & Verify Access Is Revoked** only when finished with the owner profile flow; it revokes that saved owner token. Otherwise use the approved Owner token for the authenticated support requests.
+4. Use **04–06** for authenticated owner ticket submission/history. The owner can download only files attached to the owner's own ticket.
+5. Run **07–09** with the Admin token to filter tickets, inspect attachments, assign/triage and reply. The Admin download request requires an attachment ID captured by the Admin detail request.
+
+Support attachments are stored privately. A guest has no account-owned ticket history; guest uploads are available to authorized Admin staff only. The collection-level base_url override has been removed so the selected environment's base_url is used. The included local environment points to Laravel Herd at http://rento.test/api/v1; change it to http://127.0.0.1:8000/api/v1 only when using php artisan serve.
