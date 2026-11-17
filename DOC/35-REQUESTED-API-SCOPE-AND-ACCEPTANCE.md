@@ -322,3 +322,7 @@ Company-managed properties now have workspace-scoped room inventory endpoints an
 Public search and capacity filters calculate remaining spots from active rooms and approved booked beds; individual Owner and Admin availability changes lock the property to serialize with booking approvals. Changing property type is blocked while pending/approved booking requests exist, preventing a request from bypassing the original student-housing eligibility policy.
 
 This is not marked acceptance-complete until tests, migrations, MySQL/SQLite CI, Flutter integration and staging verification are run. No Production migration or deployment has been performed.
+
+ 
+
+Room lifecycle acceptance now distinguishes initial conversion from normal maintenance: the first room cannot be introduced after legacy booking history exists, while additional rooms may be added to an already room-based property. A room with booking history cannot be deleted; linked photos and the final room must be removed/retained appropriately. Inactive room photos are hidden from public media and blocked by the public photo endpoint.
