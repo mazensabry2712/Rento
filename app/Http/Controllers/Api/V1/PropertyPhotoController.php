@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Property;
@@ -52,6 +53,12 @@ class PropertyPhotoController extends Controller
         $viewer = $request->user('sanctum');
         $property = Property::query()
             ->visibleTo($viewer instanceof User ? $viewer : null)
+            ->when($viewer instanceof User && $viewer->role === UserRole::Student, function ($query) use ($viewer): void {
+                $housingType = $viewer->gender === 'male' ? 'boys' : ($viewer->gender === 'female' ? 'girls' : null);
+                $query->where(fn ($audience) => $audience
+                    ->where('properties.property_type', '!=', 'student')
+                    ->orWhere('properties.housing_type', $housingType));
+            })
             ->activeCompany()
             ->where('slug', $slug)
             ->where('is_approved', true)
