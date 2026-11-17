@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-17  
-**Main code implementation baseline:** current backend/Admin source batch through 50e36900b9dfb773355023c310e6af7a1c1e53f4 (2026-11-17), including support inbox/notifications/private attachments, identity-document review, public contact settings, Kashier monitor, broker offer review/decision notifications and SHA-256 checksums for new private uploads. Requested-feature source remains untested by explicit owner instruction. Guest-detail tests had a prior local run of 354 tests / 2,357 assertions on 90d6580 before this feature batch.
+**Main code implementation baseline:** current backend/Admin source batch through c718ab4313c9135f4a341d4adfe7d70c00042c34 (2026-11-17), including support inbox, identity/student document review, public contact settings, Kashier monitor, broker offer review/notifications, and SHA-256 capture/display for new private uploads. Requested-feature source remains untested by explicit owner instruction. Guest-detail tests had a prior local run of 354 tests / 2,357 assertions on 90d6580 before this feature batch.
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -467,3 +467,8 @@ The Admin broker-offer review API now notifies the broker after the decision tra
 ## 24. SHA-256 checksums for private document uploads — 2026-11-17
 
 Added nullable `checksum_sha256` metadata to `user_documents` and `support_ticket_attachments`. Standard registration, Google onboarding, approved-account identity/student resubmission and support-ticket upload paths calculate SHA-256 from the uploaded temporary file before saving its private storage record. Authorized Admin identity-review, student-verification and support-ticket APIs expose the checksum; user-facing ticket payloads do not. Historical rows remain nullable and are not read or rewritten by the migration. Postman validates the 64-character hexadecimal format when a checksum exists while allowing legacy nulls. This metadata does not replace malware scanning or an approved document-retention policy. No migration, tests, Pint, build, CI, staging or production deployment was run at the owner's request.
+
+
+## 25. Admin display of private upload checksums — 2026-11-17
+
+The dedicated identity-card review page, the existing student-enrollment review modal and the support ticket Admin details view now show the stored SHA-256 checksum to authorized Admin reviewers. New uploads populate it from the original temporary upload; legacy records with null checksums are identified as historical. User-facing support responses remain unchanged and do not reveal checksums. This UI metadata addition was source-committed only; no build, tests, migration, CI or deployment was run.
