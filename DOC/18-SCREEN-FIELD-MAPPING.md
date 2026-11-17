@@ -369,3 +369,7 @@ The registration multipart request may include `fcm_token` and optional `device_
 ### Pending verification retry screen — 2026-11-17
 
 A restricted pending-login response contains `required_uploads` and `rejection_reasons`. Display the returned reason beside the matching upload field, then submit only the rejected file to its upload endpoint. The token expires after 30 minutes and cannot access normal application features. FCM registration may be sent on ordinary registration or Google profile completion to receive review notifications.
+
+ 
+
+Room management must disable the deactivate action when pending or approved bookings exist; the API returns a conflict until those requests are resolved. For new Google onboarding, read `fcm_token_must_be_sent_on_complete`; when true, send the device's current FCM token again with the profile-completion request.
