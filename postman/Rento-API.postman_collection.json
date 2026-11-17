@@ -144,6 +144,14 @@
     {
       "key": "identity_document_id",
       "value": ""
+    },
+    {
+      "key": "payment_id",
+      "value": ""
+    },
+    {
+      "key": "broker_offer_id",
+      "value": ""
     }
   ],
   "item": [
@@ -3845,6 +3853,235 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "pm.test(\"Rejection reason is returned\", function () { pm.expect(pm.response.json().data.rejection_reason).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "12 - Kashier Payment Monitoring",
+      "description": "Admin read-only inspection of local payment records and safe payment metadata. No collect/refund operations are included.",
+      "item": [
+        {
+          "name": "01 - Admin List All Payments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/payments?status=all",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Stores the first payment ID when payment records exist."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Payments paginator is returned\", function () { pm.expect(json.data.data).to.be.an(\"array\"); });",
+                  "if (json.data.data.length) pm.collectionVariables.set(\"payment_id\", String(json.data.data[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Admin Show Payment And Webhook Events",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/payments/{{payment_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Returns a payment record and its received webhook-event records. The Admin UI intentionally does not show raw webhook payloads or provider credentials."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Payment detail and webhook events are returned\", function () {",
+                  "  pm.expect(json.data.payment.id).to.eql(Number(pm.collectionVariables.get(\"payment_id\")));",
+                  "  pm.expect(json.data.events).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "13 - Broker Commission Offer Review",
+      "description": "Admin review of broker-submitted offers. Approve or reject a pending offer; do not run both actions on the same offer.",
+      "item": [
+        {
+          "name": "01 - Admin List Pending Broker Offers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/broker-commission-offers?status=pending",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Stores the first pending offer ID if available."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Broker offer paginator is returned\", function () { pm.expect(json.data.data).to.be.an(\"array\"); });",
+                  "if (json.data.data.length) pm.collectionVariables.set(\"broker_offer_id\", String(json.data.data[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Admin Approve Broker Offer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/broker-commission-offers/{{broker_offer_id}}/approve",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Alternative to Reject. Approval applies only to the reviewed case and must not be treated as a payment or automatic commission debt."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Offer is approved\", function () { pm.expect(pm.response.json().data.offer.review_status).to.eql(\"approved\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Admin Reject Broker Offer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/broker-commission-offers/{{broker_offer_id}}/reject",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"النسبة أو الشروط المقترحة تحتاج إلى تعديل قبل الموافقة.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Alternative to Approve. Use a different pending offer if you already approved this one."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Offer is rejected with reason\", function () {",
+                  "  pm.expect(pm.response.json().data.offer.review_status).to.eql(\"rejected\");",
+                  "  pm.expect(pm.response.json().data.offer.review_notes).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
