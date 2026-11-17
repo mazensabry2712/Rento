@@ -161,7 +161,7 @@ it('prevents tenants from favoriting student housing and hides legacy student fa
 });
 
 it('is idempotent when favoriting the same property twice', function () {
-    $student = User::factory()->student()->create();
+    $student = User::factory()->student()->create(['gender' => 'male']);
     $property = favoritableProperty();
     $token = favoriteToken($student);
 
