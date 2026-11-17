@@ -50,6 +50,7 @@ class CompanyBookingResource extends JsonResource
                 'id' => $tenant->id,
                 'full_name' => $tenant->full_name,
                 'phone' => $canViewTenantContact ? $tenant->phone : null,
+                'secondary_phone' => $canViewTenantContact ? $tenant->secondary_phone : null,
                 'role' => $roleValue,
                 'gender' => $tenant->gender,
                 'governorate' => EgyptLocationLabels::governorate($tenant->governorate),
