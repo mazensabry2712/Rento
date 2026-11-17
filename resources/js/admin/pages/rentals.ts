@@ -234,7 +234,7 @@ export function renderRentalsPage(root: HTMLElement): void {
                         + '<p class="admin-muted">' + esc(handoverStatuses[handover.status] ?? handover.status)
                         + ' · ' + esc(dateLabel(handover.recorded_at)) + '</p></div></div>'
                         + '<div class="admin-detail-grid">' + detail('مقدم المحضر', handover.submitted_by?.full_name)
-                        + detail('مؤكد المحضر', handover.confirmed_by?.full_name)
+                        + detail(handover.status === 'disputed' ? 'صاحب الاعتراض' : 'مؤكد المحضر', handover.confirmed_by?.full_name)
                         + '</div><h4 class="admin-subheading">قائمة الفحص والعدادات</h4>'
                         + '<div class="admin-detail-grid">' + checklist + '</div>'
                         + '<p class="admin-note">' + esc(handover.notes || 'لا توجد ملاحظات بالمحضر.') + '</p>'

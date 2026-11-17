@@ -261,6 +261,12 @@ it('stores handover photos privately and keeps downloads limited to rental parti
 
     $this->app['auth']->forgetGuards();
 
+    $this->withToken(rentalHandoverTestToken($owner))
+        ->get('/api/v1/rentals/'.$rental->id.'/handovers/'.$handoverId.'/attachments/'.$attachmentId)
+        ->assertOk();
+
+    $this->app['auth']->forgetGuards();
+
     $this->withToken(rentalHandoverTestToken($otherTenant))
         ->get('/api/v1/rentals/'.$rental->id.'/handovers/'.$handoverId.'/attachments/'.$attachmentId)
         ->assertNotFound();
