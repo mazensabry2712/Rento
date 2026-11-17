@@ -690,3 +690,6 @@ Both use the existing NotificationDispatcher for an in-app database notification
 ### Private upload SHA-256 metadata — 2026-11-17
 
 New private uploads to identity-card, student-verification and support-ticket attachment pipelines calculate a SHA-256 checksum from the uploaded file before storage metadata is committed. The `user_documents.checksum_sha256` and `support_ticket_attachments.checksum_sha256` columns are nullable 64-character fields so existing rows and older clients remain compatible. Authorized Admin identity/student-document review payloads and Admin support-ticket attachment metadata include the checksum; user-facing support-ticket payloads do not expose it. Storage paths and file contents are never included in ordinary API responses. Historical rows remain null until re-upload; this migration does not read or rewrite existing private files.
+
+
+Admin identity-card and student-verification detail screens show `checksum_sha256` beside the protected file metadata; Admin support-ticket attachment details show the same checksum. Historical null values are labeled as unavailable in the Admin UI. No checksum is returned to ordinary end users.
