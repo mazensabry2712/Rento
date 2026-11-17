@@ -621,3 +621,11 @@ If a pending user sends `fcm_token` while signing in to re-submit a rejected ide
 - Owner/company phone is available to the listing Owner/Broker, Admin, an approved booking requester, or an authorized staff member in the matching company workspace. Favorites retain the explicit product decision that owner data contains display name and phone only.
 - Private address/coordinates retain the existing separate location-visibility rule.
 - Deposit migration treats an existing amount different from the monthly rent as a fixed offer. Optional deposit_terms alone do not turn a rent-default deposit into an offer. When the old amount is null, the new amount is backfilled from monthly rent while preserving the terms.
+
+
+### Support ticket notifications — 2026-11-17
+
+When an Admin replies to or changes the status of a ticket belonging to a registered user, RENTO sends an in-app notification and queues FCM when configured:
+- `support_ticket_replied`: opens the user's support ticket detail to read the reply.
+- `support_ticket_status_updated`: informs the user of the new status.
+Payload includes `ticket_id`, `ticket_reference`, and `status`; it does not expose other ticket records. Anonymous guest tickets remain admin-manageable, but have no account to receive a notification.
