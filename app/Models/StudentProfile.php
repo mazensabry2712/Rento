@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'college',
     'university',
     'academic_year',
+    'smoking_status',
     'verification_status',
     'verified_at',
     'verified_by_admin_id',
