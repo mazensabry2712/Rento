@@ -1,6 +1,6 @@
 # RENTO — Master Task Tracker
 
-**Snapshot date:** 2026-11-16  
+**Snapshot date:** 2026-11-17  
 **Main code implementation baseline:** `main @ 22c52215310dee1fb56cc43514ed677dd2613872` (latest reviewed code/test state before this tracker refresh; all implementation remains directly on `main`)  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
@@ -94,7 +94,7 @@
 | CHECKIN-01 | P1 | Move-in/check-in | Handover record, date, checklist, photos and notes | Check-in review and history |
 | CHECKOUT-01 | P1 | Move-out/check-out | Exit inspection, damages, deposit assessment | Check-out review and deposit decision |
 | CANCEL-01 | P1 | Rental cancellation | Early cancellation, penalties and refund interaction | Cancellation review; define policy first |
-| PAYMENT-01 | P1 | Payment gateway | Provider adapter, intents, verified webhooks, idempotency | Payment transaction monitoring; choose Egypt-ready provider |
+| PAYMENT-01 | P1 | Payment gateway | Kashier Payment Sessions/Hosted Checkout, local payment intents, signed webhooks and idempotent status transitions | Payment monitoring; confirm merchant activation, enabled wallets/Fawry, credentials and approved payable purposes |
 | LEDGER-01 | P1 | Payment ledger | Immutable transaction entries and audit references | Searchable ledger and financial drill-down |
 | REFUND-01 | P1 | Refund management | Full/partial refund state machine and provider sync | Refund approval/reconciliation; define refund policy |
 | SETTLE-01 | P1 | Owner settlements | Payout calculation, holds, payout status and references | Owner statements and payout reconciliation |
@@ -132,7 +132,7 @@
 | DEC-03 | Move-in date required? Minimum/maximum rental period? | RENTAL-01 / CONTRACT-01 |
 | DEC-04 | Viewing slot duration, advance notice, cancellation and rescheduling | VIEWING-01 |
 | DEC-05 | Contract form, e-signature and legal enforceability | CONTRACT-01 |
-| DEC-06 | Payment provider, currencies, fees and webhook rules | PAYMENT-01 |
+| DEC-06 | Kashier is selected; verify Live merchant activation, enabled payment methods (especially Fawry), credentials and webhook setup | PAYMENT-01 / DOC/34 |
 | DEC-07 | Deposit collection, holding, refund, damage deduction and installments | FIN-02 / REFUND-01 |
 | DEC-08 | Commission payer, amount, basis, frequency and collection trigger | LEDGER-01 |
 | DEC-09 | Owner payout cycle, reserve/hold and reconciliation | SETTLE-01 |
@@ -166,6 +166,7 @@
 |---|---|
 | 2026-11-14 | Initial master tracker established against main commit c749a8e. PR #19 CI: 303 tests / 1,888 assertions. |
 | 2026-11-16 | PR #26 squash-merged to main as `e7cec8c57c68861c624bfee949fdf6d98bc93fc7`. PR-head CI run 43766964797 passed: SQLite + MySQL 8.4, 313 tests / 1,955 assertions per job, Composer/NPM audits, Pint and responsive dashboard Vite/TypeScript build. Main push CI was triggered separately. No production migration or deployment. |
+| 2026-11-17 | Kashier selected as RENTO's payment gateway after reviewing official Payment Sessions, Hosted Checkout, Flutter SDK, webhook, API-key, Live activation and refund documentation. Added DOC/34 payment integration design. Documentation only: no payment code, migrations, credentials, merchant activation, Live test or deployment. |
 | 2026-11-16 | Platform/Company hardening on main: fixed platform staff access guard tests; added Platform and Company membership access-version revocation checks, staff/company privacy boundaries and audit/settings UI; local SQLite full suite 349 / 2,295 passed at `8f7c54f`. After that run, the Tenant Contact backfill rollback was made provenance-aware and a rollback regression test was added (`afc781c` / `6074435`); latest tests must be rerun. CI retry `43875465186` still failed before runner allocation. DOC/31 v2.4 and companion docs refreshed; no Production migration/deploy. |
 
 ## 5. Business launch blockers — evidence required
@@ -179,7 +180,7 @@ These are not code-only tasks. They require documents, named owners, external ve
 | LEGAL-03 | P0 | Contract and guardian rules | No approved rental contract/guardian workflow in code | Rental lifecycle |
 | LEGAL-04 | P0 | Property authority | Admin moderation exists; ownership/authorization verification evidence workflow is not complete | Public property launch |
 | LEGAL-05 | P0 | Consumer disclosures and platform role | Legal role (listing/lead facilitator vs broker/contracting/payment intermediary) is not formally approved | Terms, fees and launch |
-| LEGAL-06 | P0 | Payment regulatory model | No gateway selected; CBE regulates payment system operators/providers | Any in-platform collection |
+| LEGAL-06 | P0 | Payment regulatory model | Kashier is selected, but RENTO's role in collecting/holding/transferring customer funds and the required legal/PSP model are not approved | Any in-platform collection or fund transfer |
 | COMPANY-01 | P0 | Legal entity/tax setup | No company registration, activity, tax, invoicing or accountant sign-off evidence in repository | Commercial launch |
 | OPS-01 | P0 | Production release | Current production commit and live environment have not been verified in this audit | Public launch |
 | OPS-02 | P0 | Mail/OTP | .env.example defaults to MAIL_MAILER=log; live SMTP delivery is not evidenced | Account recovery/public beta |
@@ -306,3 +307,14 @@ No item above should be marked Done from a written plan alone. Required evidence
 - `composer validate`, `composer audit --locked` and `npm run build` passed at an earlier baseline `5942fec`; repeat against latest main.
 - Production baseline remains `5e54049fc92ce52140c5ba58faf04344a12ab0f7` as last known in this review. No new migration, deploy or live mutation was run.
 - Remaining release gates: rerun local complete suite after latest commits; obtain an actual MySQL 8.4 run; verify Composer/NPM audits, Pint and Vite build on the same SHA; rehearse all three migrations on a MySQL copy; verify Flutter contract on the actual client; execute browser E2E on Staging; create/restore backup and test rollback; then obtain a written Go/No-Go before Production. Detailed commands and acceptance criteria: [DOC/32 — Company & Platform Release Runbook](32-COMPANY-PLATFORM-RELEASE-RUNBOOK.md).
+
+
+## 15. Kashier payment integration decision — 2026-11-17
+
+- Provider decision: **Kashier approved**.
+- Design: server-created Payment Sessions v3 with Hosted Checkout; Flutter receives only the RENTO payment reference and checkout hand-off, never provider secrets.
+- Wallets are documented by Kashier. Fawry is identified in Kashier's Live method documentation but cannot be exercised in the hosted-checkout Sandbox; availability must be checked against the specific Live merchant configuration and verified with a low-value Live smoke transaction/refund.
+- Webhook signature verification uses the environment-specific Payment API Key and the x-kashier-signature HMAC process; transaction status is read from data.status, and processing must be idempotent.
+- Detailed design and proposed additive API contract: [DOC/34 — Kashier Payment Integration Design](34-KASHIER-PAYMENT-INTEGRATION-DESIGN.md).
+- Remaining gates: merchant credentials/activation, actual enabled methods, payable product/pricing and payer decisions, deposit custody/refund policy, legal payment role, webhook registration, Flutter E2E and Staging verification.
+- No payment source code, database migration, credentials, Production configuration or customer collection was changed as part of this decision record.
