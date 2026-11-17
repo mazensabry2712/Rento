@@ -199,7 +199,7 @@ it('requires a property id', function () {
 });
 
 it('lists favorites newest first and only for the current user', function () {
-    $student = User::factory()->student()->create();
+    $student = User::factory()->student()->create(['gender' => 'male']);
     $other = User::factory()->student()->create();
     $first = favoritableProperty(['title' => 'First saved apartment']);
     $second = favoritableProperty(['title' => 'Second saved apartment']);
