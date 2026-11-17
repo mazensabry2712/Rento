@@ -31,7 +31,7 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $validated = $request->validated();
-        $studentFields = Arr::only($validated, ['university', 'college', 'academic_year']);
+        $studentFields = Arr::only($validated, ['university', 'college', 'academic_year', 'smoking_status']);
         $userFields = Arr::except($validated, ['university', 'college', 'academic_year']);
 
         $user->fill($userFields)->save();
