@@ -59,7 +59,7 @@ class ViewingAppointmentService
                 ->lockForUpdate()
                 ->findOrFail($slot->id);
 
-            if ($record->starts_at->isPast()) {
+            if ($record->starts_at->lessThanOrEqualTo(now())) {
                 throw new ConflictHttpException('A viewing slot cannot be changed after it has started.');
             }
 
@@ -115,7 +115,7 @@ class ViewingAppointmentService
                 ->lockForUpdate()
                 ->findOrFail($slot->id);
 
-            if ($lockedSlot->status !== 'open' || $lockedSlot->starts_at->isPast()) {
+            if ($lockedSlot->status !== 'open' || $lockedSlot->starts_at->lessThanOrEqualTo(now())) {
                 throw new ConflictHttpException('This viewing slot is no longer available.');
             }
 
@@ -162,7 +162,7 @@ class ViewingAppointmentService
             if ($approve) {
                 $this->ensurePropertyCanBeViewed($property);
 
-                if ($slot->status !== 'open' || $slot->starts_at->isPast()
+                if ($slot->status !== 'open' || $slot->starts_at->lessThanOrEqualTo(now())
                     || $this->slotHasActiveReservation($slot->id, $record->id)
                     || $this->hasOverlappingAppointment($slot, $record->id)) {
                     throw new ConflictHttpException('This viewing time is no longer available.');
@@ -204,7 +204,7 @@ class ViewingAppointmentService
             }
 
             $slot = ViewingSlot::query()->findOrFail($record->viewing_slot_id);
-            if ($slot->starts_at->isPast()) {
+            if ($slot->starts_at->lessThanOrEqualTo(now())) {
                 throw new ConflictHttpException('A viewing appointment cannot be cancelled after its start time.');
             }
 
@@ -248,7 +248,7 @@ class ViewingAppointmentService
             $this->ensurePropertyCanBeViewed($property);
 
             $currentSlot = ViewingSlot::query()->findOrFail($record->viewing_slot_id);
-            if ($currentSlot->starts_at->isPast()) {
+            if ($currentSlot->starts_at->lessThanOrEqualTo(now())) {
                 throw new ConflictHttpException('An appointment cannot be rescheduled after its start time.');
             }
 
@@ -259,7 +259,7 @@ class ViewingAppointmentService
 
             if ($slot->id === $currentSlot->id
                 || $slot->status !== 'open'
-                || $slot->starts_at->isPast()
+                || $slot->starts_at->lessThanOrEqualTo(now())
                 || $this->slotHasActiveReservation($slot->id, $record->id)
                 || $this->hasOverlappingAppointment($slot, $record->id)) {
                 throw new ConflictHttpException('The requested replacement viewing time is not available.');
@@ -309,7 +309,7 @@ class ViewingAppointmentService
                 $this->ensurePropertyCanBeViewed($property);
                 $slot = ViewingSlot::query()->lockForUpdate()->findOrFail($change->requested_slot_id);
 
-                if ($slot->status !== 'open' || $slot->starts_at->isPast()
+                if ($slot->status !== 'open' || $slot->starts_at->lessThanOrEqualTo(now())
                     || $this->slotHasActiveReservation($slot->id, $record->id, $change->id)
                     || $this->hasOverlappingAppointment($slot, $record->id)) {
                     throw new ConflictHttpException('The requested replacement viewing time is no longer available.');
@@ -415,7 +415,7 @@ class ViewingAppointmentService
 
     private function ensureFutureWindow(Carbon $startsAt, Carbon $endsAt): void
     {
-        if ($startsAt->isPast()) {
+        if ($startsAt->lessThanOrEqualTo(now())) {
             throw ValidationException::withMessages([
                 'starts_at' => ['The viewing slot must start in the future.'],
             ]);
