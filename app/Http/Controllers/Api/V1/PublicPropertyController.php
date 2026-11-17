@@ -30,9 +30,10 @@ class PublicPropertyController extends Controller
             ->activeCompany()
             ->where('properties.is_hidden', false)
             ->approved()
-            ->when(! $request->boolean('include_rented'), fn ($query) => $query->available())
             ->withApprovedBookingsCount()
-            ->hasAvailableSpots()
+            ->when(! $request->boolean('include_rented'), fn ($query) => $query
+                ->available()
+                ->hasAvailableSpots())
             ->when($viewer instanceof User, fn ($query) => $query->withExists([
                 'bookings as viewer_has_approved_booking' => fn ($bookings) => $bookings
                     ->where('tenant_id', $viewer->id)
@@ -71,8 +72,9 @@ class PublicPropertyController extends Controller
             ->with(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->withApprovedReviewSummary()
             ->withApprovedBookingsCount()
-            ->hasAvailableSpots()
-            ->when(! $request->boolean('include_rented'), fn ($query) => $query->available())
+            ->when(! $request->boolean('include_rented'), fn ($query) => $query
+                ->available()
+                ->hasAvailableSpots())
             ->where('is_approved', true)
             ->where('status', 'approved');
 
