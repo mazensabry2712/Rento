@@ -41,7 +41,7 @@ class AdminContactSettingsController extends Controller
                     && filter_var($value, FILTER_VALIDATE_URL)
                     && str_starts_with($value, 'https://');
                 $isPhone = is_string($value)
-                    && preg_match('/\\A\\+?[0-9]{8,15}\\z/', $value) === 1;
+                    && preg_match('/\\A(?:\\+20|0020|0)?1[0125][0-9]{8}\\z/', $value) === 1;
 
                 if (! $isHttpsUrl && ! $isPhone) {
                     $fail('WhatsApp must be a secure HTTPS URL or an international phone number.');
@@ -109,8 +109,18 @@ class AdminContactSettingsController extends Controller
 
         $digits = preg_replace('/\\D+/', '', $value);
 
-        return is_string($digits) && $digits !== ''
-            ? 'https://wa.me/'.$digits
-            : null;
+        if (! is_string($digits) || $digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        } elseif (str_starts_with($digits, '0')) {
+            $digits = '20'.substr($digits, 1);
+        } elseif (preg_match('/\\A1[0125][0-9]{8}\\z/', $digits) === 1) {
+            $digits = '20'.$digits;
+        }
+
+        return 'https://wa.me/'.$digits;
     }
 }
