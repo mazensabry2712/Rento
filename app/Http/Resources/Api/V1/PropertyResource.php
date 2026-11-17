@@ -110,10 +110,42 @@ class PropertyResource extends JsonResource
             'photos' => $this->whenLoaded('photos', fn (): array => $this->photos->map(fn ($photo): array => [
                 'id' => $photo->id,
                 'category' => $photo->category,
+                'room_id' => $photo->room_id,
+                'space_label' => $photo->space_label,
                 'url' => $this->photoUrl($request, $photo->id),
                 'sort_order' => $photo->sort_order,
                 'is_cover' => $photo->is_cover,
             ])->all()),
+            'rooms' => $this->whenLoaded('rooms', fn (): array => $this->rooms->map(function ($room) use ($request): array {
+                $occupiedBeds = (int) $room->bookings()
+                    ->where('status', 'approved')
+                    ->sum('beds_count');
+
+                return [
+                    'id' => $room->id,
+                    'name' => $room->name,
+                    'monthly_price' => (float) $room->monthly_price,
+                    'pricing_unit' => $room->pricing_unit,
+                    'beds_count' => (int) $room->beds_count,
+                    'occupied_beds' => $occupiedBeds,
+                    'available_beds' => max(0, (int) $room->beds_count - $occupiedBeds),
+                    'has_window' => $room->has_window,
+                    'has_balcony' => $room->has_balcony,
+                    'has_ac' => $room->has_ac,
+                    'has_fan' => $room->has_fan,
+                    'has_private_bathroom' => $room->has_private_bathroom,
+                    'has_desk' => $room->has_desk,
+                    'has_wardrobe' => $room->has_wardrobe,
+                    'is_active' => $room->is_active,
+                    'notes' => $room->notes,
+                    'photos' => $room->relationLoaded('photos') ? $room->photos->map(fn ($photo): array => [
+                        'id' => $photo->id,
+                        'category' => $photo->category,
+                        'space_label' => $photo->space_label,
+                        'url' => $this->photoUrl($request, $photo->id),
+                    ])->values()->all() : [],
+                ];
+            })->values()->all()),
             'amenities' => $this->whenLoaded('amenities', fn (): array => $this->amenities->map(fn ($amenity): array => [
                 'id' => $amenity->id,
                 'name_ar' => $amenity->name_ar,
