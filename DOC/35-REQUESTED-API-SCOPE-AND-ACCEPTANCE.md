@@ -91,6 +91,7 @@ Add:
 - university;
 - faculty/college (preserve the existing `college` field/API mapping);
 - academic year;
+- optional student smoking status (`smoker` / `non_smoker`), nullable when not disclosed;
 - optional guardian/parent phone;
 - optional secondary/additional phone.
 
@@ -298,7 +299,7 @@ A documentation update is not implementation. A route without tests is not Done.
 
 ## 16. Source implementation status on main — 2026-11-17
 
-The additive implementation is recorded in DOC/09 and DOC/18. It includes guest-safe property details, Google onboarding, student education/contact data, private identity/student-verification uploads with upload-only re-submission tokens, room inventory and room/space photos, room/bed booking snapshots, matching-gender student housing, deposit defaults/owner offers, owner dashboard filters/statistics, Admin-managed public contact/social links, support tickets, broker offer review and a gated Kashier integration.
+The additive implementation is recorded in DOC/09 and DOC/18. It includes guest-safe property details, Google onboarding, student education/contact/smoking-status data, private identity/student-verification uploads with upload-only re-submission tokens, room inventory and room/space photos, room/bed booking snapshots, matching-gender student housing, deposit defaults/owner offers, owner dashboard filters/statistics, Admin-managed public contact/social links, support tickets, broker offer review and a gated Kashier integration.
 
 The following are still not release-complete:
 - Flutter action continuation after login and UI for the new features.
@@ -397,3 +398,14 @@ New uploaded identity cards, student-enrollment documents and support-ticket att
 Existing legacy files are not read or rewritten by the migration; their checksum remains `null` until re-upload. This is checksum/integrity metadata, not malware scanning; malware scanning and retention/deletion policy still require an operational solution and approved policy. Source-only update: no migration run, tests, Pint, Vite build, CI or deployment was performed.
 
 Admin identity-card, student-enrollment document and support-ticket attachment review screens now display the server-calculated checksum to authorized Admin reviewers. Historical null checksums are labeled as unavailable; ordinary user-facing ticket responses do not expose them.
+
+
+## 25. Optional student smoking status — 2026-11-17
+
+The Student profile now supports an optional `smoking_status` field with the API values:
+- `smoker`: مدخن
+- `non_smoker`: غير مدخن
+
+The field is nullable and is not required during registration or Google profile completion. It is stored on `student_profiles`, may be updated through `PATCH /api/v1/profile`, and is returned only to the authenticated student who owns the profile. It is not exposed in public listings, favorites or another user's booking data. Any future roommate-matching feature must define an explicit sharing/visibility choice before using this value to recommend or disclose it to other users.
+
+An additive migration adds the nullable column without rewriting existing student profiles. Acceptance checks cover registration persistence, profile updates, rejection of invalid values, and rejection of attempts by non-student roles. The code is on `main`; migration execution, test execution, Pint, Flutter UI integration and CI verification remain pending.
