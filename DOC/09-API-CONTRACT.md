@@ -548,3 +548,12 @@ Company property edits cannot overwrite room-derived `monthly_price`, `capacity`
 - A room with any booking history cannot be deleted. A room with photos cannot be deleted until those photos are removed from the property photo endpoint. The last room cannot be deleted.
 - Public property media lists omit photos attached to inactive rooms when room inventory is loaded. Public direct photo URLs for inactive rooms return 404. Owner/Admin/authorized company management routes remain available for room administration.
 - Adding/removing/updating room inventory re-syncs the property-level minimum room price, student capacity, and availability from active rooms.
+
+
+### Rate limits added with room inventory
+
+- Public property photo URLs: `120/minute`.
+- Individual owner property photo uploads: `10/minute`.
+- Company workspace property photo uploads: `10/minute`.
+- Individual and company room create/update/delete mutations: `30/minute`.
+- Identity document and student verification uploads remain `5/minute`.
