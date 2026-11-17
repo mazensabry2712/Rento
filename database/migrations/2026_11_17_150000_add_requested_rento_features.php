@@ -137,7 +137,10 @@ return new class extends Migration
                 $table->string('provider', 30)->default('kashier');
                 $table->string('purpose', 60);
                 $table->string('status', 30)->default('initiated')->index();
+                $table->decimal('base_amount', 12, 2);
+                $table->decimal('discount_amount', 12, 2)->default(0);
                 $table->decimal('amount', 12, 2);
+                $table->decimal('refunded_amount', 12, 2)->default(0);
                 $table->string('currency', 3)->default('EGP');
                 $table->string('mode', 10)->default('test');
                 $table->string('merchant_order_id', 80)->unique();
@@ -152,6 +155,23 @@ return new class extends Migration
                 $table->timestamp('expires_at')->nullable();
                 $table->timestamps();
                 $table->index(['user_id', 'purpose', 'created_at']);
+            });
+        }
+
+
+        if (! Schema::hasTable('broker_commission_offers')) {
+            Schema::create('broker_commission_offers', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('broker_user_id')->constrained('users')->cascadeOnDelete();
+                $table->foreignId('property_id')->nullable()->constrained()->nullOnDelete();
+                $table->decimal('offered_percentage', 5, 2);
+                $table->text('terms')->nullable();
+                $table->string('review_status', 24)->default('pending')->index();
+                $table->foreignId('reviewed_by_admin_id')->nullable()->constrained('users')->nullOnDelete();
+                $table->timestamp('reviewed_at')->nullable();
+                $table->text('review_notes')->nullable();
+                $table->timestamps();
+                $table->index(['broker_user_id', 'review_status']);
             });
         }
 
@@ -171,6 +191,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('kashier_webhook_events');
+        Schema::dropIfExists('broker_commission_offers');
         Schema::dropIfExists('payments');
         Schema::dropIfExists('support_tickets');
         Schema::dropIfExists('google_onboarding_sessions');
