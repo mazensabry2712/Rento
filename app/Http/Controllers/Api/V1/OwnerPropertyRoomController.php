@@ -171,7 +171,7 @@ class OwnerPropertyRoomController extends Controller
                 'id' => $photo->id,
                 'category' => $photo->category,
                 'space_label' => $photo->space_label,
-                'url' => route('api.v1.properties.photos.show', [$room->property->slug, $photo->id]),
+                'url' => route('api.v1.owner.properties.photos.show', [$room->property->id, $photo->id]),
             ])->values()->all() : [],
         ];
     }
