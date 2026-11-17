@@ -312,3 +312,13 @@ The following are still not release-complete:
 ## 17. Non-negotiable working rule
 
 All RENTO implementation and documentation updates are committed directly to `main`. Do not create feature branches or Pull Requests unless the owner explicitly changes this instruction. Re-read the latest main SHA before each write and use a fast-forward/expected-SHA-safe update. Never force-push. Do not deploy to Hostinger/Production until the owner explicitly approves after completion.
+
+ 
+
+## 18. Company room inventory and booking concurrency — 2026-11-17
+
+Company-managed properties now have workspace-scoped room inventory endpoints and room-associated photo uploads. The server enforces workspace membership, company view/update permission, audit logging, room/property ownership, booking-history protection, minimum one room, and room-derived price/capacity invariants.
+
+Public search and capacity filters calculate remaining spots from active rooms and approved booked beds; individual Owner and Admin availability changes lock the property to serialize with booking approvals. Changing property type is blocked while pending/approved booking requests exist, preventing a request from bypassing the original student-housing eligibility policy.
+
+This is not marked acceptance-complete until tests, migrations, MySQL/SQLite CI, Flutter integration and staging verification are run. No Production migration or deployment has been performed.
