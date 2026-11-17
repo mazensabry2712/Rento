@@ -539,3 +539,12 @@ The public search availability SQL now calculates remaining spots from all room 
 Company property edits cannot overwrite room-derived `monthly_price`, `capacity`, or `rooms_count` with different values; update the room inventory instead. Pending booking requests also prevent changing `property_type`, preserving the original gender/audience rules for requests already in flight.
 
 **Verification status:** source changes only; no Tests/Pint/build/migrations were executed and no deployment was performed.
+
+ 
+
+### Room inventory lifecycle and media visibility clarification — 2026-11-17
+
+- Existing room-based properties may add more rooms after prior bookings exist. The legacy-to-room transition remains blocked once any legacy booking history exists, because those bookings have no room selection snapshot.
+- A room with any booking history cannot be deleted. A room with photos cannot be deleted until those photos are removed from the property photo endpoint. The last room cannot be deleted.
+- Public property media lists omit photos attached to inactive rooms when room inventory is loaded. Public direct photo URLs for inactive rooms return 404. Owner/Admin/authorized company management routes remain available for room administration.
+- Adding/removing/updating room inventory re-syncs the property-level minimum room price, student capacity, and availability from active rooms.
