@@ -111,6 +111,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/profile/change-password', ChangePasswordController::class)->middleware('throttle:5,1')->name('profile.password.change');
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::get('/support/tickets', [SupportTicketController::class, 'index'])->name('support.tickets.index');
+        Route::get('/support/tickets/{ticket}/attachments/{attachment}', [SupportTicketController::class, 'downloadAttachment'])
+            ->whereNumber('ticket')->whereNumber('attachment')->name('support.tickets.attachments.download');
         Route::get('/support/tickets/{ticket}', [SupportTicketController::class, 'show'])->whereNumber('ticket')->name('support.tickets.show');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->middleware('throttle:10,1')->name('profile.avatar.update');
@@ -230,6 +232,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::prefix('support-tickets')->name('support-tickets.')
                 ->controller(AdminSupportTicketController::class)->group(function (): void {
                     Route::get('/', 'index')->name('index');
+                    Route::get('/{ticket}/attachments/{attachment}', 'downloadAttachment')
+                        ->whereNumber('ticket')->whereNumber('attachment')->name('attachments.download');
                     Route::get('/{ticket}', 'show')->whereNumber('ticket')->name('show');
                     Route::patch('/{ticket}', 'update')->whereNumber('ticket')->name('update');
                 });
