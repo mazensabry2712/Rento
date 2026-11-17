@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\BrokerCommissionOffer;
+use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ class AdminBrokerCommissionOfferController extends Controller
 
     private function review(Request $request, BrokerCommissionOffer $offer, string $status, ?string $reason = null): JsonResponse
     {
-        DB::transaction(function () use ($request, $offer, $status, $reason): void {
+        $reviewedOffer = DB::transaction(function () use ($request, $offer, $status, $reason): BrokerCommissionOffer {
             $locked = BrokerCommissionOffer::query()->lockForUpdate()->findOrFail($offer->id);
             if ($locked->review_status !== 'pending') {
                 throw new ConflictHttpException('This broker offer has already been reviewed.');
@@ -58,14 +59,36 @@ class AdminBrokerCommissionOfferController extends Controller
                 'reviewed_at' => now(),
                 'review_notes' => $reason,
             ])->save();
+
+            return $locked;
         });
+
+        $broker = $reviewedOffer->broker()->first();
+        if ($broker !== null) {
+            app(NotificationDispatcher::class)->send(
+                $broker,
+                $status === 'approved' ? 'broker_commission_offer_approved' : 'broker_commission_offer_rejected',
+                $status === 'approved' ? 'تم اعتماد عرض العمولة' : 'تم رفض عرض العمولة',
+                $status === 'approved'
+                    ? 'تم اعتماد نسبة العمولة المقترحة للحالة المعروضة فقط. لا ينشئ الاعتماد استحقاقًا ماليًا أو عملية دفع.'
+                    : 'تم رفض عرض العمولة. السبب: '.($reason ?? 'يرجى مراجعة العرض والتواصل مع الإدارة عند الحاجة.'),
+                [
+                    'offer_id' => (string) $reviewedOffer->id,
+                    'review_status' => $status,
+                    'offered_percentage' => (string) $reviewedOffer->offered_percentage,
+                    'property_id' => $reviewedOffer->property_id === null
+                        ? null
+                        : (string) $reviewedOffer->property_id,
+                ],
+            );
+        }
 
         return response()->json([
             'success' => true,
             'message' => $status === 'approved'
                 ? 'Broker commission offer approved for the reviewed case.'
                 : 'Broker commission offer rejected.',
-            'data' => ['offer' => $offer->fresh()],
+            'data' => ['offer' => $reviewedOffer->fresh()],
         ]);
     }
 }
