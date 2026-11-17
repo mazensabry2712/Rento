@@ -1084,3 +1084,23 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 
 **Document Control:** DOC/31 v2.4 — Implementation & Verification Snapshot — Production Release Not Approved.  
 **يُرجع إلى القسم 17 لتمييز الموجود في الكود عن المتحقق منه، وإلى القسم 18 للقرارات المفتوحة. نجاح SQLite المحلي لا يغني عن MySQL وStaging وFlutter Contract وBackup/Rollback، ولا يجيز النشر إلى Production.**
+
+ 
+
+## 21. Company room inventory authorization
+
+Company-managed room inventory is part of `company.properties`, not the individual Owner API.
+
+| Action | Route family | Required permission | Guard / audit behavior |
+|---|---|---|---|
+| List rooms | `GET /company/workspaces/{company}/properties/{property}/rooms` | `company.properties.view` | Company workspace middleware; property must belong to company |
+| Create room | `POST /company/workspaces/{company}/properties/{property}/rooms` | `company.properties.update` | Re-lock active workspace and property; audit `company.property_room_created` |
+| Update room | `PATCH /company/workspaces/{company}/properties/{property}/rooms/{room}` | `company.properties.update` | Re-lock workspace/property/room; audit `company.property_room_updated` |
+| Delete room | `DELETE /company/workspaces/{company}/properties/{property}/rooms/{room}` | `company.properties.update` | Cannot delete room with booking history or final room; audit `company.property_room_deleted` |
+| Upload room photos | `POST /company/workspaces/{company}/properties/{property}/photos` | `company.properties.update` | Validate selected room belongs to exact company property; audit photo IDs and room ID |
+
+All mutations call `CompanyWorkspaceMutationGuard::lockActiveWorkspace` inside the same transaction as the property/room mutation. The company is locked before property and room records, preserving the established workspace lock order. The room/photo API does not grant access through `/owner/properties`; company listings remain isolated from individual-owner endpoints.
+
+Property-level rent/capacity/room-count values are treated as derived when room inventory exists. Staff must update the room record instead of changing those values directly. No additional permission key is introduced; the existing property view/update permissions remain the source of authorization.
+
+**Verification:** code paths added to `main`; not yet covered by current-batch automated tests or staging checks.
