@@ -3462,6 +3462,182 @@
               ]
             }
           }
+        },
+        {
+          "name": "12 - Admin Reply To Owner's Ticket",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/support-tickets/{{owner_support_ticket_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reply\": \"Your registered-account support request has been reviewed by RENTO support.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Ticket reply was saved\", function () { pm.expect(pm.response.json().data.ticket.admin_reply).to.include(\"reviewed\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 - Owner Verify Reply Notification",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/notifications?is_read=0",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "const ticketId = String(pm.collectionVariables.get(\"owner_support_ticket_id\"));",
+                  "const found = (json.data || []).some(item => item.type === \"support_ticket_replied\" && String(item.data?.ticket_id) === ticketId);",
+                  "pm.test(\"Support reply notification is present\", function () { pm.expect(found).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 - Admin Resolve Owner's Ticket",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/support-tickets/{{owner_support_ticket_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"resolved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Ticket is resolved\", function () { pm.expect(pm.response.json().data.ticket.status).to.eql(\"resolved\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 - Owner Verify Status Notification",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/notifications?is_read=0",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "const ticketId = String(pm.collectionVariables.get(\"owner_support_ticket_id\"));",
+                  "const found = (json.data || []).some(item => item.type === \"support_ticket_status_updated\" && String(item.data?.ticket_id) === ticketId && item.data?.status === \"resolved\");",
+                  "pm.test(\"Support status notification is present\", function () { pm.expect(found).to.eql(true); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
