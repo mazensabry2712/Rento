@@ -17,7 +17,7 @@ class PropertyPhotoController extends Controller
 {
     public function owner(Request $request, int $property, int $photo): Response
     {
-        $property = $request->user()->properties()->findOrFail($property);
+        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
         $propertyPhoto = $property->photos()->findOrFail($photo);
 
         return $this->privatePhotoResponse($propertyPhoto);
