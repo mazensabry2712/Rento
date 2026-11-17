@@ -629,3 +629,18 @@ When an Admin replies to or changes the status of a ticket belonging to a regist
 - `support_ticket_replied`: opens the user's support ticket detail to read the reply.
 - `support_ticket_status_updated`: informs the user of the new status.
 Payload includes `ticket_id`, `ticket_reference`, and `status`; it does not expose other ticket records. Anonymous guest tickets remain admin-manageable, but have no account to receive a notification.
+
+
+## Support Tickets — Attachments and Triage (2026-11-17)
+
+The existing POST /api/v1/support/tickets endpoint remains the submission URI for both guests and authenticated users. It accepts optional category and attachments fields. Category values: general, account, verification, property, booking, payment, technical, other. Omitted category defaults to general. Priority is assigned server-side as normal and cannot be set by the submitter.
+
+Attachments are optional and limited to three files per ticket. Each file must be JPG, JPEG, PNG or PDF and no larger than 5 MB. Files are stored on the private local disk. The API stores metadata separately and never returns the storage path or a public file URL. An authenticated ticket owner can list attachment metadata in GET /api/v1/support/tickets/{ticket} and download an attachment through GET /api/v1/support/tickets/{ticket}/attachments/{attachment}. A guest-submitted attachment is accessible only to authorized Admin staff because the guest has no account-bound ticket history.
+
+Admin ticket operations:
+- GET /api/v1/admin/support-tickets accepts status, category and priority filters plus search.
+- GET /api/v1/admin/support-tickets/{ticket} returns ticket details, the assigned Admin and attachment metadata with protected download links.
+- PATCH /api/v1/admin/support-tickets/{ticket} accepts status, category, priority, assigned_admin_id and/or reply. Assignment is restricted to approved legacy Admin accounts. Replying automatically assigns the current Admin unless an explicit assignee value is included.
+- GET /api/v1/admin/support-tickets/{ticket}/attachments/{attachment} downloads a private attachment after Admin authorization.
+
+The database change adds category/priority fields and a support_ticket_attachments table without changing existing ticket rows. These source updates remain unverified until the owner runs migrations and the requested checks.
