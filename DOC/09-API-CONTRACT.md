@@ -644,3 +644,14 @@ Admin ticket operations:
 - GET /api/v1/admin/support-tickets/{ticket}/attachments/{attachment} downloads a private attachment after Admin authorization.
 
 The database change adds category/priority fields and a support_ticket_attachments table without changing existing ticket rows. These source updates remain unverified until the owner runs migrations and the requested checks.
+
+
+### Admin Support Ticket Inbox — UI and Assignee Lookup (2026-11-17)
+
+The internal Admin dashboard includes `/admin/support-tickets` with status/category/priority/search filters, paginated results, ticket details, customer contact data, private attachment downloads, and a triage form for category, priority, status, assignment and reply. The page uses the existing scoped Admin Bearer token transport.
+
+- `GET /api/v1/admin/support-tickets/assignees` returns approved legacy Admin accounts (`id`, `full_name`, `email`) and `current_admin_id` for the assignment selector.
+- The inbox list/detail/update/download endpoints remain under the existing `auth:sanctum`, `account.approved`, `role:admin`, and `admin.activity` boundary.
+- Replies and actual status transitions trigger the existing registered-user notification events. Guest tickets remain Admin-only for history and attachment access.
+
+The Admin UI and API are source-implemented. Do not treat them as release-verified until the owner runs the requested build/tests and checks the real browser flow.
