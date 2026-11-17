@@ -667,3 +667,12 @@ Identity-card review is deliberately separate from Student enrollment verificati
 ### Public Contact Settings Dashboard — 2026-11-17
 
 The internal Admin dashboard includes `بيانات التواصل` at `/admin/contact-settings`. It reads and updates the existing `GET/PUT /api/v1/admin/contact-settings` contract and displays a public-link preview. Supported values are WhatsApp phone/HTTPS URL, support email, Facebook, Instagram and TikTok HTTPS URLs. Empty fields clear the saved public value. The public client contract remains `GET /api/v1/contact`; this Admin screen does not change or replace that endpoint.
+
+
+### Kashier Payment Monitor and Broker Offer Review — 2026-11-17
+
+The internal Admin dashboard now exposes:
+- `/admin/payments`: read-only status/date filters and paginated payment monitoring using `GET /api/v1/admin/payments`; detail view uses `GET /api/v1/admin/payments/{payment}`. The UI displays allowlisted transaction fields and safe webhook-event metadata only. It does not display raw webhook payloads, signatures, API keys, or checkout URLs, and has no collect/refund/retry controls.
+- `/admin/broker-offers`: status filters, broker/property/terms details, and approve/reject actions using the existing Admin broker-commission-offer endpoints. Approval is only for the reviewed case; it does not create a payable ledger entry or start a payment.
+
+These screens make the existing Admin APIs operable but do not resolve the financial decisions or merchant gates in DOC/28 and DOC/34. The payment feature remains disabled until those decisions and external Kashier configuration are approved. Source UI has not been browser/build/test verified in this batch.
