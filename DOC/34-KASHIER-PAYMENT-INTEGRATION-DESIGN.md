@@ -256,3 +256,8 @@ No code should create a financial obligation from the existing commission estima
 | Production deployment | Not performed |
 
 This document is a design and decision record. It does not claim a payment integration is already implemented or active.
+
+
+## 12. Related requested product scope
+
+Kashier's approved payment architecture must be implemented only against the feature and business-policy gates in [DOC/35 — Requested API Scope & Acceptance](35-REQUESTED-API-SCOPE-AND-ACCEPTANCE.md) and the open decisions in [DOC/28 — Business Decisions](28-BUSINESS-DECISIONS.md). The selection of Kashier does not approve the student fee, deposit collection, commission payer, owner settlement, payment timing or refund/custody model.
