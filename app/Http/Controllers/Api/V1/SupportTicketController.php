@@ -145,6 +145,11 @@ class SupportTicketController extends Controller
                 ]);
 
                 foreach ($validated['attachments'] ?? [] as $file) {
+                    $checksum = hash_file('sha256', $file->getPathname());
+                    if (! is_string($checksum)) {
+                        throw new RuntimeException('The support attachment checksum could not be calculated.');
+                    }
+
                     $path = $file->store('support-tickets/'.$ticket->id, 'local');
 
                     if (! is_string($path)) {
@@ -163,6 +168,7 @@ class SupportTicketController extends Controller
                         'original_name' => $originalName,
                         'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
                         'size_bytes' => $file->getSize() ?? 0,
+                        'checksum_sha256' => $checksum,
                     ]);
                 }
 
