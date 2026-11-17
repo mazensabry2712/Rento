@@ -15,7 +15,7 @@ class OwnerPropertyRoomController extends Controller
 {
     public function index(Request $request, int $property): JsonResponse
     {
-        $property = $request->user()->properties()->findOrFail($property);
+        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
 
         return response()->json([
             'success' => true,
