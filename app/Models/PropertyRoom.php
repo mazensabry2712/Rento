@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'property_id',
     'name',
     'monthly_price',
+    'pricing_unit',
     'beds_count',
     'has_window',
     'has_balcony',
