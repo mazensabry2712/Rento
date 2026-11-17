@@ -193,3 +193,15 @@ Provider selection remains approved (BD-40..BD-42). The following additional dec
 - Approved as requirements to design: guest browsing, Google sign-in, profile completion, private ID uploads, student education fields, optional contact numbers, per-room details/media, owner two-tab dashboard, support and public social links, Kashier as selected provider.
 - Not yet approved for implementation: religion and religious listing preference, final deposit-offer mechanics, exact release-one payable amount/trigger, release-two percentage coexistence, room/bed reservation semantics, gender eligibility policy details, guest support-ticket rules and exact-address disclosure.
 - No item in this new brief should be marked implemented until code, migrations, tests, API contract and environment checks exist.
+
+
+## 10. Implementation vs approval status — 2026-11-17
+
+The requested backend/API work has been added incrementally on `main` (guest-safe details, Google onboarding, education/contact fields, private identity and student-verification documents with restricted resubmission, room inventory/media, matching-gender checks, owner dashboard, support/contact settings, broker offer review and Kashier checkout/webhook plumbing). This technical implementation does **not** resolve outstanding business, finance or legal approvals above.
+
+- Religion and religious listing preferences remain excluded.
+- Kashier student checkout is feature-flagged off by default until merchant credentials, Live methods, payable trigger, refund and legal role are approved.
+- Release-two percentages and broker offer approvals do not create payable ledger entries by themselves.
+- Owner statistics count approved booking requests, not confirmed residents.
+- WhatsApp/social URLs are Admin-managed but actual business contact values still need to be entered.
+- Guest action continuation after Google login requires client-side Flutter state/handoff.
