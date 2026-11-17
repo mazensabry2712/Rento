@@ -36,6 +36,11 @@ class StudentVerificationController extends Controller
             throw new RuntimeException('The student verification document is missing.');
         }
 
+        $checksum = hash_file('sha256', $document->getPathname());
+        if (! is_string($checksum)) {
+            throw new RuntimeException('The student verification document checksum could not be calculated.');
+        }
+
         $disk = 'local';
 
         $storedDocumentPath = $document->store(
@@ -48,7 +53,7 @@ class StudentVerificationController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($user, $document, $storedDocumentPath, $disk): void {
+            DB::transaction(function () use ($user, $document, $storedDocumentPath, $disk, $checksum): void {
                 $lockedUser = \App\Models\User::query()->lockForUpdate()->findOrFail($user->id);
 
                 $lockedProfile = $lockedUser->studentProfile()->firstOrFail();
@@ -75,6 +80,7 @@ class StudentVerificationController extends Controller
                     'original_name' => basename($document->getClientOriginalName()),
                     'mime_type' => $document->getMimeType() ?? 'application/octet-stream',
                     'size_bytes' => $document->getSize() ?? 0,
+                    'checksum_sha256' => $checksum,
                     'review_status' => 'pending',
                 ]);
 
