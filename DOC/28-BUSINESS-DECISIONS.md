@@ -209,3 +209,9 @@ The requested backend/API work has been added incrementally on `main` (guest-saf
 - Owner statistics count approved booking requests, not confirmed residents.
 - WhatsApp/social URLs are Admin-managed but actual business contact values still need to be entered.
 - Guest action continuation after Google login requires client-side Flutter state/handoff.
+
+ 
+
+**Deposit migration note:** a legacy row with no deposit amount receives the new default amount equal to monthly rent while its existing free-text terms remain intact. Terms by themselves do not change the default into an amount offer; an explicitly supplied fixed amount is the offer. This preserves the approved BD-20 simple fixed-amount/optional-terms model while satisfying the rent-based default requested for new listings.
+
+**Pending account FCM note:** device tokens may be registered during normal registration, Google completion, or restricted pending document-retry login. No normal application access token is issued by registering an FCM device.
