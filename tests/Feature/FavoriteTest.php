@@ -105,7 +105,7 @@ it('does not allow pending accounts to use favorites', function () {
 });
 
 it('lets a student favorite an approved property', function () {
-    $student = User::factory()->student()->create();
+    $student = User::factory()->student()->create(['gender' => 'male']);
     $property = favoritableProperty();
 
     $this->withToken(favoriteToken($student))
