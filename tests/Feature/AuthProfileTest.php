@@ -58,6 +58,47 @@ it('updates full name, phone and governorate while ignoring protected profile fi
         ->and($user->national_id)->not->toBe('29501019999999');
 });
 
+it('allows students to privately update their optional smoking status', function () {
+    $student = User::factory()->create(['role' => 'student']);
+    $student->studentProfile()->create([
+        'university' => 'جامعة أسيوط',
+        'college' => 'كلية الحاسبات والمعلومات',
+        'academic_year' => '4',
+    ]);
+    $token = $student->createToken('profile-device');
+
+    $this->withToken($token->plainTextToken)
+        ->patchJson('/api/v1/profile', ['smoking_status' => 'non_smoker'])
+        ->assertOk()
+        ->assertJsonPath('data.user.student_profile.smoking_status', 'non_smoker');
+
+    $this->assertDatabaseHas('student_profiles', [
+        'user_id' => $student->id,
+        'smoking_status' => 'non_smoker',
+    ]);
+});
+
+it('rejects invalid smoking status values and smoking status updates from non-students', function () {
+    $student = User::factory()->create(['role' => 'student']);
+    $student->studentProfile()->create([
+        'university' => 'جامعة أسيوط',
+        'college' => 'كلية الحاسبات والمعلومات',
+        'academic_year' => '4',
+    ]);
+
+    $this->withToken($student->createToken('student-device')->plainTextToken)
+        ->patchJson('/api/v1/profile', ['smoking_status' => 'sometimes'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('smoking_status');
+
+    $tenant = User::factory()->create(['role' => 'tenant']);
+
+    $this->withToken($tenant->createToken('tenant-device')->plainTextToken)
+        ->patchJson('/api/v1/profile', ['smoking_status' => 'smoker'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('smoking_status');
+});
+
 it('uploads a profile avatar privately from the user profile endpoint', function () {
     Storage::fake('public');
     Storage::fake('all_photos');
