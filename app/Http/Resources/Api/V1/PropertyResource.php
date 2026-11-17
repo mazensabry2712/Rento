@@ -48,8 +48,11 @@ class PropertyResource extends JsonResource
             'capacity' => $this->capacity,
             'available_spots' => $this->when(
                 $this->capacity !== null
-                    && array_key_exists('approved_booked_beds_count', $this->resource->getAttributes()),
-                fn (): int => max(0, (int) $this->capacity - (int) $this->approved_booked_beds_count),
+                    || ($this->resource->relationLoaded('rooms') && $this->rooms->isNotEmpty()),
+                fn (): int => $this->resource->relationLoaded('rooms') && $this->rooms->isNotEmpty()
+                    ? max(0, (int) $this->rooms->where('is_active', true)->sum('beds_count')
+                        - (int) $this->rooms->where('is_active', true)->sum('approved_booked_beds_count'))
+                    : max(0, (int) $this->capacity - (int) ($this->approved_booked_beds_count ?? 0)),
             ),
             'housing_type' => $this->housing_type,
             'status' => $this->status,
@@ -118,9 +121,7 @@ class PropertyResource extends JsonResource
                 'is_cover' => $photo->is_cover,
             ])->all()),
             'rooms' => $this->whenLoaded('rooms', fn (): array => $this->rooms->where('is_active', true)->map(function ($room) use ($request): array {
-                $occupiedBeds = (int) $room->bookings()
-                    ->where('status', 'approved')
-                    ->sum('beds_count');
+                $occupiedBeds = (int) ($room->approved_booked_beds_count ?? 0);
 
                 return [
                     'id' => $room->id,
