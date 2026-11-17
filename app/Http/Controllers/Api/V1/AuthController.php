@@ -106,6 +106,14 @@ class AuthController extends Controller
                     ]);
                 }
 
+                if (filled($validated['fcm_token'] ?? null)) {
+                    app(FcmDeviceTokenManager::class)->register(
+                        $user,
+                        $validated['fcm_token'],
+                        $validated['device_name'] ?? 'rento-registration',
+                    );
+                }
+
                 return $user->load('studentProfile');
             });
 
