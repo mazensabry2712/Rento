@@ -194,6 +194,7 @@ class AdminSupportTicketController extends Controller
                     'name' => $attachment->original_name,
                     'mime_type' => $attachment->mime_type,
                     'size_bytes' => $attachment->size_bytes,
+                    'checksum_sha256' => $attachment->checksum_sha256,
                     'download_url' => route('api.v1.admin.support-tickets.attachments.download', [
                         $ticket->id,
                         $attachment->id,
