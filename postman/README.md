@@ -42,3 +42,6 @@ The environment defaults to `http://rento.test/api/v1` for Laravel Herd. When us
 5. Run **07–09** with the Admin token to filter tickets, inspect attachments, assign/triage and reply. The Admin download request requires an attachment ID captured by the Admin detail request.
 
 Support attachments are stored privately. A guest has no account-owned ticket history; guest uploads are available to authorized Admin staff only. The collection-level base_url override has been removed so the selected environment's base_url is used. The included local environment points to Laravel Herd at http://rento.test/api/v1; change it to http://127.0.0.1:8000/api/v1 only when using php artisan serve.
+
+
+6. Run **12–15** with the Admin and approved Owner tokens to verify that an Admin reply triggers `support_ticket_replied`, and a later status change triggers `support_ticket_status_updated` in the Owner's unread notifications. Keep the Owner account approved and unblocked until these requests finish.
