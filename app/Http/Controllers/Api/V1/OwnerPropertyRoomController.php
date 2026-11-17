@@ -193,7 +193,15 @@ class OwnerPropertyRoomController extends Controller
         }
 
         if ($property->property_type === 'student') {
-            $attributes['capacity'] = (int) (clone $activeRooms)->sum('beds_count');
+            $capacity = (int) (clone $activeRooms)->sum('beds_count');
+            $occupied = (int) $property->bookings()
+                ->where('status', 'approved')
+                ->sum('beds_count');
+
+            $attributes['capacity'] = $capacity;
+            $attributes['availability_status'] = $capacity > 0 && $occupied < $capacity
+                ? 'available'
+                : 'rented';
         }
 
         $property->forceFill($attributes)->save();
