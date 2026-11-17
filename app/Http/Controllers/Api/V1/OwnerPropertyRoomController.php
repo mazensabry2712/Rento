@@ -68,7 +68,9 @@ class OwnerPropertyRoomController extends Controller
                 throw new ConflictHttpException('Room pricing unit cannot change after booking history exists.');
             }
 
-            if (($validated['is_active'] ?? true) === false && $lockedRoom->bookings()->where('status', 'approved')->exists()) {
+            if (array_key_exists('is_active', $validated)
+                && ! filter_var($validated['is_active'], FILTER_VALIDATE_BOOLEAN)
+                && $lockedRoom->bookings()->where('status', 'approved')->exists()) {
                 throw new ConflictHttpException('A room with current approved bookings cannot be deactivated.');
             }
 
@@ -148,7 +150,7 @@ class OwnerPropertyRoomController extends Controller
      */
     private function payload(PropertyRoom $room): array
     {
-        $occupied = (int) $room->bookings()->where('status', 'approved')->sum('beds_count');
+        $occupied = (int) ($room->approved_booked_beds_count ?? 0);
 
         return [
             'id' => $room->id,
@@ -192,13 +194,16 @@ class OwnerPropertyRoomController extends Controller
             }
         }
 
-        if ($property->property_type === 'student') {
+        if ($property->rooms()->exists()) {
             $capacity = (int) (clone $activeRooms)->sum('beds_count');
             $occupied = (int) $property->bookings()
                 ->where('status', 'approved')
                 ->sum('beds_count');
 
-            $attributes['capacity'] = $capacity;
+            if ($property->property_type === 'student') {
+                $attributes['capacity'] = $capacity;
+            }
+
             $attributes['availability_status'] = $capacity > 0 && $occupied < $capacity
                 ? 'available'
                 : 'rented';
