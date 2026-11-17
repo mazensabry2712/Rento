@@ -21,9 +21,17 @@ class PublicContactController extends Controller
                 $whatsapp = $whatsappValue;
             } else {
                 $digits = preg_replace('/\\D+/', '', $whatsappValue);
-                $whatsapp = is_string($digits) && $digits !== ''
-                    ? 'https://wa.me/'.$digits
-                    : null;
+                if (is_string($digits) && $digits !== '') {
+                    if (str_starts_with($digits, '00')) {
+                        $digits = substr($digits, 2);
+                    } elseif (str_starts_with($digits, '0')) {
+                        $digits = '20'.substr($digits, 1);
+                    } elseif (preg_match('/\\A1[0125][0-9]{8}\\z/', $digits) === 1) {
+                        $digits = '20'.$digits;
+                    }
+
+                    $whatsapp = 'https://wa.me/'.$digits;
+                }
             }
         }
 
