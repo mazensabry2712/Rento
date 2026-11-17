@@ -78,6 +78,7 @@ class OwnerPropertyController extends Controller
     {
         $property = $request->user()
             ->properties()
+            ->whereNull('company_id')
             ->with(['photos', 'amenities', 'rooms.photos'])
             ->withApprovedBookingsCount()
             ->findOrFail($property);
