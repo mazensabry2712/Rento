@@ -28,6 +28,7 @@ class StoreBookingRequest extends FormRequest
                         ->where('status', 'approved')
                         ->where('is_approved', true)
                         ->where('availability_status', 'available')
+                        ->where('is_hidden', false)
                         ->whereNull('deleted_at')
                         ->when(
                             $this->user()?->role === UserRole::Tenant,
