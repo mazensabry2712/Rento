@@ -1,6 +1,6 @@
 # RENTO — Business Decisions & Open Questions
 
-**Snapshot date:** 2026-11-16  
+**Snapshot date:** 2026-11-17  
 **Purpose:** Keep product, finance, operations and legal rules explicit before they become code.
 
 > القرارات أدناه تجمع ما هو موثق ومعتمد حاليًا، وما لا يزال يحتاج اعتمادًا. لا تعتبر أي توصية افتراضية موافقة من صاحب المنتج. راجع DOC/13 للاحتفاظ بسجل القرارات التاريخي، وحدث هذا الملف عند أي اعتماد جديد.
@@ -48,7 +48,7 @@
 | BDQ-07 | Who confirms the lease and the check-in handover? | Specify owner, tenant and optional Admin evidence/confirmation. | Rental/Check-in |
 | BDQ-08 | What makes a rental complete? | Use check-out confirmation and final settlement rules; do not infer from date alone. | Reviews/commission/refunds |
 | BDQ-09 | Contract form and electronic signatures? | Obtain Egyptian legal review; define versioning, consent evidence, witnesses and enforceability. | Contracts |
-| BDQ-10 | Payment gateway provider? | Select an Egypt-supported provider based on settlement, refunds, recurring payments, fees and compliance. | Payment integration |
+| BDQ-10 | Kashier merchant readiness and enabled payment methods? | Confirm Live activation, account-specific wallet/Fawry methods, webhook configuration and the required API-key permissions. | Payment integration go-live |
 | BDQ-11 | Who pays gateway fees and RENTO commission? | Explicitly define payer, calculation basis, VAT/taxes if applicable, and timing. | Finance |
 | BDQ-12 | Deposit holding/collection model? | Decide whether RENTO collects/holds the deposit or records off-platform payment only. | Deposit finance |
 | BDQ-13 | Deposit deduction/refund policy? | Define inspection evidence, damage dispute window, partial deductions and deadlines. | Refund/check-out |
@@ -103,7 +103,7 @@ For each new approval append a row here with:
 | BDQ-26 | Age eligibility and lease capacity | Egyptian Civil Code Article 44 states full age at 21 Gregorian years. Registration currently has no DOB/age field. | Define browsing/request/lease-signing eligibility, guardian/legal representative workflow and minimum data collection after counsel review. |
 | BDQ-27 | Personal data compliance | RENTO stores national ID (encrypted), identity/contact data, student verification documents, device tokens and activity logs. | Determine controller/processor roles, lawful bases, notices/consents, retention/deletion, DPO, PDPC license/permits, incident response and international transfer requirements. |
 | BDQ-28 | RENTO's legal service role | Product may act as listing/lead facilitator, broker-like intermediary, contracting facilitator or payment intermediary depending on actual workflow. | Approve one accurate description of RENTO's service, responsibilities, fee disclosure, complaint handling and contractual liability. |
-| BDQ-29 | Payment role and custody | No payment gateway or collection model has been selected. | Decide whether payment is off-platform or handled by a licensed PSP; do not hold/transfer funds pending legal and CBE review. |
+| BDQ-29 | Payment role and custody | Kashier is the selected gateway; RENTO's collection, custody, settlement and transfer role is not yet approved. | Decide whether RENTO collects only its own fees or handles funds for owners/renters; do not hold/transfer funds pending legal and CBE review. |
 | BDQ-30 | Electronic lease acceptance | A click/OTP confirmation is not automatically the same as every regulated digital-signature process. | Counsel to specify acceptable evidence, identity assurance, signature provider, archiving and enforceability under Law 15/2004 and relevant rules. |
 | BDQ-31 | New vs legacy rent law | Law 164/2025 concerns specified existing lease relationships governed by older rent statutes; new rental contracts require their own legal classification. | Counsel to define supported contract types and avoid reusing legacy-rent templates/policies for new leases. |
 | BDQ-32 | Company and tax readiness | No company registration, commercial activity, invoicing/tax review is recorded in repository. | Confirm entity, licensed activities, tax registration, invoices/receipts and VAT/tax treatment with Egyptian counsel/accountant. |
@@ -152,3 +152,15 @@ The full design and open decision register are in [DOC/31 — Company Workspace 
 | BDQ-38 | Treat company limits/plans as future entitlements; do not assume pricing, quotas or billing rules. | Pending commercial decision |
 
 Do not interpret the remaining proposals in this section as approved product policy. The current MVP implements only the explicitly confirmed scope; Primary Owner transfer, property ownership semantics, booking snapshots, limits/plans and billing/retention decisions remain blocked until approved. See DOC/31 for the code snapshot and release gates.
+
+
+## 9. Kashier payment provider decision — 2026-11-17
+
+| ID | Area | Approved rule | Implementation note |
+|---|---|---|---|
+| BD-40 | Payment gateway | Kashier (كاشير) is the approved payment gateway for RENTO. | Provider selection approved after official documentation review; implement through server-side Payment Sessions v3 and Hosted Checkout. Merchant Live activation and enabled methods are not yet verified. See DOC/34. |
+| BD-41 | Payment architecture | Laravel owns payable amount calculation, payment records, provider credentials, webhook verification and final payment state. Flutter receives only a local payment reference and checkout hand-off. | Approved design; additive API contract only. No payment code or schema has been implemented yet. |
+| BD-42 | Payment confirmation | A customer redirect, browser message or Flutter callback is not proof of payment. Verify through a valid Kashier webhook or server-side session verification. | Required security rule in DOC/34; implementation pending. |
+
+The provider decision does **not** approve a specific payable item, price, commission payer, deposit-custody model, refund policy, owner payout model or RENTO's regulatory role. These remain open under BDQ-11 through BDQ-15 and BD-29. The requested student fee/discount must be finalized before the backend creates an actual charge.
+
