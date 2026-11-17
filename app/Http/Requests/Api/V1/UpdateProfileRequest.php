@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Http\\Requests\\Api\\V1;
+namespace App\Http\Requests\Api\V1;
 
-use App\\Enums\\UserRole;
-use App\\Rules\\EgyptianMobilePhone;
+use App\Enums\UserRole;
+use App\Rules\EgyptianMobilePhone;
 
-use Illuminate\\Foundation\\Http\\FormRequest;
-use Illuminate\\Validation\\Rule;
-use Illuminate\\Validation\\Validator;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateProfileRequest extends FormRequest
 {
