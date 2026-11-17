@@ -275,3 +275,21 @@ The backend now contains the initial additive Kashier integration:
 - Checkout is gated by RENTO_STUDENT_FEE_ENABLED=false by default and requires HTTPS redirect/webhook URLs and merchant credentials.
 
 **Still blocked:** exact enabled Live payment methods, Fawry activation, Google/Flutter return flow, merchant webhook registration, approved finance/legal charge policy, refund/payout ledger, actual Live smoke tests and Staging sign-off. No tests were run for the current batch per owner instruction.
+
+
+## 14. Current API contract verification — 2026-11-17
+
+The current service implementation follows Kashier's v3 Hosted Checkout contract:
+- `POST /v3/payment/sessions` with server-only Secret Key and API Key; `merchantRedirect` is URL-encoded as required by the current API reference.
+- `GET /v3/payment/sessions/{sessionId}/payment` checks session ID, merchant ID, merchant order reference, exact amount and currency before a pending payment is reconciled.
+- `GET /v2/merchants/{MID}/paymentMethods` determines account entitlement; the session's `allowedMethods` is restricted to methods enabled for the merchant.
+- Webhook receiver validates the HMAC signature from `x-kashier-signature` using the Payment API Key, processes documented events (`pay`, `authorize`, `capture`, `refund`, `partial_refund`, `void`, `reject`, `reversal`) and stores idempotency fingerprints. Only captured/paid results are marked `paid`; `AUTHORIZED` is not treated as settlement.
+
+Current official references:
+- [Create payment session](https://developers.kashier.io/docs/api-reference/payment-sessions/createPaymentSession)
+- [Get payment session](https://developers.kashier.io/docs/api-reference/payment-sessions/getPaymentSession)
+- [Get payment session by ID](https://developers.kashier.io/docs/api-reference/payment-sessions/getPaymentSessionById)
+- [Merchant enabled payment methods](https://developers.kashier.io/docs/api-reference/checkout-reference-data/getMerchantPaymentMethods)
+- [Webhook signature and event handling](https://developers.kashier.io/docs/webhooks)
+
+Checkout remains disabled by default. Live credentials, webhook registration, merchant Fawry entitlement, finance/legal approvals, Flutter redirect UX, refund operations and Live smoke tests remain open. No tests were run for this code batch per owner instruction.
