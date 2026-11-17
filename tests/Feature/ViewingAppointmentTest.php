@@ -5,7 +5,6 @@ use App\Models\User;
 use App\Models\ViewingAppointment;
 use App\Models\ViewingSlot;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Support\Carbon;
 
 uses(LazilyRefreshDatabase::class);
 
