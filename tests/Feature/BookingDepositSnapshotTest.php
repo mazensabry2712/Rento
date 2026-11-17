@@ -29,6 +29,7 @@ it('keeps the fixed deposit amount and terms unchanged in a booking after the ow
         'reviewed_at' => now(),
         'availability_status' => 'available',
         'deposit_amount' => 1500,
+        'deposit_is_offer' => true,
         'deposit_terms' => 'Original deposit terms.',
     ]);
 
