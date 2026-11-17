@@ -49,6 +49,7 @@ class AdminIdentityDocumentController extends Controller
                 'original_name' => $document->original_name,
                 'mime_type' => $document->mime_type,
                 'size_bytes' => (int) $document->size_bytes,
+                'checksum_sha256' => $document->checksum_sha256,
                 'created_at' => $document->created_at,
                 'reviewed_at' => $document->reviewed_at,
                 'reviewed_by_admin' => $document->reviewedByAdmin ? [
