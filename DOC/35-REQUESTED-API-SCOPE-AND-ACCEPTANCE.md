@@ -1,0 +1,294 @@
+# RENTO — Requested API Scope & Acceptance Specification
+
+**Date:** 2026-11-17  
+**Scope:** Laravel REST API + internal Admin workflows required by the latest product brief.  
+**Baseline:** Current reviewed code baseline remains `4948a152a2ccc371a1636f1976d4311c4518703e`; subsequent main commits reviewed in this task are documentation-only.  
+**Status:** Specification and planning only. No application code, schema, Flutter client, production service or payment processing was changed by this document.
+
+> This is the authoritative implementation brief for the newly requested scope. It supplements DOC/09 (API contract), DOC/18 (screen-field mapping), DOC/24 (task tracker), DOC/26 (implementation plan), DOC/28 (business decisions), and DOC/34 (Kashier payment design). Any item marked Proposed/Blocked is not an existing API feature.
+
+## 1. Non-negotiable implementation rules
+
+1. Backend/API work only. Flutter is an existing client; coordinate contract changes but do not modify its source/build here.
+2. Preserve current routes, request keys, response envelopes, authorization behavior, and working workflows. Prefer additive fields, endpoints, nullable columns and compatibility aliases.
+3. Do not delete or repurpose `monthly_price`, `deposit_amount`, `deposit_terms`, existing booking fields, existing photo categories, or current moderation states without a reviewed migration and a backward-compatibility plan.
+4. Do not treat booking approval as a completed rental, a commission debt, or payment.
+5. Never accept payable amounts, user IDs, owner IDs, moderation state, account status, role, gender, room availability or payment success as trusted client values.
+6. Keep identity-card files and other verification documents in private storage. Never expose raw document paths or public URLs.
+7. Every feature needs authorization, validation, ownership isolation, concurrency handling, auditability where sensitive, automated tests, API documentation and rollback review.
+8. No Production migration, deploy, credentials change, or live payment is included in this scope document.
+9. Features involving sensitive personal data, payments, commissions, rental contracts or legal eligibility remain blocked until the corresponding decisions in DOC/28 are approved.
+
+## 2. Verified current baseline and gaps
+
+The following statements were checked against the current main route/model/docs snapshot during this review:
+
+| Area | Existing baseline | Required addition / gap |
+|---|---|---|
+| Guest discovery | `GET /api/v1/properties` is public | Public property detail currently sits inside the authenticated route group; move the same read URI to the public group with a safe public resource. |
+| Authentication | Email/password Sanctum register/login/logout/me | Google identity-token sign-in and safe account-linking flow are not present in the reviewed route contract. |
+| Profile | Core profile and avatar; encrypted national-ID attribute; StudentProfile relation | Add missing education/contact fields and general private identity-document workflow for Owner as well as Student. |
+| Student details | Existing college lookup/profile field | Add university and academic year; preserve existing college field as the current faculty/college mapping. |
+| Property price | Existing `monthly_price` | Preserve as a compatibility alias while exposing explicit rent amount in new contract. |
+| Deposit | Fixed `deposit_amount` plus `deposit_terms`, snapshotted into Booking | New requested default is one month of the selected rental price, subject to approved offer rules. |
+| Rooms | Property has aggregate room/capacity fields | No per-room entity is established in the reviewed Property model. |
+| Property media | Categorized property media exists | Add room-linked media and multiple images per room/space without breaking existing photo routes. |
+| Location | Governorate/city/district/address description, coordinates and floor fields exist | Require/validate the requested listing location fields and define public-vs-private address exposure. |
+| Gender matching | User gender and property housing type exist | Enforce compatible audience on details/booking; exact listing audience enum must be mapped without changing old housing types. |
+| Owner dashboard | Owner property and booking routes exist; general Admin metrics exist | Add owner-scoped combined listings/statistics payload and filters; do not call accepted bookings “current residents”. |
+| Support/social | No verified public support/social settings API in reviewed route list | Add Admin-managed public contact/social settings and a support form/ticket endpoint. |
+| Payment | Kashier is approved and DOC/34 describes Hosted Checkout | No payment code, migration, webhook receiver or Flutter checkout handoff is implemented. |
+
+This is a code/documentation baseline review, not a claim that the user-facing Flutter screens or Production have been tested.
+
+## 3. Guest browsing and progressive authentication
+
+### 3.1 Public read access
+
+Keep the existing URI `GET /api/v1/properties/{id}`, but move the read route out of the Sanctum-only group and expose only approved, published properties.
+
+The public resource may expose:
+- public title, description, property type and approved images;
+- rent display amount and approved deposit summary/offer;
+- public amenities, room summaries, capacity summary and broad location;
+- governorate, city, district, and map coordinates only at the approved precision;
+- moderation-safe availability state.
+
+The public resource must not expose:
+- owner national ID, identity documents, email or private phone numbers;
+- exact apartment/building/unit address when the owner has not consented to public disclosure;
+- internal admin notes, rejection reasons, moderation metadata or private booking records;
+- private student/tenant data or other users' activity.
+
+Authenticated users may receive additional fields only when their role and relationship authorize them. Keep the existing response envelope and field meanings. Add tests proving that public access works and private owner/contact data stays hidden.
+
+### 3.2 Guest action gate
+
+Browsing/search/detail is public. Any write action remains protected by the existing authentication and account-approval rules. For an unauthenticated action, return the established 401 response consistently; Flutter should preserve the pending action and send the user to sign-in, then retry only after the user confirms the action. Do not silently create a booking, favorite, report or payment on the user's behalf after login.
+
+### 3.3 Google sign-in
+
+Proposed additive endpoint: `POST /api/v1/auth/google`.
+
+- Accept a Google ID token; never trust a client-supplied email as proof of identity.
+- Verify signature, issuer, audience/client ID, expiry and verified-email claim against Google's current server-side verification rules.
+- Use the stable Google subject identifier as the provider identity key; store it uniquely and securely.
+- Do not auto-link an existing password account solely because the email strings match. Require an authenticated account-link flow or equivalent verified proof.
+- Do not allow Google sign-in to select or create an Admin role.
+- Apply the existing role, approval, blocked-account and rate-limit rules.
+- New accounts must complete the required profile before normal product actions. If the existing pending-approval model blocks normal Sanctum access, issue a short-lived, restricted onboarding grant/token that can call only profile-completion and required document-upload endpoints. It must not authorize property, booking, favorite, report, company or payment actions.
+- Completing the profile does not bypass required account moderation.
+
+Required tests: invalid/expired token, wrong audience, unverified email, duplicate Google subject, existing account not silently linked, pending/blocked account, onboarding-token scope, token expiry and role escalation attempts.
+
+## 4. User profile, verification and contact fields
+
+### 4.1 Student profile additions
+
+Add:
+- university;
+- faculty/college (preserve the existing `college` field/API mapping);
+- academic year;
+- optional guardian/parent phone;
+- optional secondary/additional phone.
+
+Keep common fields and existing profile response keys stable. Use lookup endpoints for controlled university/faculty values if the product chooses normalized catalogs; otherwise validate bounded text and normalize whitespace. Academic year must be a controlled value with an agreed list.
+
+### 4.2 Identity documents
+
+Support private identity-document submission for Student and Owner. Reuse the existing protected document pipeline where safe; do not create a second publicly accessible upload mechanism.
+
+Document metadata should include owner, document type, storage disk/path, original filename (sanitized), MIME, size, checksum, submitted/reviewed timestamps and reviewer reference. Restrict viewing/download to the subject and specifically authorized reviewers. Apply file-type/size limits, malware scanning where available, retention/deletion policy and audit logs. Never put an identity image in a public property-photo collection.
+
+### 4.3 Religion field — legal/privacy gate
+
+Religion is sensitive personal data. It must not be added to ordinary profile responses, analytics or matching until Egyptian legal/privacy review confirms the permitted basis, notices, explicit consent requirements, purpose, access restrictions, retention and any required regulatory approvals. The owner’s optional housing preference (all / Muslim-only / Christian-only) has the same gate. If counsel does not approve collection/use, omit both fields and do not infer religion from names, documents or other attributes.
+
+## 5. Property listing, rent and location
+
+### 5.1 Location
+
+At property submission validate:
+- governorate;
+- district/neighborhood;
+- detailed address;
+- floor number.
+
+Keep city, coordinates, property moderation and existing fields. Preserve current optionality or aliases where old clients rely on them; new submissions can enforce the new required fields after a compatibility rollout. Keep the full address private by default and define a separate public location representation.
+
+### 5.2 Rent and deposit
+
+- Keep `monthly_price` as the legacy source/response field until all clients are migrated.
+- New API contract may expose `rent_amount` as an alias with explicit currency and pricing period.
+- The requested default deposit is one month of the applicable rent. Calculate it on the server; the client cannot submit a different computed amount.
+- When a booking is created, snapshot rent, deposit rule, approved deposit offer and final deposit amount so later property edits cannot alter historical booking terms.
+- Preserve `deposit_terms` and existing promotional/offer functionality. Define deposit offers as an explicit, auditable rule (who can create/approve, start/end, calculation, eligibility and resulting amount), not an unvalidated free-text amount override.
+- For room/bed rentals, the applicable deposit basis must be the selected room/bed rent, not automatically the whole property rent.
+- Existing properties with a manually configured fixed deposit need a reviewed backfill/transition policy; do not silently rewrite historical values.
+
+## 6. Per-room inventory and media
+
+Introduce a separate Room entity related to Property. Proposed room fields:
+- room number/name and display order;
+- pricing unit: `room` or `bed`;
+- rent amount and currency/period;
+- bed count/capacity;
+- window, balcony, air-conditioner, fan;
+- private bathroom flag;
+- desk and wardrobe flags;
+- active/available state;
+- timestamps and soft-delete/audit behavior as appropriate.
+
+Each room can have multiple photos. Keep property-level spaces such as living room, kitchen, bathroom, exterior and other common areas. A photo must identify either a property-level space or a room plus room number/reference; never rely only on a client-entered filename.
+
+Booking must identify the selected room and, for bed-priced inventory, the allocated bed/quantity. Capacity checks and reservation locking must be transactional to prevent two users booking the same bed/last place. Preserve existing property-level booking behavior for properties without rooms during migration. Do not make existing bookings require a Room foreign key.
+
+Required tests: cross-property room ID, owner authorization, duplicate room number policy, invalid prices/capacity, multiple photos, unauthorized photo retrieval, room deletion with historical bookings, concurrent last-bed booking and legacy property-only booking.
+
+## 7. Gender/audience eligibility
+
+The property listing needs an explicit audience rule that is independent from the legacy `housing_type` until a mapping is proven. Proposed values: `all`, `male_only`, `female_only`.
+
+- Check the rule server-side in property detail personalization and again at booking creation.
+- Do not rely on Flutter filtering as security.
+- A user with missing/incomplete gender must complete the relevant profile before requesting gender-restricted housing.
+- Never reveal another user's sensitive profile data in a conflict response.
+- Company/Owner/Broker and admin access to manage the listing does not make them eligible as a renter.
+- Keep a policy for non-student tenants explicit; do not assume their gender or bypass the check.
+
+Required tests: male-to-female rejection, female-to-male rejection, matching allowed, all allowed, missing gender blocked on restricted listing, modified client payload ignored and old housing types continue to behave as before.
+
+## 8. Commissions and release versions
+
+Do not mix the release-one student charge with the proposed release-two percentage commissions.
+
+### Release 1 — student service fee
+
+Current brief states: a student fee of EGP 50 after a 50% discount. Treat EGP 50 as the provisional final payable amount only if the product owner confirms that interpretation and defines the pre-discount reference price, trigger, payer, tax/fee disclosure and refund rules. No payment is initiated until that confirmation is recorded in DOC/28.
+
+### Release 2 — percentage model
+
+Future model proposed in the brief:
+- Broker: 15%–20% of one month's rent, with negotiation.
+- Broker submits a proposed offer; status is `pending_review` until Admin approval; it must never be auto-accepted or chargeable while pending.
+- Owner commission: 25% under a separately defined agreement.
+- Student: 25% of the selected bed rent or the full room rent, according to the selected pricing unit.
+
+These percentages have unresolved questions: whether values are inclusive/exclusive of gateway fees and taxes; who owes each fee; whether broker and owner charges can coexist; the exact base and trigger; what happens on partial periods, cancellation and refund; whether they are deducted from or added to rent; and whether “25%” applies to one month or another period. Do not encode these as simultaneously payable or collectible until approved.
+
+Use immutable commission policy/version snapshots on the relevant payable transaction. Do not overwrite historic commission settings. A pending broker offer is a proposal, not a payable commission. Commission debt must not be created merely because a booking was submitted or approved.
+
+## 9. Kashier payment integration
+
+Kashier is the selected gateway. The approved design is in DOC/34:
+- server-created Payment Sessions v3 and Hosted Checkout;
+- backend-calculated payable amount;
+- server-only merchant credentials;
+- Flutter receives only a RENTO payment reference and checkout hand-off;
+- webhook HMAC validation, idempotency, provider status verification and reconciliation;
+- refund workflow only after policy approval.
+
+Kashier payment APIs are additive and must not alter existing booking/commission endpoints. Wallet/Fawry availability must be verified against the actual merchant account; Fawry is not proven by Sandbox. Do not collect the rent or deposit through Kashier until RENTO's collection/custody model and legal/payment role are approved.
+
+## 10. Owner combined listings and statistics screen
+
+The owner screen has two tabs: **My Listings** and **Statistics**. This is a Flutter screen layout requirement; backend must provide reliable, owner-scoped data without changing the existing property-list route.
+
+Proposed additive endpoints:
+- `GET /api/v1/owner/dashboard` — summary counts and occupancy metrics;
+- `GET /api/v1/owner/dashboard/properties?status=...` — filterable counts/list summary or reuse existing owner list with additive filters;
+- retain existing owner property list/detail/create/update/submit endpoints.
+
+Statistics definitions:
+- total properties owned by the authenticated owner;
+- student-designated properties currently approved and visible;
+- hidden/unavailable/booked properties, clearly separated from rejected/under-review;
+- properties pending moderation;
+- rejected properties;
+- pending booking requests;
+- accepted booking count;
+- occupied capacity and total capacity, with explicit denominator.
+
+Do not label accepted bookings as “students currently living with owner”. Until Rental/Check-in exists, label this metric “accepted booking requests”. A true resident count requires active Rental records and check-in confirmation. Occupancy must be calculated consistently from available bed/room capacity; do not divide property counts by student counts.
+
+Every count and list filter must use the same visibility/state rules and be tested against known fixtures. Company workspaces must remain company-scoped and must not leak into the individual owner's totals unless explicitly designed.
+
+## 11. Support and public social links
+
+Add Admin-managed public contact settings for:
+- WhatsApp support number/link;
+- TikTok;
+- Facebook;
+- Instagram;
+- support email;
+- optional general phone.
+
+Proposed public read endpoint: `GET /api/v1/public/contact-settings`. Return only active, validated public links; never expose API keys, SMTP credentials or internal settings.
+
+Add a support form/ticket endpoint. The product must choose whether guest tickets are allowed; if so, rate-limit, validate a contact channel, add spam protection and avoid exposing ticket data. Authenticated users can see only their own tickets; assigned support staff use a separately authorized Admin workflow. Store category, subject, message, attachments (private), priority, status and timestamps. WhatsApp is an external contact channel, not proof that a support ticket was created.
+
+## 12. Proposed additive API contract (not implemented)
+
+Exact routes/resources should follow current controller and response conventions after code review. Proposed route map:
+
+| Method | Proposed endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/properties/{id}` | Public safe detail of approved listing; same URI, new public access |
+| POST | `/api/v1/auth/google` | Verify Google ID token and begin sign-in/onboarding |
+| GET | `/api/v1/profile/completion` | Current onboarding requirements |
+| PATCH | `/api/v1/profile/completion` | Complete missing profile fields |
+| POST | `/api/v1/profile/documents/identity` | Submit private identity document (subject to policy) |
+| PATCH | `/api/v1/profile/contacts` | Optional guardian and secondary phone |
+| GET | `/api/v1/lookups/universities` | University lookup if normalized catalog is adopted |
+| GET | `/api/v1/owner/dashboard` | Owner-scoped metrics |
+| GET | `/api/v1/owner/dashboard/properties` | Filtered listing counts/data |
+| POST | `/api/v1/properties/{property}/rooms` | Create room |
+| PATCH | `/api/v1/properties/{property}/rooms/{room}` | Update room |
+| DELETE | `/api/v1/properties/{property}/rooms/{room}` | Archive/delete under booking-history rules |
+| POST | `/api/v1/properties/{property}/rooms/{room}/photos` | Upload multiple room photos |
+| POST | `/api/v1/support/tickets` | Submit support request |
+| GET | `/api/v1/support/tickets` | List own tickets |
+| GET | `/api/v1/public/contact-settings` | Public social/support links |
+
+Room CRUD should be owner/company-authorized. Company endpoints, if required, must be separate and company-scoped using existing membership permissions; never reuse an individual owner route without a policy check. All routes are proposals until implemented and added to DOC/09.
+
+## 13. Delivery order
+
+| Phase | Scope | Priority | Exit requirement |
+|---|---|---|---|
+| A | Contract/baseline audit, guest-safe details, role/owner isolation and backward compatibility | P0 | Existing tests pass; public details expose no private fields |
+| B | Google sign-in/onboarding, profile fields, optional phones, identity documents | P0/P1 | Token verification, restricted onboarding, privacy and approval tests |
+| C | Property location validation, rent/deposit calculation/offer snapshots, room inventory and room media | P1 | Legacy properties/bookings still work; race-safe capacity tests |
+| D | Gender/audience filtering and owner two-tab statistics | P1 | Server-side eligibility and metric definitions pass |
+| E | Support ticket form and Admin-managed public contact/social settings | P1 | Spam protection, authorization, public settings sanitization |
+| F | Kashier payments and immutable financial ledger | P1, blocked by finance decisions | Merchant test/live gates, webhook/refund/idempotency tests, legal approval |
+| G | Release-two commission negotiation and percentage commission model | P2, release 2 only | Signed business rules, review workflow and immutable commission snapshots |
+
+Do not start Phase F charging or Phase G commission collection before the open decisions in DOC/28 have been approved.
+
+## 14. Required security/privacy controls
+
+- Rate-limit Google sign-in, public support, document uploads, room-photo uploads and guest reads.
+- Validate image MIME by content, size, dimensions and ownership; strip unsafe metadata where appropriate.
+- Encrypt sensitive identifiers and restrict document access using private storage and signed/authorized downloads.
+- Apply data minimization, purpose notices, retention/deletion and audit access to identity documents.
+- Never expose private owner contact details to guests by default.
+- Enforce owner/company scoping on every room, photo, dashboard and booking query.
+- Apply database transactions/locks to last-bed availability and duplicate payment/session creation.
+- Verify payment callbacks server-side; never trust client redirects or status.
+- Keep secrets in server environment/secret store only.
+- Religion and housing religion preference remain disabled until legal/privacy clearance and documented explicit consent where required.
+
+## 15. Definition of Done
+
+A feature is Done only when:
+1. Existing behavior and Flutter contract are preserved or an explicit compatible additive contract is documented.
+2. Database migration is forward- and rollback-reviewed and safe for existing production data.
+3. Form Requests, policies, API Resources and validation are in place.
+4. Happy path, invalid input, unauthenticated, forbidden, cross-owner, cross-company, duplicate and concurrency tests pass as applicable.
+5. SQLite and MySQL 8.4 CI pass on the exact commit.
+6. DOC/09, DOC/18, DOC/24, DOC/26 and DOC/28 are updated where applicable.
+7. Staging smoke test and Flutter contract/device handoff are recorded.
+8. Production migration/deploy is separately approved and backed up.
+
+A documentation update is not implementation. A route without tests is not Done. A Sandbox payment is not proof of Fawry Live availability.
