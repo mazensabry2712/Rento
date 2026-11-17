@@ -53,3 +53,9 @@ Support attachments are stored privately. A guest has no account-owned ticket hi
 2. Run **02 - Admin Download Private Identity Document** to confirm the file is delivered through the protected Admin endpoint.
 3. Choose **03 - Admin Approve Identity Document** OR **04 - Admin Reject Identity Document** for that document. Do not run both against the same ID; reviewed documents cannot be reviewed a second time. Use a different pending document for the alternative action.
 4. Identity approval is separate from student enrollment verification and final account activation. A user account still requires the independent moderation decision and, for students, approved enrollment verification.
+
+
+## Kashier payment monitoring and broker offers
+
+- **12 - Kashier Payment Monitoring**: run request 01 with the Admin token. If payment records exist, it saves the first ID in `payment_id`; run request 02 to inspect the payment and webhook-event records. This is a read-only Admin inspection flow. It does not create sessions, collect money or issue refunds.
+- **13 - Broker Commission Offer Review**: run request 01 to list pending offers and capture `broker_offer_id`. Choose request 02 to approve OR request 03 to reject with a reason. Do not run both actions on the same offer. Approval is for the reviewed case only; it is not a payable ledger entry or a payment instruction.
