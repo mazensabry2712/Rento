@@ -577,3 +577,15 @@ Company property edits cannot overwrite room-derived `monthly_price`, `capacity`
 - `include_rented=true` now includes approved listings even when they are fully occupied or marked `rented`; capacity lower/upper filters still apply when explicitly supplied. Without this flag, search requires both `availability_status=available` and positive room-aware/legacy remaining capacity.
 - Owner-hidden listings are not returned in Favorites and cannot be newly favorited. The existing favorite row is retained, so the listing can reappear if the owner restores it and it remains approved.
 - A property manager cannot favorite their own listing through a direct property ID; Student/Tenant audience rules and active-company state are also enforced at favorite creation.
+
+ 
+
+### Registration FCM and verification notifications — 2026-11-17
+
+- `POST /api/v1/auth/register` accepts optional `fcm_token` and `device_name` and stores the device token while creating the pending account. No normal Sanctum application token is issued before account approval.
+- Google profile completion accepts the same optional `fcm_token`; successful Google sign-in continues to accept it on the start request when the identity is already linked.
+- Notification event types added to the existing NotificationDispatcher pipeline:
+  - `identity_document_approved`, `identity_document_rejected`
+  - `student_verification_approved`, `student_verification_rejected`
+  - `account_approved`, `account_blocked`
+- Notifications are stored in the existing Laravel database notification channel and queued for FCM where configured. Rejection notifications contain the Admin-provided reason, but never include identity-document contents or national-ID values.
