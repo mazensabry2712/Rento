@@ -202,3 +202,22 @@ Do not invent numeric targets after seeing the results. Product owner should app
 - [Business Decisions](28-BUSINESS-DECISIONS.md)
 - [Definition of Done](29-DEFINITION-OF-DONE.md)
 - [Company & Platform Release Runbook](32-COMPANY-PLATFORM-RELEASE-RUNBOOK.md)
+
+
+## 9. Launch gates for the 2026-11-17 requested scope
+
+The detailed target behavior is specified in [DOC/35 — Requested API Scope & Acceptance](35-REQUESTED-API-SCOPE-AND-ACCEPTANCE.md). These are additional release gates, not completed implementation:
+
+- [ ] Guest property detail is public only for approved listings and exposes a sanitized response; exact address, owner private contacts and identity documents remain protected.
+- [ ] Google sign-in validates ID tokens server-side, does not silently link accounts by email, and cannot bypass role/account approval or restricted profile completion.
+- [ ] Student and Owner identity documents use private storage, explicit review permissions, audit access and retention/deletion controls.
+- [ ] Religion collection and religion-based housing preference remain disabled until documented Egyptian legal/privacy approval.
+- [ ] Room/bed inventory and concurrent last-bed reservation are tested; existing property-only bookings still work.
+- [ ] Deposit calculations, offer eligibility and historical booking snapshots are approved and reconciled.
+- [ ] Gender/audience eligibility is enforced by the server and has approved product/privacy policy.
+- [ ] Owner dashboard metrics reconcile with listing/booking data; accepted bookings are not described as current residents until verified Rental/check-in exists.
+- [ ] Support form, WhatsApp links and social settings are validated, rate-limited where applicable, and editable only by authorized Admin roles.
+- [ ] Kashier merchant activation, enabled methods (especially Fawry), approved charge purpose/payer/trigger, webhook tests and legal fund-flow review are complete before customer collection.
+- [ ] Existing Flutter API behavior and company workspace isolation pass regression tests after every API change.
+
+The request specification and contract appendices do not change the current NO-GO assessment for broad commercial launch.
