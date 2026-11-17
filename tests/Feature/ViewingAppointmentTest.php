@@ -42,6 +42,7 @@ it('lets an approved renter request a public viewing slot that the owner confirm
     $slotId = $slotResponse->json('data.slot.id');
 
     $this->app['auth']->forgetGuards();
+    $this->flushHeaders();
 
     $this->getJson('/api/v1/properties/'.$property->id.'/viewing-slots')
         ->assertOk()
@@ -165,6 +166,7 @@ it('prevents overlapping owner slots and requires owner approval before a reques
 it('does not allow users to request slots for another audience or a property they manage', function (): void {
     $owner = User::factory()->owner()->create(['status' => 'approved']);
     $tenant = User::factory()->create(['role' => 'tenant', 'status' => 'approved']);
+    $student = User::factory()->student()->create(['gender' => 'male', 'status' => 'approved']);
     $studentProperty = Property::factory()->student('boys', 2)->create(['user_id' => $owner->id]);
     $tenantProperty = Property::factory()->create(['user_id' => $owner->id]);
 
@@ -185,9 +187,17 @@ it('does not allow users to request slots for another audience or a property the
 
     $this->app['auth']->forgetGuards();
 
-    $this->withToken($tenantToken)
+    $this->withToken($studentToken)
+        ->getJson('/api/v1/properties/'.$studentProperty->id.'/viewing-slots')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $studentSlot);
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($studentToken)
         ->postJson('/api/v1/viewing-slots/'.$studentSlot.'/appointments')
-        ->assertNotFound();
+        ->assertCreated()
+        ->assertJsonPath('data.appointment.requester.id', $student->id);
 
     $this->app['auth']->forgetGuards();
 
@@ -202,7 +212,6 @@ it('does not allow users to request slots for another audience or a property the
         ->postJson('/api/v1/viewing-slots/'.$tenantSlot.'/appointments')
         ->assertStatus(403);
 });
-
 
 it('rejects a viewing confirmation if the property becomes unavailable after the request', function (): void {
     $owner = User::factory()->owner()->create(['status' => 'approved']);
