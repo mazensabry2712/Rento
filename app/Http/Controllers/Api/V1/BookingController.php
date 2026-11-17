@@ -46,6 +46,13 @@ class BookingController extends Controller
             }
 
             if ($property->property_type === 'student') {
+                if ($request->user()->role !== UserRole::Student
+                    || ! in_array($request->user()->gender, ['male', 'female'], true)) {
+                    throw ValidationException::withMessages([
+                        'property_id' => ['Only a verified-gender student account can request student housing.'],
+                    ]);
+                }
+
                 $expectedHousingType = $request->user()->gender === 'male' ? 'boys' : 'girls';
 
                 if ($property->housing_type !== $expectedHousingType) {
