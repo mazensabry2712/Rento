@@ -132,6 +132,7 @@ class GoogleAuthController extends Controller
                 Rule::in(['1', '2', '3', '4', '5', '6', 'graduate']),
                 'prohibited_unless:role,student',
             ],
+            'smoking_status' => ['sometimes', 'nullable', 'string', Rule::in(['smoker', 'non_smoker']), 'prohibited_unless:role,student'],
             'identity_document' => ['required_if:role,student,owner,broker', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_if:role,tenant'],
             'verification_document' => ['required_if:role,student', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_unless:role,student'],
             'device_name' => ['sometimes', 'nullable', 'string', 'max:100'],
@@ -209,6 +210,7 @@ class GoogleAuthController extends Controller
                         'university' => $validated['university'],
                         'college' => $validated['college'],
                         'academic_year' => $validated['academic_year'],
+                        'smoking_status' => $validated['smoking_status'] ?? null,
                     ]);
                 }
 
