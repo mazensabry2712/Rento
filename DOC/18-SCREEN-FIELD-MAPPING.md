@@ -47,13 +47,13 @@ PATCH /api/v1/profile يرسل full_name وphone، ويمكنه إرسال gover
 Login Request يضيف fcm_token اختياريًا، وLogin Response يعيده داخل data عند إرساله. Logout Request يرسل fcm_token الخاص بالجهاز الحالي كي يحذفه Backend مع إبطال Sanctum Token.
 
 ## 6. Add Property
-Common: title، monthly_price، rooms_count، bathrooms_count، property_type (student/tenant)، has_elevator، floor_number، governorate، city، district، address_description اختياري، notes اختياري، latitude، longitude.
+Common: title، monthly_price، rooms_count، bathrooms_count، property_type (student/tenant)، has_elevator اختياري، floor_number مطلوب، governorate، city، district، address_description مطلوب، notes اختياري، latitude، longitude.
 - المحافظة: GET /api/v1/lookups/governorates.
 - المدينة: GET /api/v1/lookups/cities?governorate={selectedGovernorateValue}؛ لا تعرض Flutter مدن محافظة أخرى.
 - يرسل Flutter قيمتي governorate وcity من حقل value، وليس label.
-- address_description نص اختياري nullable لوصف الوصول إلى عنوان الشقة (حد أقصى 1,000 حرف).
+- `address_description` مطلوب عند إنشاء إعلان جديد (من 5 إلى 1,000 حرف)، ويُراجع مرة أخرى قبل إرسال المسودة للمراجعة. يمكن أن تظل قيمته null في السجلات القديمة فقط.
 - `has_elevator`: Toggle/Radio بنعم أو لا، ويرسل `true` أو `false`.
-- `floor_number`: Dropdown للأدوار: `-2` بدروم ثانٍ، `-1` بدروم، `0` أرضي، ومن `1` إلى `200` للأدوار العلوية. لا ترسل قيمة العرض العربية؛ أرسل الرقم فقط.
+- `floor_number`: Dropdown مطلوب عند إنشاء إعلان جديد: `-2` بدروم ثانٍ، `-1` بدروم، `0` أرضي، ومن `1` إلى `200` للأدوار العلوية. لا ترسل قيمة العرض العربية؛ أرسل الرقم فقط. قد تكون القيمة null في العقارات القديمة فقط.
 - في الواجهة المحدّثة لا تسمح بحفظ نموذج Add Property قبل اختيار المصعد والدور. يظل الحقلان اختياريين في API لقبول طلبات النسخ القديمة؛ والقيمة `null` في الاستجابة تعني أن العقار لم يحدد المعلومة بعد.
 location_map اسم عنصر UI وليس مفتاح API؛ يرسل Flutter latitude وlongitude رقميتين مطلوبتين مع طلب إنشاء/تعديل العقار. المالك والسمسار يحددان نقطة الشقة على الخريطة، ويحفظها Backend مع الإعلان.
 Student only: capacity وhousing_type (boys/girls). عقار tenant لا يرسل الحقلين.
