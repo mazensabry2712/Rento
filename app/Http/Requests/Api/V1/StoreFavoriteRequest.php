@@ -29,7 +29,12 @@ class StoreFavoriteRequest extends FormRequest
                     fn (Builder $query) => $query
                         ->where('is_approved', true)
                         ->where('status', 'approved')
+                        ->where('is_hidden', false)
                         ->whereNull('deleted_at')
+                        ->when(
+                            $this->user()?->role?->canManageProperties(),
+                            fn (Builder $query) => $query->where('user_id', '!=', $this->user()->id),
+                        )
                         ->where(function (Builder $query): void {
                             $query->whereNull('company_id')
                                 ->orWhereIn('company_id', \App\Models\Company::query()
