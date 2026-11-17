@@ -83,6 +83,7 @@
 | ADMIN-13 | Fine-grained roles inside legacy Admin | Existing operational Admin pages still use `role:admin`; separate Platform Staff roles now exist for the central company console (Viewer, Operator, Auditor), but a general role builder and granular moderation/support/finance roles are not implemented. |
 | ANALYTICS-01 | Overview metrics | Current dashboard has operational counts/trends; it is not a full owner/business BI layer |
 | COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Main now includes central company create/list/status controls; limited Platform Staff management; Company Staff create/list/permission delegation/status; membership-scoped token revocation; Company Property CRUD/media/submission/moderation boundary; Company Booking inbox/response/contact privacy; Company Settings (name/contact only); Company and Platform audit feeds; capability-gated responsive dashboards; and tests for cross-company access and permission escalation. | **Partial — release gates pending:** no generic custom Platform Role Builder, invitation/forced-password lifecycle, mandatory MFA, Primary Owner transfer, ownership-transfer workflow, or booking company snapshot. Local SQLite full suite passed 349 tests / 2,295 assertions on `8f7c54f` before the latest rollback-safety migration/test commits; re-run on latest main. MySQL 8.4, Flutter E2E, Staging rehearsal and Production release are not verified. |
+| SUPPORT-01 | Support tickets | Guest/authenticated intake, category, Admin-controlled priority and assignment, status/replies, private attachments, and owner/Admin-scoped downloads are implemented in the API. | **Partial — operational/UI gates pending:** connect a usable Admin inbox/agent workflow, define service owner, hours, SLA and escalation rules, and verify notifications and abuse controls. No tests/migrations/builds were run for this additive batch at the owner's request. |
 
 ### Not started / decision required
 
@@ -101,7 +102,6 @@
 | RECON-01 | P1 | Reconciliation | Match provider/bank reports to internal transactions | Unmatched/mismatched transactions queue |
 | RECEIPT-01 | P1 | Receipts/invoices | Numbered receipts and tax/legal metadata as required | Print/export and audit retrieval |
 | DISPUTE-01 | P1 | Disputes | Case lifecycle, evidence, outcomes and deadlines | Dispute queue, timeline, evidence and decisions |
-| SUPPORT-01 | P1 | Support tickets | Ticket, category, priority, assignment, status, SLA | Support inbox and agent workflow |
 | CHAT-01 | P1 | Messaging | Conversations/messages, authorization, blocking/reporting | Support access policy and abuse reports; choose realtime hosting approach |
 | MAINT-01 | P2 | Maintenance | Maintenance requests, assignment and status | Maintenance queue and property history |
 | EXPENSE-01 | P2 | Owner expenses | Expense records and optional receipt files | Expense review and reporting |
@@ -342,7 +342,7 @@ No item above should be marked Done from a written plan alone. Required evidence
 | GENDER-MATCH-01 | P1 | Prevent cross-gender housing requests | Partial — student discovery filtering and server-side booking/approval checks compare gender with boys/girls listing | Requires full integration/negative-case verification |
 | PROPERTY-LOCATION-01 | P1 | Required governorate, district, detailed address and floor | Partial — governorate/city/district validated; detailed address and floor enforced before submit; guest exact location stays private | Requires client-side required fields and owner workflow verification |
 | OWNER-DASH-01 | P1 | Combined My Listings + Statistics screen data | Partial — dashboard summary, two-tab metadata, counts, filters, occupancy and hide/restore API added | Flutter screen integration pending; accepted bookings are not rental check-ins |
-| SUPPORT-01 | P1 | Support WhatsApp + form/tickets | Partial — public rate-limited ticket submission, admin inbox/reply and contact endpoint added | WhatsApp number, SLA, CAPTCHA/abuse review and UI configuration are pending |
+| SUPPORT-01 | P1 | Support WhatsApp + form/tickets | Partial — public guest/authenticated ticket submission, categories, Admin-managed priority/assignment/status/replies, private attachments and scoped downloads are implemented | Admin inbox UI, service owner, working hours/SLA/escalations, operational abuse review, approved WhatsApp values and client display checks remain pending |
 | SOCIAL-CONTACT-01 | P1 | Public WhatsApp/TikTok/Facebook/Instagram/email settings | Partial — existing Admin contact settings CRUD is connected to the public GET /api/v1/contact endpoint, with environment fallback | Actual approved URLs/phone/email still need entering and a real client display check |
 | PAYMENT-KASHIER-01 | P1 blocked | Wallet/Fawry checkout through Kashier | Partial — hosted sessions, merchant method allow-list, server-side status lookup, signed webhook and admin payment inspection are coded | Disabled by default; merchant credentials, Live Fawry entitlement, financial/legal policy and Flutter handoff pending |
 | REGRESSION-REQUESTED-01 | P0 | Regression protection for all existing API behavior | Required before every phase | SQLite + MySQL 8.4 CI, Flutter contract checks and Staging evidence |
@@ -432,3 +432,8 @@ The following additive backend work was committed directly to main after the pre
 
 
 **Support follow-up:** replies and status changes to a registered user's support ticket now generate in-app notifications and queued FCM through the existing dispatcher. Guest support requests remain admin-managed without a recipient account.
+
+
+## 18. Support ticket workflow extension — 2026-11-17
+
+Added a migration for support ticket category/priority and private attachment metadata, a separate attachment model, guest/authenticated upload handling, owner/admin-scoped private download endpoints, Admin filters and triage fields (category, priority, assignment, reply and status). The existing public ticket submission URI and registered-user notification behavior remain unchanged. Source only: no tests, migration run, Pint, build, CI, Flutter/Admin UI E2E or deployment was performed. Support is now Partial rather than Not started; the remaining operational and UI gates are listed in the Partial table.
