@@ -406,3 +406,7 @@ The following additive backend work was committed directly to main after the pre
 
 
 **Latest follow-up:** Favorites now honor active company status and Student gender audience, eager-load company/room data and the viewer's approved-booking flag. Google onboarding common required fields are separated from role-specific profile requirements. Approved identity/student verification documents cannot be re-opened by normal upload; rejected documents remain re-submittable only through their restricted token flow. Admin user lists now include student profile data.
+
+ 
+
+**Public visibility follow-up:** `include_rented=true` now bypasses both the available-status and remaining-capacity scopes, while explicit capacity bounds remain active. Hidden owner listings disappear from the Favorites list and cannot be newly saved; prior favorite rows remain for later restoration. Property managers cannot favorite their own listings.
