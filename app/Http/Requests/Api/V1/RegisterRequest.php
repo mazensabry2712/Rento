@@ -45,15 +45,15 @@ class RegisterRequest extends FormRequest
                 Rule::in(array_column(config('rento.lookups.governorates', []), 'value')),
                 'prohibited_if:role,owner,broker',
             ],
-            'university' => ['sometimes', 'nullable', 'string', 'max:255', 'prohibited_unless:role,student'],
-            'academic_year' => ['sometimes', 'nullable', 'string', Rule::in(['1', '2', '3', '4', '5', '6', 'graduate']), 'prohibited_unless:role,student'],
+            'university' => ['required_if:role,student', 'string', 'max:255', 'prohibited_unless:role,student'],
+            'academic_year' => ['required_if:role,student', 'string', Rule::in(['1', '2', '3', '4', '5', '6', 'graduate']), 'prohibited_unless:role,student'],
             'college' => [
                 'required_if:role,student',
                 'string',
                 Rule::in(array_column(config('rento.lookups.colleges', []), 'value')),
                 'prohibited_unless:role,student',
             ],
-            'identity_document' => ['sometimes', 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'identity_document' => ['required_if:role,student,owner,broker', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_if:role,tenant'],
             'verification_document' => [
                 'required_if:role,student',
                 'file',
