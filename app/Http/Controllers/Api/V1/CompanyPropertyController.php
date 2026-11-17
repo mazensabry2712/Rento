@@ -441,14 +441,7 @@ class CompanyPropertyController extends Controller
         $validated = $request->validated();
         $createdPhotos = [];
         $storedPaths = [];
-        $existingPhotoCount = $property->photos()->count();
         $incomingPhotoCount = count($request->file('photos', []));
-
-        if ($existingPhotoCount + $incomingPhotoCount > 30) {
-            throw ValidationException::withMessages([
-                'photos' => ['A property cannot have more than 30 photos in total.'],
-            ]);
-        }
 
         try {
             DB::transaction(function () use (
@@ -457,9 +450,9 @@ class CompanyPropertyController extends Controller
                 $actor,
                 $property,
                 $validated,
+                $incomingPhotoCount,
                 &$createdPhotos,
                 &$storedPaths,
-                $existingPhotoCount,
             ): void {
                 $this->mutationGuard->lockActiveWorkspace($company, $actor);
                 $this->ensurePermission($actor, 'company.properties.update');
@@ -470,11 +463,18 @@ class CompanyPropertyController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
+                $existingPhotoCount = $lockedProperty->photos()->count();
+                if ($existingPhotoCount + $incomingPhotoCount > 30) {
+                    throw ValidationException::withMessages([
+                        'photos' => ['A property cannot have more than 30 photos in total.'],
+                    ]);
+                }
+
                 $roomId = $validated['room_id'] ?? null;
                 if ($roomId !== null) {
                     $roomExists = $lockedProperty->rooms()
-                        ->whereKey($roomId)
                         ->lockForUpdate()
+                        ->whereKey($roomId)
                         ->exists();
 
                     if (! $roomExists) {
@@ -485,14 +485,14 @@ class CompanyPropertyController extends Controller
                 }
 
                 foreach ($request->file('photos', []) as $index => $photo) {
-                    $path = $photo->store('properties/'.$property->id, 'all_photos');
+                    $path = $photo->store('properties/'.$lockedProperty->id, 'all_photos');
 
                     if (! is_string($path)) {
                         throw new \RuntimeException('A property photo could not be stored.');
                     }
 
                     $storedPaths[] = $path;
-                    $createdPhotos[] = $property->photos()->create([
+                    $createdPhotos[] = $lockedProperty->photos()->create([
                         'room_id' => $roomId,
                         'space_label' => $validated['space_label'] ?? null,
                         'category' => $validated['category'],
@@ -503,15 +503,16 @@ class CompanyPropertyController extends Controller
                     ]);
                 }
 
-                $this->sendSubmittedPropertyBackToReview($property);
+                $this->sendSubmittedPropertyBackToReview($lockedProperty);
 
                 WorkspaceAuditLog::query()->create([
                     'company_id' => $company->id,
                     'actor_user_id' => $actor->id,
-                    'subject_user_id' => $property->user_id,
+                    'subject_user_id' => $lockedProperty->user_id,
                     'event' => 'company.property_photos_uploaded',
                     'metadata' => [
-                        'property_id' => $property->id,
+                        'property_id' => $lockedProperty->id,
+                        'room_id' => $roomId,
                         'photo_ids' => collect($createdPhotos)->pluck('id')->all(),
                     ],
                     'ip_address' => $request->ip(),
