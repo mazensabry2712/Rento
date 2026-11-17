@@ -27,6 +27,15 @@ return [
     'payments' => [
         'student_fee_enabled' => (bool) env('RENTO_STUDENT_FEE_ENABLED', false),
         'mode' => env('KASHIER_MODE', 'test'),
+        'merchant_id' => env('KASHIER_MERCHANT_ID'),
+        'test_api_key' => env('KASHIER_TEST_API_KEY'),
+        'test_secret_key' => env('KASHIER_TEST_SECRET_KEY'),
+        'test_payment_api_key' => env('KASHIER_TEST_PAYMENT_API_KEY'),
+        'live_api_key' => env('KASHIER_LIVE_API_KEY'),
+        'live_secret_key' => env('KASHIER_LIVE_SECRET_KEY'),
+        'live_payment_api_key' => env('KASHIER_LIVE_PAYMENT_API_KEY'),
+        'webhook_url' => env('KASHIER_WEBHOOK_URL'),
+        'merchant_redirect_url' => env('KASHIER_MERCHANT_REDIRECT_URL'),
     ],
 
     'admin' => [
