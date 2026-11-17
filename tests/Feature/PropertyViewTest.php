@@ -114,7 +114,9 @@ it('counts views separately for different users of the same property', function 
 it('does not count a view when the request is unauthenticated', function () {
     $property = Property::factory()->create();
 
-    $this->getJson('/api/v1/properties/'.$property->id)->assertUnauthorized();
+    $this->getJson('/api/v1/properties/'.$property->id)
+        ->assertOk()
+        ->assertJsonPath('data.views_count', 0);
 
     expect($property->fresh()->views_count)->toBe(0);
     $this->assertDatabaseCount('property_views', 0);
