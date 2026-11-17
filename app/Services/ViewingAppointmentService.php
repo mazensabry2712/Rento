@@ -477,7 +477,7 @@ class ViewingAppointmentService
         $appointments = ViewingAppointment::query()
             ->where('property_id', $slot->property_id)
             ->whereIn('status', ['pending', 'confirmed'])
-            ->when($exceptAppointmentId !== null, fn (Builder $query) => $query->whereKeyNot($exceptAppointmentId))
+            ->when($exceptAppointmentId !== null, fn (Builder $query) => $query->where('id', '<>', $exceptAppointmentId))
             ->whereHas('slot', fn (Builder $query) => $query
                 ->where('starts_at', '<', $slot->ends_at)
                 ->where('ends_at', '>', $slot->starts_at));
@@ -494,7 +494,7 @@ class ViewingAppointmentService
                 ->where('ends_at', '>', $slot->starts_at))
             ->whereHas('appointment', fn (Builder $query) => $query
                 ->where('status', 'confirmed')
-                ->when($exceptAppointmentId !== null, fn (Builder $nested) => $nested->whereKeyNot($exceptAppointmentId)))
+                ->when($exceptAppointmentId !== null, fn (Builder $nested) => $nested->where('id', '<>', $exceptAppointmentId)))
             ->exists();
     }
 }
