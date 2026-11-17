@@ -374,3 +374,12 @@ The UI is source-implemented. Remaining gates are privacy/retention policy appro
 A dedicated `/admin/contact-settings` page now lets legacy Admin users manage WhatsApp, support email, Facebook, Instagram and TikTok through the existing Admin contact-settings API. WhatsApp accepts the existing API's phone-number or HTTPS-link formats; social links remain HTTPS-only; blank values clear saved public values. The screen displays a preview of the public links returned by the controller and preserves the existing `/api/v1/contact` client contract.
 
 The screen is source-implemented. Remaining release gates are entering the real approved business contact details, checking the public endpoint from the actual client, and running the requested UI/API verification. No build, tests, migrations, CI or deployment was run for this change.
+
+
+## 23. Admin payment monitor and broker offer review — 2026-11-17
+
+The Admin dashboard now provides two additional workflows over existing APIs:
+- `مدفوعات Kashier` at `/admin/payments` is a read-only monitor for payment status/date filters, local payment IDs, merchant/provider references, amounts, mode, user/booking context and safe webhook-event metadata. It deliberately has no collection, refund, retry or merchant-settings mutation controls and does not expose raw webhook payloads or credentials.
+- `عروض السماسرة` at `/admin/broker-offers` lists pending/approved/rejected broker commission proposals and supports approval or rejection with a reason. An approval records the decision for that reviewed case only; it does not create a debt, commission ledger entry or payment.
+
+The pages are source-implemented. They do not unblock the Kashier collection feature or the release-two commission model. Remaining gates include financial payer/base/trigger/refund/custody decisions, merchant credentials and Live-method entitlement, plus requested build/test/browser verification. No tests, builds, migrations, CI or deployment were run for these changes.
