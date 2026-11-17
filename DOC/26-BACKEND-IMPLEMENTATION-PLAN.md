@@ -348,3 +348,10 @@ Current implementation extends the PR #26 foundation with:
 - Current GitHub Actions workflow includes MySQL 8.4, but recent jobs failed before runner allocation (`runner_id=0`, `steps=[]`); no current-head CI/MySQL pass is claimed.
 - No Staging migration, Production migration, backup/restore, rollback drill or deployment has been performed.
 - Remaining: rerun full suite, obtain actual MySQL 8.4 execution, same-SHA Composer/NPM audits/Pint/Vite build, rehearse migrations on Staging, execute browser E2E and Flutter contract/device tests, prove backup restore/rollback, and obtain written Go/No-Go. See [DOC/32 — Company & Platform Release Runbook](32-COMPANY-PLATFORM-RELEASE-RUNBOOK.md).
+
+
+## 17. Kashier payment integration design — 2026-11-17
+
+Kashier is the approved provider. The implementation target is Payment Sessions v3 with Hosted Checkout. Create payments server-side, calculate amounts from trusted RENTO records, return only a local payment reference plus checkout hand-off to Flutter, and finalize the payment from a verified and idempotent webhook or server-side session verification. Use Hosted Checkout for the requested wallet + Fawry scope; do not assume the published Flutter SDK includes Fawry. Fawry must be enabled and verified on the RENTO Live merchant account because Kashier's hosted-checkout Sandbox cannot test it. Provider credentials remain server-only. No payment amount, commission payer, deposit custody, refund or owner payout policy is implied by provider selection.
+
+Full API contract, state model, signature algorithm, test/live requirements, refund rules and outstanding approvals: [DOC/34 — Kashier Payment Integration Design](34-KASHIER-PAYMENT-INTEGRATION-DESIGN.md).
