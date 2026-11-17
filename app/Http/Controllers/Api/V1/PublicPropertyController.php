@@ -43,7 +43,7 @@ class PublicPropertyController extends Controller
                 [$request->integer('max_capacity')],
             ))
             ->applySearchSort($filters['sort'] ?? null)
-            ->with(['owner', 'company', 'photos', 'amenities'])
+            ->with(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->withApprovedReviewSummary()
             ->paginate($request->integer('per_page', 20))
             ->withQueryString();
