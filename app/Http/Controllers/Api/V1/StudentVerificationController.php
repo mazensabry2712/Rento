@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\UserDocument;
 use App\Http\Requests\Api\V1\UploadStudentVerificationDocumentRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
@@ -43,13 +44,25 @@ class StudentVerificationController extends Controller
 
         try {
             DB::transaction(function () use ($user, $document, $storedDocumentPath, $disk): void {
-                $studentProfile = $user->studentProfile()->firstOrFail();
+                $lockedUser = \App\Models\User::query()->lockForUpdate()->findOrFail($user->id);
 
-                $user->documents()->create([
+                if (UserDocument::query()
+                    ->where('user_id', $lockedUser->id)
+                    ->where('document_type', 'student_verification')
+                    ->where('review_status', 'pending')
+                    ->exists()) {
+                    throw new \Symfony\Component\HttpKernel\Exception\ConflictHttpException(
+                        'A student verification document is already waiting for review.',
+                    );
+                }
+
+                $studentProfile = $lockedUser->studentProfile()->firstOrFail();
+
+                $lockedUser->documents()->create([
                     'document_type' => 'student_verification',
                     'disk' => $disk,
                     'storage_path' => $storedDocumentPath,
-                    'original_name' => $document->getClientOriginalName(),
+                    'original_name' => basename($document->getClientOriginalName()),
                     'mime_type' => $document->getMimeType() ?? 'application/octet-stream',
                     'size_bytes' => $document->getSize() ?? 0,
                     'review_status' => 'pending',
