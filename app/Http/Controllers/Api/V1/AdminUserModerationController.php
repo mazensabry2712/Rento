@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\BlockUserRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
+use App\Services\NotificationDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -178,6 +179,14 @@ class AdminUserModerationController extends Controller
             return $result;
         }
 
+        app(NotificationDispatcher::class)->send(
+            $result,
+            'account_approved',
+            'تم تفعيل حسابك في RENTO',
+            'تمت الموافقة على حسابك. يمكنك الآن تسجيل الدخول واستخدام التطبيق.',
+            ['user_id' => (string) $result->id],
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'User account approved successfully.',
@@ -216,6 +225,14 @@ class AdminUserModerationController extends Controller
 
         // Revoke all existing sessions immediately; blocked accounts cannot reuse old tokens.
         $target->tokens()->delete();
+
+        app(NotificationDispatcher::class)->send(
+            $target,
+            'account_blocked',
+            'تم إيقاف حسابك في RENTO',
+            'تم إيقاف حسابك. يرجى التواصل مع الدعم لمزيد من التفاصيل.',
+            ['user_id' => (string) $target->id],
+        );
 
         return response()->json([
             'success' => true,
