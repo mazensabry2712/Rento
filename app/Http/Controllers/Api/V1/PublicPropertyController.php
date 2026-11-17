@@ -68,7 +68,7 @@ class PublicPropertyController extends Controller
             })
             ->activeCompany()
             ->where('properties.is_hidden', false)
-            ->with(['owner', 'company', 'photos', 'amenities'])
+            ->with(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->withApprovedReviewSummary()
             ->withApprovedBookingsCount()
             ->hasAvailableSpots()
