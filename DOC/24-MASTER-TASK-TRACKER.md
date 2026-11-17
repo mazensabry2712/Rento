@@ -422,3 +422,7 @@ The following additive backend work was committed directly to main after the pre
  
 
 **Room/Google follow-up:** owner and company room APIs now reject deactivation while pending or approved booking requests exist. Google onboarding start now explicitly returns `fcm_token_must_be_sent_on_complete` when the initial request contained a token; Flutter must resend it on profile completion for new accounts.
+
+ 
+
+**FCM retry-path fix:** email/password and linked-Google login now register an optional device FCM token even when the account is pending and the response is a restricted document re-submission token. This closes the notification gap for users who did not send the token during initial registration.
