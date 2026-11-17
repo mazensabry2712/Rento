@@ -684,6 +684,7 @@ class CompanyPropertyController extends Controller
                     $capacity = $property->capacity ?? ($property->property_type === 'tenant' ? 1 : null);
                     $occupied = (int) $property->bookings()
                         ->where('status', 'approved')
+                        ->whereNull('occupancy_released_at')
                         ->whereNull('room_id')
                         ->sum('beds_count');
                 }

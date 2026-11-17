@@ -308,6 +308,7 @@ class AdminPropertyModerationController extends Controller
                     $capacity = (int) (clone $activeRooms)->sum('beds_count');
                     $occupied = (int) $record->bookings()
                         ->where('status', 'approved')
+                        ->whereNull('occupancy_released_at')
                         ->whereIn('room_id', (clone $activeRooms)->select('id'))
                         ->sum('beds_count');
                 } else {
@@ -315,6 +316,7 @@ class AdminPropertyModerationController extends Controller
                         ?? ($record->property_type === 'tenant' ? 1 : null);
                     $occupied = (int) $record->bookings()
                         ->where('status', 'approved')
+                        ->whereNull('occupancy_released_at')
                         ->sum('beds_count');
                 }
 
