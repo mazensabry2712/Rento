@@ -253,7 +253,7 @@ class CompanyBookingController extends Controller
         $this->ensurePermission($request->user(), 'company.bookings.view');
 
         $validated = $request->validate([
-            'status' => ['sometimes', 'string', Rule::in(['pending_confirmation', 'confirmed', 'declined', 'cancelled'])],
+            'status' => ['sometimes', 'string', Rule::in(['pending_confirmation', 'confirmed', 'active', 'completed', 'declined', 'cancelled'])],
         ]);
 
         $rentals = Rental::query()

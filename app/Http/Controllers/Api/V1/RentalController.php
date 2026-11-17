@@ -126,7 +126,7 @@ class RentalController extends Controller
     public function ownerIndex(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['sometimes', 'string', Rule::in(['pending_confirmation', 'confirmed', 'declined', 'cancelled'])],
+            'status' => ['sometimes', 'string', Rule::in(['pending_confirmation', 'confirmed', 'active', 'completed', 'declined', 'cancelled'])],
             'property_id' => ['sometimes', 'integer'],
         ]);
 
