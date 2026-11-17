@@ -159,6 +159,8 @@ class ViewingAppointmentService
             $slot = ViewingSlot::query()->whereKey($record->viewing_slot_id)->lockForUpdate()->firstOrFail();
 
             if ($approve) {
+                $this->ensurePropertyCanBeViewed($property);
+
                 if ($slot->status !== 'open' || $slot->starts_at->isPast()
                     || $this->slotHasActiveReservation($slot->id, $record->id)
                     || $this->hasOverlappingAppointment($slot, $record->id)) {
@@ -301,6 +303,7 @@ class ViewingAppointmentService
             }
 
             if ($approve) {
+                $this->ensurePropertyCanBeViewed($property);
                 $slot = ViewingSlot::query()->lockForUpdate()->findOrFail($change->requested_slot_id);
 
                 if ($slot->status !== 'open' || $slot->starts_at->isPast()
