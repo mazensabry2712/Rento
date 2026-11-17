@@ -101,6 +101,11 @@ class SupportTicketController extends Controller
     {
         $user = $request->user('sanctum');
 
+        // Restricted pending-account tokens must not gain unrelated authenticated behavior here.
+        if ($user !== null && $user->status !== 'approved') {
+            $user = null;
+        }
+
         $validator = Validator::make($request->all(), [
             'name' => [$user === null ? 'required' : 'sometimes', 'string', 'min:2', 'max:150'],
             'email' => ['sometimes', 'nullable', 'email', 'max:191'],
