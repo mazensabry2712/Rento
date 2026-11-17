@@ -134,6 +134,35 @@ class PaymentController extends Controller
         ], 201);
     }
 
+    public function methods(KashierPaymentService $kashier): JsonResponse
+    {
+        $mode = config('rento.payments.mode') === 'live' ? 'live' : 'test';
+
+        try {
+            $methods = $kashier->availableMethods($mode);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'success' => false,
+                'code' => 'payment_methods_unavailable',
+                'message' => 'The enabled payment methods could not be retrieved from Kashier.',
+            ], 503);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'provider' => 'kashier',
+                'mode' => $mode,
+                'available_methods' => $methods,
+                'wallet_available' => (bool) ($methods['wallet'] ?? false),
+                'fawry_available' => (bool) ($methods['fawry'] ?? $methods['allowFawry'] ?? false),
+                'fawry_live_verification_required' => $mode !== 'live',
+            ],
+        ]);
+    }
+
     public function show(Request $request, Payment $payment): JsonResponse
     {
         abort_unless((int) $payment->user_id === (int) $request->user()->id, 404);
@@ -188,10 +217,14 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Invalid webhook signature.'], 401);
         }
 
-        $amount = number_format((float) ($data['amount'] ?? 0), 2, '.', '');
+        $event = (string) ($body['event'] ?? 'unknown');
+        $isRefundEvent = in_array($event, ['refund', 'partial_refund'], true);
+        $amountValue = (float) ($data['amount'] ?? 0);
+        $amount = number_format($amountValue, 2, '.', '');
         $expectedAmount = number_format((float) $payment->amount, 2, '.', '');
 
-        if ($amount !== $expectedAmount
+        if ((! $isRefundEvent && $amount !== $expectedAmount)
+            || ($isRefundEvent && ($amountValue <= 0 || $amountValue > (float) $payment->amount))
             || strtoupper((string) ($data['currency'] ?? '')) !== $payment->currency) {
             return response()->json(['message' => 'Payment amount or currency mismatch.'], 422);
         }
@@ -202,8 +235,7 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Unsupported webhook status.'], 422);
         }
 
-        $fingerprint = hash('sha256', $transactionId.'::'.$providerStatus);
-        $event = (string) ($body['event'] ?? 'unknown');
+        $fingerprint = hash('sha256', $transactionId.'::'.$providerStatus.'::'.$event);
         $safePayload = [
             'event' => $event,
             'data' => array_intersect_key($data, array_flip([
@@ -237,7 +269,7 @@ class PaymentController extends Controller
             }
 
             $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
-            if ($lockedPayment->status === 'paid') {
+            if ($lockedPayment->status === 'paid' && ! in_array($event, ['refund', 'partial_refund'], true)) {
                 return false;
             }
 
