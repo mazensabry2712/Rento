@@ -409,3 +409,19 @@ The Student profile now supports an optional `smoking_status` field with the API
 The field is nullable and is not required during registration or Google profile completion. It is stored on `student_profiles`, may be updated through `PATCH /api/v1/profile`, and is returned only to the authenticated student who owns the profile. It is not exposed in public listings, favorites or another user's booking data. Any future roommate-matching feature must define an explicit sharing/visibility choice before using this value to recommend or disclose it to other users.
 
 An additive migration adds the nullable column without rewriting existing student profiles. Acceptance checks cover registration persistence, profile updates, rejection of invalid values, and rejection of attempts by non-student roles. The code is on `main`; migration execution, test execution, Pint, Flutter UI integration and CI verification remain pending.
+
+
+## 19. Rental lifecycle — phase 1 implemented on main
+
+A dedicated rentals table/model and additive API now sit beside the existing Booking workflow. An approved Booking remains approved; it does not become a Rental automatically. Individual Owner/Broker or authorized Company booking staff may propose a start date and optional end date. The renter must explicitly confirm or decline. Only one Rental proposal may exist per Booking.
+
+Phase 1 includes:
+- immutable copies of Booking rent and deposit snapshots;
+- tenant list/detail/confirm/decline APIs;
+- individual Owner/Broker list/propose/cancel-pending APIs;
+- company-scoped list/propose/cancel-pending APIs guarded by existing workspace permissions and mutation locking;
+- Admin read-only list/detail APIs and status summaries;
+- in-app/push notification dispatch for proposal and decision events;
+- authorization boundaries, duplicate protection and date validation covered by new feature tests.
+
+This phase deliberately does not implement check-in/out, actual occupancy activation, contracts/e-signatures, cancellation after renter confirmation, rent collection, deposit custody/refunds, commission accrual, owner payout or a financial ledger. Those are separate roadmap items and must retain their own legal/financial decisions. Do not treat confirmed as checked in or as evidence that funds changed hands.

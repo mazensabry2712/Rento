@@ -43,8 +43,8 @@
 
 | ID | Question / decision | Recommendation to evaluate | Blocks |
 |---|---|---|---|
-| BDQ-01 | When does an approved Booking become a Rental? | Require explicit owner/tenant confirmation and a start date, then create a separate Rental record. | Rental lifecycle |
-| BDQ-02 | Can one property have multiple pending requests at once? | Decide whether requests are competing leads or one exclusive reservation; then enforce with transaction/constraint. | Booking concurrency |
+| BDQ-01 | When does an approved Booking become a Rental? | **Resolved for phase 1 on main:** owner/company staff proposes a start date from an approved Booking; the renter explicitly confirms or declines; confirmation creates a separate Rental record. Booking remains approved and is not rewritten. Physical check-in is a later transition. | Rental lifecycle |
+| BDQ-02 | Can one property have multiple pending requests at once? | Current implementation allows competing pending requests from different users; the same requester cannot submit another pending/approved request for the same property. Owner approval is serialized and rechecks remaining room/bed/property capacity. Revisit if Viewing/hold slots are introduced. | Booking concurrency |
 | BDQ-03 | Is move-in date required at booking time? | Keep optional until Flutter flow and product policy confirm it. | Booking/Rental changes |
 | BDQ-04 | Minimum/maximum rental duration and allowed units? | Define monthly/weekly/daily rules and supported contract periods. | Rental/Contract |
 | BDQ-05 | Viewing slot duration and availability rules? | Define slot length, advance notice, working hours, timezone and blackout periods. | Viewing appointments |
