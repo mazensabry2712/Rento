@@ -76,6 +76,13 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('/properties/{slug}/photos/{photo}', [PropertyPhotoController::class, 'publicPhoto'])
         ->whereNumber('photo')->name('properties.photos.show');
 
+    Route::middleware('auth:sanctum')->group(function (): void {
+        Route::post('/profile/verification-document', [StudentVerificationController::class, 'store'])
+            ->middleware('throttle:5,1')->name('profile.verification-document.store');
+        Route::post('/profile/identity-document', [IdentityDocumentController::class, 'store'])
+            ->middleware('throttle:5,1')->name('profile.identity-document.store');
+    });
+
     Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(function (): void {
         Route::post('/register', 'register')->middleware('throttle:5,1')->name('register');
         Route::post('/login', 'login')->middleware('throttle:5,1')->name('login');
@@ -106,9 +113,6 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/support/tickets/{ticket}', [SupportTicketController::class, 'show'])->whereNumber('ticket')->name('support.tickets.show');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->middleware('throttle:10,1')->name('profile.avatar.update');
-        Route::post('/profile/verification-document', [StudentVerificationController::class, 'store'])
-            ->middleware('throttle:5,1')->name('profile.verification-document.store');
-        Route::post('/profile/identity-document', [IdentityDocumentController::class, 'store'])->middleware('throttle:5,1')->name('profile.identity-document.store');
         Route::post('/auth/google/link', [GoogleAuthController::class, 'link'])->middleware('throttle:5,1')->name('auth.google.link');
         Route::get('/payments/methods', [PaymentController::class, 'methods'])->middleware('throttle:20,1')->name('payments.methods');
         Route::post('/payments/checkout-sessions', [PaymentController::class, 'createCheckoutSession'])->middleware('throttle:5,1')->name('payments.checkout-sessions.store');
