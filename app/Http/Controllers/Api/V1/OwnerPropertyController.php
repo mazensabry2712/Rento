@@ -369,12 +369,17 @@ class OwnerPropertyController extends Controller
 
         $validated = $request->validated();
 
-        if ($validated['availability_status'] === 'available' && $property->capacity !== null) {
+        if ($validated['availability_status'] === 'available') {
+            $hasRoomInventory = $property->rooms()->exists();
+            $effectiveCapacity = $hasRoomInventory
+                ? (int) $property->rooms()->where('is_active', true)->sum('beds_count')
+                : ($property->capacity ?? ($property->property_type === 'tenant' ? 1 : null));
+
             $occupiedBeds = (int) $property->bookings()
                 ->where('status', 'approved')
                 ->sum('beds_count');
 
-            if ($occupiedBeds >= (int) $property->capacity) {
+            if ($effectiveCapacity !== null && $occupiedBeds >= $effectiveCapacity) {
                 throw ValidationException::withMessages([
                     'availability_status' => ['No available places remain in this property.'],
                 ]);
