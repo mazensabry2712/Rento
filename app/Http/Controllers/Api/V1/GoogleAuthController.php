@@ -214,6 +214,11 @@ class GoogleAuthController extends Controller
 
                 $identityDocument = $request->file('identity_document');
                 if ($identityDocument !== null) {
+                    $identityChecksum = hash_file('sha256', $identityDocument->getPathname());
+                    if (! is_string($identityChecksum)) {
+                        throw new RuntimeException('The identity document checksum could not be calculated.');
+                    }
+
                     $identityPath = $identityDocument->store('identity-documents/'.$user->id, 'local');
                     if (! is_string($identityPath)) {
                         throw new RuntimeException('The identity document could not be stored.');
@@ -226,6 +231,7 @@ class GoogleAuthController extends Controller
                         'original_name' => basename($identityDocument->getClientOriginalName()),
                         'mime_type' => $identityDocument->getMimeType() ?? 'application/octet-stream',
                         'size_bytes' => $identityDocument->getSize() ?? 0,
+                        'checksum_sha256' => $identityChecksum,
                         'review_status' => 'pending',
                     ]);
                     $user->forceFill(['identity_verification_status' => 'pending'])->save();
@@ -233,6 +239,11 @@ class GoogleAuthController extends Controller
 
                 if ($request->file('verification_document') !== null) {
                     $verificationDocument = $request->file('verification_document');
+                    $verificationChecksum = hash_file('sha256', $verificationDocument->getPathname());
+                    if (! is_string($verificationChecksum)) {
+                        throw new RuntimeException('The student verification document checksum could not be calculated.');
+                    }
+
                     $verificationPath = $verificationDocument->store('verification-documents/'.$user->id, 'local');
                     if (! is_string($verificationPath)) {
                         throw new RuntimeException('The student verification document could not be stored.');
@@ -246,6 +257,7 @@ class GoogleAuthController extends Controller
                         'original_name' => basename($verificationDocument->getClientOriginalName()),
                         'mime_type' => $verificationDocument->getMimeType() ?? 'application/octet-stream',
                         'size_bytes' => $verificationDocument->getSize() ?? 0,
+                        'checksum_sha256' => $verificationChecksum,
                         'review_status' => 'pending',
                     ]);
                 }
