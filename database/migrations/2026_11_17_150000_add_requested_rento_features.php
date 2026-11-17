@@ -49,6 +49,15 @@ return new class extends Migration
                 ->update(['deposit_is_offer' => true]);
         }
 
+        if (Schema::hasTable('properties') && Schema::hasColumn('properties', 'deposit_amount')) {
+            DB::table('properties')
+                ->whereNull('deposit_amount')
+                ->update([
+                    'deposit_amount' => DB::raw('monthly_price'),
+                    'deposit_is_offer' => false,
+                ]);
+        }
+
         if (! Schema::hasTable('property_rooms')) {
             Schema::create('property_rooms', function (Blueprint $table): void {
                 $table->id();
