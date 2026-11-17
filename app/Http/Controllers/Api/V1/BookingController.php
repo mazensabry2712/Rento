@@ -8,6 +8,7 @@ use App\Http\Requests\Api\V1\StoreBookingRequest;
 use App\Http\Resources\Api\V1\BookingDetailResource;
 use App\Http\Resources\Api\V1\BookingResource;
 use App\Models\Booking;
+use App\Models\Company;
 use App\Models\Property;
 use App\Services\NotificationDispatcher;
 use App\Support\PropertyDeposit;
@@ -29,6 +30,28 @@ class BookingController extends Controller
         $validated = $request->validated();
 
         $booking = DB::transaction(function () use ($request, $validated): Booking {
+            $propertyReference = Property::query()
+                ->select(['id', 'company_id'])
+                ->find($validated['property_id']);
+
+            if ($propertyReference === null) {
+                throw ValidationException::withMessages([
+                    'property_id' => ['This property is no longer available for booking.'],
+                ]);
+            }
+
+            if ($propertyReference->company_id !== null) {
+                $company = Company::query()
+                    ->lockForUpdate()
+                    ->find($propertyReference->company_id);
+
+                if ($company === null || $company->status !== 'active') {
+                    throw ValidationException::withMessages([
+                        'property_id' => ['This property is no longer available for booking.'],
+                    ]);
+                }
+            }
+
             $property = Property::query()
                 ->whereKey($validated['property_id'])
                 ->visibleTo($request->user())
