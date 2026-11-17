@@ -4,6 +4,31 @@ return [
     'views' => [
         'dedup_minutes' => env('RENTO_VIEW_DEDUP_MINUTES', 1440),
     ],
+
+    'contact' => [
+        'whatsapp' => env('RENTO_CONTACT_WHATSAPP'),
+        'tiktok' => env('RENTO_CONTACT_TIKTOK'),
+        'facebook' => env('RENTO_CONTACT_FACEBOOK'),
+        'instagram' => env('RENTO_CONTACT_INSTAGRAM'),
+        'email' => env('RENTO_CONTACT_EMAIL'),
+    ],
+    'commission' => [
+        'active_version' => (int) env('RENTO_COMMISSION_ACTIVE_VERSION', 1),
+        'student' => [
+            'version_1_base_amount' => (float) env('RENTO_STUDENT_FEE_BASE_AMOUNT', 100),
+            'version_1_discount_amount' => (float) env('RENTO_STUDENT_FEE_DISCOUNT_AMOUNT', 50),
+            'version_1_amount' => 50,
+            'version_2_percentage' => 25,
+        ],
+        'owner_version_2_percentage' => 25,
+        'broker_version_2_min_percentage' => 15,
+        'broker_version_2_max_percentage' => 20,
+    ],
+    'payments' => [
+        'student_fee_enabled' => (bool) env('RENTO_STUDENT_FEE_ENABLED', false),
+        'mode' => env('KASHIER_MODE', 'test'),
+    ],
+
     'admin' => [
         'name' => env('RENTO_ADMIN_NAME', 'RENTO Admin'),
         'email' => env('RENTO_ADMIN_EMAIL'),
