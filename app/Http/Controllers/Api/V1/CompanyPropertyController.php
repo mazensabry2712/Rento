@@ -38,7 +38,7 @@ class CompanyPropertyController extends Controller
 
         $properties = Property::query()
             ->where('company_id', $company->id)
-            ->with(['owner', 'company', 'photos', 'amenities'])
+            ->with(['owner', 'company', 'photos', 'amenities', 'rooms.photos'])
             ->withApprovedBookingsCount()
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -150,7 +150,7 @@ class CompanyPropertyController extends Controller
             return $property;
         });
 
-        $property->refresh()->load(['owner', 'company', 'photos', 'amenities']);
+        $property->refresh()->load(['owner', 'company', 'photos', 'amenities', 'rooms.photos']);
         $property->loadCount([
             'bookings as approved_bookings_count' => fn ($bookings) => $bookings
                 ->where('status', 'approved'),
