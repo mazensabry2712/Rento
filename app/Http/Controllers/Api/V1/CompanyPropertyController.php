@@ -358,13 +358,6 @@ class CompanyPropertyController extends Controller
                 ]);
             }
 
-            $approvedBookingsCount = $property->bookings()
-                ->where('status', 'approved')
-                ->count();
-            $occupiedBeds = (int) $property->bookings()
-                ->where('status', 'approved')
-                ->sum('beds_count');
-
             $hasActiveBookingRequests = $property->bookings()
                 ->whereIn('status', ['pending', 'approved'])
                 ->exists();
@@ -375,19 +368,40 @@ class CompanyPropertyController extends Controller
                 ]);
             }
 
-            $effectiveCapacity = $hasRoomInventory
-                ? (int) $property->rooms()->where('is_active', true)->sum('beds_count')
-                : ($property->capacity ?? ($property->property_type === 'tenant' ? 1 : null));
+            if ($hasRoomInventory) {
+                $activeRoomIds = DB::table('property_rooms')
+                    ->where('property_id', $property->id)
+                    ->where('is_active', true)
+                    ->select('id');
+                $effectiveCapacity = (int) DB::table('property_rooms')
+                    ->where('property_id', $property->id)
+                    ->where('is_active', true)
+                    ->sum('beds_count');
+                $occupiedBeds = (int) $property->bookings()
+                    ->where('status', 'approved')
+                    ->whereIn('room_id', $activeRoomIds)
+                    ->sum('beds_count');
+            } else {
+                $effectiveCapacity = $property->capacity
+                    ?? ($property->property_type === 'tenant' ? 1 : null);
+                $occupiedBeds = (int) $property->bookings()
+                    ->where('status', 'approved')
+                    ->whereNull('room_id')
+                    ->sum('beds_count');
+            }
 
-            if ($effectiveCapacity !== null && (int) $effectiveCapacity < $occupiedBeds) {
+            if ($effectiveCapacity !== null && $effectiveCapacity < $occupiedBeds) {
                 throw ValidationException::withMessages([
                     'capacity' => ['Total capacity cannot be lower than the number of occupied beds.'],
                 ]);
             }
 
-            if ($effectiveCapacity !== null && (int) $effectiveCapacity === $occupiedBeds) {
+            if ($effectiveCapacity !== null && $effectiveCapacity === $occupiedBeds) {
                 $property->forceFill(['availability_status' => 'rented']);
-            } elseif ($effectiveCapacity !== null && (int) $effectiveCapacity > $occupiedBeds) {
+            } elseif (! $hasRoomInventory
+                && array_key_exists('capacity', $validated)
+                && $effectiveCapacity !== null
+                && $effectiveCapacity > $occupiedBeds) {
                 $property->forceFill(['availability_status' => 'available']);
             }
 
