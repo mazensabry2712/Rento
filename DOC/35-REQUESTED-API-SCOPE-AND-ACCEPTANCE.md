@@ -21,9 +21,9 @@
 8. No Production migration, deploy, credentials change, or live payment is included in this scope document.
 9. Features involving sensitive personal data, payments, commissions, rental contracts or legal eligibility remain blocked until the corresponding decisions in DOC/28 are approved.
 
-## 2. Verified current baseline and gaps
+## 2. Historical baseline and gaps at scope intake
 
-The following statements were checked against the current main route/model/docs snapshot during this review:
+The following table records the baseline observed when the requested scope was first captured. It is historical context and is superseded by the source implementation snapshots in sections 16–18 and the current endpoint/field contracts in DOC/09 and DOC/18. Do not treat the listed gaps as current without checking the later implementation sections.
 
 | Area | Existing baseline | Required addition / gap |
 |---|---|---|
