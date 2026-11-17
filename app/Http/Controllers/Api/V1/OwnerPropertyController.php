@@ -25,7 +25,7 @@ class OwnerPropertyController extends Controller
     {
         $properties = $request->user()
             ->properties()
-            ->with(['photos', 'amenities'])
+            ->with(['photos', 'amenities', 'rooms.photos'])
             ->withApprovedBookingsCount()
             ->latest()
             ->paginate(20);
@@ -43,9 +43,15 @@ class OwnerPropertyController extends Controller
         unset($validated['amenities'], $validated['deposit']);
 
         $property = DB::transaction(function () use ($request, $validated, $amenityIds, $deposit): Property {
+            $depositAttributes = PropertyDeposit::toAttributes($deposit);
+            $depositAttributes += [
+                'deposit_amount' => $validated['monthly_price'],
+                'deposit_is_offer' => false,
+            ];
+
             $property = $request->user()->properties()->create(array_merge(
                 $validated,
-                PropertyDeposit::toAttributes($deposit),
+                $depositAttributes,
             ));
 
             if ($amenityIds !== []) {
@@ -104,7 +110,14 @@ class OwnerPropertyController extends Controller
             $property->fill($validated);
 
             if ($depositWasSent) {
-                $property->fill(PropertyDeposit::toAttributes($deposit));
+                $depositAttributes = PropertyDeposit::toAttributes($deposit);
+                $depositAttributes += [
+                    'deposit_amount' => $property->monthly_price,
+                    'deposit_is_offer' => false,
+                ];
+                $property->fill($depositAttributes);
+            } elseif (! $property->deposit_is_offer) {
+                $property->forceFill(['deposit_amount' => $property->monthly_price]);
             }
 
             if ($property->property_type === 'tenant') {
@@ -167,6 +180,13 @@ class OwnerPropertyController extends Controller
     {
         $property = $request->user()->properties()->findOrFail($property);
 
+        if (! filled($property->address_description) || $property->floor_number === null) {
+            throw ValidationException::withMessages([
+                'address_description' => ['The detailed address is required before submitting the property.'],
+                'floor_number' => ['The floor number is required before submitting the property.'],
+            ]);
+        }
+
         if ($property->status === 'pending' && $property->submitted_at !== null) {
             return response()->json([
                 'success' => false,
@@ -202,6 +222,14 @@ class OwnerPropertyController extends Controller
         $validated = $request->validated();
         $createdPhotos = [];
         $storedPaths = [];
+        $roomId = $validated['room_id'] ?? null;
+
+        if ($roomId !== null && ! $property->rooms()->whereKey($roomId)->exists()) {
+            throw ValidationException::withMessages([
+                'room_id' => ['The selected room does not belong to this property.'],
+            ]);
+        }
+
         $existingPhotoCount = $property->photos()->count();
         $incomingPhotoCount = count($request->file('photos', []));
 
@@ -223,6 +251,8 @@ class OwnerPropertyController extends Controller
                     $storedPaths[] = $path;
                     $createdPhotos[] = $property->photos()->create([
                         'category' => $validated['category'],
+                        'room_id' => $roomId,
+                        'space_label' => $validated['space_label'] ?? null,
                         'disk' => 'all_photos',
                         'storage_path' => $path,
                         'sort_order' => $existingPhotoCount + $index,
@@ -249,6 +279,8 @@ class OwnerPropertyController extends Controller
                 'photos' => collect($createdPhotos)->map(fn (PropertyPhoto $photo): array => [
                     'id' => $photo->id,
                     'category' => $photo->category,
+                    'room_id' => $photo->room_id,
+                    'space_label' => $photo->space_label,
                     'url' => route('api.v1.owner.properties.photos.show', [$property->id, $photo->id]),
                     'sort_order' => $photo->sort_order,
                     'is_cover' => $photo->is_cover,
