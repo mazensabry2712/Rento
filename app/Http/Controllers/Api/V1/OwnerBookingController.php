@@ -27,7 +27,7 @@ class OwnerBookingController extends Controller
         ]);
 
         $bookings = Booking::query()
-            ->whereHas('property', fn (Builder $query) => $query->where('user_id', $request->user()->id))
+            ->whereHas('property', fn (Builder $query) => $query->where('user_id', $request->user()->id)->whereNull('company_id'))
             ->when(
                 isset($validated['status']),
                 fn (Builder $query) => $query->where('status', $validated['status']),
