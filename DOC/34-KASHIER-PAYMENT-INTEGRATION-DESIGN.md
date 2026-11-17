@@ -248,12 +248,13 @@ No code should create a financial obligation from the existing commission estima
 | Official documentation review | Completed |
 | Payment Sessions + Hosted Checkout architecture | Approved design |
 | Wallet/Fawry method availability on RENTO merchant account | Not verified; requires merchant dashboard/API credentials |
-| Backend payment tables/endpoints | Not implemented |
-| Webhook receiver/signature verification | Not implemented |
-| Flutter checkout hand-off | Not implemented |
-| Refund/reconciliation workflows | Not implemented |
+| Backend payment tables/endpoints | Partial — payment records, server-side student fee checkout, method entitlement lookup, payment show/reconciliation and admin inspection routes added on main |
+| Webhook receiver/signature verification | Partial — x-kashier-signature HMAC, environment Payment API Key, amount/currency matching and idempotent event storage added |
+| Flutter checkout hand-off | Not implemented; client integration remains pending |
+| Refund/reconciliation workflows | Partial — refund webhook amounts are tracked and status lookup exists; initiated refunds, full admin refund workflow, ledger and settlement reconciliation are not complete |
+| Live method/Fawry confirmation | Not verified; requires merchant Live credentials/method entitlement and low-value Live verification/refund |
 | Live transaction test | Not performed |
-| Production deployment | Not performed |
+| Production deployment | Not performed; checkout remains disabled by default |
 
 This document is a design and decision record. It does not claim a payment integration is already implemented or active.
 
@@ -261,3 +262,16 @@ This document is a design and decision record. It does not claim a payment integ
 ## 12. Related requested product scope
 
 Kashier's approved payment architecture must be implemented only against the feature and business-policy gates in [DOC/35 — Requested API Scope & Acceptance](35-REQUESTED-API-SCOPE-AND-ACCEPTANCE.md) and the open decisions in [DOC/28 — Business Decisions](28-BUSINESS-DECISIONS.md). The selection of Kashier does not approve the student fee, deposit collection, commission payer, owner settlement, payment timing or refund/custody model.
+
+
+## 13. Code added on main — 2026-11-17
+
+The backend now contains the initial additive Kashier integration:
+- Payment records snapshot the server-calculated amount, discount, currency, mode and unique merchant reference.
+- KashierPaymentService creates Hosted Checkout v3 sessions, fetches merchant payment-method entitlements and verifies a pending session directly against Kashier.
+- PaymentController exposes checkout creation and authenticated payment status; pending statuses are reconciled server-to-server and are never finalized from a browser redirect.
+- POST /api/v1/webhooks/kashier validates the HMAC signature using the environment Payment API Key and records event fingerprints for idempotency.
+- Admin payment list/detail endpoints expose reconciliation records without returning provider credentials.
+- Checkout is gated by RENTO_STUDENT_FEE_ENABLED=false by default and requires HTTPS redirect/webhook URLs and merchant credentials.
+
+**Still blocked:** exact enabled Live payment methods, Fawry activation, Google/Flutter return flow, merchant webhook registration, approved finance/legal charge policy, refund/payout ledger, actual Live smoke tests and Staging sign-off. No tests were run for the current batch per owner instruction.
