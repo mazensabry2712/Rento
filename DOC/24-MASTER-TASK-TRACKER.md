@@ -89,7 +89,6 @@
 
 | ID | Priority | Feature | Backend deliverables | Admin deliverables / dependency |
 |---|---|---|---|---|
-| VIEWING-01 | P1 | Viewing appointments | Slots, requests, owner decision, conflict prevention, cancel/reschedule | Calendar and viewing queues; decide slot duration, limits and cancellation rules |
 | RENTAL-01 | P0 | Rental entity/lifecycle | **Partial — phases 1–2 on main:** independent Rental proposals; renter confirmation; mutually confirmed check-in/out; active/completed statuses; private checklist/photo evidence; dispute/revision; company-scoped workflows; Admin monitoring; capacity release after confirmed checkout | Still open: post-confirmation cancellation/renewal, overdue/late rules tied to an approved duration and billing schedule, operational queues, contracts/e-signature, financial collection/refunds/settlement and Flutter integration/E2E |
 | CONTRACT-01 | P1 | Rental contracts | Contract templates, versions, parties, acceptance evidence | Contract review, versions and status; legal approval/e-signature requirements |
 | CHECKIN-01 | P1 | Move-in/check-in | **Partial — implemented on main:** check-in handover with checklist, readings, private photos, other-party confirmation/dispute/revision; moves Rental from confirmed to active only after confirmation | Admin read-only evidence/history; mobile UI/device E2E and operational review still pending |
