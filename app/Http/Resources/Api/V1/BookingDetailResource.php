@@ -27,6 +27,7 @@ class BookingDetailResource extends BookingResource
             'photos' => $this->room->photos->map(fn ($photo): array => [
                 'id' => $photo->id,
                 'category' => $photo->category,
+                'room_id' => $photo->room_id,
                 'space_label' => $photo->space_label,
                 'url' => route('api.v1.properties.photos.show', [$this->property->slug, $photo->id]),
             ])->values()->all(),
@@ -51,6 +52,8 @@ class BookingDetailResource extends BookingResource
             'photos' => $property->photos->map(fn ($photo): array => [
                 'id' => $photo->id,
                 'category' => $photo->category,
+                'room_id' => $photo->room_id,
+                'space_label' => $photo->space_label,
                 'url' => route('api.v1.properties.photos.show', [$property->slug, $photo->id]),
                 'sort_order' => $photo->sort_order,
                 'is_cover' => $photo->is_cover,
