@@ -418,3 +418,7 @@ The following additive backend work was committed directly to main after the pre
  
 
 **Pending rejection UX:** restricted login now returns `rejection_reasons` keyed by the rejected upload field, in addition to the upload ability list. Flutter can display why each document was rejected even when FCM is unavailable. FCM token registration is supported during normal registration as well as Google onboarding/login.
+
+ 
+
+**Room/Google follow-up:** owner and company room APIs now reject deactivation while pending or approved booking requests exist. Google onboarding start now explicitly returns `fcm_token_must_be_sent_on_complete` when the initial request contained a token; Flutter must resend it on profile completion for new accounts.
