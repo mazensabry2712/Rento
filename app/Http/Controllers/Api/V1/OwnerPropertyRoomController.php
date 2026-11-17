@@ -110,6 +110,10 @@ class OwnerPropertyRoomController extends Controller
                 throw new ConflictHttpException('A room with booking history cannot be deleted. Mark it inactive instead.');
             }
 
+            if ($lockedProperty->rooms()->count() <= 1) {
+                throw new ConflictHttpException('A room-based property must retain at least one room. Add another room before deleting this one.');
+            }
+
             $lockedRoom->delete();
             $this->syncPropertyRoomTotals($lockedProperty);
             $this->returnPropertyToReview($lockedProperty);
