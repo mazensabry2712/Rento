@@ -19,6 +19,8 @@ it('assigns a different automatic code to every owner listing category', functio
         'district' => 'Asyut',
         'governorate' => 'Asyut',
         'city' => 'Assuit',
+        'address_description' => 'Building 12 near the university.',
+        'floor_number' => 2,
         'notes' => 'Close to public transport.',
         'latitude' => 27.18096,
         'longitude' => 31.18368,
