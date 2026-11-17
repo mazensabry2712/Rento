@@ -6,6 +6,7 @@ use App\Rules\EgyptianMobilePhone;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateProfileRequest extends FormRequest
 {
@@ -17,6 +18,33 @@ class UpdateProfileRequest extends FormRequest
     /**
      * @return array<string, array<mixed>|string>
      */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($this->user()?->role?->value !== 'student'
+                || (! $this->exists('university') && ! $this->exists('college'))) {
+                return;
+            }
+
+            $profile = $this->user()->studentProfile;
+            $university = $this->input('university', $profile?->university);
+            $collegeValue = $this->input('college', $profile?->college);
+
+            if (! is_string($university) || ! is_string($collegeValue)) {
+                return;
+            }
+
+            $matchesUniversity = collect(config('rento.lookups.colleges', []))->contains(
+                fn (array $college): bool => ($college['value'] ?? null) === $collegeValue
+                    && ($college['university'] ?? null) === $university,
+            );
+
+            if (! $matchesUniversity) {
+                $validator->errors()->add('college', 'The selected college does not belong to the selected university.');
+            }
+        });
+    }
+
     public function rules(): array
     {
         return [
