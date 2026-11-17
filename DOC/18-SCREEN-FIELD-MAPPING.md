@@ -42,7 +42,7 @@ OTP أربعة أرقام. الصلاحية المستهدفة 5 دقائق، و
 | المحافظة | governorate | yes / optional |
 | الرقم القومي | national_id | no / readonly |
 
-PATCH /api/v1/profile يرسل full_name وphone، ويمكنه إرسال governorate اختياريًا. رفع الصورة يتم عبر POST /api/v1/profile/avatar مع multipart key avatar. لا يرسل national_id أو role.
+PATCH /api/v1/profile يرسل full_name وphone، ويمكنه إرسال governorate و`smoking_status` اختياريًا. حقل `smoking_status` يقبل `smoker` أو `non_smoker` للطالب فقط، ويظهر لصاحب الحساب فقط داخل `student_profile`. رفع الصورة يتم عبر POST /api/v1/profile/avatar مع multipart key avatar. لا يرسل national_id أو role.
 
 Login Request يضيف fcm_token اختياريًا، وLogin Response يعيده داخل data عند إرساله. Logout Request يرسل fcm_token الخاص بالجهاز الحالي كي يحذفه Backend مع إبطال Sanctum Token.
 
@@ -259,6 +259,7 @@ This section replaces the earlier "proposed; not implemented" appendix where the
 | University | `university` | Required for Student; must match college mapping |
 | College | `college` | Existing field retained; required for Student |
 | Academic year | `academic_year` | `1`–`6` or `graduate` |
+| حالة التدخين | `smoking_status` | اختياري للطالب فقط: `smoker` = مدخن، `non_smoker` = غير مدخن؛ يمكن تركه بدون تحديد |
 | Parent phone | `guardian_phone` | Optional contact-only number |
 | Additional phone | `secondary_phone` | Optional contact-only number |
 | Identity card | `identity_document` / `document` | Private multipart upload; Student/Owner/Broker |
