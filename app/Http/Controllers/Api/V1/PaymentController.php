@@ -304,11 +304,21 @@ class PaymentController extends Controller
 
         $transactionId = (string) ($data['transactionId'] ?? '');
         $providerStatus = strtoupper((string) ($data['status'] ?? ''));
-        if ($transactionId === '' || ! in_array($providerStatus, ['SUCCESS', 'FAILURE', 'PENDING'], true)) {
-            return response()->json(['message' => 'Unsupported webhook status.'], 422);
+        $supportedEvents = ['pay', 'authorize', 'capture', 'refund', 'partial_refund', 'void', 'reject', 'reversal'];
+
+        if ($transactionId === ''
+            || ! in_array($providerStatus, ['SUCCESS', 'FAILURE', 'PENDING'], true)
+            || ! in_array($event, $supportedEvents, true)) {
+            return response()->json(['message' => 'Unsupported webhook event or status.'], 422);
         }
 
-        $fingerprint = hash('sha256', $transactionId.'::'.$providerStatus.'::'.$event);
+        $fingerprint = hash('sha256', implode('::', [
+            $transactionId,
+            $providerStatus,
+            $event,
+            $amount,
+        ]));
+
         $safePayload = [
             'event' => $event,
             'data' => array_intersect_key($data, array_flip([
@@ -342,38 +352,91 @@ class PaymentController extends Controller
             }
 
             $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
-            if ($lockedPayment->status === 'paid' && ! in_array($event, ['refund', 'partial_refund'], true)) {
+            $finalStatuses = ['paid', 'refunded', 'partially_refunded', 'reversed', 'voided'];
+
+            if (in_array($lockedPayment->status, $finalStatuses, true)
+                && ! in_array($event, ['refund', 'partial_refund', 'reversal', 'void'], true)) {
                 return false;
             }
 
-            $status = match ($providerStatus) {
-                'SUCCESS' => 'paid',
-                'FAILURE' => 'failed',
-                default => 'pending',
-            };
+            if (in_array($event, ['refund', 'partial_refund'], true)) {
+                if ($providerStatus !== 'SUCCESS'
+                    || ! in_array($lockedPayment->status, ['paid', 'partially_refunded'], true)) {
+                    return true;
+                }
 
-            if (in_array($event, ['refund', 'partial_refund'], true) && $providerStatus === 'SUCCESS') {
                 $refundAmount = (float) ($data['amount'] ?? 0);
                 $refundedTotal = min(
                     (float) $lockedPayment->amount,
-                    (float) $lockedPayment->refunded_amount + $refundAmount,
+                    round((float) $lockedPayment->refunded_amount + $refundAmount, 2),
                 );
+
                 $lockedPayment->forceFill([
                     'refunded_amount' => $refundedTotal,
-                    'status' => $refundedTotal >= (float) $lockedPayment->amount ? 'refunded' : 'partially_refunded',
+                    'status' => $refundedTotal >= (float) $lockedPayment->amount
+                        ? 'refunded'
+                        : 'partially_refunded',
+                    'provider_status' => $providerStatus,
+                    'provider_order_id' => $data['kashierOrderId'] ?? $lockedPayment->provider_order_id,
+                    'transaction_id' => $transactionId,
+                    'payment_method' => $data['method'] ?? $lockedPayment->payment_method,
                 ])->save();
 
                 return true;
             }
 
-            $lockedPayment->forceFill([
-                'status' => $status,
-                'provider_status' => $providerStatus,
-                'provider_order_id' => $data['kashierOrderId'] ?? $lockedPayment->provider_order_id,
-                'transaction_id' => $transactionId,
-                'payment_method' => $data['method'] ?? $lockedPayment->payment_method,
-                'paid_at' => $status === 'paid' ? now() : $lockedPayment->paid_at,
-            ])->save();
+            if (in_array($event, ['void', 'reversal'], true)) {
+                if ($providerStatus !== 'SUCCESS') {
+                    return true;
+                }
+
+                $lockedPayment->forceFill([
+                    'status' => $event === 'void' ? 'voided' : 'reversed',
+                    'provider_status' => $providerStatus,
+                    'provider_order_id' => $data['kashierOrderId'] ?? $lockedPayment->provider_order_id,
+                    'transaction_id' => $transactionId,
+                    'payment_method' => $data['method'] ?? $lockedPayment->payment_method,
+                ])->save();
+
+                return true;
+            }
+
+            if ($providerStatus === 'PENDING') {
+                return true;
+            }
+
+            if ($providerStatus === 'FAILURE') {
+                if (in_array($event, ['pay', 'authorize', 'capture', 'reject'], true)
+                    && ! in_array($lockedPayment->status, $finalStatuses, true)) {
+                    $lockedPayment->forceFill([
+                        'status' => 'failed',
+                        'provider_status' => $providerStatus,
+                        'provider_order_id' => $data['kashierOrderId'] ?? $lockedPayment->provider_order_id,
+                        'transaction_id' => $transactionId,
+                        'payment_method' => $data['method'] ?? $lockedPayment->payment_method,
+                    ])->save();
+                }
+
+                return true;
+            }
+
+            $nextStatus = match ($event) {
+                'pay', 'capture' => 'paid',
+                'authorize' => 'authorized',
+                'reject' => 'failed',
+                default => null,
+            };
+
+            if ($nextStatus !== null) {
+                $lockedPayment->forceFill([
+                    'status' => $nextStatus,
+                    'provider_status' => $providerStatus,
+                    'provider_order_id' => $data['kashierOrderId'] ?? $lockedPayment->provider_order_id,
+                    'transaction_id' => $transactionId,
+                    'payment_method' => $data['method'] ?? $lockedPayment->payment_method,
+                    'paid_at' => $nextStatus === 'paid' ? now() : $lockedPayment->paid_at,
+                ])->save();
+            }
 
             return true;
         });
