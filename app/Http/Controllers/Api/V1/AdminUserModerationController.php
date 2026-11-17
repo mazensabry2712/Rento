@@ -139,6 +139,26 @@ class AdminUserModerationController extends Controller
             ], Response::HTTP_CONFLICT);
         }
 
+        if (in_array($target->role, [UserRole::Student, UserRole::Owner, UserRole::Broker], true)
+            && $target->identity_verification_status !== 'approved') {
+            return response()->json([
+                'success' => false,
+                'code' => 'identity_verification_required',
+                'message' => 'The national identity document must be approved before this account can be approved.',
+                'data' => ['identity_verification_status' => $target->identity_verification_status],
+            ], Response::HTTP_CONFLICT);
+        }
+
+        if ($target->role === UserRole::Student
+            && $target->studentProfile?->verification_status !== 'approved') {
+            return response()->json([
+                'success' => false,
+                'code' => 'student_verification_required',
+                'message' => 'The student verification document must be approved before this account can be approved.',
+                'data' => ['verification_status' => $target->studentProfile?->verification_status],
+            ], Response::HTTP_CONFLICT);
+        }
+
         $target->forceFill([
             'status' => 'approved',
             'status_changed_by_admin_id' => $request->user()->id,
