@@ -47,7 +47,7 @@ it('stores a replacement student document privately and resets verification to p
     $this->assertDatabaseCount('user_documents', 1);
 });
 
-it('stores image-based student verification documents in ALL_PHOTOS', function () {
+it('stores image-based student verification documents on the private local disk', function () {
     Storage::fake('all_photos');
     Storage::fake('local');
 
@@ -64,10 +64,10 @@ it('stores image-based student verification documents in ALL_PHOTOS', function (
 
     $document = $student->documents()->latest('id')->firstOrFail();
 
-    expect($document->disk)->toBe('all_photos');
+    expect($document->disk)->toBe('local');
 
-    Storage::disk('all_photos')->assertExists($document->storage_path);
-    Storage::disk('local')->assertMissing($document->storage_path);
+    Storage::disk('local')->assertExists($document->storage_path);
+    Storage::disk('all_photos')->assertMissing($document->storage_path);
 });
 
 it('returns 403 when a non-student uploads a verification document', function () {
