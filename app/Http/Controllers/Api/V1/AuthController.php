@@ -151,6 +151,42 @@ class AuthController extends Controller
         }
 
         if ($user->status === 'pending') {
+            $abilities = [];
+
+            if (in_array($user->role, [UserRole::Student, UserRole::Owner, UserRole::Broker], true)
+                && $user->identity_verification_status === 'rejected') {
+                $abilities[] = 'identity-document:upload';
+            }
+
+            if ($user->role === UserRole::Student
+                && $user->studentProfile?->verification_status === 'rejected') {
+                $abilities[] = 'student-verification:upload';
+            }
+
+            if ($abilities !== []) {
+                $deviceName = $validated['device_name'] ?? 'rento-document-resubmission';
+                $token = $user->createToken($deviceName, $abilities, now()->addMinutes(30));
+
+                return response()->json([
+                    'success' => true,
+                    'code' => 'document_resubmission_required',
+                    'message' => 'Your account remains pending. This temporary token can only upload the rejected verification document.',
+                    'data' => [
+                        'user' => new UserResource($user->load('studentProfile')),
+                        'token' => $token->plainTextToken,
+                        'token_type' => 'Bearer',
+                        'expires_in' => 1800,
+                        'required_uploads' => array_values(array_map(
+                            fn (string $ability): string => match ($ability) {
+                                'identity-document:upload' => 'identity_document',
+                                'student-verification:upload' => 'verification_document',
+                            },
+                            $abilities,
+                        )),
+                    ],
+                ]);
+            }
+
             return response()->json([
                 'success' => false,
                 'code' => 'account_pending',
