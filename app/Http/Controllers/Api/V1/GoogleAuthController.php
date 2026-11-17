@@ -170,7 +170,7 @@ class GoogleAuthController extends Controller
                     'secondary_phone' => $validated['secondary_phone'] ?? null,
                     'national_id' => $validated['national_id'],
                     'governorate' => $validated['governorate'] ?? null,
-                    'identity_verification_status' => 'pending',
+                    'identity_verification_status' => $request->file('identity_document') !== null ? 'pending' : 'not_submitted',
                     'status' => 'pending',
                 ]);
 
