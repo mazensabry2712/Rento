@@ -470,6 +470,7 @@ class OwnerPropertyController extends Controller
                 'status' => 'pending',
                 'is_approved' => false,
                 'submitted_at' => now(),
+                'rejection_reason' => null,
                 'cancellation_reason' => null,
                 'cancelled_at' => null,
                 'cancelled_by_user_id' => null,
