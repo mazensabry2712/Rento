@@ -662,3 +662,8 @@ The Admin UI and API are source-implemented. Do not treat them as release-verifi
 The internal Admin dashboard exposes a separate `مراجعة الهوية` page at `/admin/identity-documents`. It lists private identity-card submissions for Student, Owner and Broker accounts and supports status/role/search filters, pagination, safe user/document metadata, private file download, approval and rejection with a required reason. The page calls the existing `/api/v1/admin/identity-documents` inbox/file/approve/reject endpoints using the scoped Admin Bearer token.
 
 Identity-card review is deliberately separate from Student enrollment verification and from final account activation. Approving an identity document does not by itself approve the user account; rejecting it records the reason and uses the existing notification dispatcher. The page is source-implemented and still needs browser/build/API verification.
+
+
+### Public Contact Settings Dashboard — 2026-11-17
+
+The internal Admin dashboard includes `بيانات التواصل` at `/admin/contact-settings`. It reads and updates the existing `GET/PUT /api/v1/admin/contact-settings` contract and displays a public-link preview. Supported values are WhatsApp phone/HTTPS URL, support email, Facebook, Instagram and TikTok HTTPS URLs. Empty fields clear the saved public value. The public client contract remains `GET /api/v1/contact`; this Admin screen does not change or replace that endpoint.
