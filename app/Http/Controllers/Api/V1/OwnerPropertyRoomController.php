@@ -1,0 +1,178 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Property;
+use App\Models\PropertyRoom;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+
+class OwnerPropertyRoomController extends Controller
+{
+    public function index(Request $request, int $property): JsonResponse
+    {
+        $property = $request->user()->properties()->findOrFail($property);
+
+        return response()->json([
+            'success' => true,
+            'data' => ['rooms' => $property->rooms()->with('photos')->get()->map(
+                fn (PropertyRoom $room): array => $this->payload($room),
+            )],
+        ]);
+    }
+
+    public function store(Request $request, int $property): JsonResponse
+    {
+        $property = $request->user()->properties()->findOrFail($property);
+        $validated = $this->validatedRoom($request, true);
+
+        $room = DB::transaction(function () use ($property, $validated): PropertyRoom {
+            $lockedProperty = Property::query()->lockForUpdate()->findOrFail($property->id);
+            $room = $lockedProperty->rooms()->create($validated);
+            $lockedProperty->forceFill(['rooms_count' => $lockedProperty->rooms()->count()])->save();
+            $this->returnPropertyToReview($lockedProperty);
+
+            return $room;
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Room created successfully.',
+            'data' => ['room' => $this->payload($room->load('photos'))],
+        ], 201);
+    }
+
+    public function update(Request $request, int $property, int $room): JsonResponse
+    {
+        $property = $request->user()->properties()->findOrFail($property);
+        $room = $property->rooms()->findOrFail($room);
+        $validated = $this->validatedRoom($request, false);
+
+        DB::transaction(function () use ($property, $room, $validated): void {
+            Property::query()->lockForUpdate()->findOrFail($property->id);
+            $lockedRoom = PropertyRoom::query()->where('property_id', $property->id)
+                ->lockForUpdate()->findOrFail($room->id);
+
+            if (isset($validated['beds_count'])) {
+                $occupied = (int) $lockedRoom->bookings()
+                    ->where('status', 'approved')
+                    ->sum('beds_count');
+
+                if ($validated['beds_count'] < $occupied) {
+                    throw ValidationException::withMessages([
+                        'beds_count' => ['The number of beds cannot be lower than the currently occupied beds.'],
+                    ]);
+                }
+            }
+
+            $lockedRoom->fill($validated)->save();
+            $this->returnPropertyToReview($property);
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Room updated successfully.',
+            'data' => ['room' => $this->payload($room->fresh()->load('photos'))],
+        ]);
+    }
+
+    public function destroy(Request $request, int $property, int $room): JsonResponse
+    {
+        $property = $request->user()->properties()->findOrFail($property);
+
+        DB::transaction(function () use ($property, $room): void {
+            $lockedProperty = Property::query()->lockForUpdate()->findOrFail($property->id);
+            $lockedRoom = $lockedProperty->rooms()->lockForUpdate()->findOrFail($room);
+
+            if ($lockedRoom->bookings()->exists()) {
+                throw new ConflictHttpException('A room with booking history cannot be deleted. Mark it inactive instead.');
+            }
+
+            $lockedRoom->delete();
+            $lockedProperty->forceFill(['rooms_count' => $lockedProperty->rooms()->count()])->save();
+            $this->returnPropertyToReview($lockedProperty);
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Room deleted successfully.',
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validatedRoom(Request $request, bool $creating): array
+    {
+        $presence = $creating ? 'required' : 'sometimes';
+
+        return $request->validate([
+            'name' => [$presence, 'string', 'min:1', 'max:120'],
+            'monthly_price' => [$presence, 'numeric', 'gt:0', 'max:99999999'],
+            'beds_count' => [$presence, 'integer', 'min:1', 'max:50'],
+            'has_window' => ['sometimes', 'boolean'],
+            'has_balcony' => ['sometimes', 'boolean'],
+            'has_ac' => ['sometimes', 'boolean'],
+            'has_fan' => ['sometimes', 'boolean'],
+            'has_private_bathroom' => ['sometimes', 'boolean'],
+            'has_desk' => ['sometimes', 'boolean'],
+            'has_wardrobe' => ['sometimes', 'boolean'],
+            'is_active' => ['sometimes', 'boolean'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(PropertyRoom $room): array
+    {
+        $occupied = (int) $room->bookings()->where('status', 'approved')->sum('beds_count');
+
+        return [
+            'id' => $room->id,
+            'name' => $room->name,
+            'monthly_price' => (float) $room->monthly_price,
+            'beds_count' => (int) $room->beds_count,
+            'occupied_beds' => $occupied,
+            'available_beds' => max(0, (int) $room->beds_count - $occupied),
+            'has_window' => $room->has_window,
+            'has_balcony' => $room->has_balcony,
+            'has_ac' => $room->has_ac,
+            'has_fan' => $room->has_fan,
+            'has_private_bathroom' => $room->has_private_bathroom,
+            'has_desk' => $room->has_desk,
+            'has_wardrobe' => $room->has_wardrobe,
+            'is_active' => $room->is_active,
+            'notes' => $room->notes,
+            'photos' => $room->relationLoaded('photos') ? $room->photos->map(fn ($photo): array => [
+                'id' => $photo->id,
+                'category' => $photo->category,
+                'space_label' => $photo->space_label,
+                'url' => route('api.v1.properties.photos.show', [$room->property->slug, $photo->id]),
+            ])->values()->all() : [],
+        ];
+    }
+
+    private function returnPropertyToReview(Property $property): void
+    {
+        if ($property->submitted_at === null) {
+            return;
+        }
+
+        $property->forceFill([
+            'status' => 'pending',
+            'is_approved' => false,
+            'submitted_at' => now(),
+            'cancellation_reason' => null,
+            'cancelled_at' => null,
+            'cancelled_by_user_id' => null,
+            'reviewed_by_admin_id' => null,
+            'reviewed_at' => null,
+        ])->save();
+    }
+}
