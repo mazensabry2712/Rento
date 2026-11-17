@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'property_id',
+    'room_id',
+    'space_label',
     'category',
     'disk',
     'storage_path',
@@ -21,6 +23,16 @@ class PropertyPhoto extends Model
         return [
             'is_cover' => 'boolean',
         ];
+    }
+
+    /**
+     * Get the room this photo is associated with, when applicable.
+     *
+     * @return BelongsTo<PropertyRoom, $this>
+     */
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(PropertyRoom::class, 'room_id');
     }
 
     /**
