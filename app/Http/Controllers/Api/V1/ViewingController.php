@@ -26,9 +26,10 @@ class ViewingController extends Controller
     /**
      * Public list of future, unreserved viewing slots for an approved listing.
      */
-    public function publicSlots(int $property): JsonResponse
+    public function publicSlots(Request $request, int $property): JsonResponse
     {
         $record = Property::query()
+            ->visibleTo($request->user())
             ->activeCompany()
             ->where('status', 'approved')
             ->where('is_approved', true)
