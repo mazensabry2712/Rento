@@ -341,3 +341,11 @@ The UI should not expose property-level rent/capacity/room-count edits with conf
 ### Room inventory lifecycle
 
 An existing room-based listing can add rooms even after bookings exist. A listing without any rooms cannot be converted to room-based inventory after legacy booking history has been created. Rooms with booking history cannot be deleted; rooms with linked photos require photo deletion first; the last room must remain. Inactive room photos are not shown in public property media and their public image URLs return 404. The owner/company management screens may still access their own inactive room data.
+
+
+### Google onboarding and Favorites — 2026-11-17
+
+Google onboarding clients should use `required_profile_fields` for common required fields and `role_required_profile_fields` for the selected role. Do not require university/college/year for Tenant, Owner or Broker. Upload requirements are returned separately in `identity_document_required_for` and `student_verification_document_required_for`.
+
+Favorite lists apply public audience rules: Tenant accounts see only regular apartments, and Students see only student housing matching their gender. Company-managed favorites include the company contact information after loading the company relation; the primary account's personal phone is not substituted for the company's number. The favorite response still restricts owner data to `full_name` and `phone`.
+
