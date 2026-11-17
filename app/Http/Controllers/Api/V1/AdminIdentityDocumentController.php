@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\UserDocument;
+use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -92,6 +93,17 @@ class AdminIdentityDocumentController extends Controller
     public function approve(Request $request, UserDocument $document): JsonResponse
     {
         $this->review($request, $document, 'approved');
+        $recipient = User::query()->find($document->user_id);
+
+        if ($recipient !== null) {
+            app(NotificationDispatcher::class)->send(
+                $recipient,
+                'identity_document_approved',
+                'تم قبول بطاقة الهوية',
+                'تم قبول بطاقة الهوية. إذا كان حسابك لا يزال قيد المراجعة، فانتظر الموافقة النهائية من الإدارة.',
+                ['document_id' => (string) $document->id],
+            );
+        }
 
         return response()->json([
             'success' => true,
@@ -107,6 +119,17 @@ class AdminIdentityDocumentController extends Controller
         ]);
 
         $this->review($request, $document, 'rejected', $validated['reason']);
+        $recipient = User::query()->find($document->user_id);
+
+        if ($recipient !== null) {
+            app(NotificationDispatcher::class)->send(
+                $recipient,
+                'identity_document_rejected',
+                'مطلوب إعادة رفع بطاقة الهوية',
+                'لم يتم قبول بطاقة الهوية. السبب: '.$validated['reason'].' يمكنك تسجيل الدخول لإعادة رفع المستند.',
+                ['document_id' => (string) $document->id],
+            );
+        }
 
         return response()->json([
             'success' => true,
