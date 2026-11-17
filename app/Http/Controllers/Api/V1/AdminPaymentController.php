@@ -43,7 +43,14 @@ class AdminPaymentController extends Controller
                 'events' => \Illuminate\Support\Facades\DB::table('kashier_webhook_events')
                     ->where('merchant_order_id', $payment->merchant_order_id)
                     ->orderBy('id')
-                    ->get(),
+                    ->get([
+                        'id',
+                        'event_fingerprint',
+                        'event_type',
+                        'merchant_order_id',
+                        'processed_at',
+                        'created_at',
+                    ]),
             ],
         ]);
     }
