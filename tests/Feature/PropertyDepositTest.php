@@ -43,7 +43,8 @@ it('requires a fixed EGP deposit amount and returns optional terms', function ()
 
     $deposit = $response->json('data.property.deposit');
 
-    expect(array_keys($deposit))->toBe(['amount', 'currency', 'terms']);
+    expect(array_keys($deposit))->toBe(['amount', 'currency', 'terms', 'is_offer'])
+        ->and($deposit['is_offer'])->toBeTrue();
 
     $property = Property::query()->findOrFail($response->json('data.property.id'));
 
@@ -51,20 +52,28 @@ it('requires a fixed EGP deposit amount and returns optional terms', function ()
         ->and($property->deposit_terms)->toBe('يتم الاتفاق على شروط التأمين بين الطرفين.');
 });
 
-it('requires the deposit amount when creating a property', function (): void {
+it('defaults the deposit to one monthly rent when the owner submits terms without an amount', function (): void {
     $owner = User::factory()->owner()->create();
     $token = $owner->createToken('deposit-test')->plainTextToken;
 
-    $this->withToken($token)
+    $response = $this->withToken($token)
         ->postJson('/api/v1/owner/properties', propertyDepositTestPayload([
             'deposit' => [
-                'terms' => 'Optional terms without an amount are not enough.',
+                'terms' => 'يتم الاتفاق على شروط التأمين بين الطرفين.',
             ],
         ]))
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors('deposit.amount');
+        ->assertCreated()
+        ->assertJsonPath('data.property.deposit.amount', 3500)
+        ->assertJsonPath('data.property.deposit.currency', 'EGP')
+        ->assertJsonPath('data.property.deposit.terms', 'يتم الاتفاق على شروط التأمين بين الطرفين.')
+        ->assertJsonPath('data.property.deposit.is_offer', false);
 
-    $this->assertDatabaseCount('properties', 0);
+    $property = Property::query()->findOrFail($response->json('data.property.id'));
+
+    expect((float) $property->deposit_amount)->toBe(3500.0)
+        ->and($property->deposit_is_offer)->toBeFalse();
+
+    $this->assertDatabaseCount('properties', 1);
 });
 
 it('allows deposit terms to be omitted', function (): void {
