@@ -28,6 +28,7 @@ class PublicPropertyController extends Controller
                     ->orWhere('properties.housing_type', $housingType));
             })
             ->activeCompany()
+            ->where('properties.is_hidden', false)
             ->approved()
             ->when(! $request->boolean('include_rented'), fn ($query) => $query->available())
             ->withApprovedBookingsCount()
@@ -66,6 +67,7 @@ class PublicPropertyController extends Controller
                     ->orWhere('properties.housing_type', $housingType));
             })
             ->activeCompany()
+            ->where('properties.is_hidden', false)
             ->with(['owner', 'company', 'photos', 'amenities'])
             ->withApprovedReviewSummary()
             ->withApprovedBookingsCount()
@@ -135,6 +137,7 @@ class PublicPropertyController extends Controller
                     ->orWhere('properties.housing_type', $housingType));
             })
             ->activeCompany()
+            ->where('properties.is_hidden', false)
             ->when($viewer instanceof User, fn ($query) => $query->withExists([
                 'bookings as viewer_has_approved_booking' => fn ($bookings) => $bookings
                     ->where('tenant_id', $viewer->id)
