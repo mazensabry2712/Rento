@@ -30,7 +30,7 @@ final class PropertyDeposit
                 : trim((string) $configuration['terms']);
         }
 
-        if (array_key_exists('amount', $configuration) || array_key_exists('terms', $configuration)) {
+        if (array_key_exists('amount', $configuration)) {
             $attributes['deposit_is_offer'] = true;
         }
 
