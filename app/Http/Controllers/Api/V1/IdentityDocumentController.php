@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Models\UserDocument;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -24,33 +26,40 @@ class IdentityDocumentController extends Controller
             'document' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
 
-        if (UserDocument::query()
-            ->where('user_id', $request->user()->id)
-            ->where('document_type', 'identity_card')
-            ->where('review_status', 'pending')
-            ->exists()) {
-            throw new ConflictHttpException('An identity document is already waiting for review.');
-        }
-
         $file = $validated['document'];
-        $path = $file->store('identity-documents/'.$request->user()->id, 'local');
+        $userId = (int) $request->user()->id;
+        $path = $file->store('identity-documents/'.$userId, 'local');
 
         if (! is_string($path)) {
             throw new RuntimeException('The identity document could not be stored.');
         }
 
         try {
-            $document = $request->user()->documents()->create([
-                'document_type' => 'identity_card',
-                'disk' => 'local',
-                'storage_path' => $path,
-                'original_name' => basename($file->getClientOriginalName()),
-                'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
-                'size_bytes' => $file->getSize() ?? 0,
-                'review_status' => 'pending',
-            ]);
+            $document = DB::transaction(function () use ($userId, $file, $path): UserDocument {
+                $user = User::query()->lockForUpdate()->findOrFail($userId);
 
-            $request->user()->forceFill(['identity_verification_status' => 'pending'])->save();
+                if (UserDocument::query()
+                    ->where('user_id', $user->id)
+                    ->where('document_type', 'identity_card')
+                    ->where('review_status', 'pending')
+                    ->exists()) {
+                    throw new ConflictHttpException('An identity document is already waiting for review.');
+                }
+
+                $document = $user->documents()->create([
+                    'document_type' => 'identity_card',
+                    'disk' => 'local',
+                    'storage_path' => $path,
+                    'original_name' => basename($file->getClientOriginalName()),
+                    'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
+                    'size_bytes' => $file->getSize() ?? 0,
+                    'review_status' => 'pending',
+                ]);
+
+                $user->forceFill(['identity_verification_status' => 'pending'])->save();
+
+                return $document;
+            });
         } catch (\Throwable $exception) {
             Storage::disk('local')->delete($path);
             throw $exception;
