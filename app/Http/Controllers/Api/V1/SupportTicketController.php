@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Rules\EgyptianMobilePhone;
+
 use App\Http\Controllers\Controller;
 use App\Models\SupportTicket;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +17,7 @@ class SupportTicketController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'min:2', 'max:150'],
             'email' => ['sometimes', 'nullable', 'email', 'max:191'],
-            'phone' => ['sometimes', 'nullable', 'string', 'phone:EG'],
+            'phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
             'subject' => ['required', 'string', 'min:3', 'max:180'],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
             'website' => ['sometimes', 'nullable', 'prohibited'],
