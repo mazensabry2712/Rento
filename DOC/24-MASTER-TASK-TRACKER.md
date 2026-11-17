@@ -403,3 +403,6 @@ The following additive backend work was committed directly to main after the pre
 
 
 **Rate-limit hardening:** public property photo access is capped at 120/minute; owner/company property photo uploads at 10/minute; owner/company room mutations at 30/minute. Existing identity/student document uploads remain capped at 5/minute.
+
+
+**Latest follow-up:** Favorites now honor active company status and Student gender audience, eager-load company/room data and the viewer's approved-booking flag. Google onboarding common required fields are separated from role-specific profile requirements. Approved identity/student verification documents cannot be re-opened by normal upload; rejected documents remain re-submittable only through their restricted token flow. Admin user lists now include student profile data.
