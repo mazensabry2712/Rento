@@ -307,6 +307,7 @@ RENTO منظومة لإدارة السكن والإيجار، وليست مجر�
 - [Backend API Implementation Plan](26-BACKEND-IMPLEMENTATION-PLAN.md)
 - [Admin Dashboard Implementation Plan](27-ADMIN-IMPLEMENTATION-PLAN.md)
 - [Business Decisions](28-BUSINESS-DECISIONS.md)
+- [Requested API Scope & Acceptance](35-REQUESTED-API-SCOPE-AND-ACCEPTANCE.md)
 - [Definition of Done](29-DEFINITION-OF-DONE.md)
 - Existing API contract: [DOC/09](09-API-CONTRACT.md)
 - Existing field mapping: [DOC/18](18-SCREEN-FIELD-MAPPING.md)
