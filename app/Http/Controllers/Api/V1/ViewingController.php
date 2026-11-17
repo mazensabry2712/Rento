@@ -29,7 +29,7 @@ class ViewingController extends Controller
     public function publicSlots(Request $request, int $property): JsonResponse
     {
         $record = Property::query()
-            ->visibleTo($request->user())
+            ->visibleTo($request->user('sanctum'))
             ->activeCompany()
             ->where('status', 'approved')
             ->where('is_approved', true)
