@@ -21,6 +21,8 @@ function propertyPayload(array $overrides = []): array
         'district' => 'Asyut',
         'governorate' => 'Asyut',
         'city' => 'Assuit',
+        'address_description' => 'Detailed address near the university main gate.',
+        'floor_number' => 0,
         'notes' => 'Close to public transport.',
         'latitude' => 27.18096,
         'longitude' => 31.18368,
@@ -51,7 +53,7 @@ it('allows an owner to create a property draft with its amenities', function () 
         ->assertJsonPath('data.property.governorate_value', 'Asyut')
         ->assertJsonPath('data.property.city', 'مركز أسيوط')
         ->assertJsonPath('data.property.city_value', 'Assuit')
-        ->assertJsonPath('data.property.address_description', null)
+        ->assertJsonPath('data.property.address_description', 'Detailed address near the university main gate.')
         ->assertJsonStructure(['data' => ['property' => ['code']]]);
 
     $property = Property::query()->firstOrFail();
@@ -203,7 +205,7 @@ it('rejects a city that does not belong to the selected governorate', function (
     $this->assertDatabaseCount('properties', 0);
 });
 
-it('accepts an optional address description when creating and updating a property', function () {
+it('requires a detailed address on creation and allows it to be cleared later', function () {
     $owner = User::factory()->owner()->create();
     $token = $owner->createToken('owner-device');
 
@@ -386,7 +388,7 @@ it('allows owners to upload multiple categorized photos and update availability 
     Storage::disk('all_photos')->assertExists($property->fresh()->photos()->firstOrFail()->storage_path);
 });
 
-it('requires at least six photos and rejects more than thirty in one upload', function () {
+it('allows small photo batches and rejects uploads above thirty photos total', function () {
     Storage::fake('all_photos');
 
     $owner = User::factory()->owner()->create();
@@ -401,8 +403,8 @@ it('requires at least six photos and rejects more than thirty in one upload', fu
                 range(1, 5),
             ),
         ], ['Accept' => 'application/json'])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors('photos');
+        ->assertCreated()
+        ->assertJsonPath('success', true);
 
     $this->withToken($token->plainTextToken)
         ->post('/api/v1/owner/properties/'.$property->id.'/photos', [
@@ -415,7 +417,7 @@ it('requires at least six photos and rejects more than thirty in one upload', fu
         ->assertUnprocessable()
         ->assertJsonValidationErrors('photos');
 
-    $this->assertDatabaseCount('property_photos', 0);
+    $this->assertDatabaseCount('property_photos', 5);
 });
 
 it('rejects an upload that would take a property above thirty photos in total', function () {
@@ -592,14 +594,14 @@ it('accepts basement floors and rejects invalid floor values or elevator flags',
         ->assertJsonValidationErrors(['has_elevator', 'floor_number']);
 });
 
-it('keeps existing property creation clients compatible when floor and elevator are omitted', function (): void {
+it('requires a floor and detailed address for new property listings while elevator remains optional', function (): void {
     $owner = User::factory()->owner()->create();
     $token = $owner->createToken('owner-device')->plainTextToken;
+    $payload = propertyPayload();
+    unset($payload['floor_number'], $payload['address_description']);
 
     $this->withToken($token)
-        ->postJson('/api/v1/owner/properties', propertyPayload())
-        ->assertCreated()
-        ->assertJsonPath('data.property.has_elevator', null)
-        ->assertJsonPath('data.property.floor_number', null)
-        ->assertJsonPath('data.property.floor_label', null);
+        ->postJson('/api/v1/owner/properties', $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['floor_number', 'address_description']);
 });
