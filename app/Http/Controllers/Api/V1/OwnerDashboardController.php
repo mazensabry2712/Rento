@@ -18,7 +18,7 @@ class OwnerDashboardController extends Controller
     public function summary(Request $request): JsonResponse
     {
         $owner = $request->user();
-        $properties = $owner->properties()->with('rooms')->get();
+        $properties = $owner->properties()->whereNull('company_id')->with('rooms')->get();
 
         $capacity = 0;
         $occupied = 0;
@@ -53,7 +53,7 @@ class OwnerDashboardController extends Controller
 
         $pendingBookings = Booking::query()
             ->where('status', 'pending')
-            ->whereHas('property', fn (Builder $query) => $query->where('user_id', $owner->id))
+            ->whereHas('property', fn (Builder $query) => $query->where('user_id', $owner->id)->whereNull('company_id'))
             ->count();
 
         $uniqueStudentUsers = Booking::query()
@@ -105,7 +105,7 @@ class OwnerDashboardController extends Controller
         $filter = $validated['filter'] ?? 'all';
 
         $properties = Property::query()
-            ->where('user_id', $request->user()->id)
+            ->where('user_id', $request->user()->id)->whereNull('company_id')
             ->when($filter === 'student_housing', fn (Builder $query) => $query->where('property_type', 'student'))
             ->when($filter === 'hidden', fn (Builder $query) => $query->where(fn (Builder $hidden) => $hidden
                 ->where('is_hidden', true)
