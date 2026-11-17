@@ -36,6 +36,14 @@ class CompanyBookingResource extends JsonResource
         return [
             'id' => $this->id,
             'status' => $this->status,
+            'room' => $this->room ? [
+                'id' => $this->room->id,
+                'name' => $this->room->name,
+                'pricing_unit' => $this->room->pricing_unit,
+                'monthly_price' => (float) $this->room->monthly_price,
+                'beds_count' => (int) $this->beds_count,
+            ] : null,
+            'rent' => $this->rent_snapshot,
             'created_at' => $this->created_at,
             'notes' => $this->notes,
             'tenant' => $tenant ? [
@@ -47,7 +55,9 @@ class CompanyBookingResource extends JsonResource
                 'governorate' => EgyptLocationLabels::governorate($tenant->governorate),
                 'governorate_value' => $tenant->governorate,
                 ...($roleValue === 'student' ? [
+                    'university' => $tenant->studentProfile?->university,
                     'college' => $tenant->studentProfile?->college,
+                    'academic_year' => $tenant->studentProfile?->academic_year,
                 ] : []),
             ] : null,
             'property' => $property ? [
