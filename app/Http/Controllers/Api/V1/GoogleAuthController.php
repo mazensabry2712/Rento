@@ -123,6 +123,19 @@ class GoogleAuthController extends Controller
             'device_name' => ['sometimes', 'nullable', 'string', 'max:100'],
         ]);
 
+        if ($validated['role'] === UserRole::Student->value) {
+            $collegeMatchesUniversity = collect(config('rento.lookups.colleges', []))->contains(
+                fn (array $college): bool => ($college['value'] ?? null) === $validated['college']
+                    && ($college['university'] ?? null) === $validated['university'],
+            );
+
+            if (! $collegeMatchesUniversity) {
+                throw ValidationException::withMessages([
+                    'college' => ['The selected college does not belong to the selected university.'],
+                ]);
+            }
+        }
+
         $session = DB::table('google_onboarding_sessions')
             ->where('token_hash', hash('sha256', $validated['onboarding_token']))
             ->whereNull('completed_at')
@@ -251,7 +264,7 @@ class GoogleAuthController extends Controller
             'message' => 'Profile completed successfully. Your account and identity document are awaiting administrator review.',
             'data' => [
                 'user' => new UserResource($user->fresh()->load('studentProfile')),
-                'identity_verification_status' => 'pending',
+                'identity_verification_status' => $user->identity_verification_status,
             ],
         ], 201);
     }
@@ -284,6 +297,19 @@ class GoogleAuthController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'This Google account is already linked to another RENTO account.',
+            ], 409);
+        }
+
+        $existingUserLink = DB::table('user_social_accounts')
+            ->where('user_id', $request->user()->id)
+            ->where('provider', 'google')
+            ->first();
+
+        if ($existingUserLink !== null && $existingUserLink->provider_user_id !== $identity['subject']) {
+            return response()->json([
+                'success' => false,
+                'code' => 'google_account_already_linked',
+                'message' => 'A different Google account is already linked to this RENTO account.',
             ], 409);
         }
 
