@@ -382,3 +382,10 @@ The detailed feature contract and acceptance criteria live in [DOC/35](35-REQUES
 ### 18.3 Release gates
 
 No payment collection before BDQ-35/36-related price/payer/trigger and BD-29 legal custody role are resolved. No religion fields before BDQ-30 clearance. No public release of exact address or identity documents. Each phase must pass SQLite and MySQL 8.4 migrations/full Pest suite, existing regression tests, Pint, dependency audit, Flutter contract compatibility and Staging smoke tests before deployment.
+
+
+## 19. Actual implementation status on main — 2026-11-17
+
+The additive API and schema work described in DOC/09 and DOC/18 now exists in source: Google token verification/onboarding, profile fields, identity uploads and restricted re-upload grants, rooms and room-linked photos, room/bed booking snapshots, gender eligibility, deposit defaults/offers, owner dashboard, public contact/admin settings, support tickets, broker-offer review and Kashier session/webhook plumbing.
+
+This is **source implementation, not release verification**. The owner requested tests to be run separately. Therefore no feature in this batch is marked CI-verified; migrations have not been executed in this work session; Flutter compatibility and device flows remain pending. The payment feature flag remains disabled, and v2 commissions/religion/financial custody remain blocked by DOC/28 decisions.
