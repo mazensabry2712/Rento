@@ -9,6 +9,8 @@
 
 ## 1. Non-negotiable implementation rules
 
+0. **Repository workflow:** All implementation and documentation work is committed directly to the existing `main` branch, as explicitly requested. Do not create feature branches or pull requests unless the product owner explicitly changes this instruction. Before every write, re-read the current main SHA and use an expected-SHA/fast-forward update; never force-push or overwrite concurrent work. Direct commits to main do not imply Production deployment.
+
 1. Backend/API work only. Flutter is an existing client; coordinate contract changes but do not modify its source/build here.
 2. Preserve current routes, request keys, response envelopes, authorization behavior, and working workflows. Prefer additive fields, endpoints, nullable columns and compatibility aliases.
 3. Do not delete or repurpose `monthly_price`, `deposit_amount`, `deposit_terms`, existing booking fields, existing photo categories, or current moderation states without a reviewed migration and a backward-compatibility plan.
