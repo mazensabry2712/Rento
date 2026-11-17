@@ -342,3 +342,59 @@ Reporter identity is visible to admins only. No owner-facing report endpoint is 
 - عند إنشاء Booking يحفظ Backend نسخة ثابتة من مبلغ التأمين وشروطه في `bookings.deposit_snapshot`، ويعيدها في `data.booking.deposit` وكذلك `property.deposit` في قوائم وتفاصيل الطلبات. تعديل العقار لاحقًا لا يغير الطلبات السابقة.
 - لم يتم حذف أعمدة الإعدادات القديمة من قاعدة البيانات في هذه المرحلة. تُستخدم الهجرة الجديدة عمودًا مستقلًا للمبلغ الثابت، وتحوّل تلقائيًا فقط الإعدادات القديمة ذات الأساس `property` التي يمكن تحويلها دون تخمين. الإعدادات القديمة لكل فرد تحتاج مراجعة/إعادة إدخال من المالك.
 - لا يتم تحصيل التأمين أو تنفيذ مدفوعات إلكترونية في هذا التعديل.
+
+
+## Appendix — Requested API scope (proposed; not implemented)
+This appendix records the 2026-11-17 feature brief. It is a target contract, not evidence that these routes or fields exist in the running API. Existing routes and response keys remain supported.
+
+### Public property detail
+- Existing `GET /api/v1/properties/{id}` is currently in the authenticated route group in the reviewed routes file.
+- Target: make the same read URI public for approved/published properties, returning only public-safe fields. Keep write routes protected.
+- Hide owner private phone/email, exact private address, ID documents, moderation fields, internal notes and booking records from guests.
+- An unauthenticated write action continues returning the standard 401 response. Flutter should return to sign-in and only retry after explicit user confirmation.
+
+### Google sign-in and profile completion
+| Method | Proposed endpoint | Auth | Purpose |
+|---|---|---|---|
+| POST | `/api/v1/auth/google` | Public, rate-limited | Verify Google ID token server-side; begin sign-in or restricted onboarding |
+| GET | `/api/v1/profile/completion` | Onboarding grant / Bearer | Return required missing fields |
+| PATCH | `/api/v1/profile/completion` | Restricted onboarding grant | Complete profile without bypassing account approval |
+| POST | `/api/v1/profile/documents/identity` | Restricted onboarding or approved Bearer as policy allows | Private identity document submission |
+| PATCH | `/api/v1/profile/contacts` | Bearer | Optional parent/guardian and secondary phone |
+
+Google token verification must validate signature, issuer, audience, expiry and verified email. Never auto-link an existing password account only because email values match. Admin role cannot be created by public Google sign-in. Any onboarding grant must have narrow abilities and expiry.
+
+### Student profile
+Proposed additive fields: `university`, `academic_year`, `guardian_phone` (optional), `secondary_phone` (optional). Preserve existing `college` as the current faculty/college mapping. Religion is excluded until legal/privacy approval.
+
+### Property rooms and photos
+| Method | Proposed endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/properties/{property}/rooms` | Add a room |
+| PATCH | `/api/v1/properties/{property}/rooms/{room}` | Update room details |
+| DELETE | `/api/v1/properties/{property}/rooms/{room}` | Archive under historical-booking rules |
+| POST | `/api/v1/properties/{property}/rooms/{room}/photos` | Upload multiple room photos |
+
+Room attributes include room number, pricing unit (room/bed), rent, beds/capacity, window, balcony, AC, fan, private bathroom, desk, wardrobe and availability. Multiple images are supported for each room and property-level space. Existing property-photo routes remain compatible.
+
+### Owner combined screen and statistics
+| Method | Proposed endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/owner/dashboard` | Owner-scoped counts and occupancy summary |
+| GET | `/api/v1/owner/dashboard/properties` | Filter/list summaries for the My Listings and Statistics tabs |
+
+Metrics must distinguish total, student-visible, hidden/unavailable, under-review, rejected, pending requests, accepted booking requests, occupied places and total capacity. Do not label accepted bookings as current residents until Rental/Check-in exists.
+
+### Support and social settings
+| Method | Proposed endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/public/contact-settings` | Active public WhatsApp, TikTok, Facebook, Instagram, email and general contact links |
+| POST | `/api/v1/support/tickets` | Submit a support request (guest policy to be decided) |
+| GET | `/api/v1/support/tickets` | List only the authenticated user's tickets |
+
+Public settings must be sanitized and Admin-managed. Support tickets require rate limits, spam controls, validation, private attachments and owner isolation.
+
+### Finance and commission scope
+Kashier endpoints and verification contract are specified in DOC/34 and remain unimplemented. Release-one student charge and release-two broker/owner/student percentages must be modeled separately. No charge can be created until amount, payer, trigger, discount base and refund rules are approved. A broker's negotiated commission offer remains pending Admin review until explicitly approved.
+
+**Status:** Every endpoint and field in this appendix is proposed. Implemented/current endpoints remain those documented in the main body above and the current code baseline.
