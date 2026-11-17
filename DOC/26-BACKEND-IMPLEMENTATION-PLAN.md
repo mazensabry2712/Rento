@@ -389,3 +389,11 @@ No payment collection before BDQ-35/36-related price/payer/trigger and BD-29 leg
 The additive API and schema work described in DOC/09 and DOC/18 now exists in source: Google token verification/onboarding, profile fields, identity uploads and restricted re-upload grants, rooms and room-linked photos, room/bed booking snapshots, gender eligibility, deposit defaults/offers, owner dashboard, public contact/admin settings, support tickets, broker-offer review and Kashier session/webhook plumbing.
 
 This is **source implementation, not release verification**. The owner requested tests to be run separately. Therefore no feature in this batch is marked CI-verified; migrations have not been executed in this work session; Flutter compatibility and device flows remain pending. The payment feature flag remains disabled, and v2 commissions/religion/financial custody remain blocked by DOC/28 decisions.
+
+ 
+
+## 20. Company room inventory — source implementation on main
+
+Company workspace room management is now implemented as separate workspace-scoped endpoints. The implementation reuses `company.properties.view` and `company.properties.update`, the active workspace mutation guard, and the WorkspaceAuditLog. Company photo uploads can link to a room and label a space after verifying room/property/company ownership. Company property update rejects conflicting room-derived pricing/capacity/room-count values.
+
+Public discovery and capacity filters account for active room beds and approved occupied beds. Owner and Admin manual availability changes serialize against booking approval under a property row lock. This is still source-level implementation only and remains unverified by Pest/Pint/SQLite/MySQL and Staging as requested.
