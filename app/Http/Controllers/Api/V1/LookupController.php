@@ -32,6 +32,44 @@ class LookupController extends Controller
         ]);
     }
 
+    public function universities(Request $request): JsonResponse
+    {
+        $search = Str::lower(trim((string) $request->query('search', '')));
+        $universities = collect(config('rento.lookups.colleges', []))
+            ->pluck('university')
+            ->filter()
+            ->unique()
+            ->values()
+            ->map(fn (string $university): array => [
+                'value' => $university,
+                'label' => $university,
+            ]);
+
+        if ($search !== '') {
+            $universities = $universities->filter(
+                fn (array $university): bool => Str::contains(Str::lower($university['label']), $search),
+            )->values();
+        }
+
+        return response()->json(['success' => true, 'data' => $universities]);
+    }
+
+    public function academicYears(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => [
+                ['value' => '1', 'label' => 'الفرقة الأولى'],
+                ['value' => '2', 'label' => 'الفرقة الثانية'],
+                ['value' => '3', 'label' => 'الفرقة الثالثة'],
+                ['value' => '4', 'label' => 'الفرقة الرابعة'],
+                ['value' => '5', 'label' => 'الفرقة الخامسة'],
+                ['value' => '6', 'label' => 'الفرقة السادسة'],
+                ['value' => 'graduate', 'label' => 'خريج'],
+            ],
+        ]);
+    }
+
     public function colleges(Request $request): JsonResponse
     {
         $colleges = collect(config('rento.lookups.colleges', []));
