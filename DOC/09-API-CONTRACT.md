@@ -398,3 +398,39 @@ Public settings must be sanitized and Admin-managed. Support tickets require rat
 Kashier endpoints and verification contract are specified in DOC/34 and remain unimplemented. Release-one student charge and release-two broker/owner/student percentages must be modeled separately. No charge can be created until amount, payer, trigger, discount base and refund rules are approved. A broker's negotiated commission offer remains pending Admin review until explicitly approved.
 
 **Status:** Every endpoint and field in this appendix is proposed. Implemented/current endpoints remain those documented in the main body above and the current code baseline.
+
+
+## Requested feature implementation endpoints — 2026-11-17
+
+The following additive routes now exist on main (they remain unverified by tests until the owner runs them):
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /api/v1/auth/google | Verify Google ID token; sign in linked account or begin profile completion |
+| POST | /api/v1/auth/google/complete | Complete role-specific profile and private document upload |
+| POST | /api/v1/auth/google/link | Link verified Google account to authenticated matching-email account |
+| GET | /api/v1/lookups/universities | Return university lookup values |
+| GET | /api/v1/lookups/academic-years | Return academic-year values |
+| POST | /api/v1/profile/identity-document | Upload private ID card for existing approved student/owner/broker |
+| GET/POST/PATCH/DELETE | /api/v1/owner/properties/{property}/rooms | Owner room inventory CRUD |
+| POST | /api/v1/owner/properties/{property}/photos | Upload multiple property/room photos with optional room_id and space_label |
+| PATCH | /api/v1/owner/properties/{property}/visibility | Hide/restore an owner's public listing |
+| GET | /api/v1/owner/dashboard | Two-tab metadata, owner counts and occupancy summary |
+| GET | /api/v1/owner/dashboard/properties?filter=... | Owner listings with all/student/hidden/pending/rejected filters |
+| GET | /api/v1/contact | Read configured WhatsApp/social/email links |
+| POST | /api/v1/support/tickets | Public rate-limited support form |
+| GET/PATCH | /api/v1/admin/support-tickets | Admin ticket inbox/details/reply/status |
+| GET | /api/v1/commission-policy | Return configured v1 and inactive v2 policy values |
+| GET/POST | /api/v1/broker/commission-offers | List and submit negotiated broker offers |
+| GET/POST | /api/v1/admin/broker-commission-offers | Admin review/approve/reject broker offers |
+| GET | /api/v1/payments/methods | Read Kashier merchant-enabled payment methods |
+| POST | /api/v1/payments/checkout-sessions | Create server-calculated student fee hosted checkout |
+| GET | /api/v1/payments/{payment} | Read payment and reconcile pending state against Kashier |
+| POST | /api/v1/webhooks/kashier | Verify and process Kashier payment/refund webhooks |
+| GET | /api/v1/admin/identity-documents | Admin identity document inbox |
+| GET/POST | /api/v1/admin/identity-documents/{document}/... | Protected identity file, approve and reject operations |
+| GET | /api/v1/admin/payments | Admin payment list and reconciliation details |
+
+Guest property detail remains public and safe. Mutations, favorites and booking/report actions remain protected by existing Sanctum/account middleware. Guest-to-login action continuation requires Flutter client state and is not supplied by a server endpoint alone.
+
+**Important:** Kashier student-fee checkout remains disabled by default; no production credentials or Fawry availability are assumed. Version-2 percentage settings are informational only and do not create payable ledger entries.
