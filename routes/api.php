@@ -175,6 +175,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 ->whereNumber('property')->whereNumber('photo')->name('photos.show');
             Route::delete('/{property}/photos/{photo}', 'deletePhoto')
                 ->whereNumber('property')->whereNumber('photo')->name('photos.destroy');
+            Route::patch('/{property}/visibility', 'updateVisibility')->whereNumber('property')->name('visibility.update');
             Route::patch('/{property}/availability', 'updateAvailability')
                 ->whereNumber('property')->name('availability.update');
         });
