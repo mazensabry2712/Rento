@@ -124,12 +124,13 @@ class OwnerBookingController extends Controller
                         throw new ConflictHttpException('This property now uses room-based booking. Cancel this request and select a room.');
                     }
 
-                    if ($property->capacity !== null) {
+                    $effectiveCapacity = $property->capacity ?? ($property->property_type === 'tenant' ? 1 : null);
+                    if ($effectiveCapacity !== null) {
                         $approvedBookingsCount = $property->bookings()
                             ->where('status', 'approved')
                             ->count();
 
-                        if ($approvedBookingsCount >= (int) $property->capacity) {
+                        if ($approvedBookingsCount >= (int) $effectiveCapacity) {
                             throw new ConflictHttpException('No available places remain in this property.');
                         }
                     }
