@@ -538,3 +538,74 @@ it('requires the renter rather than a second company staff member to confirm a c
 
     expect($rental->fresh()->status)->toBe('active');
 });
+
+
+it('keeps viewing slots and appointment decisions inside the company workspace permissions', function (): void {
+    [$company, $manager] = createRentoBookingCompany($this, 'company-viewing-realty');
+    $property = createRentoCompanyBookingProperty($company, $manager, 0);
+    $tenant = User::factory()->create(['role' => UserRole::Tenant, 'status' => 'approved']);
+    $managerToken = createRentoBookingAccessTokenForTest($manager, 'company-viewing-manager');
+
+    Auth::forgetGuards();
+
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/staff', [
+            'full_name' => 'Viewing Read Only',
+            'email' => 'company-viewing-read-only@example.com',
+            'password' => 'CompanyViewingReadOnly123',
+            'permissions' => ['company.bookings.view'],
+        ])
+        ->assertCreated();
+
+    $viewer = User::query()->where('email', 'company-viewing-read-only@example.com')->firstOrFail();
+    $viewerToken = createRentoBookingAccessTokenForTest($viewer, 'company-viewing-viewer');
+
+    Auth::forgetGuards();
+
+    $this->withToken($viewerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/properties/'.$property->id.'/viewing-slots', [
+            'starts_at' => now()->addDays(5)->setTime(12, 0)->toIso8601String(),
+            'ends_at' => now()->addDays(5)->setTime(12, 30)->toIso8601String(),
+        ])
+        ->assertForbidden();
+
+    Auth::forgetGuards();
+
+    $slotResponse = $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/properties/'.$property->id.'/viewing-slots', [
+            'starts_at' => now()->addDays(5)->setTime(12, 0)->toIso8601String(),
+            'ends_at' => now()->addDays(5)->setTime(12, 30)->toIso8601String(),
+        ])
+        ->assertCreated();
+
+    $slotId = $slotResponse->json('data.slot.id');
+
+    Auth::forgetGuards();
+
+    $appointmentResponse = $this->withToken(createRentoBookingAccessTokenForTest($tenant, 'company-viewing-tenant'))
+        ->postJson('/api/v1/viewing-slots/'.$slotId.'/appointments')
+        ->assertCreated();
+
+    $appointmentId = $appointmentResponse->json('data.appointment.id');
+
+    Auth::forgetGuards();
+
+    $this->withToken($viewerToken)
+        ->getJson('/api/v1/company/workspaces/'.$company->slug.'/viewing-appointments')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $appointmentId)
+        ->assertJsonMissingPath('data.0.requester.phone');
+
+    Auth::forgetGuards();
+
+    $this->withToken($viewerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/viewing-appointments/'.$appointmentId.'/approve')
+        ->assertForbidden();
+
+    Auth::forgetGuards();
+
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/viewing-appointments/'.$appointmentId.'/approve')
+        ->assertOk()
+        ->assertJsonPath('data.appointment.status', 'confirmed');
+});
