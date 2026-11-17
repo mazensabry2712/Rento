@@ -95,7 +95,7 @@ These are important: do not install another package to duplicate working project
 | `kreait/laravel-firebase` | Firebase Admin SDK integration | Do not replace the existing FCM HTTP v1 sender without a concrete missing capability. Version 7.2.1 lists PHP 8.3–8.5 and Laravel 11–13 compatibility. |
 | `laravel/reverb` | Real-time WebSockets for chat | Candidate only after checking hosting support for a persistent process, ports, TLS and process supervision. Otherwise use a managed real-time service. |
 | `laravel/ai` | AI search/support/recommendations | Phase 7 only. Current v1.4.0 lists PHP 8.3+ and Laravel 12/13. Define privacy, provider, model, cost ceilings and human review first. |
-| `laravel/cashier` | Stripe billing/subscriptions | Not selected. Cashier is Stripe-oriented and is not a generic Egyptian payment gateway adapter. Choose the actual payment provider before any billing package. |
+| `laravel/cashier` | Stripe billing/subscriptions | Do not install for Kashier. Laravel Cashier is Stripe-oriented; implement a dedicated Kashier Payment Sessions adapter instead. |
 
 ## 6. Package verification references
 
