@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'original_name',
     'mime_type',
     'size_bytes',
+    'checksum_sha256',
     'review_status',
     'reviewed_by_admin_id',
     'reviewed_at',
