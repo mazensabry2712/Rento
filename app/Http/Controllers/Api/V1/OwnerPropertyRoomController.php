@@ -27,7 +27,7 @@ class OwnerPropertyRoomController extends Controller
 
     public function store(Request $request, int $property): JsonResponse
     {
-        $property = $request->user()->properties()->findOrFail($property);
+        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
         $validated = $this->validatedRoom($request, true);
 
         $room = DB::transaction(function () use ($property, $validated): PropertyRoom {
@@ -53,7 +53,7 @@ class OwnerPropertyRoomController extends Controller
 
     public function update(Request $request, int $property, int $room): JsonResponse
     {
-        $property = $request->user()->properties()->findOrFail($property);
+        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
         $room = $property->rooms()->findOrFail($room);
         $validated = $this->validatedRoom($request, false);
 
@@ -100,7 +100,7 @@ class OwnerPropertyRoomController extends Controller
 
     public function destroy(Request $request, int $property, int $room): JsonResponse
     {
-        $property = $request->user()->properties()->findOrFail($property);
+        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
 
         DB::transaction(function () use ($property, $room): void {
             $lockedProperty = Property::query()->lockForUpdate()->findOrFail($property->id);
