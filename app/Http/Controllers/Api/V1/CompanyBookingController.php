@@ -45,7 +45,7 @@ class CompanyBookingController extends Controller
                 isset($validated['property_id']),
                 fn (Builder $query) => $query->where('property_id', $validated['property_id']),
             )
-            ->with(['tenant.studentProfile', 'property'])
+            ->with(['tenant.studentProfile', 'property', 'room'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(20)
