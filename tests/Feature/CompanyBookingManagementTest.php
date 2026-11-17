@@ -445,3 +445,35 @@ it('retains central super admin tenant contact access inside a company workspace
         ->assertJsonPath('capabilities.is_platform_super_admin', true)
         ->assertJsonPath('capabilities.bookings_view_tenant_contact', true);
 });
+
+
+it('allows authorized company booking staff to create a tenant-confirmed rental proposal', function (): void {
+    [$company, $manager] = createRentoBookingCompany($this, 'rental-proposal-realty');
+
+    $property = createRentoCompanyBookingProperty($company, $manager);
+    $tenant = User::factory()->create(['role' => UserRole::Tenant, 'status' => 'approved']);
+    $booking = createRentoPendingBooking($property, $tenant);
+    $booking->forceFill(['status' => 'approved'])->save();
+
+    $token = createRentoBookingAccessTokenForTest($manager, 'company-rental-proposal-test');
+    Auth::forgetGuards();
+
+    $response = $this->withToken($token)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/bookings/'.$booking->id.'/rental', [
+            'starts_on' => now()->addDays(4)->toDateString(),
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.rental.status', 'pending_confirmation')
+        ->assertJsonPath('data.rental.tenant.id', $tenant->id);
+
+    $rentalId = $response->json('data.rental.id');
+
+    $this->assertDatabaseHas('rentals', [
+        'id' => $rentalId,
+        'booking_id' => $booking->id,
+        'property_id' => $property->id,
+        'tenant_id' => $tenant->id,
+        'created_by_user_id' => $manager->id,
+        'status' => 'pending_confirmation',
+    ]);
+});
