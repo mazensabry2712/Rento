@@ -53,6 +53,7 @@ class RegisterRequest extends FormRequest
                 Rule::in(array_column(config('rento.lookups.colleges', []), 'value')),
                 'prohibited_unless:role,student',
             ],
+            'identity_document' => ['sometimes', 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'verification_document' => [
                 'required_if:role,student',
                 'file',
