@@ -168,6 +168,7 @@
 | 2026-11-16 | PR #26 squash-merged to main as `e7cec8c57c68861c624bfee949fdf6d98bc93fc7`. PR-head CI run 43766964797 passed: SQLite + MySQL 8.4, 313 tests / 1,955 assertions per job, Composer/NPM audits, Pint and responsive dashboard Vite/TypeScript build. Main push CI was triggered separately. No production migration or deployment. |
 | 2026-11-16 | Platform/Company hardening on main: fixed platform staff access guard tests; added Platform and Company membership access-version revocation checks, staff/company privacy boundaries and audit/settings UI; local SQLite full suite 349 / 2,295 passed at `8f7c54f`. After that run, the Tenant Contact backfill rollback was made provenance-aware and a rollback regression test was added (`afc781c` / `6074435`); latest tests must be rerun. CI retry `43875465186` still failed before runner allocation. DOC/31 v2.4 and companion docs refreshed; no Production migration/deploy. |
 | 2026-11-17 | Kashier selected as RENTO's payment gateway after reviewing official Payment Sessions, Hosted Checkout, Flutter SDK, webhook, API-key, Live activation and refund documentation. Added DOC/34 payment integration design. Documentation only: no payment code, migrations, credentials, merchant activation, Live test or deployment. |
+| 2026-11-17 | Added DOC/35 for the complete requested API scope; aligned DOC/09 API contract, DOC/18 field mapping, DOC/24 tracker, DOC/26 implementation plan and DOC/28 business decisions. Documentation-only updates; no application code, migrations, Flutter files or Production settings changed. |
 
 ## 5. Business launch blockers — evidence required
 
@@ -320,7 +321,7 @@ No item above should be marked Done from a written plan alone. Required evidence
 - No payment source code, database migration, credentials, Production configuration or customer collection was changed as part of this decision record.
 
 
-## 6. Requested API scope added 2026-11-17
+## 16. Requested API scope added 2026-11-17
 **Specification:** [DOC/35 — Requested API Scope & Acceptance](35-REQUESTED-API-SCOPE-AND-ACCEPTANCE.md). The statuses below reflect the reviewed code/doc baseline, not a completed implementation.
 
 | ID | Priority | Feature | Current status | Dependency / guard |
