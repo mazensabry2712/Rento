@@ -111,15 +111,38 @@ class PropertyResource extends JsonResource
                     'phone' => $company !== null ? $company->contact_phone : $this->owner->phone,
                 ];
             }),
-            'photos' => $this->whenLoaded('photos', fn (): array => $this->photos->map(fn ($photo): array => [
-                'id' => $photo->id,
-                'category' => $photo->category,
-                'room_id' => $photo->room_id,
-                'space_label' => $photo->space_label,
-                'url' => $this->photoUrl($request, $photo->id),
-                'sort_order' => $photo->sort_order,
-                'is_cover' => $photo->is_cover,
-            ])->all()),
+            'photos' => $this->whenLoaded('photos', function () use ($request, $viewer): array {
+                $photos = $this->photos;
+                $role = $viewer?->role;
+                $roleValue = $role instanceof UserRole ? $role->value : $role;
+                $canManageRoomMedia = $viewer instanceof User && (
+                    $roleValue === UserRole::Admin->value
+                    || $roleValue === UserRole::Business->value
+                    || (in_array($roleValue, [UserRole::Owner->value, UserRole::Broker->value], true)
+                        && (int) $viewer->id === (int) $this->user_id)
+                );
+
+                if (! $canManageRoomMedia && $this->resource->relationLoaded('rooms')) {
+                    $activeRoomIds = $this->rooms
+                        ->where('is_active', true)
+                        ->modelKeys();
+
+                    $photos = $photos->filter(
+                        fn ($photo): bool => $photo->room_id === null
+                            || in_array((int) $photo->room_id, $activeRoomIds, true),
+                    );
+                }
+
+                return $photos->map(fn ($photo): array => [
+                    'id' => $photo->id,
+                    'category' => $photo->category,
+                    'room_id' => $photo->room_id,
+                    'space_label' => $photo->space_label,
+                    'url' => $this->photoUrl($request, $photo->id),
+                    'sort_order' => $photo->sort_order,
+                    'is_cover' => $photo->is_cover,
+                ])->values()->all();
+            }),
             'rooms' => $this->whenLoaded('rooms', fn (): array => $this->rooms->where('is_active', true)->map(function ($room) use ($request): array {
                 $occupiedBeds = (int) ($room->approved_booked_beds_count ?? 0);
 
