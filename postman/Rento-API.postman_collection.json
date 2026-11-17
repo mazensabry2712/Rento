@@ -3936,6 +3936,12 @@
                   "pm.test(\"Payment detail and webhook events are returned\", function () {",
                   "  pm.expect(json.data.payment.id).to.eql(Number(pm.collectionVariables.get(\"payment_id\")));",
                   "  pm.expect(json.data.events).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Raw webhook payload is not exposed\", function () {",
+                  "  json.data.events.forEach(event => pm.expect(event).not.to.have.property(\"payload\"));",
+                  "});",
+                  "pm.test(\"Provider checkout secrets are not shown in payment details\", function () {",
+                  "  pm.expect(json.data.payment).not.to.have.property(\"checkout_url\");",
                   "});"
                 ]
               }
