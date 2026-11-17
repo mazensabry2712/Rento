@@ -52,6 +52,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('/lookups/governorates', [LookupController::class, 'governorates'])->name('lookups.governorates');
     Route::get('/lookups/cities', [LookupController::class, 'cities'])->name('lookups.cities');
     Route::get('/lookups/colleges', [LookupController::class, 'colleges'])->name('lookups.colleges');
+    Route::get('/lookups/universities', [LookupController::class, 'universities'])->name('lookups.universities');
+    Route::get('/lookups/academic-years', [LookupController::class, 'academicYears'])->name('lookups.academic-years');
     Route::get('/amenities', [AmenityController::class, 'index'])->name('amenities.index');
     Route::get('/content', [AdminContentController::class, 'publicIndex'])->name('content.index');
     Route::get('/contact', [PublicContactController::class, 'show'])->name('contact.show');
