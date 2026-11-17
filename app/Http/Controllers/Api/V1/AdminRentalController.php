@@ -15,7 +15,7 @@ class AdminRentalController extends Controller
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['sometimes', 'string', Rule::in(['pending_confirmation', 'confirmed', 'declined', 'cancelled', 'all'])],
+            'status' => ['sometimes', 'string', Rule::in(['pending_confirmation', 'confirmed', 'active', 'completed', 'declined', 'cancelled', 'all'])],
             'search' => ['sometimes', 'string', 'max:255'],
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date', 'after_or_equal:from'],
@@ -54,11 +54,13 @@ class AdminRentalController extends Controller
             COUNT(*) AS total,
             SUM(CASE WHEN status = 'pending_confirmation' THEN 1 ELSE 0 END) AS pending_confirmation,
             SUM(CASE WHEN status = 'confirmed' THEN 1 ELSE 0 END) AS confirmed,
+            SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active,
+            SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
             SUM(CASE WHEN status = 'declined' THEN 1 ELSE 0 END) AS declined,
             SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
             SQL)->first();
 
-        $summary = collect(['total', 'pending_confirmation', 'confirmed', 'declined', 'cancelled'])
+        $summary = collect(['total', 'pending_confirmation', 'confirmed', 'active', 'completed', 'declined', 'cancelled'])
             ->mapWithKeys(fn (string $key): array => [$key => (int) ($summaryRow?->{$key} ?? 0)])
             ->all();
 
@@ -70,7 +72,7 @@ class AdminRentalController extends Controller
     public function show(int $rental): JsonResponse
     {
         $record = Rental::query()
-            ->with(['booking.room', 'property.owner', 'tenant', 'createdBy'])
+            ->with(['booking.room', 'property.owner', 'tenant', 'createdBy', 'handovers.submittedBy', 'handovers.confirmedBy', 'handovers.attachments.uploadedBy'])
             ->findOrFail($rental);
 
         return response()->json([

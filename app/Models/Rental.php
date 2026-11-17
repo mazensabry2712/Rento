@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'booking_id',
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'confirmed_at',
     'declined_at',
     'cancelled_at',
+    'checked_in_at',
+    'checked_out_at',
 ])]
 class Rental extends Model
 {
@@ -33,6 +36,8 @@ class Rental extends Model
             'confirmed_at' => 'datetime',
             'declined_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'checked_in_at' => 'datetime',
+            'checked_out_at' => 'datetime',
         ];
     }
 
@@ -59,4 +64,10 @@ class Rental extends Model
     {
         return $this->belongsTo(User::class, 'created_by_user_id');
     }
+    /** @return HasMany<RentalHandover, $this> */
+    public function handovers(): HasMany
+    {
+        return $this->hasMany(RentalHandover::class);
+    }
+
 }

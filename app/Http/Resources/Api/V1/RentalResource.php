@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Models\Rental;
+use App\Http\Resources\Api\V1\RentalHandoverResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -31,12 +32,15 @@ class RentalResource extends JsonResource
             'starts_on' => $this->starts_on?->toDateString(),
             'ends_on' => $this->ends_on?->toDateString(),
             'confirmed_at' => $this->confirmed_at,
+            'checked_in_at' => $this->checked_in_at,
+            'checked_out_at' => $this->checked_out_at,
             'declined_at' => $this->declined_at,
             'cancelled_at' => $this->cancelled_at,
             'rent' => $this->rent_snapshot,
             'deposit' => $this->deposit_snapshot,
             'notes' => $this->notes,
             'created_at' => $this->created_at,
+            'handovers' => RentalHandoverResource::collection($this->whenLoaded('handovers')),
             'property' => $property ? [
                 'id' => $property->id,
                 'code' => $property->code,
