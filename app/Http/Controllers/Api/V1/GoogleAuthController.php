@@ -116,7 +116,7 @@ class GoogleAuthController extends Controller
                 Rule::in(['1', '2', '3', '4', '5', '6', 'graduate']),
                 'prohibited_unless:role,student',
             ],
-            'identity_document' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'identity_document' => ['required_if:role,student,owner,broker', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_if:role,tenant'],
             'verification_document' => ['sometimes', 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_unless:role,student'],
             'device_name' => ['sometimes', 'nullable', 'string', 'max:100'],
         ]);
@@ -183,21 +183,23 @@ class GoogleAuthController extends Controller
                 }
 
                 $identityDocument = $request->file('identity_document');
-                $identityPath = $identityDocument->store('identity-documents/'.$user->id, 'local');
-                if (! is_string($identityPath)) {
-                    throw new RuntimeException('The identity document could not be stored.');
+                if ($identityDocument !== null) {
+                    $identityPath = $identityDocument->store('identity-documents/'.$user->id, 'local');
+                    if (! is_string($identityPath)) {
+                        throw new RuntimeException('The identity document could not be stored.');
+                    }
+                    $storedPaths[] = $identityPath;
+                    $user->documents()->create([
+                        'document_type' => 'identity_card',
+                        'disk' => 'local',
+                        'storage_path' => $identityPath,
+                        'original_name' => basename($identityDocument->getClientOriginalName()),
+                        'mime_type' => $identityDocument->getMimeType() ?? 'application/octet-stream',
+                        'size_bytes' => $identityDocument->getSize() ?? 0,
+                        'review_status' => 'pending',
+                    ]);
+                    $user->forceFill(['identity_verification_status' => 'pending'])->save();
                 }
-                $storedPaths[] = $identityPath;
-
-                $user->documents()->create([
-                    'document_type' => 'identity_card',
-                    'disk' => 'local',
-                    'storage_path' => $identityPath,
-                    'original_name' => basename($identityDocument->getClientOriginalName()),
-                    'mime_type' => $identityDocument->getMimeType() ?? 'application/octet-stream',
-                    'size_bytes' => $identityDocument->getSize() ?? 0,
-                    'review_status' => 'pending',
-                ]);
 
                 if ($request->file('verification_document') !== null) {
                     $verificationDocument = $request->file('verification_document');
