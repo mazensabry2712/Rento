@@ -24,14 +24,19 @@ class OwnerDashboardController extends Controller
         $occupied = 0;
 
         foreach ($properties as $property) {
-            $roomCapacity = (int) $property->rooms->where('is_active', true)->sum('beds_count');
+            if ($property->rooms->isNotEmpty()) {
+                $activeRooms = $property->rooms->where('is_active', true);
+                $roomCapacity = (int) $activeRooms->sum('beds_count');
+                $activeRoomIds = $activeRooms->modelKeys();
 
-            if ($roomCapacity > 0) {
                 $capacity += $roomCapacity;
-                $occupied += (int) $property->bookings()
-                    ->where('status', 'approved')
-                    ->whereNotNull('room_id')
-                    ->sum('beds_count');
+                if ($activeRoomIds !== []) {
+                    $occupied += (int) $property->bookings()
+                        ->where('status', 'approved')
+                        ->whereIn('room_id', $activeRoomIds)
+                        ->sum('beds_count');
+                }
+
                 continue;
             }
 
@@ -51,12 +56,6 @@ class OwnerDashboardController extends Controller
             ->whereHas('property', fn (Builder $query) => $query->where('user_id', $owner->id))
             ->count();
 
-        $approvedStudentBookings = Booking::query()
-            ->where('status', 'approved')
-            ->whereHas('property', fn (Builder $query) => $query->where('user_id', $owner->id))
-            ->whereHas('tenant', fn (Builder $query) => $query->where('role', 'student'))
-            ->count();
-
         $uniqueStudentUsers = Booking::query()
             ->where('status', 'approved')
             ->whereHas('property', fn (Builder $query) => $query->where('user_id', $owner->id))
@@ -72,7 +71,6 @@ class OwnerDashboardController extends Controller
                     'properties_count' => $properties->count(),
                     'pending_booking_requests_count' => $pendingBookings,
                     'students_with_approved_bookings_count' => $uniqueStudentUsers,
-                    'approved_student_bookings_count' => $approvedStudentBookings,
                     'occupied_beds_or_units' => min($occupied, $capacity),
                     'total_beds_or_units' => $capacity,
                     'occupancy_percentage' => $capacity > 0
