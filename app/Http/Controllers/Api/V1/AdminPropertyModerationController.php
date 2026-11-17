@@ -165,16 +165,27 @@ class AdminPropertyModerationController extends Controller
             }
 
             $hasRoomInventory = $record->rooms()->exists();
-            $occupiedBeds = (int) $record->bookings()
-                ->where('status', 'approved')
-                ->sum('beds_count');
 
             if ($hasRoomInventory) {
-                $activeRooms = $record->rooms()->where('is_active', true);
-                $capacity = (int) (clone $activeRooms)->sum('beds_count');
+                $activeRoomIds = DB::table('property_rooms')
+                    ->where('property_id', $record->id)
+                    ->where('is_active', true)
+                    ->select('id');
+                $capacity = (int) DB::table('property_rooms')
+                    ->where('property_id', $record->id)
+                    ->where('is_active', true)
+                    ->sum('beds_count');
+                $occupiedBeds = (int) $record->bookings()
+                    ->where('status', 'approved')
+                    ->whereIn('room_id', $activeRoomIds)
+                    ->sum('beds_count');
                 $availability = $capacity > $occupiedBeds ? 'available' : 'rented';
             } else {
                 $capacity = $record->capacity ?? ($record->property_type === 'tenant' ? 1 : null);
+                $occupiedBeds = (int) $record->bookings()
+                    ->where('status', 'approved')
+                    ->whereNull('room_id')
+                    ->sum('beds_count');
                 $availability = $capacity === null || $occupiedBeds < $capacity
                     ? 'available'
                     : 'rented';
