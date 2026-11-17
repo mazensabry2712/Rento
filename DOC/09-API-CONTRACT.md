@@ -568,3 +568,11 @@ Company property edits cannot overwrite room-derived `monthly_price`, `capacity`
 - An already-approved identity document or student verification record cannot be silently re-opened by an ordinary upload. A rejected document can still be re-submitted through the time-limited upload-only token flow.
 - Admin user moderation lists now include the student's education profile in the UserResource.
 
+
+ 
+
+### Public search and Favorites visibility clarification — 2026-11-17
+
+- `include_rented=true` now includes approved listings even when they are fully occupied or marked `rented`; capacity lower/upper filters still apply when explicitly supplied. Without this flag, search requires both `availability_status=available` and positive room-aware/legacy remaining capacity.
+- Owner-hidden listings are not returned in Favorites and cannot be newly favorited. The existing favorite row is retained, so the listing can reappear if the owner restores it and it remains approved.
+- A property manager cannot favorite their own listing through a direct property ID; Student/Tenant audience rules and active-company state are also enforced at favorite creation.
