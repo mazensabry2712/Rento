@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CompanyBookingResource;
+use App\Http\Resources\Api\V1\RentalResource;
 use App\Models\Booking;
 use App\Models\Company;
+use App\Models\Rental;
 use App\Models\User;
 use App\Services\NotificationDispatcher;
+use App\Services\RentalLifecycleService;
 use App\Services\Workspaces\CompanyWorkspaceMutationGuard;
 use App\Services\Workspaces\PermissionTeamContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -237,6 +240,118 @@ class CompanyBookingController extends Controller
             'data' => [
                 'booking' => new CompanyBookingResource($booking),
             ],
+        ]);
+    }
+
+    public function rentalsIndex(Request $request, Company $company): JsonResponse
+    {
+        $this->ensurePermission($request->user(), 'company.bookings.view');
+
+        $validated = $request->validate([
+            'status' => ['sometimes', 'string', Rule::in(['pending_confirmation', 'confirmed', 'declined', 'cancelled'])],
+        ]);
+
+        $rentals = Rental::query()
+            ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
+            ->when(isset($validated['status']), fn (Builder $query) => $query->where('status', $validated['status']))
+            ->with(['booking.room', 'property.owner', 'tenant'])
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        return RentalResource::collection($rentals)
+            ->additional([
+                'success' => true,
+                'company' => [
+                    'id' => $company->id,
+                    'name' => $company->name,
+                    'slug' => $company->slug,
+                ],
+            ])
+            ->response();
+    }
+
+    public function proposeRental(
+        Request $request,
+        Company $company,
+        int $booking,
+        RentalLifecycleService $lifecycle,
+    ): JsonResponse {
+        $validated = $request->validate([
+            'starts_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'ends_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ]);
+
+        $record = DB::transaction(function () use ($request, $company, $booking, $validated, $lifecycle): Rental {
+            $this->mutationGuard->lockActiveWorkspace($company, $request->user());
+            $this->ensurePermission($request->user(), 'company.bookings.respond');
+
+            $bookingRecord = Booking::query()
+                ->whereKey($booking)
+                ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            return $lifecycle->propose($bookingRecord, $request->user(), $validated);
+        });
+
+        $record->load(['booking.room', 'property.owner', 'tenant']);
+
+        if ($record->tenant !== null) {
+            app(NotificationDispatcher::class)->send(
+                $record->tenant,
+                'rental_proposed',
+                'مقترح إيجار جديد',
+                'أرسل مدير العقار «'.$record->property->title.'» مقترحًا لبدء الإيجار. راجع التفاصيل وأكد أو ارفض.',
+                ['rental_id' => (string) $record->id, 'booking_id' => (string) $record->booking_id],
+            );
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Rental proposal created successfully.',
+            'data' => ['rental' => new RentalResource($record)],
+        ], 201);
+    }
+
+    public function cancelRental(Request $request, Company $company, int $rental): JsonResponse
+    {
+        $record = DB::transaction(function () use ($request, $company, $rental): Rental {
+            $this->mutationGuard->lockActiveWorkspace($company, $request->user());
+            $this->ensurePermission($request->user(), 'company.bookings.respond');
+
+            $record = Rental::query()
+                ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
+                ->lockForUpdate()
+                ->findOrFail($rental);
+
+            if ($record->status !== 'pending_confirmation') {
+                throw new ConflictHttpException('Only a pending rental proposal can be cancelled by the company.');
+            }
+
+            $record->forceFill([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+            ])->save();
+
+            return $record->load(['booking.room', 'property.owner', 'tenant']);
+        });
+
+        if ($record->tenant !== null) {
+            app(NotificationDispatcher::class)->send(
+                $record->tenant,
+                'rental_cancelled',
+                'تم إلغاء مقترح الإيجار',
+                'ألغت إدارة العقار مقترح الإيجار للعقار «'.$record->property->title.'».',
+                ['rental_id' => (string) $record->id, 'booking_id' => (string) $record->booking_id],
+            );
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Rental proposal cancelled successfully.',
+            'data' => ['rental' => new RentalResource($record)],
         ]);
     }
 
