@@ -10,6 +10,7 @@ use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -154,39 +155,71 @@ class AdminPropertyModerationController extends Controller
 
     public function approve(Request $request, int $property): JsonResponse
     {
-        $property = Property::query()->findOrFail($property);
+        $record = DB::transaction(function () use ($request, $property): Property {
+            $record = Property::query()->lockForUpdate()->findOrFail($property);
 
-        if ($property->status !== 'pending' || $property->submitted_at === null) {
-            return response()->json(['success' => false, 'message' => 'Only pending properties can be approved.'], Response::HTTP_CONFLICT);
-        }
+            if ($record->status !== 'pending' || $record->submitted_at === null) {
+                throw new \Symfony\Component\HttpKernel\Exception\ConflictHttpException(
+                    'Only pending properties can be approved.',
+                );
+            }
 
-        $property->forceFill([
-            'status' => 'approved',
-            'is_approved' => true,
-            'cancellation_reason' => null,
-            'cancelled_at' => null,
-            'cancelled_by_user_id' => null,
-            'reviewed_by_admin_id' => $request->user()->id,
-            'reviewed_at' => now(),
-            'availability_status' => 'available',
-        ])->save();
+            $hasRoomInventory = $record->rooms()->exists();
+            $occupiedBeds = (int) $record->bookings()
+                ->where('status', 'approved')
+                ->sum('beds_count');
 
-        $property->loadMissing('owner');
+            if ($hasRoomInventory) {
+                $activeRooms = $record->rooms()->where('is_active', true);
+                $capacity = (int) (clone $activeRooms)->sum('beds_count');
+                $availability = $capacity > $occupiedBeds ? 'available' : 'rented';
+            } else {
+                $capacity = $record->capacity ?? ($record->property_type === 'tenant' ? 1 : null);
+                $availability = $capacity === null || $occupiedBeds < $capacity
+                    ? 'available'
+                    : 'rented';
+            }
 
-        if ($property->owner !== null) {
+            $record->forceFill([
+                'status' => 'approved',
+                'is_approved' => true,
+                'cancellation_reason' => null,
+                'cancelled_at' => null,
+                'cancelled_by_user_id' => null,
+                'reviewed_by_admin_id' => $request->user()->id,
+                'reviewed_at' => now(),
+                'availability_status' => $availability,
+            ])->save();
+
+            return $record;
+        });
+
+        $record->loadMissing('owner');
+
+        if ($record->owner !== null) {
             app(NotificationDispatcher::class)->send(
-                $property->owner,
+                $record->owner,
                 'property_approved',
                 'تمت الموافقة على عقارك',
-                'تمت الموافقة على عقارك «'.$property->title.'» وأصبح متاحًا للمستخدمين.',
-                ['property_id' => (string) $property->id],
+                'تمت الموافقة على عقارك «'.$record->title.'» وأصبح متاحًا للمستخدمين.',
+                ['property_id' => (string) $record->id],
             );
         }
+
+        $record->load(['owner', 'photos', 'amenities', 'rooms.photos']);
+        $record->loadCount([
+            'bookings as approved_bookings_count' => fn ($bookings) => $bookings
+                ->where('status', 'approved'),
+        ]);
+        $record->loadSum([
+            'bookings as approved_booked_beds_count' => fn ($bookings) => $bookings
+                ->where('status', 'approved'),
+        ], 'beds_count');
 
         return response()->json([
             'success' => true,
             'message' => 'Property approved successfully.',
-            'data' => ['property' => new PropertyResource($property->load(['owner', 'photos', 'amenities']))],
+            'data' => ['property' => new PropertyResource($record)],
         ]);
     }
 
