@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-17  
-**Main code implementation baseline:** `main code @ 4948a152a2ccc371a1636f1976d4311c4518703e` (subsequent commits in this update are documentation-only) (latest reviewed code/test state before this tracker refresh; all implementation remains directly on `main`)  
+**Main code implementation baseline:** implementation batch through main @ 9801ccd77c2688091def3d3daf4d7ff580bd97a2 (2026-11-17); requested features are code-present but untested by explicit owner instruction. Guest-detail tests had a prior local run of 354 tests / 2,357 assertions on 90d6580 before this feature batch.  
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -327,24 +327,24 @@ No item above should be marked Done from a written plan alone. Required evidence
 
 | ID | Priority | Feature | Current status | Dependency / guard |
 |---|---|---|---|---|
-| GUEST-DETAIL-01 | P0 | Guest property detail with private-field filtering | Not started; property search is public but detail route is currently authenticated | Same URI, safe public resource; keep all writes protected |
-| AUTH-GOOGLE-01 | P1 | Google ID-token sign-in | Not started | Verify token server-side; account-link and onboarding policy BDQ-31 |
-| PROFILE-COMPLETE-01 | P1 | Post-Google profile completion | Not started | Restricted onboarding grant; never bypass account approval |
-| IDENTITY-OWNER-01 | P1 | Owner identity document upload/review | Not started as a documented owner workflow; Student verification exists | Private storage, reviewer permissions, retention and audit |
-| STUDENT-EDU-01 | P1 | University + academic year + faculty mapping | Partial: college lookup/field exists | Add fields compatibly; preserve `college` |
-| PROFILE-CONTACT-01 | P1 | Optional parent and secondary numbers | Not started | Do not use secondary phone for login/OTP without independent verification |
+| GUEST-DETAIL-01 | P0 | Guest property detail with private-field filtering | Implemented on main; owner locally ran 354 tests / 2,357 assertions at 90d6580 before the current feature batch | Guest sees safe details; exact address and private contact remain hidden |
+| AUTH-GOOGLE-01 | P1 | Google ID-token sign-in | Partial — main has RS256 signature/JWK-certificate verification, Google subject linking and approved-account token flow; no client/device E2E | Requires GOOGLE_CLIENT_ID, Flutter ID-token flow and user-side checks |
+| PROFILE-COMPLETE-01 | P1 | Post-Google profile completion | Partial — one-use hashed onboarding grant and role-specific profile/document validation are implemented; no Flutter handoff/E2E | Account remains pending admin approval; Google token does not bypass approval |
+| IDENTITY-OWNER-01 | P1 | Owner identity document upload/review | Partial — owner/student ID-card upload, private storage and admin review/download endpoints added | Requires admin workflow UI, retention/privacy policy and verification run |
+| STUDENT-EDU-01 | P1 | University + academic year + faculty mapping | Partial — additive university/academic_year fields, lookups, registration and profile updates added | College/university catalogue is currently seeded launch data; expand/approve full catalogue |
+| PROFILE-CONTACT-01 | P1 | Optional parent and secondary numbers | Partial — guardian_phone and secondary_phone supported in registration/profile; response privacy is owner-only | Phone-package Composer changes are still local pending main lockfile sync |
 | RELIGION-01 | P0 blocked | Student religion and listing religion preference | Decision required | Sensitive personal data; legal/privacy clearance before collection |
-| DEPOSIT-RULE-01 | P1 | Deposit defaults to one applicable month of rent | Partial: fixed deposit and booking snapshot exist; requested formula does not | Define offers and legacy fixed-deposit migration (BDQ-33) |
-| ROOM-INVENTORY-01 | P1 | Per-room attributes/pricing/beds | Not started | Room-vs-bed booking and concurrency decisions (BDQ-34/44) |
-| ROOM-MEDIA-01 | P1 | Multiple images per room/space | Partial: property-level categorized media exists | Add room relation while preserving old photo URLs |
+| DEPOSIT-RULE-01 | P1 | Deposit defaults to one applicable month of rent | Partial — migration backfills legacy null deposits; default follows property/selected room or bed rent; explicit offer snapshots retained | Needs policy confirmation for multi-bed offer semantics and regression verification |
+| ROOM-INVENTORY-01 | P1 | Per-room attributes/pricing/beds | Partial — room CRUD, pricing unit room/bed, features, bed capacity and booking snapshots implemented | Requires owner/Flutter UI and concurrency/legacy regression verification |
+| ROOM-MEDIA-01 | P1 | Multiple images per room/space | Partial — uploads accept room_id and space_label; multiple photos retain existing routes | Requires UI for photo grouping and upload validation run |
 | COMMISSION-V1-01 | P1 blocked | Student EGP 50 after 50% discount | Existing commission preview/settings are not an implemented payment obligation | Confirm final amount, reference price, payer, trigger and refunds (BDQ-35) |
-| COMMISSION-V2-01 | P2 blocked | Student 25%, Owner 25%, Broker 15–20% with negotiation/review | Not started | Release 2 only; resolve base, payer, coexistence and approval (BDQ-36/37/44) |
-| GENDER-MATCH-01 | P1 | Prevent cross-gender housing requests | Partial: user gender and housing type exist; server-side audience rule not verified | Define listing audience and missing-gender behavior (BDQ-38) |
-| PROPERTY-LOCATION-01 | P1 | Required governorate, district, detailed address and floor | Partial: location/floor fields exist; requiredness/public visibility need alignment | Do not expose exact private address to guests (BDQ-43) |
-| OWNER-DASH-01 | P1 | Combined My Listings + Statistics screen data | Partial: owner listings/bookings exist; dedicated owner analytics not verified | New owner-scoped metrics; avoid calling bookings residents (BDQ-39) |
-| SUPPORT-01 | P1 | Support WhatsApp + form/tickets | Not started as a verified ticket API | Guest-ticket policy, SLA and support roles (BDQ-40) |
-| SOCIAL-CONTACT-01 | P1 | Admin-managed WhatsApp/TikTok/Facebook/Instagram/email settings | Not started as a verified public settings API | Admin edit permissions and link validation (BDQ-41) |
-| PAYMENT-KASHIER-01 | P1 blocked | Wallet/Fawry checkout through Kashier | Design only in DOC/34; no payment code | Merchant activation/methods, approved payable purposes, payer and legal role |
+| COMMISSION-V2-01 | P2 blocked | Student 25%, Owner 25%, Broker 15–20% with negotiation/review | Partial — read-only versioned policy and broker offer submit/admin review APIs added | No financial ledger, approved basis/payer/trigger or settlement/collection; remains inactive |
+| GENDER-MATCH-01 | P1 | Prevent cross-gender housing requests | Partial — student discovery filtering and server-side booking/approval checks compare gender with boys/girls listing | Requires full integration/negative-case verification |
+| PROPERTY-LOCATION-01 | P1 | Required governorate, district, detailed address and floor | Partial — governorate/city/district validated; detailed address and floor enforced before submit; guest exact location stays private | Requires client-side required fields and owner workflow verification |
+| OWNER-DASH-01 | P1 | Combined My Listings + Statistics screen data | Partial — dashboard summary, two-tab metadata, counts, filters, occupancy and hide/restore API added | Flutter screen integration pending; accepted bookings are not rental check-ins |
+| SUPPORT-01 | P1 | Support WhatsApp + form/tickets | Partial — public rate-limited ticket submission, admin inbox/reply and contact endpoint added | WhatsApp number, SLA, CAPTCHA/abuse review and UI configuration are pending |
+| SOCIAL-CONTACT-01 | P1 | Public WhatsApp/TikTok/Facebook/Instagram/email settings | Partial — sanitized public contact endpoint reads environment configuration | Actual approved URLs/phone/email and admin-managed editing are not supplied/implemented |
+| PAYMENT-KASHIER-01 | P1 blocked | Wallet/Fawry checkout through Kashier | Partial — hosted sessions, merchant method allow-list, server-side status lookup, signed webhook and admin payment inspection are coded | Disabled by default; merchant credentials, Live Fawry entitlement, financial/legal policy and Flutter handoff pending |
 | REGRESSION-REQUESTED-01 | P0 | Regression protection for all existing API behavior | Required before every phase | SQLite + MySQL 8.4 CI, Flutter contract checks and Staging evidence |
 
 ### Required acceptance rules for this scope
@@ -358,3 +358,25 @@ No item above should be marked Done from a written plan alone. Required evidence
 - Kashier payment status must be finalized only from a valid webhook or server-side provider verification.
 - No religion field or religious preference is released without a legal/privacy approval record.
 
+
+
+## 17. Current implementation batch — 2026-11-17
+
+The following additive backend work was committed directly to main after the previous scope baseline:
+
+- Google ID-token verification with RS256 signature and issuer/audience/expiry/verified-email checks; one-use onboarding grants and explicit Google linking.
+- Student university/academic-year fields and lookups; optional guardian and secondary phone fields with owner-only response visibility.
+- Private identity-card uploads for student/owner/broker, plus admin review/download routes.
+- Default deposit backfill and selected room/bed rent deposit snapshots; explicit deposit offers retained.
+- Room inventory CRUD, room/bed pricing, room features, multi-bed snapshots, room photo links and room/space labels.
+- Gender-specific discovery and server-side booking/approval checks; required detailed address/floor before property submission.
+- Owner dashboard counts/filters, manual hide/restore, occupancy ratio and existing listing response.
+- Public contact config, public support form, admin ticket workflow and broker commission offer review.
+- Kashier hosted checkout creation, method entitlement lookup, payment status lookup, signed/idempotent webhook processing and admin payment inspection.
+- Commission policy endpoint for version 1 and inactive version 2 rules.
+
+**Verification status:** per owner instruction, no tests, Pint, migrations or builds were run for this batch. The 354/2,357 local test result predates these changes and is not evidence for the current head. Do not mark these rows Done until the owner runs requested tests and records SQLite/MySQL/Flutter checks.
+
+**Operational/product blockers:** Flutter guest-action continuation and new screens; GOOGLE_CLIENT_ID; merchant Kashier credentials, webhook registration and confirmed Fawry Live entitlement; actual social/WhatsApp contact details; legal/privacy approval for religion (still intentionally excluded); agreed version-2 commission/financial rules; Admin-managed contact editing; verification of Composer dependency changes currently present only in the owner's local working tree.
+
+**Deployment:** none. No Hostinger deployment, Production migration or Production configuration was performed.
