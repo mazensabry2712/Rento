@@ -152,6 +152,10 @@
     {
       "key": "broker_offer_id",
       "value": ""
+    },
+    {
+      "key": "broker_offer_reject_id",
+      "value": ""
     }
   ],
   "item": [
@@ -3952,30 +3956,43 @@
     },
     {
       "name": "13 - Broker Commission Offer Review",
-      "description": "Admin review of broker-submitted offers. Approve or reject a pending offer; do not run both actions on the same offer.",
+      "description": "Run with an approved Broker token and an Admin token. The flow creates two distinct proposals, approves one, rejects the other and verifies the broker's in-app notifications. No commission debt or payment is created.",
       "item": [
         {
-          "name": "01 - Admin List Pending Broker Offers",
+          "name": "01 - Broker Submit Offer For Approval",
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/admin/broker-commission-offers?status=pending",
+            "url": "{{base_url}}/broker/commission-offers",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{admin_token}}",
+                  "value": "{{broker_token}}",
                   "type": "string"
                 }
               ]
             },
-            "description": "Stores the first pending offer ID if available."
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offered_percentage\": 17.5,\n  \"terms\": \"Postman proposal for review only. This does not request or create a payable charge.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Uses the approved broker account and creates a global offer without a property reference. The offer remains pending and non-payable."
           },
           "event": [
             {
@@ -3983,10 +4000,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "const json = pm.response.json();",
-                  "pm.test(\"Broker offer paginator is returned\", function () { pm.expect(json.data.data).to.be.an(\"array\"); });",
-                  "if (json.data.data.length) pm.collectionVariables.set(\"broker_offer_id\", String(json.data.data[0].id));"
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const offer = pm.response.json().data.offer;",
+                  "pm.test(\"Offer is pending\", function () { pm.expect(offer.review_status).to.eql(\"pending\"); pm.expect(Number(offer.offered_percentage)).to.eql(17.5); });",
+                  "pm.collectionVariables.set(\"broker_offer_id\", String(offer.id));"
                 ]
               }
             }
@@ -4026,7 +4043,7 @@
                 }
               }
             },
-            "description": "Alternative to Reject. Approval applies only to the reviewed case and must not be treated as a payment or automatic commission debt."
+            "description": "Approves the exact offer submitted in request 01; this is an Admin review decision only and does not create a commission debt or payment."
           },
           "event": [
             {
@@ -4035,14 +4052,53 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"Offer is approved\", function () { pm.expect(pm.response.json().data.offer.review_status).to.eql(\"approved\"); });"
+                  "pm.test(\"Offer is approved for review\", function () { pm.expect(pm.response.json().data.offer.review_status).to.eql(\"approved\"); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "03 - Admin Reject Broker Offer",
+          "name": "03 - Broker Verify Offer Approval Notification",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/notifications?is_read=0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{broker_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Checks the broker's in-app notification after Admin approval."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "const offerId = String(pm.collectionVariables.get(\"broker_offer_id\"));",
+                  "const found = (json.data || []).some(item => item.type === \"broker_commission_offer_approved\" && String(item.data?.offer_id) === offerId);",
+                  "pm.test(\"Approval notification exists for this offer\", function () { pm.expect(found).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Broker Submit Offer For Rejection",
           "request": {
             "method": "POST",
             "header": [
@@ -4055,7 +4111,58 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/admin/broker-commission-offers/{{broker_offer_id}}/reject",
+            "url": "{{base_url}}/broker/commission-offers",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{broker_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offered_percentage\": 18,\n  \"terms\": \"Second Postman proposal used to verify the rejection workflow only.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates a second pending offer so the reject path is tested against a distinct record."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const offer = pm.response.json().data.offer;",
+                  "pm.test(\"Second offer is pending\", function () { pm.expect(offer.review_status).to.eql(\"pending\"); });",
+                  "pm.collectionVariables.set(\"broker_offer_reject_id\", String(offer.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Admin Reject Broker Offer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/broker-commission-offers/{{broker_offer_reject_id}}/reject",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4068,14 +4175,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"reason\": \"النسبة أو الشروط المقترحة تحتاج إلى تعديل قبل الموافقة.\"\n}",
+              "raw": "{\n  \"reason\": \"عرض تجريبي من Postman؛ يلزم تعديل الشروط قبل الموافقة.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Alternative to Approve. Use a different pending offer if you already approved this one."
+            "description": "Rejects the distinct offer submitted in request 04 and records an Admin reason."
           },
           "event": [
             {
@@ -4084,10 +4191,47 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"Offer is rejected with reason\", function () {",
-                  "  pm.expect(pm.response.json().data.offer.review_status).to.eql(\"rejected\");",
-                  "  pm.expect(pm.response.json().data.offer.review_notes).to.be.a(\"string\").and.not.empty;",
-                  "});"
+                  "const offer = pm.response.json().data.offer;",
+                  "pm.test(\"Offer is rejected and reason is saved\", function () { pm.expect(offer.review_status).to.eql(\"rejected\"); pm.expect(offer.review_notes).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Broker Verify Offer Rejection Notification",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/notifications?is_read=0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{broker_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Checks the broker's in-app notification after Admin rejection."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "const offerId = String(pm.collectionVariables.get(\"broker_offer_reject_id\"));",
+                  "const found = (json.data || []).some(item => item.type === \"broker_commission_offer_rejected\" && String(item.data?.offer_id) === offerId);",
+                  "pm.test(\"Rejection notification exists for this offer\", function () { pm.expect(found).to.eql(true); });"
                 ]
               }
             }
