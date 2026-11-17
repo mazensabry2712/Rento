@@ -373,3 +373,7 @@ A restricted pending-login response contains `required_uploads` and `rejection_r
  
 
 Room management must disable the deactivate action when pending or approved bookings exist; the API returns a conflict until those requests are resolved. For new Google onboarding, read `fcm_token_must_be_sent_on_complete`; when true, send the device's current FCM token again with the profile-completion request.
+
+ 
+
+When a pending user signs in to re-submit a rejected document, Flutter may include the current `fcm_token` and `device_name`. The Backend saves this device to the pending user before issuing the restricted upload-only token; this lets the user receive the later account-approval notification without requiring an earlier FCM registration.
