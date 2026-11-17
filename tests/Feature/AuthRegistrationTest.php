@@ -114,6 +114,7 @@ it('registers a student with required education details and private identity and
         'university' => 'جامعة أسيوط',
         'college' => 'كلية الحاسبات والمعلومات',
         'academic_year' => '4',
+        'smoking_status' => 'smoker',
         'identity_document' => UploadedFile::fake()->create(
             'student-id.pdf',
             120,
@@ -146,6 +147,7 @@ it('registers a student with required education details and private identity and
         'university' => 'جامعة أسيوط',
         'college' => 'كلية الحاسبات والمعلومات',
         'academic_year' => '4',
+        'smoking_status' => 'smoker',
         'verification_status' => 'pending',
     ]);
 
