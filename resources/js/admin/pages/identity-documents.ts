@@ -25,6 +25,7 @@ interface IdentityDocument {
     original_name: string;
     mime_type: string;
     size_bytes: number;
+    checksum_sha256: string | null;
     created_at: string;
     reviewed_at: string | null;
     reviewed_by_admin: { id: number; full_name: string } | null;
@@ -289,6 +290,7 @@ export function renderIdentityDocumentsPage(root: HTMLElement): void {
                 + '<div><span class="admin-detail-label">حالة الحساب</span><strong class="admin-detail-value">' + esc(user?.identity_verification_status) + '</strong></div>'
                 + '<div><span class="admin-detail-label">الملف</span><strong class="admin-detail-value">' + esc(document.original_name) + '</strong></div>'
                 + '<div><span class="admin-detail-label">النوع والحجم</span><strong class="admin-detail-value">' + esc(document.mime_type) + ' · ' + esc(bytesLabel(document.size_bytes)) + '</strong></div>'
+                + '<div><span class="admin-detail-label">بصمة SHA-256</span><strong class="admin-detail-value" dir="ltr">' + esc(document.checksum_sha256 || 'غير متاحة للسجلات القديمة') + '</strong></div>'
                 + '<div><span class="admin-detail-label">تاريخ الرفع</span><strong class="admin-detail-value">' + esc(dateLabel(document.created_at)) + '</strong></div>'
                 + '<div><span class="admin-detail-label">آخر مراجعة</span><strong class="admin-detail-value">' + esc(dateLabel(document.reviewed_at)) + '</strong></div>'
                 + '<div><span class="admin-detail-label">المراجع</span><strong class="admin-detail-value">' + esc(document.reviewed_by_admin?.full_name) + '</strong></div>'
