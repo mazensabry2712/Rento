@@ -77,6 +77,7 @@ class GoogleAuthController extends Controller
             'data' => [
                 'onboarding_token' => $onboardingToken,
                 'expires_at' => now()->addMinutes(30)->toISOString(),
+                'fcm_token_must_be_sent_on_complete' => filled($validated['fcm_token'] ?? null),
                 'google_profile' => [
                     'full_name' => $identity['full_name'],
                     'email' => $identity['email'],
