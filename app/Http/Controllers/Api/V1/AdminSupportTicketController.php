@@ -145,9 +145,9 @@ class AdminSupportTicketController extends Controller
                     'status' => $ticket->status,
                 ],
             );
-        } elseif ($ticket->user !== null
-            && array_key_exists('status', $validated)
-            && $previousStatus !== $ticket->status) {
+        }
+
+        if ($ticket->user !== null && $previousStatus !== $ticket->status) {
             $notifications->send(
                 $ticket->user,
                 'support_ticket_status_updated',
