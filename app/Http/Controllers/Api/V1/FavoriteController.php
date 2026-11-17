@@ -37,6 +37,7 @@ class FavoriteController extends Controller
             })
             ->where('properties.is_approved', true)
             ->where('properties.status', 'approved')
+            ->where('properties.is_hidden', false)
             ->withExists([
                 'bookings as viewer_has_approved_booking' => fn ($bookings) => $bookings
                     ->where('tenant_id', $request->user()->id)
