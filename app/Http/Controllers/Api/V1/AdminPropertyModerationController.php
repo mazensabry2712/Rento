@@ -253,10 +253,20 @@ class AdminPropertyModerationController extends Controller
             );
         }
 
+        $property->load(['owner', 'photos', 'amenities', 'rooms.photos'])
+            ->loadCount([
+                'bookings as approved_bookings_count' => fn ($bookings) => $bookings
+                    ->where('status', 'approved'),
+            ])
+            ->loadSum([
+                'bookings as approved_booked_beds_count' => fn ($bookings) => $bookings
+                    ->where('status', 'approved'),
+            ], 'beds_count');
+
         return response()->json([
             'success' => true,
             'message' => 'Property cancelled successfully.',
-            'data' => ['property' => new PropertyResource($property->load(['owner', 'photos', 'amenities', 'rooms.photos']))],
+            'data' => ['property' => new PropertyResource($property)],
         ]);
     }
 
@@ -275,12 +285,37 @@ class AdminPropertyModerationController extends Controller
             ], Response::HTTP_CONFLICT);
         }
 
+        if ($validated['availability_status'] === 'available') {
+            $hasRoomInventory = $record->rooms()->exists();
+            $capacity = $hasRoomInventory
+                ? (int) $record->rooms()->where('is_active', true)->sum('beds_count')
+                : ($record->capacity ?? ($record->property_type === 'tenant' ? 1 : null));
+            $occupied = (int) $record->bookings()
+                ->where('status', 'approved')
+                ->sum('beds_count');
+
+            if ($capacity !== null && $occupied >= $capacity) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'availability_status' => ['No available places remain in this property.'],
+                ]);
+            }
+        }
+
         $record->update(['availability_status' => $validated['availability_status']]);
+        $record->load(['owner', 'photos', 'amenities', 'rooms.photos'])
+            ->loadCount([
+                'bookings as approved_bookings_count' => fn ($bookings) => $bookings
+                    ->where('status', 'approved'),
+            ])
+            ->loadSum([
+                'bookings as approved_booked_beds_count' => fn ($bookings) => $bookings
+                    ->where('status', 'approved'),
+            ], 'beds_count');
 
         return response()->json([
             'success' => true,
             'message' => 'تم تحديث حالة توافر العقار.',
-            'data' => ['property' => new PropertyResource($record->load(['owner', 'photos', 'amenities', 'rooms.photos']))],
+            'data' => ['property' => new PropertyResource($record)],
         ]);
     }
 }
