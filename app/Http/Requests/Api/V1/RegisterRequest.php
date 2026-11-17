@@ -85,6 +85,7 @@ class RegisterRequest extends FormRequest
                 'prohibited_unless:role,student',
             ],
             'device_name' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'fcm_token' => ['sometimes', 'nullable', 'string', 'max:4096'],
         ];
     }
 }
