@@ -30,6 +30,8 @@ class RegisterRequest extends FormRequest
             'gender' => ['required', Rule::in(['male', 'female'])],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['required', 'string', 'max:32'],
+            'guardian_phone' => ['sometimes', 'nullable', 'string', 'phone:EG'],
+            'secondary_phone' => ['sometimes', 'nullable', 'string', 'phone:EG'],
             'national_id' => ['required', 'string', 'digits:14'],
             'password' => [
                 'required',
@@ -43,6 +45,8 @@ class RegisterRequest extends FormRequest
                 Rule::in(array_column(config('rento.lookups.governorates', []), 'value')),
                 'prohibited_if:role,owner,broker',
             ],
+            'university' => ['sometimes', 'nullable', 'string', 'max:255', 'prohibited_unless:role,student'],
+            'academic_year' => ['sometimes', 'nullable', 'string', Rule::in(['1', '2', '3', '4', '5', '6', 'graduate']), 'prohibited_unless:role,student'],
             'college' => [
                 'required_if:role,student',
                 'string',
