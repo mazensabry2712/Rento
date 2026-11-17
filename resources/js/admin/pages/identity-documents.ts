@@ -276,7 +276,7 @@ export function renderIdentityDocumentsPage(root: HTMLElement): void {
                     + '</div>'
                 : '';
 
-            const dialog = document.createElement('dialog');
+            const dialog = globalThis.document.createElement('dialog');
             dialog.className = 'admin-dialog';
             dialog.innerHTML = '<header><div><h2>تفاصيل بطاقة الهوية</h2>'
                 + '<p class="admin-muted">المستند رقم #' + esc(document.id) + '</p></div>'
@@ -316,7 +316,7 @@ export function renderIdentityDocumentsPage(root: HTMLElement): void {
             });
 
             dialog.addEventListener('close', () => dialog.remove());
-            document.body.append(dialog);
+            globalThis.document.body.append(dialog);
             dialog.showModal();
         } catch (error) {
             showNotice(root, error instanceof Error ? error.message : 'تعذر تحميل تفاصيل المستند.', true);
