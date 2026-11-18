@@ -6,15 +6,16 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use App\Support\LookupCatalog;
 use Illuminate\Validation\Rule;
 
 class LookupController extends Controller
 {
-    public function governorates(): JsonResponse
+    public function governorates(LookupCatalog $lookups): JsonResponse
     {
         return response()->json([
             'success' => true,
-            'data' => config('rento.lookups.governorates', []),
+            'data' => $lookups->governorates(),
         ]);
     }
 
@@ -32,18 +33,10 @@ class LookupController extends Controller
         ]);
     }
 
-    public function universities(Request $request): JsonResponse
+    public function universities(Request $request, LookupCatalog $lookups): JsonResponse
     {
         $search = Str::lower(trim((string) $request->query('search', '')));
-        $universities = collect(config('rento.lookups.colleges', []))
-            ->pluck('university')
-            ->filter()
-            ->unique()
-            ->values()
-            ->map(fn (string $university): array => [
-                'value' => $university,
-                'label' => $university,
-            ]);
+        $universities = collect($lookups->universities());
 
         if ($search !== '') {
             $universities = $universities->filter(
@@ -70,9 +63,9 @@ class LookupController extends Controller
         ]);
     }
 
-    public function colleges(Request $request): JsonResponse
+    public function colleges(Request $request, LookupCatalog $lookups): JsonResponse
     {
-        $colleges = collect(config('rento.lookups.colleges', []));
+        $colleges = collect($lookups->colleges());
         $search = Str::lower(trim((string) $request->query('search', '')));
         $university = trim((string) $request->query('university', ''));
 
