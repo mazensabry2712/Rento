@@ -243,9 +243,13 @@ export function renderSupportTicketsPage(root: HTMLElement): void {
             } else {
                 list.innerHTML = '<div class="admin-table-wrap"><table class="admin-table">'
                     + '<thead><tr><th>التذكرة</th><th>صاحب الطلب</th><th>التصنيف</th><th>الحالة والأولوية</th><th>المسؤول</th><th>تاريخ الإرسال</th><th>التفاصيل</th></tr></thead>'
-                    + '<tbody>' + tickets.map(ticket => '<tr>'
+                    + '<tbody>' + tickets.map(ticket => {
+                        const message = String(ticket.message ?? '').trim();
+                        const messagePreview = message.length > 180 ? message.slice(0, 180) + '…' : message;
+                        return '<tr>'
                         + '<td><strong class="admin-table-primary">' + esc(ticket.reference) + '</strong>'
-                        + '<small class="admin-table-secondary">' + esc(ticket.subject) + '</small></td>'
+                        + '<small class="admin-table-secondary">' + esc(ticket.subject) + '</small>'
+                        + (messagePreview ? '<small class="admin-table-secondary support-ticket-message-preview">' + esc(messagePreview) + '</small>' : '<small class="admin-muted">لا يوجد نص للشكوى</small>') + '</td>'
                         + '<td><strong class="admin-table-primary">' + esc(ticket.name) + '</strong>'
                         + '<small class="admin-table-secondary" dir="ltr">' + esc(ticket.email || ticket.phone || '—') + '</small></td>'
                         + '<td>' + esc(ticketCategory(ticket.category)) + '</td>'
@@ -254,7 +258,8 @@ export function renderSupportTicketsPage(root: HTMLElement): void {
                         + '<td>' + esc(ticket.assigned_admin?.full_name ?? 'غير مسندة') + '</td>'
                         + '<td>' + esc(dateLabel(ticket.created_at)) + '</td>'
                         + '<td><button class="admin-button admin-button-small" type="button" data-open-ticket="' + esc(ticket.id) + '">فتح التذكرة</button></td>'
-                        + '</tr>').join('') + '</tbody></table></div>';
+                        + '</tr>';
+                    }).join('') + '</tbody></table></div>';
             }
 
             pager.innerHTML = '<span>إجمالي النتائج: ' + esc(total)
