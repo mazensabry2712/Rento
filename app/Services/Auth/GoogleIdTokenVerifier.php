@@ -79,7 +79,6 @@ class GoogleIdTokenVerifier
 
         if (! in_array($issuer, ['accounts.google.com', 'https://accounts.google.com'], true)
             || ! in_array($expectedAudience, $audiences, true)
-            || ($claims['azp'] ?? $expectedAudience) !== $expectedAudience
             || ! is_int($expiresAt)
             || $expiresAt <= $now
             || ! is_int($issuedAt)
