@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Property;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Support\LookupCatalog;
 
 class UpdatePropertyRequest extends FormRequest
 {
@@ -36,7 +37,7 @@ class UpdatePropertyRequest extends FormRequest
                 'sometimes',
                 'required',
                 'string',
-                Rule::in(array_column(config('rento.lookups.governorates', []), 'value')),
+                Rule::in(app(LookupCatalog::class)->governorateValues()),
             ],
             'city' => [
                 'sometimes',
