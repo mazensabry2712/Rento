@@ -19,6 +19,14 @@ class LookupController extends Controller
         ]);
     }
 
+    public function religions(LookupCatalog $lookups): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => $lookups->religions(),
+        ]);
+    }
+
     public function cities(Request $request, LookupCatalog $lookups): JsonResponse
     {
         $governorates = $lookups->governorateValues();
