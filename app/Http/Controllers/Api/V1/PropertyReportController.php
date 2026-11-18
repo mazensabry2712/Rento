@@ -9,6 +9,7 @@ use App\Http\Requests\Api\V1\UpdatePropertyReportStatusRequest;
 use App\Http\Resources\Api\V1\PropertyReportResource;
 use App\Models\Property;
 use App\Models\PropertyReport;
+use App\Support\LookupCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,7 +59,7 @@ class PropertyReportController extends Controller
      */
     public function adminIndex(Request $request): JsonResponse
     {
-        $governorates = array_column(config('rento.lookups.governorates', []), 'value');
+        $governorates = app(LookupCatalog::class)->governorateValues();
 
         $validated = $request->validate([
             'status' => ['sometimes', Rule::in(['open', 'under_review', 'resolved', 'dismissed', 'all'])],
