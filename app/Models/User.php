@@ -29,6 +29,7 @@ use Spatie\Permission\Traits\HasRoles;
     'avatar_path',
     'national_id',
     'governorate',
+    'religion',
     'status',
 ])]
 #[Hidden(['password', 'remember_token', 'national_id'])]
@@ -50,6 +51,7 @@ class User extends Authenticatable
             'status_changed_at' => 'datetime',
             'password' => 'hashed',
             'national_id' => 'encrypted',
+            'religion' => 'encrypted',
             'role' => UserRole::class,
         ];
     }
