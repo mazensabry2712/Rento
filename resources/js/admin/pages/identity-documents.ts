@@ -152,7 +152,7 @@ async function downloadIdentityDocument(url: string, filename: string): Promise<
 export function renderIdentityDocumentsPage(root: HTMLElement): void {
     renderAdminLayout(root, 'مراجعة بطاقات الهوية',
         '<div class="admin-page-heading"><div><p class="admin-eyebrow">التحقق من الهوية</p>'
-        + '<p class="admin-description">مراجعة بطاقات هوية الطلاب والملاك والسماسرة. اعتماد الهوية منفصل عن اعتماد حساب المستخدم وإثبات قيد الطالب.</p></div>'
+        + '<p class="admin-description">مراجعة بطاقات الهوية المرفوعة من جميع أدوار المستخدمين. اعتماد الهوية منفصل عن اعتماد الحساب وإثبات قيد الطالب.</p></div>'
         + '<button class="admin-button" type="button" data-refresh-identity-documents>تحديث القائمة</button></div>'
         + '<div id="identity-document-notice" class="admin-toast" role="status" hidden></div>'
         + '<section class="admin-card"><form id="identity-document-filters" class="admin-toolbar">'
