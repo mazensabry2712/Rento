@@ -4,7 +4,9 @@ use App\Models\Booking;
 use App\Models\Property;
 use App\Models\Rental;
 use App\Models\User;
+use App\Services\RentalLifecycleService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 uses(LazilyRefreshDatabase::class);
 
@@ -339,4 +341,31 @@ it('does not allow cancellation after check-in or renewal without a finite futur
 
     expect($activeRental->fresh()->status)->toBe('active')
         ->and($noEndRental->fresh()->ends_on)->toBeNull();
+});
+
+it('does not allow a new rental proposal from a booking whose occupancy was released after mutual cancellation', function (): void {
+    $owner = User::factory()->owner()->create(['status' => 'approved']);
+    $tenant = User::factory()->create(['role' => 'tenant', 'status' => 'approved']);
+    $property = rentalPhase3Property($owner);
+    $booking = rentalPhase3Booking($property, $tenant);
+    $rental = rentalPhase3Rental($property, $booking, $owner);
+    $service = app(RentalLifecycleService::class);
+
+    $cancellation = $service->requestCancellation(
+        $rental,
+        $tenant,
+        'The agreed move-in is no longer possible.',
+        false,
+    );
+
+    $service->respondToCancellation($rental, $cancellation, $owner, true, null, true);
+
+    expect($booking->fresh()->occupancy_released_at)->not->toBeNull()
+        ->and($rental->fresh()->status)->toBe('cancelled');
+
+    expect(fn () => $service->propose($booking->fresh(), $owner, [
+        'starts_on' => now()->addDay()->toDateString(),
+    ]))->toThrow(ConflictHttpException::class);
+
+    expect($booking->rentals()->count())->toBe(1);
 });
