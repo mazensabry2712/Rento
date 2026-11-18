@@ -760,7 +760,7 @@ These amendment requests are separate, auditable records linked to a Rental. The
 
 ### Mutual cancellation before check-in
 
-Cancellation through this workflow is available only while Rental status is \`confirmed\`, before any check-in handover has been submitted. Either rental party may request cancellation; the opposite party must accept or decline. Only acceptance changes Rental to \`cancelled\` and releases the Booking occupancy marker/capacity in the same database transaction. Declining or withdrawing a request leaves Rental and occupancy unchanged. A confirmed check-in attempt or an active Rental cannot use this pre-check-in cancellation path; active rentals must use the mutually confirmed check-out handover.
+Cancellation through this workflow is available only while Rental status is \`confirmed\`, before any check-in handover has been submitted. Either rental party may request cancellation; the opposite party must accept or decline. Only acceptance changes Rental to \`cancelled\` and releases the Booking occupancy marker/capacity in the same database transaction. A Booking whose occupancy has been released by this accepted cancellation cannot be reused for another Rental proposal; create and approve a new Booking instead. Declining or withdrawing a request leaves Rental and occupancy unchanged. A confirmed check-in attempt or an active Rental cannot use this pre-check-in cancellation path; active rentals must use the mutually confirmed check-out handover.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
