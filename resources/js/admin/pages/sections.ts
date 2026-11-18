@@ -1248,7 +1248,7 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
                     + '</div>'
                     + (identityDocument.rejection_reason ? '<p class="admin-note">سبب الرفض: ' + esc(identityDocument.rejection_reason) + '</p>' : '')
                     + (identityIsImage
-                        ? '<div class="admin-card" style="margin-top:12px;text-align:center"><div id="user-identity-preview" class="admin-loading">جارٍ تحميل صورة البطاقة...</div></div>'
+                        ? '<div class="admin-card" style="margin-top:12px;text-align:center"><p id="user-identity-loading" class="admin-loading">جارٍ تحميل صورة البطاقة...</p><img id="user-identity-preview" alt="صورة بطاقة الهوية" hidden style="display:block;max-width:100%;max-height:520px;object-fit:contain;margin:auto"></div>'
                         : identityIsPdf
                             ? '<div class="admin-card" style="margin-top:12px"><iframe id="user-identity-preview" title="بطاقة هوية المستخدم" style="width:100%;height:480px;border:0"></iframe></div>'
                             : '<button type="button" class="admin-button" data-user-identity-open>فتح ملف البطاقة</button>')
@@ -1277,7 +1277,9 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
                         if (preview instanceof HTMLImageElement) {
                             preview.src = objectUrl;
                             preview.alt = 'صورة بطاقة هوية ' + String(x.full_name ?? '');
+                            preview.hidden = false;
                             preview.style.cssText = 'display:block;max-width:100%;max-height:520px;object-fit:contain;margin:auto';
+                            d.querySelector('#user-identity-loading')?.remove();
                         } else {
                             preview.src = objectUrl;
                         }
