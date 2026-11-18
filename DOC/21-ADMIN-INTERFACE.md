@@ -169,3 +169,10 @@ The Admin sidebar contains one **Integrations** page for the external services c
 - **Kashier:** the page reports the selected Test/Live mode and whether the required server-side credentials, webhook and redirect configuration are present. The test action retrieves the selected merchant's available payment methods. Kashier API keys and secret keys remain in server environment configuration and are never returned to the browser or editable client-side. The student-fee checkout feature remains governed by its separate server-side enable flag and approved financial policy.
 
 The Payments page remains a transaction-monitoring screen; it is not replaced by the Integrations page. Existing Flutter authentication, Firebase notification, and Kashier checkout contracts remain unchanged except that Google ID-token verification now resolves its expected audience from the Admin-managed integration when one exists.
+
+
+## Rental lifecycle phase 3 — cancellation and renewal audit history
+
+The existing `/admin/rentals` detail dialog now displays read-only cancellation and renewal request histories returned by the protected Admin Rental API. Each record shows status, requester, responder, timestamps and the reason/notes or previous/proposed end dates. Admin remains an observer: no Admin action can accept or decline on behalf of either rental party. Check-in/check-out evidence and photo downloads retain their existing protected routes.
+
+The screen update is source-only on `feature/rental-mutual-cancellation` and remains subject to the same Vite build, API tests, CI and staging gates as the backend phase 3 work.

@@ -52,6 +52,7 @@ use App\Http\Controllers\Api\V1\PublicContactController;
 use App\Http\Controllers\Api\V1\PublicPropertyController;
 use App\Http\Controllers\Api\V1\RentalController;
 use App\Http\Controllers\Api\V1\RentalHandoverController;
+use App\Http\Controllers\Api\V1\RentalLifecycleController;
 use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\StudentVerificationController;
 use App\Http\Controllers\Api\V1\SupportTicketController;
@@ -137,6 +138,22 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('/{rental}', 'tenantShow')->whereNumber('rental')->name('show');
                 Route::post('/{rental}/confirm', 'confirm')->whereNumber('rental')->name('confirm');
                 Route::post('/{rental}/decline', 'decline')->whereNumber('rental')->name('decline');
+                Route::post('/{rental}/cancellation-requests', [RentalLifecycleController::class, 'requestCancellation'])
+                    ->whereNumber('rental')->middleware('throttle:5,1')->name('cancellation-requests.store');
+                Route::post('/{rental}/cancellation-requests/{cancellationRequest}/accept', [RentalLifecycleController::class, 'acceptCancellation'])
+                    ->whereNumber('rental')->whereNumber('cancellationRequest')->middleware('throttle:10,1')->name('cancellation-requests.accept');
+                Route::post('/{rental}/cancellation-requests/{cancellationRequest}/decline', [RentalLifecycleController::class, 'declineCancellation'])
+                    ->whereNumber('rental')->whereNumber('cancellationRequest')->middleware('throttle:10,1')->name('cancellation-requests.decline');
+                Route::post('/{rental}/cancellation-requests/{cancellationRequest}/withdraw', [RentalLifecycleController::class, 'withdrawCancellation'])
+                    ->whereNumber('rental')->whereNumber('cancellationRequest')->middleware('throttle:10,1')->name('cancellation-requests.withdraw');
+                Route::post('/{rental}/renewal-requests', [RentalLifecycleController::class, 'requestRenewal'])
+                    ->whereNumber('rental')->middleware('throttle:5,1')->name('renewal-requests.store');
+                Route::post('/{rental}/renewal-requests/{renewalRequest}/accept', [RentalLifecycleController::class, 'acceptRenewal'])
+                    ->whereNumber('rental')->whereNumber('renewalRequest')->middleware('throttle:10,1')->name('renewal-requests.accept');
+                Route::post('/{rental}/renewal-requests/{renewalRequest}/decline', [RentalLifecycleController::class, 'declineRenewal'])
+                    ->whereNumber('rental')->whereNumber('renewalRequest')->middleware('throttle:10,1')->name('renewal-requests.decline');
+                Route::post('/{rental}/renewal-requests/{renewalRequest}/withdraw', [RentalLifecycleController::class, 'withdrawRenewal'])
+                    ->whereNumber('rental')->whereNumber('renewalRequest')->middleware('throttle:10,1')->name('renewal-requests.withdraw');
                 Route::post('/{rental}/handovers/{type}', [RentalHandoverController::class, 'store'])
                     ->whereNumber('rental')->where('type', 'check-in|check-out')->middleware('throttle:10,1')->name('handovers.store');
                 Route::post('/{rental}/handovers/{handover}/confirm', [RentalHandoverController::class, 'confirm'])
@@ -455,6 +472,18 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                     Route::get('/rentals/{rental}', [CompanyBookingController::class, 'rentalsShow'])->whereNumber('rental')->name('rentals.show');
                     Route::patch('/rentals/{rental}/cancel', [CompanyBookingController::class, 'cancelRental'])
                         ->whereNumber('rental')->name('rentals.cancel');
+                    Route::post('/rentals/{rental}/cancellation-requests', [RentalLifecycleController::class, 'companyRequestCancellation'])
+                        ->whereNumber('rental')->middleware('throttle:5,1')->name('rentals.cancellation-requests.store');
+                    Route::post('/rentals/{rental}/cancellation-requests/{cancellationRequest}/accept', [RentalLifecycleController::class, 'companyAcceptCancellation'])
+                        ->whereNumber('rental')->whereNumber('cancellationRequest')->middleware('throttle:10,1')->name('rentals.cancellation-requests.accept');
+                    Route::post('/rentals/{rental}/cancellation-requests/{cancellationRequest}/decline', [RentalLifecycleController::class, 'companyDeclineCancellation'])
+                        ->whereNumber('rental')->whereNumber('cancellationRequest')->middleware('throttle:10,1')->name('rentals.cancellation-requests.decline');
+                    Route::post('/rentals/{rental}/cancellation-requests/{cancellationRequest}/withdraw', [RentalLifecycleController::class, 'companyWithdrawCancellation'])
+                        ->whereNumber('rental')->whereNumber('cancellationRequest')->middleware('throttle:10,1')->name('rentals.cancellation-requests.withdraw');
+                    Route::post('/rentals/{rental}/renewal-requests', [RentalLifecycleController::class, 'companyRequestRenewal'])
+                        ->whereNumber('rental')->middleware('throttle:5,1')->name('rentals.renewal-requests.store');
+                    Route::post('/rentals/{rental}/renewal-requests/{renewalRequest}/withdraw', [RentalLifecycleController::class, 'companyWithdrawRenewal'])
+                        ->whereNumber('rental')->whereNumber('renewalRequest')->middleware('throttle:10,1')->name('rentals.renewal-requests.withdraw');
                     Route::post('/rentals/{rental}/handovers/{type}', [RentalHandoverController::class, 'companyStore'])
                         ->whereNumber('rental')->where('type', 'check-in|check-out')->middleware('throttle:10,1')->name('rentals.handovers.store');
                     Route::post('/rentals/{rental}/handovers/{handover}/confirm', [RentalHandoverController::class, 'companyConfirm'])

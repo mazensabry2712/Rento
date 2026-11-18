@@ -16,6 +16,7 @@
 | [30 — Launch Readiness & Go/No-Go](30-LAUNCH-READINESS-AND-GO-NO-GO.md) | شروط الإطلاق التجاري والـ Go/No-Go والأدلة المطلوبة |
 | [31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md) | المواصفة ومصفوفة الصلاحيات وسجل تنفيذ أول Backend Foundation ومراحل الاستكمال |
 | [32 — Company & Platform Release Runbook](32-COMPANY-PLATFORM-RELEASE-RUNBOOK.md) | أوامر التحقق المحلي وMySQL، بروفة Staging، اختبارات الأدوار، النسخ الاحتياطي وخطة Rollback وبوابات Go/No-Go |
+| [36 — Rental Lifecycle Phase 3](36-RENTAL-LIFECYCLE-PHASE-3.md) | طلبات الإنهاء المتبادل قبل الاستلام وتمديد مدة الإيجار، الـ API وقواعد الحالة وبوابات القبول |
 
 **ترتيب القراءة:** 23 → 24 → 25 → 26/27 → 28 → 29. وقبل أي تنفيذ لنظام الشركات، اقرأ DOC/31 واحسم Approval Checklist فيه.
 
@@ -23,9 +24,8 @@
 
 - Repository: `mazensabry2712/Rento`
 - Branch: `main`
-- Latest reviewed code baseline: `22c52215310dee1fb56cc43514ed677dd2613872`; documentation status is refreshed in following main commits.
-- All ongoing implementation work continues directly on `main`.
-- All ongoing implementation work continues directly on `main`.
+- Latest main code baseline: `47fb5a10794c6eec6c3636f4bdfc6472f6ed553c`.
+- `main` remains the release baseline; Rental Lifecycle Phase 3 is isolated on `feature/rental-mutual-cancellation` pending review and verification.
 - Backend: Laravel 13 / PHP `^8.3`
 - API: REST JSON under `/api/v1`
 - Admin: Laravel Blade + Vite + TypeScript under `/admin`

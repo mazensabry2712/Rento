@@ -29,6 +29,30 @@ interface RentalRecord {
         confirmed_by?: { id: number; full_name: string } | null;
         attachments?: Array<{ id: number; name: string; mime_type: string; size_bytes: number; checksum_sha256: string }>;
     }>;
+    cancellation_requests?: Array<{
+        id: number;
+        status: string;
+        reason: string;
+        response_notes: string | null;
+        requested_by?: { id: number; full_name: string } | null;
+        responded_by?: { id: number; full_name: string } | null;
+        created_at: string;
+        responded_at: string | null;
+        withdrawn_at: string | null;
+    }>;
+    renewal_requests?: Array<{
+        id: number;
+        status: string;
+        previous_ends_on: string;
+        proposed_ends_on: string;
+        notes: string | null;
+        response_notes: string | null;
+        requested_by?: { id: number; full_name: string } | null;
+        responded_by?: { id: number; full_name: string } | null;
+        created_at: string;
+        responded_at: string | null;
+        withdrawn_at: string | null;
+    }>;
     property?: { id: number; code: string; title: string; governorate: string; city: string; district: string } | null;
     tenant?: { id: number; full_name: string; role: string } | null;
     owner?: { id: number; full_name: string } | null;
@@ -54,7 +78,7 @@ const statuses: Record<string, string> = {
     active: 'إقامة جارية — تم الاستلام',
     completed: 'مكتمل — تم التسليم',
     declined: 'رفضه المستأجر',
-    cancelled: 'ملغي قبل التأكيد',
+    cancelled: 'ملغي',
 };
 
 function esc(value: unknown): string {
@@ -218,6 +242,39 @@ export function renderRentalsPage(root: HTMLElement): void {
                 confirmed: 'تم التأكيد من الطرفين',
                 disputed: 'يوجد اعتراض',
             };
+            const cancellationRequests = Array.isArray(rental.cancellation_requests) ? rental.cancellation_requests : [];
+            const renewalRequests = Array.isArray(rental.renewal_requests) ? rental.renewal_requests : [];
+            const requestStatuses: Record<string, string> = {
+                pending: 'بانتظار رد الطرف الآخر',
+                accepted: 'تمت الموافقة',
+                declined: 'تم الرفض',
+                withdrawn: 'تم السحب',
+            };
+            const cancellationMarkup = cancellationRequests.length
+                ? cancellationRequests.map(item => '<article class="admin-card"><div class="admin-page-heading"><div><h4 class="admin-subheading">طلب إنهاء #' + esc(item.id) + '</h4>'
+                    + '<p class="admin-muted">' + esc(requestStatuses[item.status] ?? item.status) + ' · ' + esc(dateLabel(item.created_at)) + '</p></div></div>'
+                    + '<div class="admin-detail-grid">' + detail('مقدم الطلب', item.requested_by?.full_name)
+                    + detail('صاحب الرد', item.responded_by?.full_name)
+                    + detail('تاريخ الرد', dateLabel(item.responded_at))
+                    + detail('تاريخ السحب', dateLabel(item.withdrawn_at)) + '</div>'
+                    + '<p class="admin-note">سبب الطلب: ' + esc(item.reason) + '</p>'
+                    + (item.response_notes ? '<p class="admin-note">ملاحظات الرد: ' + esc(item.response_notes) + '</p>' : '')
+                    + '</article>').join('')
+                : '<div class="admin-empty">لا توجد طلبات إنهاء مسجلة.</div>';
+            const renewalMarkup = renewalRequests.length
+                ? renewalRequests.map(item => '<article class="admin-card"><div class="admin-page-heading"><div><h4 class="admin-subheading">مقترح تمديد #' + esc(item.id) + '</h4>'
+                    + '<p class="admin-muted">' + esc(requestStatuses[item.status] ?? item.status) + ' · ' + esc(dateLabel(item.created_at)) + '</p></div></div>'
+                    + '<div class="admin-detail-grid">' + detail('مقدم المقترح', item.requested_by?.full_name)
+                    + detail('صاحب الرد', item.responded_by?.full_name)
+                    + detail('النهاية السابقة', dateLabel(item.previous_ends_on))
+                    + detail('النهاية المقترحة', dateLabel(item.proposed_ends_on))
+                    + detail('تاريخ الرد', dateLabel(item.responded_at))
+                    + detail('تاريخ السحب', dateLabel(item.withdrawn_at)) + '</div>'
+                    + (item.notes ? '<p class="admin-note">ملاحظات المقترح: ' + esc(item.notes) + '</p>' : '')
+                    + (item.response_notes ? '<p class="admin-note">ملاحظات الرد: ' + esc(item.response_notes) + '</p>' : '')
+                    + '</article>').join('')
+                : '<div class="admin-empty">لا توجد مقترحات تمديد مسجلة.</div>';
+
             const handoverMarkup = handovers.length
                 ? handovers.map(handover => {
                     const checklist = Object.entries(handover.checklist ?? {})
@@ -275,6 +332,10 @@ export function renderRentalsPage(root: HTMLElement): void {
                 + '<p class="admin-note">' + esc(rental.notes || 'لا توجد ملاحظات إضافية.') + '</p>'
                 + '<p class="admin-note">حالة الإقامة تعتمد على تأكيد محضري الاستلام والتسليم. سجل التسليم لا ينفذ خصمًا أو ردًا ماليًا تلقائيًا.</p>'
                 + '</section>'
+                + '<section class="admin-dialog-section"><h3 class="admin-subheading">طلبات إنهاء الإيجار</h3>'
+                + cancellationMarkup + '</section>'
+                + '<section class="admin-dialog-section"><h3 class="admin-subheading">مقترحات تمديد المدة</h3>'
+                + renewalMarkup + '</section>'
                 + '<section class="admin-dialog-section"><h3 class="admin-subheading">محاضر الاستلام والتسليم</h3>'
                 + handoverMarkup + '</section>';
         } catch (error) {

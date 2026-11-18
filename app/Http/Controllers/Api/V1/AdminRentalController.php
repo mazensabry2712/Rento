@@ -23,7 +23,15 @@ class AdminRentalController extends Controller
 
         $search = trim((string) ($validated['search'] ?? ''));
         $rentals = Rental::query()
-            ->with(['booking.room', 'property.owner', 'tenant'])
+            ->with([
+                'booking.room',
+                'property.owner',
+                'tenant',
+                'cancellationRequests.requestedBy',
+                'cancellationRequests.respondedBy',
+                'renewalRequests.requestedBy',
+                'renewalRequests.respondedBy',
+            ])
             ->when(($validated['status'] ?? 'all') !== 'all',
                 fn (Builder $query) => $query->where('status', $validated['status']))
             ->when(isset($validated['from']), fn (Builder $query) => $query->whereDate('starts_on', '>=', $validated['from']))
@@ -72,7 +80,19 @@ class AdminRentalController extends Controller
     public function show(int $rental): JsonResponse
     {
         $record = Rental::query()
-            ->with(['booking.room', 'property.owner', 'tenant', 'createdBy', 'handovers.submittedBy', 'handovers.confirmedBy', 'handovers.attachments.uploadedBy'])
+            ->with([
+                'booking.room',
+                'property.owner',
+                'tenant',
+                'createdBy',
+                'handovers.submittedBy',
+                'handovers.confirmedBy',
+                'handovers.attachments.uploadedBy',
+                'cancellationRequests.requestedBy',
+                'cancellationRequests.respondedBy',
+                'renewalRequests.requestedBy',
+                'renewalRequests.respondedBy',
+            ])
             ->findOrFail($rental);
 
         return response()->json([

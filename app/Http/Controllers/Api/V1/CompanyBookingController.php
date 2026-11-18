@@ -259,7 +259,18 @@ class CompanyBookingController extends Controller
         $rentals = Rental::query()
             ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
             ->when(isset($validated['status']), fn (Builder $query) => $query->where('status', $validated['status']))
-            ->with(['booking.room', 'property.owner', 'tenant', 'handovers.submittedBy', 'handovers.confirmedBy', 'handovers.attachments.uploadedBy'])
+            ->with([
+                'booking.room',
+                'property.owner',
+                'tenant',
+                'handovers.submittedBy',
+                'handovers.confirmedBy',
+                'handovers.attachments.uploadedBy',
+                'cancellationRequests.requestedBy',
+                'cancellationRequests.respondedBy',
+                'renewalRequests.requestedBy',
+                'renewalRequests.respondedBy',
+            ])
             ->latest()
             ->paginate(20)
             ->withQueryString();
@@ -289,6 +300,10 @@ class CompanyBookingController extends Controller
                 'handovers.submittedBy',
                 'handovers.confirmedBy',
                 'handovers.attachments.uploadedBy',
+                'cancellationRequests.requestedBy',
+                'cancellationRequests.respondedBy',
+                'renewalRequests.requestedBy',
+                'renewalRequests.respondedBy',
             ])
             ->findOrFail($rental);
 

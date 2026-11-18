@@ -752,6 +752,49 @@ Photo uploads are private on the local private disk, allow JPEG/PNG/WebP only, u
 This phase does not create a contract, calculate damages in currency, deduct/refund a deposit, charge rent, accrue commission, settle owner proceeds or decide penalties. Those remain in CONTRACT-01, REFUND-01, LEDGER-01 and SETTLE-01. Confirmed check-out releases capacity only after both sides confirm; an end date by itself never closes a Rental.
 
 
+
+
+## Rental cancellation and renewal amendments — Phase 3
+
+These amendment requests are separate, auditable records linked to a Rental. They do not mutate the historical Booking, and neither request is effective until the required party response is recorded.
+
+### Mutual cancellation before check-in
+
+Cancellation through this workflow is available only while Rental status is \`confirmed\`, before any check-in handover has been submitted. Either rental party may request cancellation; the opposite party must accept or decline. Only acceptance changes Rental to \`cancelled\` and releases the Booking occupancy marker/capacity in the same database transaction. Declining or withdrawing a request leaves Rental and occupancy unchanged. A confirmed check-in attempt or an active Rental cannot use this pre-check-in cancellation path; active rentals must use the mutually confirmed check-out handover.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | \`/api/v1/rentals/{rental}/cancellation-requests\` | Tenant or individual property owner requests cancellation |
+| POST | \`/api/v1/rentals/{rental}/cancellation-requests/{request}/accept\` | Opposite rental party accepts; cancellation and occupancy release are atomic |
+| POST | \`/api/v1/rentals/{rental}/cancellation-requests/{request}/decline\` | Opposite party declines; Rental stays confirmed |
+| POST | \`/api/v1/rentals/{rental}/cancellation-requests/{request}/withdraw\` | Original requester withdraws a pending request |
+| POST | \`/api/v1/company/workspaces/{company}/rentals/{rental}/cancellation-requests\` | Authorized company staff requests cancellation on the company side |
+| POST | \`/api/v1/company/workspaces/{company}/rentals/{rental}/cancellation-requests/{request}/accept\` | Company responds to a renter-requested cancellation |
+| POST | \`/api/v1/company/workspaces/{company}/rentals/{rental}/cancellation-requests/{request}/decline\` | Company declines a renter-requested cancellation |
+| POST | \`/api/v1/company/workspaces/{company}/rentals/{rental}/cancellation-requests/{request}/withdraw\` | Original company requester withdraws its pending request |
+
+Request payload: \`reason\` is required (string, 5–2,000 characters). Response/withdrawal notes are optional strings up to 2,000 characters. Only one pending cancellation request is permitted per Rental. Company endpoints require an active matching workspace and \`company.bookings.respond\`; ordinary participant endpoints require an approved authenticated rental party.
+
+### Rental term extension
+
+Only the individual owner or authorized company side may propose an extension for an active Rental that has a future agreed \`ends_on\` date. The renter must accept or decline. The current end date changes only after acceptance; the request retains the previous and proposed dates and response history. A pending extension blocks check-out submission until it is accepted, declined or withdrawn. A check-out already submitted prevents a new extension.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | \`/api/v1/rentals/{rental}/renewal-requests\` | Individual owner proposes a later end date |
+| POST | \`/api/v1/rentals/{rental}/renewal-requests/{request}/accept\` | Renter accepts and applies the new end date |
+| POST | \`/api/v1/rentals/{rental}/renewal-requests/{request}/decline\` | Renter declines; existing end date remains |
+| POST | \`/api/v1/rentals/{rental}/renewal-requests/{request}/withdraw\` | Original owner requester withdraws a pending proposal |
+| POST | \`/api/v1/company/workspaces/{company}/rentals/{rental}/renewal-requests\` | Authorized company staff proposes an extension |
+| POST | \`/api/v1/company/workspaces/{company}/rentals/{rental}/renewal-requests/{request}/withdraw\` | Original company requester withdraws a pending proposal |
+
+Request payload: \`new_ends_on\` is required (YYYY-MM-DD, later than today and later than the current agreed end date); \`notes\` is optional (maximum 2,000 characters). Only one pending renewal request is permitted per Rental. The extension preserves the existing rent/deposit snapshots; it does not change the rent amount, create a charge, assess a penalty or collect money.
+
+Rental resources returned by tenant, owner, company and Admin list/detail APIs may include \`cancellation_requests[]\` and \`renewal_requests[]\` when their histories are loaded. Each history entry includes status, requester, responder, reason/notes, previous/proposed end dates and timestamps; it does not expose credentials or private contact fields.
+
+**Explicit boundaries:** this phase does not implement auto-expiry, overdue/late-payment states, rent schedules, proration, contract/e-signature, monetary cancellation penalties, deposit deduction/refunds, payment collection, commission accrual or owner payout. These need approved product, legal and financial policies and remain separate work.
+
+
 ## Viewing Appointments — API v1
 
 Viewing schedules are explicit future time windows created by the property owner or authorized company staff. The API does not generate working hours or impose a fixed slot duration. Send ISO 8601 timestamps with an explicit UTC offset (for example, `2026-11-20T12:00:00+02:00`).

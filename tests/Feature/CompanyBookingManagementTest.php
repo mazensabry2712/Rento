@@ -609,3 +609,137 @@ it('keeps viewing slots and appointment decisions inside the company workspace p
         ->assertOk()
         ->assertJsonPath('data.appointment.status', 'confirmed');
 });
+
+
+it('allows authorized company staff to request mutual rental cancellation and propose an extension', function (): void {
+    [$company, $manager] = createRentoBookingCompany($this, 'company-rental-amendments');
+    $property = createRentoCompanyBookingProperty($company, $manager, 2);
+    $tenant = User::factory()->create(['role' => UserRole::Tenant, 'status' => 'approved']);
+
+    $booking = createRentoPendingBooking($property, $tenant);
+    $booking->forceFill(['status' => 'approved'])->save();
+
+    $confirmedRental = Rental::query()->create([
+        'booking_id' => $booking->id,
+        'property_id' => $property->id,
+        'tenant_id' => $tenant->id,
+        'created_by_user_id' => $manager->id,
+        'status' => 'confirmed',
+        'starts_on' => now()->toDateString(),
+        'ends_on' => now()->addDays(20)->toDateString(),
+        'rent_snapshot' => $booking->rent_snapshot ?? [
+            'amount' => 4000,
+            'currency' => 'EGP',
+            'pricing_unit' => 'property',
+            'unit_price' => 4000,
+            'beds_count' => 1,
+        ],
+        'deposit_snapshot' => $booking->deposit_snapshot,
+    ]);
+
+    $activeBooking = createRentoPendingBooking($property, $tenant);
+    $activeBooking->forceFill(['status' => 'approved'])->save();
+    $activeRental = Rental::query()->create([
+        'booking_id' => $activeBooking->id,
+        'property_id' => $property->id,
+        'tenant_id' => $tenant->id,
+        'created_by_user_id' => $manager->id,
+        'status' => 'active',
+        'starts_on' => now()->subDays(10)->toDateString(),
+        'ends_on' => now()->addDays(10)->toDateString(),
+        'checked_in_at' => now()->subDays(10),
+        'rent_snapshot' => $activeBooking->rent_snapshot ?? [
+            'amount' => 4000,
+            'currency' => 'EGP',
+            'pricing_unit' => 'property',
+            'unit_price' => 4000,
+            'beds_count' => 1,
+        ],
+        'deposit_snapshot' => $activeBooking->deposit_snapshot,
+    ]);
+
+    $managerToken = createRentoBookingAccessTokenForTest($manager, 'company-rental-amendments');
+
+    Auth::forgetGuards();
+
+    $cancellation = $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/rentals/'.$confirmedRental->id.'/cancellation-requests', [
+            'reason' => 'The company can no longer provide this confirmed unit.',
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.cancellation_request.status', 'pending');
+
+    $cancellationId = $cancellation->json('data.cancellation_request.id');
+
+    Auth::forgetGuards();
+
+    $this->withToken(createRentoBookingAccessTokenForTest($tenant, 'company-rental-cancellation-tenant'))
+        ->postJson('/api/v1/rentals/'.$confirmedRental->id.'/cancellation-requests/'.$cancellationId.'/accept')
+        ->assertOk()
+        ->assertJsonPath('data.cancellation_request.status', 'accepted');
+
+    expect($confirmedRental->fresh()->status)->toBe('cancelled')
+        ->and($confirmedRental->booking()->firstOrFail()->occupancy_released_at)->not->toBeNull();
+
+    Auth::forgetGuards();
+
+    $renewal = $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/rentals/'.$activeRental->id.'/renewal-requests', [
+            'new_ends_on' => now()->addDays(45)->toDateString(),
+            'notes' => 'Continue the current stay.',
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.renewal_request.status', 'pending');
+
+    $renewalId = $renewal->json('data.renewal_request.id');
+    $newEndDate = $renewal->json('data.renewal_request.proposed_ends_on');
+
+    Auth::forgetGuards();
+
+    $this->withToken(createRentoBookingAccessTokenForTest($tenant, 'company-rental-renewal-tenant'))
+        ->postJson('/api/v1/rentals/'.$activeRental->id.'/renewal-requests/'.$renewalId.'/accept')
+        ->assertOk()
+        ->assertJsonPath('data.renewal_request.status', 'accepted');
+
+    expect($activeRental->fresh()->ends_on->toDateString())->toBe($newEndDate)
+        ->and($activeRental->fresh()->status)->toBe('active');
+
+    $tenantCancellationBooking = createRentoPendingBooking($property, $tenant);
+    $tenantCancellationBooking->forceFill(['status' => 'approved'])->save();
+    $tenantRequestedRental = Rental::query()->create([
+        'booking_id' => $tenantCancellationBooking->id,
+        'property_id' => $property->id,
+        'tenant_id' => $tenant->id,
+        'created_by_user_id' => $manager->id,
+        'status' => 'confirmed',
+        'starts_on' => now()->toDateString(),
+        'ends_on' => now()->addDays(30)->toDateString(),
+        'rent_snapshot' => $tenantCancellationBooking->rent_snapshot ?? [
+            'amount' => 4000,
+            'currency' => 'EGP',
+            'pricing_unit' => 'property',
+            'unit_price' => 4000,
+            'beds_count' => 1,
+        ],
+        'deposit_snapshot' => $tenantCancellationBooking->deposit_snapshot,
+    ]);
+
+    Auth::forgetGuards();
+
+    $tenantCancellation = $this->withToken(createRentoBookingAccessTokenForTest($tenant, 'company-rental-cancellation-requester'))
+        ->postJson('/api/v1/rentals/'.$tenantRequestedRental->id.'/cancellation-requests', [
+            'reason' => 'I need to cancel before moving in.',
+        ])
+        ->assertCreated();
+    $tenantCancellationId = $tenantCancellation->json('data.cancellation_request.id');
+
+    Auth::forgetGuards();
+
+    $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/rentals/'.$tenantRequestedRental->id.'/cancellation-requests/'.$tenantCancellationId.'/accept')
+        ->assertOk()
+        ->assertJsonPath('data.cancellation_request.status', 'accepted');
+
+    expect($tenantRequestedRental->fresh()->status)->toBe('cancelled')
+        ->and($tenantRequestedRental->booking()->firstOrFail()->occupancy_released_at)->not->toBeNull();
+});
