@@ -86,6 +86,24 @@ class LookupCatalog
     }
 
     /**
+     * @return list<array{value: string, label: string}>
+     */
+    public function religions(): array
+    {
+        return LookupOption::query()
+            ->where('type', 'religion')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('label')
+            ->get(['value', 'label'])
+            ->map(fn (LookupOption $option): array => [
+                'value' => $option->value,
+                'label' => $option->label,
+            ])
+            ->all();
+    }
+
+    /**
      * @return list<string>
      */
     public function governorateValues(): array
@@ -99,6 +117,14 @@ class LookupCatalog
     public function collegeValues(): array
     {
         return array_values(array_unique(array_column($this->colleges(), 'value')));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function religionValues(): array
+    {
+        return array_column($this->religions(), 'value');
     }
 
     public function universityExists(string $university): bool
@@ -127,6 +153,7 @@ class LookupCatalog
             ),
             'university' => $this->universityExists($value),
             'college' => $this->collegeBelongsToUniversity($value, $parentValue),
+            'religion' => collect($this->religions())->contains(fn (array $item): bool => $item['value'] === $value),
             default => false,
         };
     }
@@ -144,6 +171,7 @@ class LookupCatalog
             'governorates' => $this->governorates(),
             'universities' => $this->universities(),
             'colleges' => $this->colleges(),
+            'religions' => $this->religions(),
         ];
     }
 }
