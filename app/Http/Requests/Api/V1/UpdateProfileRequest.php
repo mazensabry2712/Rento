@@ -58,7 +58,13 @@ class UpdateProfileRequest extends FormRequest
             'college' => ['sometimes', 'required', 'string', 'max:255', Rule::prohibitedIf(fn () => $this->user()?->role?->value !== 'student')],
             'academic_year' => ['sometimes', 'required', 'string', 'in:1,2,3,4,5,6,graduate', Rule::prohibitedIf(fn () => $this->user()?->role?->value !== 'student')],
             'smoking_status' => ['sometimes', 'nullable', 'string', Rule::in(['smoker', 'non_smoker'])],
-            'governorate' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'governorate' => [
+                'sometimes',
+                'nullable',
+                'string',
+                Rule::in(app(LookupCatalog::class)->governorateValues()),
+                'max:100',
+            ],
         ];
 
         if ($this->user()?->role !== UserRole::Student) {
