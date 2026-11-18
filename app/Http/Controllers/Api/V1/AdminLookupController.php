@@ -25,7 +25,7 @@ class AdminLookupController extends Controller
         $validated = $request->validate([
             'type' => ['required', Rule::in(['governorate', 'university', 'college'])],
             'value' => ['required', 'string', 'min:2', 'max:191'],
-            'label' => [Rule::requiredIf($request->input('type') === 'governorate'), 'sometimes', 'nullable', 'string', 'min:2', 'max:191'],
+            'label' => [Rule::requiredIf($request->input('type') === 'governorate'), 'nullable', 'string', 'min:2', 'max:191'],
             'university' => [
                 Rule::requiredIf($request->input('type') === 'college'),
                 Rule::prohibitedIf($request->input('type') !== 'college'),
