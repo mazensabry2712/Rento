@@ -12,6 +12,7 @@
 - Authorized company staff may submit on behalf of the company through the active matching workspace.
 - The opposite rental party must accept or decline. The original requester may withdraw while pending.
 - Only acceptance changes Rental to \`cancelled\` and releases \`bookings.occupancy_released_at\` with property/room availability recalculation in the same transaction.
+- A Booking released by accepted cancellation cannot be reused to create another Rental; the renter must submit a new Booking so capacity is reserved again.
 - Decline/withdraw does not change Rental status or occupancy.
 - A Rental with a check-in handover (including a disputed check-in) cannot use this cancellation route. Active rentals must complete the existing mutually confirmed check-out process.
 
