@@ -169,6 +169,25 @@ async function loadProtectedImage(url: string): Promise<string> {
     if (!response.ok) throw new Error('تعذر تحميل صورة العقار.');
     return URL.createObjectURL(await response.blob());
 }
+async function loadPrivateDocument(url: string): Promise<string> {
+    const token = sessionStorage.getItem('rento_admin_token');
+    if (!token) throw new Error('انتهت جلسة الإدارة. سجّل الدخول مرة أخرى.');
+
+    const response = await fetch(appPath(url), {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { Authorization: 'Bearer ' + token },
+    });
+
+    if (response.status === 401) {
+        sessionStorage.removeItem('rento_admin_token');
+        window.location.assign(appPath('/admin/login'));
+        throw new Error('انتهت جلسة الإدارة. سجّل الدخول مرة أخرى.');
+    }
+    if (!response.ok) throw new Error('تعذر تحميل بطاقة الهوية أو أن الملف لم يعد متاحًا.');
+
+    return URL.createObjectURL(await response.blob());
+}
 function detail(label: string, value: unknown): string {
     return '<div><span class="admin-detail-label">' + esc(label) + '</span><strong class="admin-detail-value">' + esc(value) + '</strong></div>';
 }
@@ -1203,6 +1222,10 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
             const p = await api('/admin/users/' + viewUser.dataset.userView);
             const x = p.data?.user ?? {};
             const profile = x.student_profile;
+            const identityDocument = p.data?.identity_document ?? null;
+            const identityMimeType = String(identityDocument?.mime_type ?? '');
+            const identityIsImage = identityMimeType.startsWith('image/');
+            const identityIsPdf = identityMimeType === 'application/pdf';
             const avatar = x.avatar_url
                 ? '<img class="admin-user-avatar-preview" src="' + esc(x.avatar_url) + '" alt="صورة ' + esc(x.full_name) + '">'
                 : '';
@@ -1217,6 +1240,19 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
                 + detail('المحافظة', x.governorate)
                 + detail('تاريخ التسجيل', date(x.created_at))
                 + '</div>';
+            const identitySection = identityDocument
+                ? '<h3 class="admin-subheading">بطاقة الهوية</h3><div class="admin-detail-grid">'
+                    + detail('اسم الملف', identityDocument.original_name)
+                    + detail('حالة المراجعة', ({ pending: 'قيد المراجعة', approved: 'معتمدة', rejected: 'مرفوضة' } as R)[identityDocument.review_status] ?? identityDocument.review_status)
+                    + detail('تاريخ الرفع', date(identityDocument.created_at))
+                    + '</div>'
+                    + (identityDocument.rejection_reason ? '<p class="admin-note">سبب الرفض: ' + esc(identityDocument.rejection_reason) + '</p>' : '')
+                    + (identityIsImage
+                        ? '<div class="admin-card" style="margin-top:12px;text-align:center"><div id="user-identity-preview" class="admin-loading">جارٍ تحميل صورة البطاقة...</div></div>'
+                        : identityIsPdf
+                            ? '<div class="admin-card" style="margin-top:12px"><iframe id="user-identity-preview" title="بطاقة هوية المستخدم" style="width:100%;height:480px;border:0"></iframe></div>'
+                            : '<button type="button" class="admin-button" data-user-identity-open>فتح ملف البطاقة</button>')
+                : '<h3 class="admin-subheading">بطاقة الهوية</h3><p class="admin-muted">لا توجد بطاقة هوية مرفوعة لهذا الحساب.</p>';
             const account = '<h3 class="admin-subheading">حالة الحساب والنشاط</h3><div class="admin-detail-grid">'
                 + detail('حالة الحساب', accountState[x.status] ?? x.status)
                 + detail('آخر دخول', x.last_login_at ? date(x.last_login_at) : 'لم يسجل دخول')
@@ -1231,7 +1267,41 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
                     + detail('تاريخ التحقق', date(profile?.verified_at))
                     + '</div>'
                 : '';
-            d.querySelector('.admin-dialog-body')!.innerHTML = general + account + student;
+            d.querySelector('.admin-dialog-body')!.innerHTML = general + identitySection + account + student;
+
+            if (identityDocument?.file_url && (identityIsImage || identityIsPdf)) {
+                try {
+                    const objectUrl = await loadPrivateDocument(String(identityDocument.file_url));
+                    const preview = d.querySelector<HTMLImageElement | HTMLIFrameElement>('#user-identity-preview');
+                    if (preview && d.isConnected) {
+                        if (preview instanceof HTMLImageElement) {
+                            preview.src = objectUrl;
+                            preview.alt = 'صورة بطاقة هوية ' + String(x.full_name ?? '');
+                            preview.style.cssText = 'display:block;max-width:100%;max-height:520px;object-fit:contain;margin:auto';
+                        } else {
+                            preview.src = objectUrl;
+                        }
+                        d.addEventListener('close', () => URL.revokeObjectURL(objectUrl), { once: true });
+                    } else {
+                        URL.revokeObjectURL(objectUrl);
+                    }
+                } catch (error) {
+                    const preview = d.querySelector<HTMLElement>('#user-identity-preview');
+                    if (preview) preview.textContent = error instanceof Error ? error.message : 'تعذر عرض بطاقة الهوية.';
+                }
+            }
+
+            d.querySelector<HTMLButtonElement>('[data-user-identity-open]')?.addEventListener('click', async buttonEvent => {
+                const button = buttonEvent.currentTarget as HTMLButtonElement;
+                button.disabled = true;
+                try {
+                    await protectedFile(String(identityDocument?.file_url ?? ''));
+                } catch (error) {
+                    toast(root, error instanceof Error ? error.message : 'تعذر فتح ملف البطاقة.', true);
+                } finally {
+                    button.disabled = false;
+                }
+            });
         } catch (e) {
             d.querySelector('.admin-dialog-body')!.textContent = e instanceof Error ? e.message : 'تعذر تحميل بيانات المستخدم.';
         }
