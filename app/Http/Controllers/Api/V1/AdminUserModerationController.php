@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\BlockUserRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
+use App\Models\UserDocument;
+use App\Support\LookupCatalog;
 use App\Services\NotificationDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,13 +26,13 @@ class AdminUserModerationController extends Controller
             'search' => ['sometimes', 'string', 'max:255'],
             'login_state' => ['sometimes', Rule::in(['entered', 'never_entered'])],
             'gender' => ['sometimes', 'nullable', Rule::in(['male', 'female'])],
-            'governorate' => ['sometimes', 'nullable', 'string', Rule::in(array_column(config('rento.lookups.governorates', []), 'value'))],
+            'governorate' => ['sometimes', 'nullable', 'string', Rule::in(app(LookupCatalog::class)->governorateValues())],
             'from' => ['sometimes', 'nullable', 'date'],
             'to' => ['sometimes', 'nullable', 'date', 'after_or_equal:from'],
         ]);
 
         $governorateLabel = isset($validated['governorate'])
-            ? collect(config('rento.lookups.governorates', []))->firstWhere('value', $validated['governorate'])['label'] ?? null
+            ? collect(app(LookupCatalog::class)->governorates())->firstWhere('value', $validated['governorate'])['label'] ?? null
             : null;
 
         $users = User::query()
@@ -114,10 +116,27 @@ class AdminUserModerationController extends Controller
             ->with(['studentProfile', 'statusChangedByAdmin:id,full_name'])
             ->findOrFail($user);
 
+        $identityDocument = UserDocument::query()
+            ->where('user_id', $user->id)
+            ->where('document_type', 'identity_card')
+            ->latest('created_at')
+            ->latest('id')
+            ->first();
+
         return response()->json([
             'success' => true,
             'data' => [
                 'user' => new UserResource($user),
+                'identity_document' => $identityDocument === null ? null : [
+                    'id' => $identityDocument->id,
+                    'review_status' => $identityDocument->review_status,
+                    'original_name' => $identityDocument->original_name,
+                    'mime_type' => $identityDocument->mime_type,
+                    'size_bytes' => (int) $identityDocument->size_bytes,
+                    'rejection_reason' => $identityDocument->rejection_reason,
+                    'created_at' => $identityDocument->created_at,
+                    'file_url' => route('api.v1.admin.identity-documents.file', $identityDocument),
+                ],
                 'blocked_reason' => $user->blocked_reason,
                 'status_changed_at' => $user->status_changed_at,
                 'status_changed_by_admin_id' => $user->status_changed_by_admin_id,
