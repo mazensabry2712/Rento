@@ -2,7 +2,7 @@
 
 **Implementation branch:** \`feature/rental-mutual-cancellation\`  
 **Base:** \`main\` at \`47fb5a10794c6eec6c3636f4bdfc6472f6ed553c\`  
-**Status:** Implemented in source on the feature branch; awaiting owner-side local test execution, Pint, SQLite/MySQL verification, CI runner availability and Flutter client integration.
+**Status:** Implemented and locally verified on the feature branch. SQLite and isolated MySQL 8.0.46 migration/test gates passed; the branch remains Draft/unmerged. Hosted MySQL 8.4 CI, dependency audit resolution, Flutter integration/device E2E and Staging rehearsal remain open.
 
 ## Scope added
 
@@ -35,12 +35,25 @@
 
 No contract/e-signature, rental auto-expiry, late-payment/default handling, rent schedule, proration, cancellation fee, deposit deduction/refund, payment collection, commission accrual or owner payout is added. These require approved legal/financial rules and separate implementation.
 
+## Verification snapshot — 2026-11-18
+
+### Local SQLite
+- Full suite after the final PHP formatting commit: **396 passed / 2,702 assertions**.
+- Focused suites: RentalLifecycleAmendmentsTest **6 passed / 60 assertions**; CompanyBookingManagementTest **13 passed / 108 assertions**.
+- Pint passed on all 16 changed PHP files; `git diff --check` passed.
+- Vite production build passed on the preceding application commit; the final commit is PHP formatting-only.
+
+### Isolated local MySQL 8.0.46
+- Created a new empty database `rento_rental_phase3_mysql_clean`; the pre-existing `rento_rental_phase3_test` database was left untouched after inventory showed 60 existing tables.
+- All **44 migrations** passed on the clean database.
+- The Rental Phase 3 cancellation/renewal migration `down()` removed only its two new tables; core tables remained present. Its `up()` was then re-applied successfully.
+- The company tenant-contact permission backfill was separately exercised with two synthetic company-manager roles: the pre-existing manual grant was preserved, the grant introduced by the migration was tracked and removed by `down()`, the permission catalog row remained, and `up()` restored the applied state. Synthetic test fixtures were removed afterward.
+- Full MySQL suite: **395 passed / 2,698 assertions / 1 skipped**. The skipped test is the existing company tenant-contact backfill rollback regression, which explicitly runs only on transactional SQLite because MySQL DDL implicitly commits outside the surrounding `RefreshDatabase` transaction; the equivalent `down()` behavior was tested separately on the disposable MySQL database as described above.
+
 ## Acceptance gates still required
 
-- Run the migration on local SQLite and MySQL 8.4; verify rollback on disposable DB.
-- Run targeted RentalLifecycleAmendmentsTest, RentalHandoverTest and CompanyBookingManagementTest, then the full Pest suite.
-- Run Pint and \`npm run build\`.
-- Verify company permission isolation, request ownership, duplicate requests, withdrawal/decline, occupancy release, pending-renewal/check-out locking and existing handover regressions.
-- Restore reliable GitHub Actions runner allocation and obtain current-head SQLite/MySQL CI results.
-- Implement the corresponding Flutter screens/actions and complete installed-device E2E.
-- Stage and rehearse before Production deployment; this branch is not deployed.
+- Execute the full migration/test workflow against **MySQL 8.4**. Local machine currently has MySQL **8.0.46**, so it is not a substitute for the configured CI service.
+- Restore GitHub Actions runner allocation and obtain current-head SQLite/MySQL 8.4 CI results. Latest run `44303766747` failed in both jobs before any step executed (`runner_id=0`, empty step lists); root cause is not established. GitGuardian passed its secret scan.
+- Resolve the outstanding high-severity NPM development dependency audit advisory without force-downgrading Vite or suppressing the audit. The previous production-only audit found no production dependency vulnerabilities.
+- Implement the corresponding Flutter screens/actions and complete installed-device E2E. The RENTO repository contains no Dart/Flutter sources; the connected GitHub repository search did not identify the Flutter app repository.
+- Complete Staging migration rehearsal, API/browser acceptance and backup/restore verification before any Production release. This branch is not merged or deployed.
