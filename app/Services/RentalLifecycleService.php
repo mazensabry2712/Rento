@@ -26,6 +26,10 @@ class RentalLifecycleService
             throw new ConflictHttpException('Only an approved booking can start a rental proposal.');
         }
 
+        if ($booking->occupancy_released_at !== null) {
+            throw new ConflictHttpException('This booking has already released its occupancy. Create a new booking to start another rental.');
+        }
+
         if ($booking->rentals()->whereIn('status', ['pending_confirmation', 'confirmed', 'active', 'completed'])->exists()) {
             throw new ConflictHttpException('An open or confirmed rental already exists for this booking.');
         }
