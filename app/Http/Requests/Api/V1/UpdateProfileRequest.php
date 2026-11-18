@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api\V1;
 
 use App\Enums\UserRole;
 use App\Rules\EgyptianMobilePhone;
+use App\Support\LookupCatalog;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,7 +36,7 @@ class UpdateProfileRequest extends FormRequest
                 return;
             }
 
-            $matchesUniversity = collect(config('rento.lookups.colleges', []))->contains(
+            $matchesUniversity = collect(app(LookupCatalog::class)->colleges())->contains(
                 fn (array $college): bool => ($college['value'] ?? null) === $collegeValue
                     && ($college['university'] ?? null) === $university,
             );
