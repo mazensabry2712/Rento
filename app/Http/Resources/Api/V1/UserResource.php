@@ -23,6 +23,7 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'full_name' => $this->full_name,
             'gender' => $this->gender,
+            'religion' => $this->when($request->user()?->is($this->resource), $this->religion),
             'email' => $this->email,
             'phone' => $this->phone,
             'guardian_phone' => $this->when($request->user()?->is($this->resource), $this->guardian_phone),
