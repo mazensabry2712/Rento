@@ -2,21 +2,21 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Rules\EgyptianMobilePhone;
-
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
+use App\Models\GoogleAuthIntegration;
 use App\Models\User;
-use App\Services\FcmDeviceTokenManager;
+use App\Rules\EgyptianMobilePhone;
 use App\Services\Auth\GoogleIdTokenVerifier;
+use App\Services\FcmDeviceTokenManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
 
@@ -115,10 +115,10 @@ class GoogleAuthController extends Controller
             'onboarding_token' => ['required', 'string', 'max:128'],
             'role' => ['required', 'string', Rule::in(UserRole::publicRegistrationValues())],
             'gender' => ['required', Rule::in(['male', 'female'])],
-            'phone' => ['required', 'string', new EgyptianMobilePhone()],
+            'phone' => ['required', 'string', new EgyptianMobilePhone],
             'national_id' => ['required', 'string', 'digits:14'],
-            'guardian_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
-            'secondary_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
+            'guardian_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone],
+            'secondary_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone],
             'governorate' => [
                 'required_if:role,student,tenant',
                 'string',
@@ -387,7 +387,11 @@ class GoogleAuthController extends Controller
      */
     private function verifiedIdentity(string $idToken): array|JsonResponse
     {
-        $clientId = (string) config('services.google.client_id');
+        $integration = GoogleAuthIntegration::query()->first();
+        $clientId = $integration === null
+            ? (string) config('services.google.client_id')
+            : ($integration->is_enabled ? $integration->client_id : '');
+
         if ($clientId === '') {
             return response()->json([
                 'success' => false,

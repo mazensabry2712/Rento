@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Models\GoogleAuthIntegration;
 use App\Models\User;
 use App\Services\Auth\GoogleIdTokenVerifier;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -300,4 +301,41 @@ it('rejects a public Google registration attempt to create an administrator', fu
         ->assertJsonValidationErrors('role');
 
     $this->assertDatabaseCount('users', 0);
+});
+
+
+it('uses the enabled Google Client ID configured from the Admin integrations page', function () {
+    config(['services.google.client_id' => null]);
+
+    GoogleAuthIntegration::query()->create([
+        'client_id' => 'rento-web-client-id',
+        'is_enabled' => true,
+    ]);
+
+    bindVerifiedGoogleIdentity('google-id-token', [
+        'sub' => 'admin-configured-google-subject',
+        'email' => 'admin.configured@example.com',
+        'full_name' => 'Admin Configured User',
+    ]);
+
+    $this->postJson('/api/v1/auth/google', [
+        'id_token' => 'google-id-token',
+    ])
+        ->assertOk()
+        ->assertJsonPath('code', 'profile_completion_required');
+});
+
+it('does not fall back to the environment Client ID when Admin disables Google Sign-In', function () {
+    config(['services.google.client_id' => 'rento-web-client-id']);
+
+    GoogleAuthIntegration::query()->create([
+        'client_id' => 'rento-web-client-id',
+        'is_enabled' => false,
+    ]);
+
+    $this->postJson('/api/v1/auth/google', [
+        'id_token' => 'google-id-token',
+    ])
+        ->assertStatus(503)
+        ->assertJsonPath('code', 'google_auth_not_configured');
 });

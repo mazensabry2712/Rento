@@ -40,7 +40,7 @@ const navigation: NavigationItem[] = [
     { label: 'عروض السماسرة', path: '/admin/broker-offers', icon: 'file' },
     { label: 'الإعلانات والنصائح', path: '/admin/content', icon: 'megaphone' },
     { label: 'بيانات التواصل', path: '/admin/contact-settings', icon: 'phone' },
-    { label: 'إشعارات Firebase', path: '/admin/firebase', icon: 'bell' },
+    { label: 'التكاملات', path: '/admin/integrations', icon: 'plug' },
     { label: 'سجل النشاط', path: '/admin/activity', icon: 'activity' },
     { label: 'التقييمات', path: '/admin/reviews', icon: 'star' },
 ];
@@ -59,6 +59,7 @@ const iconPaths: Record<string, string> = {
     megaphone: 'm3 11 18-5v12L3 13zM11 14l2 7M5 12v5a2 2 0 0 0 2 2h2',
     activity: 'M3 12h4l3-8 4 16 3-8h4',
     bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
+    plug: 'M9 2v6m6-6v6M5 8h14v4a7 7 0 0 1-14 0V8zm7 11v3',
     star: 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z',
     building: 'M3 21h18M5 21V5l7-2 7 2v16M9 9h2m2 0h2m-6 4h2m2 0h2m-6 4h2m2 0h2',
 };

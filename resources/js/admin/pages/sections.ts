@@ -248,7 +248,7 @@ export function renderSectionPage(root: HTMLElement, path: string): void {
     if (key === 'contact-settings') return renderContactSettingsPage(root);
     if (key === 'identity-documents') return renderIdentityDocumentsPage(root);
     if (key === 'support-tickets') return renderSupportTicketsPage(root);
-    if (key === 'firebase') return renderFirebasePage(root);
+    if (key === 'integrations' || key === 'firebase') return renderFirebasePage(root);
     const config = pages[key];
     if (!config) return shell(root, 'القسم غير موجود', '', '<section class="admin-card">القسم المطلوب غير متاح.</section>');
     genericPage(root, key, config[0], config[1]);

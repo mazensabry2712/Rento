@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AdminBookingController;
 use App\Http\Controllers\Api\V1\AdminCommissionController;
 use App\Http\Controllers\Api\V1\AdminContentController;
 use App\Http\Controllers\Api\V1\AdminFirebaseController;
+use App\Http\Controllers\Api\V1\AdminIntegrationsController;
 use App\Http\Controllers\Api\V1\AdminPropertyModerationController;
 use App\Http\Controllers\Api\V1\AdminReviewController;
 use App\Http\Controllers\Api\V1\AdminStudentVerificationController;
@@ -375,6 +376,13 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::post('/preview', 'preview')->name('preview');
                 Route::post('/campaigns', 'storeCampaign')->name('campaigns.store');
                 Route::patch('/campaigns/{campaign}', 'updateCampaign')->whereNumber('campaign')->name('campaigns.update');
+            });
+
+            Route::prefix('integrations')->name('integrations.')->controller(AdminIntegrationsController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::put('/google', 'updateGoogle')->name('google.update');
+                Route::post('/google/test', 'testGoogleConnection')->middleware('throttle:5,1')->name('google.test');
+                Route::post('/kashier/test', 'testKashierConnection')->middleware('throttle:5,1')->name('kashier.test');
             });
 
             Route::prefix('firebase')->name('firebase.')->controller(AdminFirebaseController::class)->group(function (): void {

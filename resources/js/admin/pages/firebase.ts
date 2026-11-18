@@ -3,6 +3,30 @@ import { adminApiRequest, escapeHtml } from '../utils';
 
 type Payload = Record<string, any>;
 
+interface IntegrationsStatus {
+    google: {
+        configured: boolean;
+        enabled: boolean;
+        client_id: string | null;
+        source: string | null;
+        last_tested_at: string | null;
+        last_test_status: string | null;
+        last_test_message: string | null;
+    };
+    kashier: {
+        mode: 'test' | 'live';
+        merchant_configured: boolean;
+        api_key_configured: boolean;
+        secret_key_configured: boolean;
+        payment_api_key_configured: boolean;
+        checkout_credentials_ready: boolean;
+        credentials_complete: boolean;
+        webhook_configured: boolean;
+        redirect_configured: boolean;
+        student_fee_enabled: boolean;
+    };
+}
+
 interface FirebaseStatus {
     configured: boolean;
     enabled: boolean;
@@ -41,12 +65,35 @@ async function api<T = Payload>(path: string, method = 'GET', body?: unknown): P
     return adminApiRequest<T>('/api/v1/admin/firebase' + path, options);
 }
 
+async function integrationsApi<T = Payload>(path = '', method = 'GET', body?: unknown): Promise<T> {
+    const options: RequestInit = { method };
+    if (body !== undefined) options.body = JSON.stringify(body);
+    return adminApiRequest<T>('/api/v1/admin/integrations' + path, options);
+}
+
 export function renderFirebasePage(root: HTMLElement): void {
-    renderAdminLayout(root, 'إشعارات Firebase', '<div class="admin-page-heading"><div>'
-        + '<p class="admin-eyebrow">مركز الإشعارات</p>'
-        + '<p class="admin-description">إعداد FCM، متابعة الأجهزة، واختبار الإرسال وإدارة الإشعارات الجماعية.</p>'
+    renderAdminLayout(root, 'التكاملات', '<div class="admin-page-heading"><div>'
+        + '<p class="admin-eyebrow">إدارة الخدمات الخارجية</p>'
+        + '<p class="admin-description">إدارة Google Sign-In وFirebase Cloud Messaging وKashier من مكان واحد.</p>'
         + '</div></div>'
-        + '<div id="firebase-summary" class="admin-metric-grid"><div class="admin-card admin-loading">جارٍ تحميل حالة Firebase...</div></div>'
+        + '<section class="admin-card"><div class="admin-card-heading"><div><h2>Google Sign-In</h2>'
+        + '<p class="admin-note">أدخل Web OAuth Client ID المستخدم في Flutter كـ serverClientId. هذا المعرّف عام وليس Client Secret.</p></div></div>'
+        + '<div id="google-summary" class="admin-metric-grid"><div class="admin-loading">جارٍ تحميل حالة Google...</div></div>'
+        + '<form id="google-settings" class="admin-form-grid">'
+        + '<label>Web OAuth Client ID<input class="admin-input" type="text" name="client_id" maxlength="255" required autocomplete="off" placeholder="xxxxx.apps.googleusercontent.com"></label>'
+        + '<label class="admin-check"><input type="checkbox" name="enabled" checked> تفعيل تسجيل الدخول بواسطة Google</label>'
+        + '<div class="admin-form-actions"><button class="admin-button admin-button-primary" type="submit">حفظ إعدادات Google</button>'
+        + '<button class="admin-button" type="button" id="google-test">اختبار اتصال خوادم Google</button></div>'
+        + '<p id="google-result" class="admin-note" role="status"></p>'
+        + '<p class="admin-note">اختبار الاتصال يتحقق من وصول الخادم إلى شهادات توقيع Google فقط، ولا يتحقق من صحة Client ID أو إعداد Android package name وSHA-1.</p></form></section>'
+        + '<section class="admin-card"><div class="admin-card-heading"><div><h2>Kashier</h2>'
+        + '<p class="admin-note">مفاتيح التاجر تظل محفوظة في إعدادات الخادم ولا تظهر داخل لوحة الإدارة.</p></div>'
+        + '<button class="admin-button" type="button" id="kashier-test">اختبار الاتصال وجلب وسائل الدفع</button></div>'
+        + '<div id="kashier-summary" class="admin-metric-grid"><div class="admin-loading">جارٍ تحميل حالة Kashier...</div></div>'
+        + '<p id="kashier-result" class="admin-note" role="status"></p></section>'
+        + '<section class="admin-card"><div class="admin-card-heading"><div><h2>Firebase Cloud Messaging</h2>'
+        + '<p class="admin-note">إعداد اتصال FCM وإدارة الأجهزة والإشعارات الجماعية.</p></div></div>'
+        + '<div id="firebase-summary" class="admin-metric-grid"><div class="admin-card admin-loading">جارٍ تحميل حالة Firebase...</div></div></section>'
         + '<section class="admin-card"><h2>إعداد اتصال Firebase</h2>'
         + '<p class="admin-note">ارفع ملف Service Account JSON من Firebase Console. لن يظهر المفتاح الخاص مرة أخرى بعد الحفظ.</p>'
         + '<form id="firebase-settings" class="admin-form-grid">'
@@ -73,6 +120,11 @@ export function renderFirebasePage(root: HTMLElement): void {
         + '<p class="admin-note">حالة مكتمل تعني أن إشعارات التطبيق حُفظت وأن مهام Push أُضيفت للطابور، وليست تأكيدًا بوصولها لكل جهاز.</p></div></div>'
         + '<div id="firebase-broadcasts" class="admin-loading">جارٍ تحميل السجل...</div></section>');
 
+    const googleSummary = root.querySelector<HTMLElement>('#google-summary');
+    const kashierSummary = root.querySelector<HTMLElement>('#kashier-summary');
+    const googleForm = root.querySelector<HTMLFormElement>('#google-settings');
+    const googleResult = root.querySelector<HTMLElement>('#google-result');
+    const kashierResult = root.querySelector<HTMLElement>('#kashier-result');
     const summary = root.querySelector<HTMLElement>('#firebase-summary');
     const settingsForm = root.querySelector<HTMLFormElement>('#firebase-settings');
     const result = root.querySelector<HTMLElement>('#firebase-connection-result');
@@ -81,11 +133,45 @@ export function renderFirebasePage(root: HTMLElement): void {
     const broadcastsBox = root.querySelector<HTMLElement>('#firebase-broadcasts');
     const broadcastForm = root.querySelector<HTMLFormElement>('#firebase-broadcast');
 
-    if (!summary || !settingsForm || !result || !devicesBox || !devicesForm || !broadcastsBox || !broadcastForm) return;
+    if (!googleSummary || !kashierSummary || !googleForm || !googleResult || !kashierResult
+        || !summary || !settingsForm || !result || !devicesBox || !devicesForm || !broadcastsBox || !broadcastForm) return;
 
     let devicePage = 1;
     let deviceFilters = { search: '', role: '' };
     let currentStatus: FirebaseStatus | null = null;
+
+    const loadIntegrations = async (): Promise<void> => {
+        const response = await integrationsApi<{ data: IntegrationsStatus }>('');
+        const { google, kashier } = response.data;
+        const googleEnabled = google.configured && google.enabled;
+        const googleInput = googleForm.querySelector<HTMLInputElement>('[name="client_id"]');
+        const googleToggle = googleForm.querySelector<HTMLInputElement>('[name="enabled"]');
+        if (googleInput) googleInput.value = google.client_id ?? '';
+        if (googleToggle) googleToggle.checked = google.enabled;
+
+        const googleTest = root.querySelector<HTMLButtonElement>('#google-test');
+        if (googleTest) googleTest.disabled = !google.configured;
+
+        const status = (enabled: boolean, yes = 'مفعّل', no = 'غير مفعّل'): string =>
+            '<span class="admin-status ' + (enabled ? 'good' : 'warn') + '">' + (enabled ? yes : no) + '</span>';
+        googleSummary.innerHTML = [
+            ['حالة التسجيل', status(googleEnabled, 'مفعّل', 'غير مفعّل')],
+            ['مصدر الإعداد', esc(google.source === 'admin_panel' ? 'لوحة الإدارة' : google.source === 'environment' ? 'ملف البيئة' : 'غير مضبوط')],
+            ['آخر اختبار اتصال', esc(google.last_test_status === 'connected' ? 'نجح' : google.last_test_status === 'failed' ? 'فشل' : 'لم يتم')],
+        ].map(([label, value]) => '<article class="admin-metric"><span>' + label + '</span><strong>' + value + '</strong></article>').join('');
+
+        kashierSummary.innerHTML = [
+            ['بيئة التشغيل', esc(kashier.mode === 'live' ? 'Live' : 'Test')],
+            ['بيانات التاجر ومفاتيح Checkout', status(kashier.checkout_credentials_ready)],
+            ['Payment API Key', status(kashier.payment_api_key_configured)],
+            ['Webhook URL', status(kashier.webhook_configured)],
+            ['Redirect URL', status(kashier.redirect_configured)],
+            ['تحصيل رسوم الطلاب', status(kashier.student_fee_enabled)],
+        ].map(([label, value]) => '<article class="admin-metric"><span>' + label + '</span><strong>' + value + '</strong></article>').join('');
+
+        const kashierTest = root.querySelector<HTMLButtonElement>('#kashier-test');
+        if (kashierTest) kashierTest.disabled = !kashier.checkout_credentials_ready;
+    };
 
     const loadSummary = async (): Promise<void> => {
         const response = await api<{ data: FirebaseStatus }>('');
@@ -149,6 +235,71 @@ export function renderFirebasePage(root: HTMLElement): void {
             broadcastsBox.innerHTML = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل سجل الإرسال.') + '</p>';
         }
     };
+
+    googleForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const clientId = googleForm.querySelector<HTMLInputElement>('[name="client_id"]')?.value.trim() ?? '';
+        const enabled = googleForm.querySelector<HTMLInputElement>('[name="enabled"]')?.checked ?? false;
+        const button = googleForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (button) button.disabled = true;
+
+        try {
+            const payload = await integrationsApi<{ message: string }>('/google', 'PUT', {
+                client_id: clientId,
+                enabled,
+            });
+            googleResult.textContent = payload.message ?? 'تم حفظ إعدادات Google.';
+            googleResult.classList.remove('admin-error');
+            await loadIntegrations();
+        } catch (error) {
+            googleResult.textContent = error instanceof Error ? error.message : 'تعذر حفظ إعدادات Google.';
+            googleResult.classList.add('admin-error');
+        } finally {
+            if (button) button.disabled = false;
+        }
+    });
+
+    root.querySelector('#google-test')?.addEventListener('click', async (event) => {
+        const button = event.currentTarget as HTMLButtonElement;
+        button.disabled = true;
+        googleResult.textContent = 'جارٍ اختبار اتصال خوادم Google...';
+        try {
+            const payload = await integrationsApi<{ message: string }>('/google/test', 'POST', {});
+            googleResult.textContent = payload.message ?? 'تم اختبار اتصال Google.';
+            googleResult.classList.remove('admin-error');
+        } catch (error) {
+            googleResult.textContent = error instanceof Error ? error.message : 'فشل اختبار اتصال Google.';
+            googleResult.classList.add('admin-error');
+        } finally {
+            await loadIntegrations().catch(() => undefined);
+            button.disabled = !googleForm.querySelector<HTMLInputElement>('[name="client_id"]')?.value.trim();
+        }
+    });
+
+    root.querySelector('#kashier-test')?.addEventListener('click', async (event) => {
+        const button = event.currentTarget as HTMLButtonElement;
+        button.disabled = true;
+        kashierResult.textContent = 'جارٍ الاتصال بـ Kashier...';
+        try {
+            const payload = await integrationsApi<{
+                message: string;
+                data: { available_methods?: Record<string, boolean> };
+            }>('/kashier/test', 'POST', {});
+            const labels: Payload = { card: 'البطاقات', wallet: 'المحافظ الإلكترونية', fawry: 'فوري' };
+            const methods = payload.data?.available_methods ?? {};
+            const details = Object.entries(methods)
+                .map(([key, value]) => (labels[key] ?? key) + ': ' + (value ? 'متاح' : 'غير متاح'))
+                .join(' · ');
+            kashierResult.textContent = (payload.message ?? 'تم الاتصال بـ Kashier.') + (details ? ' ' + details : '');
+            kashierResult.classList.remove('admin-error');
+        } catch (error) {
+            kashierResult.textContent = error instanceof Error ? error.message : 'فشل الاتصال بـ Kashier.';
+            kashierResult.classList.add('admin-error');
+        } finally {
+            await loadIntegrations().catch(() => undefined);
+            button.disabled = false;
+        }
+    });
 
     settingsForm.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -259,6 +410,11 @@ export function renderFirebasePage(root: HTMLElement): void {
     });
 
     void Promise.all([
+        loadIntegrations().catch((error) => {
+            const message = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل حالة التكاملات.') + '</p>';
+            googleSummary.innerHTML = message;
+            kashierSummary.innerHTML = message;
+        }),
         loadSummary().catch((error) => {
             summary.innerHTML = '<p class="admin-error">' + esc(error instanceof Error ? error.message : 'تعذر تحميل حالة Firebase.') + '</p>';
         }),

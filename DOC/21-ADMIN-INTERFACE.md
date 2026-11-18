@@ -48,6 +48,7 @@ The central platform console is served through the existing internal Admin surfa
 | Commissions and campaigns | EGP commission policy with percentage/fixed amount, basis/frequency/payer; validated effective campaign dates; campaign search, active filters and pagination; highest-discount-only preview; ledger search/status/date filters and pagination; separate estimated/due/paid summaries; read-only ledger until verified lease completion and an approved payment method |
 | Ads and Legal Tips | Localized ads/legal tips; search by title/body/ID; type, locale, and publication-state filters; 25-row pagination; published/scheduled/expired/disabled status; summary metrics; CRUD and quick enable/disable; JPG/PNG/WEBP upload (5 MB max), HTTP(S) image URLs, target links, live preview, sort order, and validated publication windows; public read endpoint remains /api/v1/content |
 | Reviews | Pending/approved/rejected moderation; search by review/booking ID, reviewer name/email, property and comment; filters by property, rating and date range; status summaries; 25-row pagination; full review, booking and reviewer details; moderator/date/rejection-reason audit; approve and reject with a required reason |
+| Integrations | Central view for Google Sign-In, Firebase Cloud Messaging and Kashier. Google Web Client ID can be configured and toggled by Admin; Firebase retains encrypted Service Account management, device and broadcast operations; Kashier displays server credential readiness and can test the selected merchant mode's available payment methods without exposing secrets. |
 | Activity log | Admin-only audit feed with search by log ID/admin identity/path/IP/status; filters by administrator, write operation, and date range; 50-row pagination; activity totals, distinct administrator count, and latest activity; displays administrator email, method, path, status, source IP, and timestamp |
 | Platform companies | Central company list/create/status lifecycle, limited to Super Admin and Platform Operator/Viewer capabilities |
 | Platform staff | Create/list/change role/status for the three fixed platform roles; staff management remains Super Admin-only |
@@ -157,3 +158,14 @@ The dashboard uses one light palette only. `admin-theme.css` is retired and is n
 5. Review the new migration and run php artisan migrate --force only after confirming the backup and database target.
 6. Update cached configuration with php artisan optimize:clear after any intentional environment change.
 7. Verify /admin/login, the dashboard modules, admin API access, and a real mobile API flow. Do not use migrate:fresh, migrate:refresh, or production seeders for this rollout.
+
+
+## Integrations administration
+
+The Admin sidebar contains one **Integrations** page for the external services currently used by RENTO:
+
+- **Google Sign-In:** the Web OAuth Client ID can be saved and enabled/disabled from the Admin page. The value is a public OAuth identifier, not a client secret. When no Admin-managed record exists, the API keeps the existing \`GOOGLE_CLIENT_ID\` environment fallback. An Admin-managed disabled record takes precedence and disables Google sign-in. The certificate connectivity test verifies that the server can reach Google's published signing-certificate endpoint; it does not validate the Client ID, Android package name, SHA-1 fingerprint, Firebase project or Flutter configuration.
+- **Firebase Cloud Messaging:** the existing encrypted Service Account, enabled switch, connection test, device list, test push and broadcast tools remain available inside the same page. Private keys and device tokens are not returned to the browser.
+- **Kashier:** the page reports the selected Test/Live mode and whether the required server-side credentials, webhook and redirect configuration are present. The test action retrieves the selected merchant's available payment methods. Kashier API keys and secret keys remain in server environment configuration and are never returned to the browser or editable client-side. The student-fee checkout feature remains governed by its separate server-side enable flag and approved financial policy.
+
+The Payments page remains a transaction-monitoring screen; it is not replaced by the Integrations page. Existing Flutter authentication, Firebase notification, and Kashier checkout contracts remain unchanged except that Google ID-token verification now resolves its expected audience from the Admin-managed integration when one exists.
