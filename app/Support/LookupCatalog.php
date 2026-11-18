@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\LookupOption;
-use Illuminate\Support\Collection;
 
 class LookupCatalog
 {
