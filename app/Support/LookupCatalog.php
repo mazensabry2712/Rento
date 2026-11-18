@@ -162,7 +162,8 @@ class LookupCatalog
      * @return array{
      *     governorates: list<array{value: string, label: string}>,
      *     universities: list<array{value: string, label: string}>,
-     *     colleges: list<array{value: string, label: string, university: string}>
+     *     colleges: list<array{value: string, label: string, university: string}>,
+     *     religions: list<array{value: string, label: string}>
      * }
      */
     public function all(): array
