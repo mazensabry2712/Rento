@@ -305,10 +305,14 @@ class GoogleAuthController extends Controller
             }
         }
 
+        $completionMessage = $user->identity_verification_status === 'pending'
+            ? 'Profile completed successfully. Your account and submitted identity documents are awaiting administrator review.'
+            : 'Profile completed successfully. Your account is awaiting administrator review.';
+
         return response()->json([
             'success' => true,
             'code' => 'account_pending',
-            'message' => 'Profile completed successfully. Your account and identity document are awaiting administrator review.',
+            'message' => $completionMessage,
             'data' => [
                 'user' => new UserResource($user->fresh()->load('studentProfile')),
                 'identity_verification_status' => $user->identity_verification_status,
