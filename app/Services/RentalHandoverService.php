@@ -4,14 +4,14 @@ namespace App\Services;
 
 use App\Models\Rental;
 use App\Models\RentalHandover;
-use App\Models\Booking;
-use App\Models\Property;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class RentalHandoverService
 {
+    public function __construct(private readonly RentalLifecycleService $lifecycle) {}
+
     /**
      * @param  array{checklist: array<string, mixed>, notes?: string|null}  $attributes
      */
@@ -28,9 +28,17 @@ class RentalHandoverService
                 if ($lockedRental->starts_on->isFuture()) {
                     throw new ConflictHttpException('Check-in cannot be recorded before the agreed start date.');
                 }
+
+                if ($lockedRental->cancellationRequests()->where('status', 'pending')->exists()) {
+                    throw new ConflictHttpException('Resolve the pending cancellation request before check-in.');
+                }
             } elseif ($type === 'check-out') {
                 if ($lockedRental->status !== 'active') {
                     throw new ConflictHttpException('Check-out is available only after a confirmed check-in.');
+                }
+
+                if ($lockedRental->renewalRequests()->where('status', 'pending')->exists()) {
+                    throw new ConflictHttpException('Withdraw or resolve the pending renewal proposal before check-out.');
                 }
             } else {
                 throw new ConflictHttpException('Unsupported handover type.');
@@ -84,37 +92,7 @@ class RentalHandoverService
             ])->save();
 
             if ($lockedHandover->type === 'check-out') {
-                $booking = Booking::query()->lockForUpdate()->findOrFail($lockedRental->booking_id);
-                $booking->forceFill(['occupancy_released_at' => now()])->save();
-
-                $property = Property::withTrashed()->lockForUpdate()->findOrFail($lockedRental->property_id);
-                $hasRoomInventory = $property->rooms()->exists();
-
-                if ($hasRoomInventory) {
-                    $activeRooms = $property->rooms()->where('is_active', true);
-                    $capacity = (int) (clone $activeRooms)->sum('beds_count');
-                    $occupied = (int) $property->bookings()
-                        ->where('status', 'approved')
-                        ->whereNull('occupancy_released_at')
-                        ->whereIn('room_id', (clone $activeRooms)->select('id'))
-                        ->sum('beds_count');
-
-                    $property->forceFill([
-                        'availability_status' => $capacity > $occupied ? 'available' : 'rented',
-                    ])->save();
-                } else {
-                    $capacity = $property->capacity ?? ($property->property_type === 'tenant' ? 1 : null);
-                    $occupied = (int) $property->bookings()
-                        ->where('status', 'approved')
-                        ->whereNull('occupancy_released_at')
-                        ->sum('beds_count');
-
-                    if ($capacity !== null) {
-                        $property->forceFill([
-                            'availability_status' => $occupied < (int) $capacity ? 'available' : 'rented',
-                        ])->save();
-                    }
-                }
+                $this->lifecycle->releaseOccupancyForRental($lockedRental);
             }
 
             return $lockedHandover->load(['submittedBy', 'confirmedBy', 'attachments.uploadedBy']);

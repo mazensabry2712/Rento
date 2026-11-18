@@ -400,3 +400,15 @@ Rental screens must keep Booking and Rental as separate records. After an approv
 - Admin sees read-only rental/handover history and can download private handover photos through the Admin-protected endpoint. Company screens use the matching workspace routes and permissions.
 
 Handover checklist keys are API fields; clients should display localized labels rather than exposing raw keys. Photos are uploaded separately after creating the handover and remain private. The API allows at most 10 photos per handover, in batches of up to 5 images, each up to 10 MB. The API exposes SHA-256 for integrity review. A damage flag is evidence only; it does not calculate or deduct a deposit.
+
+
+### Rental amendments — phase 3 API contract
+
+Rental detail/list responses may include \`cancellation_requests[]\` and \`renewal_requests[]\`. Clients should show each request's status and who requested/responded, and display the relevant cancellation reason or proposed end date.
+
+- A cancellation request requires a reason. Show Accept/Decline only to the opposite rental party; show Withdraw only to the original requester while pending. After acceptance, Rental becomes cancelled and its pre-check-in occupancy is released. Do not offer this cancellation action after check-in; use the existing check-out process.
+- An extension proposal is created by the owner/company side and requires renter acceptance. Display both \`previous_ends_on\` and \`proposed_ends_on\`; update the effective Rental end date only after acceptance. A pending extension temporarily blocks check-out.
+- Do not display extension as a new charge or infer a new rent amount: the existing rent/deposit snapshots remain unchanged.
+- Client notification events include \`rental_cancellation_requested\`, \`rental_cancellation_accepted\`, \`rental_cancellation_declined\`, \`rental_cancellation_withdrawn\`, \`rental_renewal_requested\`, \`rental_renewal_accepted\`, \`rental_renewal_declined\` and \`rental_renewal_withdrawn\`.
+
+The backend API implementation is on a feature branch pending local test, MySQL/CI and Flutter integration verification. No Flutter source changes or device E2E are included in this backend change.

@@ -223,3 +223,16 @@ The requested backend/API work has been added incrementally on `main` (guest-saf
 
 
 **Rental operational lifecycle clarification — 2026-11-17:** confirmed means the renter accepted the proposed Rental terms; it does not prove possession. Active means the check-in handover was confirmed by the opposite party. Completed means the check-out handover was confirmed by the opposite party and property capacity has been released. A damage flag is not a monetary assessment, and no amount is deducted from or refunded out of the deposit by these handover transitions.
+
+
+## 10. Rental lifecycle phase-3 engineering guardrails — 2026-11-18
+
+The backend phase-3 implementation uses the following limited operational safeguards for the existing Rental records. These are implementation mechanics for the MVP and **do not close the legal, commercial or financial decisions still listed under BDQ-04, BDQ-08, BDQ-09 and BDQ-13 through BDQ-16**.
+
+- Before check-in, either rental party may submit a cancellation request and the other party must explicitly accept or decline. Only mutual acceptance cancels the Rental and releases occupancy. A declined or withdrawn request changes neither Rental status nor occupancy.
+- Once a check-in handover has been submitted, the pre-check-in cancellation path is closed. A checked-in/active Rental must use the existing opposite-party-confirmed check-out process; this implementation does not introduce post-check-in early termination.
+- For a finite future rental end date, the owner or authorized company side may propose a later date. The renter alone accepts or declines; the effective end date changes only after acceptance. No new price is calculated and existing rent/deposit snapshots remain unchanged.
+- An unresolved cancellation request blocks check-in; an unresolved renewal proposal blocks check-out. Either can be withdrawn by its original requester or resolved by the required opposite party.
+- These workflows do not calculate cancellation charges, overdue rent, proration, damages, deposit deductions/refunds, commission, collection or owner payouts. They do not constitute an e-signed contract.
+
+Status: implemented in source on feature/rental-mutual-cancellation for review only. These guardrails are not a replacement for explicit product-owner approval of notice periods, eligibility windows, post-check-in early termination, penalties/refunds, contract duration or legal enforceability.

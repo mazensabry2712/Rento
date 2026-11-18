@@ -3,7 +3,6 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Models\Rental;
-use App\Http\Resources\Api\V1\RentalHandoverResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -41,6 +40,8 @@ class RentalResource extends JsonResource
             'notes' => $this->notes,
             'created_at' => $this->created_at,
             'handovers' => RentalHandoverResource::collection($this->whenLoaded('handovers')),
+            'cancellation_requests' => RentalCancellationRequestResource::collection($this->whenLoaded('cancellationRequests')),
+            'renewal_requests' => RentalRenewalRequestResource::collection($this->whenLoaded('renewalRequests')),
             'property' => $property ? [
                 'id' => $property->id,
                 'code' => $property->code,

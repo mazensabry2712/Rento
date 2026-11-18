@@ -64,10 +64,22 @@ class Rental extends Model
     {
         return $this->belongsTo(User::class, 'created_by_user_id');
     }
+
     /** @return HasMany<RentalHandover, $this> */
     public function handovers(): HasMany
     {
         return $this->hasMany(RentalHandover::class);
     }
 
+    /** @return HasMany<RentalCancellationRequest, $this> */
+    public function cancellationRequests(): HasMany
+    {
+        return $this->hasMany(RentalCancellationRequest::class);
+    }
+
+    /** @return HasMany<RentalRenewalRequest, $this> */
+    public function renewalRequests(): HasMany
+    {
+        return $this->hasMany(RentalRenewalRequest::class);
+    }
 }
