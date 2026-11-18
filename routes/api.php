@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\AdminContentController;
 use App\Http\Controllers\Api\V1\AdminFirebaseController;
 use App\Http\Controllers\Api\V1\AdminIdentityDocumentController;
 use App\Http\Controllers\Api\V1\AdminIntegrationsController;
+use App\Http\Controllers\Api\V1\AdminLookupController;
 use App\Http\Controllers\Api\V1\AdminPaymentController;
 use App\Http\Controllers\Api\V1\AdminPropertyModerationController;
 use App\Http\Controllers\Api\V1\AdminRentalController;
@@ -274,6 +275,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('/', 'show')->name('show');
                 Route::put('/', 'update')->name('update');
             });
+            Route::prefix('lookups')->name('lookups.')->controller(AdminLookupController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+            });
+
             Route::prefix('users')->name('users.')->controller(AdminUserModerationController::class)->group(function (): void {
                 Route::get('/', 'index')->name('index');
                 Route::get('/{user}', 'show')->whereNumber('user')->name('show');
