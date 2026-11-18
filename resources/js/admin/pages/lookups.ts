@@ -7,6 +7,7 @@ type LookupBundle = {
     governorates: LookupItem[];
     universities: LookupItem[];
     colleges: CollegeItem[];
+    religions: LookupItem[];
 };
 
 function esc(value: unknown): string {
@@ -16,13 +17,13 @@ function esc(value: unknown): string {
 export function renderLookupManagementPage(root: HTMLElement): void {
     renderAdminLayout(root, 'إدارة القوائم الأساسية',
         '<div class="admin-page-heading"><div><p class="admin-eyebrow">إعدادات التطبيق</p>'
-        + '<p class="admin-description">إضافة المحافظات والجامعات والكليات التي تظهر في نماذج التسجيل والملفات الشخصية والعقارات.</p></div>'
+        + '<p class="admin-description">إضافة المحافظات والجامعات والكليات والديانات التي تظهر في نماذج التطبيق والملفات الشخصية.</p></div>'
         + '<button type="button" class="admin-button" data-refresh-lookups>تحديث القوائم</button></div>'
         + '<div id="lookup-notice" class="admin-toast" role="status" hidden></div>'
         + '<section class="admin-card"><h2 class="admin-subheading">إضافة عنصر جديد</h2>'
         + '<form id="managed-lookup-form" class="admin-form">'
         + '<label>نوع القائمة<select class="admin-select" name="type">'
-        + '<option value="governorate">محافظة</option><option value="university">جامعة</option><option value="college">كلية</option>'
+        + '<option value="governorate">محافظة</option><option value="university">جامعة</option><option value="college">كلية</option><option value="religion">ديانة</option>'
         + '</select></label>'
         + '<label>القيمة المستخدمة في النظام<input class="admin-input" name="value" maxlength="191" required placeholder="مثال: New Damietta"></label>'
         + '<label id="lookup-label-row">الاسم الظاهر للمستخدم<input class="admin-input" name="label" maxlength="191" required placeholder="اسم المحافظة بالعربية"></label>'
@@ -44,7 +45,7 @@ export function renderLookupManagementPage(root: HTMLElement): void {
     if (!form || !list || !notice || !(typeSelect instanceof HTMLSelectElement)
         || !(valueInput instanceof HTMLInputElement) || !labelRow || !universityRow || !help) return;
 
-    let bundle: LookupBundle = { governorates: [], universities: [], colleges: [] };
+    let bundle: LookupBundle = { governorates: [], universities: [], colleges: [], religions: [] };
     let loading = false;
 
     const showNotice = (message: string, bad = false): void => {
@@ -58,8 +59,11 @@ export function renderLookupManagementPage(root: HTMLElement): void {
         const labelInput = form.elements.namedItem('label');
         const universitySelect = form.elements.namedItem('university');
 
-        labelRow.hidden = type !== 'governorate';
-        if (labelInput instanceof HTMLInputElement) labelInput.required = type === 'governorate';
+        labelRow.hidden = type !== 'governorate' && type !== 'religion';
+        if (labelInput instanceof HTMLInputElement) {
+            labelInput.required = type === 'governorate' || type === 'religion';
+            labelInput.placeholder = type === 'religion' ? 'الاسم الظاهر للديانة' : 'اسم المحافظة بالعربية';
+        }
         universityRow.hidden = type !== 'college';
 
         if (universitySelect instanceof HTMLSelectElement) {
@@ -72,6 +76,9 @@ export function renderLookupManagementPage(root: HTMLElement): void {
         if (type === 'governorate') {
             valueInput.placeholder = 'مثال: New Damietta';
             help.textContent = 'اكتب قيمة ثابتة باللغة الإنجليزية، ثم الاسم العربي الذي سيظهر للمستخدمين.';
+        } else if (type === 'religion') {
+            valueInput.placeholder = 'مثال: muslim';
+            help.textContent = 'اكتب قيمة ثابتة للديانة، ثم الاسم العربي الذي سيظهر للمستخدم في البروفايل.';
         } else if (type === 'university') {
             valueInput.placeholder = 'مثال: جامعة المنصورة';
             help.textContent = 'اسم الجامعة سيُستخدم كقيمة واسم ظاهر في نماذج الطلاب.';
@@ -97,10 +104,12 @@ export function renderLookupManagementPage(root: HTMLElement): void {
         const governorates = bundle.governorates.map(item => '<tr><td>' + esc(item.label) + '</td><td dir="ltr">' + esc(item.value) + '</td></tr>');
         const universities = bundle.universities.map(item => '<tr><td>' + esc(item.label) + '</td><td dir="ltr">' + esc(item.value) + '</td></tr>');
         const colleges = bundle.colleges.map(item => '<tr><td>' + esc(item.label) + '</td><td>' + esc(item.university) + '</td></tr>');
+        const religions = bundle.religions.map(item => '<tr><td>' + esc(item.label) + '</td><td dir="ltr">' + esc(item.value) + '</td></tr>');
 
         list.innerHTML = table('المحافظات', ['الاسم الظاهر', 'القيمة بالنظام'], governorates, 'لا توجد محافظات.')
             + table('الجامعات', ['اسم الجامعة', 'القيمة'], universities, 'لا توجد جامعات.')
-            + table('الكليات', ['اسم الكلية', 'الجامعة'], colleges, 'لا توجد كليات.');
+            + table('الكليات', ['اسم الكلية', 'الجامعة'], colleges, 'لا توجد كليات.')
+            + table('الديانات', ['الاسم الظاهر', 'القيمة بالنظام'], religions, 'لم تضف الإدارة أي ديانات بعد.');
     };
 
     const load = async (): Promise<void> => {
@@ -153,7 +162,7 @@ export function renderLookupManagementPage(root: HTMLElement): void {
                 body: JSON.stringify({
                     type,
                     value,
-                    label: type === 'governorate' ? label : value,
+                    label: type === 'governorate' || type === 'religion' ? label : value,
                     ...(type === 'college' ? { university } : {}),
                 }),
             });
