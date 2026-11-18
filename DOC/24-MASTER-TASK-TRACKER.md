@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
-**Snapshot date:** 2026-11-17  
-**Main code implementation baseline:** current backend/Admin source batch through c718ab4313c9135f4a341d4adfe7d70c00042c34 (2026-11-17), including support inbox, identity/student document review, public contact settings, Kashier monitor, broker offer review/notifications, and SHA-256 capture/display for new private uploads. Requested-feature source remains untested by explicit owner instruction. Guest-detail tests had a prior local run of 354 tests / 2,357 assertions on 90d6580 before this feature batch.
+**Snapshot date:** 2026-11-18  
+**Main code implementation baseline:** `a5bec44a93d6c0eb80daf0fe278e4faac2066f3e` on `main`. The owner verified the production deployment at `8efbbd5e58f5b0759d8d6773077dc2965d6cbe24` (2026-11-18): all 12 pending migrations ran, website and published Admin asset returned HTTP 200, protected Rental/Admin Viewing APIs returned HTTP 401 unauthenticated, and no migrations remained pending. Subsequent commits added the precise Google Sign-In Flutter contract, corrected the Google onboarding completion message for tenants, and added Google authentication feature tests. The current GitHub Actions run `44273807789` failed twice before runner allocation (`runner_id=0`, zero steps in both SQLite and MySQL jobs); this is infrastructure failure, not a test result. The owner's last full local suite result was 372 tests / 2,520 assertions on `8efbbd5`; it does not cover the later Google changes.
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -23,7 +23,7 @@
 
 | ID | Area | Implemented scope |
 |---|---|---|
-| CI-01 | Database CI | Workflow includes SQLite and MySQL 8.4 migrations/full Pest suite; historical CI passed at earlier company-workspace baselines. Latest run `43875465186` and retry failed before runner allocation (`runner_id=0`, no steps), so the current head has no latest CI result. |
+| CI-01 | Database CI | Workflow includes SQLite and MySQL 8.4 migrations/full Pest suite; historical CI passed at earlier company-workspace baselines. Latest current-head run `44273807789` and its rerun both failed before runner allocation (`runner_id=0`, zero steps); current head has no executed CI result. |
 | CI-02 | Dependency security | Composer and NPM audit steps are configured; last successful audit evidence is from an earlier baseline. Re-run both audits on current main before release. |
 | AUTH-01 | Authentication | Register/Login/Logout/Me with Sanctum, role-aware validation |
 | AUTH-02 | Accounts | Account approval/block status, protected admin moderation |
@@ -69,6 +69,7 @@
 | FCM-02 | Real push delivery | HTTP v1 sender and queued dispatch code | Configure service-account credentials securely, keep Queue Worker running, test a real Android/iOS device and invalid-token cleanup |
 | LINK-01 | Deep links | DeepLinkController / route foundation exists | Confirm final domain, fallback behavior, Android App Links, iOS Universal Links and real installed-app routing with Flutter |
 | VIEWING-01 | Viewing appointments | Explicit owner-created slots, public availability, renter requests, owner/company approval, conflict prevention, cancellation, owner-approved rescheduling, completion and Admin read-only queue API | Local tests/Pint/CI pending; Flutter integration/device E2E and product decisions for working hours, advance notice and no-show/cancellation cutoffs remain open |
+| GOOGLE-01 | Google Sign-In | Server-side RS256 ID-token verification, one-time hashed onboarding token, role-specific profile completion, private document submission, existing-account linking without email auto-link, pending-account token policy and FCM token carry-forward are implemented. Added controller-level feature tests and a precise Flutter contract. | Production `GOOGLE_CLIENT_ID` is absent; Web OAuth Client ID and matching Flutter `serverClientId`/Android OAuth SHA configuration are still required. GitHub Actions did not allocate runners for the new tests; run the targeted and full suites once runner capacity is restored. Flutter source/device flow is not yet available for verification. |
 | FIN-01 | Commission setup | EGP commission settings, campaigns, preview and read-only entries | Verified Rental completion, payable ledger, collection, refunds and owner payout are not implemented |
 | REVIEW-02 | Rental review eligibility | Review workflow is tied to an owner-approved booking | Tighten eligibility after verified rental completion is introduced |
 | OPS-01 | Production deployment | Current main commit and known earlier production baseline are documented in conversation | Recheck live Hostinger branch/commit and deploy state before any release; last known production inspection was behind main |
@@ -496,3 +497,13 @@ Check-in confirmation transitions Rental from confirmed to active. Check-out con
 Added owner-defined future viewing slots, public availability lookup, Student/Tenant appointment requests, owner approval/rejection/cancellation/completion, requester cancellation, owner-approved rescheduling, slot conflict prevention, one active viewing per requester/property, company workspace endpoints using existing booking view/respond permissions, notifications, and an Admin read-only appointment queue endpoint. The initial workflow deliberately uses explicitly created slot windows rather than assuming opening hours or fixed durations.
 
 **Verification and remaining scope:** new migrations and feature tests are committed but have not yet been run locally by the owner. Pint, SQLite/MySQL 8.4 CI and API/Postman verification remain pending. Flutter viewing screens/device E2E are not implemented. Working hours, advance notice, automatic schedules, cancellation cutoffs and no-show policy remain product decisions. No Production deployment was performed.
+
+
+## 26. Google Sign-In onboarding hardening — 2026-11-18
+
+- Added `tests/Feature/GoogleAuthenticationTest.php` for unconfigured service behavior, one-time hashed onboarding tokens, prevention of automatic email-based linking, existing linked-account sign-in, pending tenant profile completion without a full token, one-time/expiry enforcement, student document requirements, and matching-email linking.
+- Corrected the Google completion response message: Tenant onboarding no longer says an identity document is awaiting review when that role does not submit one.
+- Expanded DOC/09 with the exact Flutter contract for ID token vs access token, `serverClientId`, onboarding token handling, multipart document uploads, FCM token carry-forward, pending-account behavior and error codes.
+- Commits: `0275f1952c88a07da6e5d18f31d9ad40ba0f75d1` (response-message fix), `33260de435edb8d9d0e7d1b5634020eca111b634` (API contract), `a5bec44a93d6c0eb80daf0fe278e4faac2066f3e` (feature tests).
+- Verification: GitHub Actions run `44273807789` and rerun attempt 2 both failed before runner allocation (`runner_id=0`, `steps=[]`) for both SQLite and MySQL jobs. No Google test has yet executed in CI. Do not mark Google Sign-In Done.
+- Production blocker: Hostinger currently reports `services.google.client_id` missing. The real Web OAuth Client ID must be supplied from the owner's Google Cloud/Firebase project; never substitute a placeholder or commit a secret. Flutter Android OAuth client/SHA configuration and real-device E2E remain pending.
