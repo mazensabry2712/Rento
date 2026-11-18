@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api\V1;
 
 use App\Models\Property;
 use App\Support\EgyptLocationLabels;
+use App\Support\LookupCatalog;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -42,7 +43,7 @@ class SearchPropertiesRequest extends FormRequest
      */
     public function rules(): array
     {
-        $governorates = array_column(config('rento.lookups.governorates', []), 'value');
+        $governorates = app(LookupCatalog::class)->governorateValues();
         $cities = array_column(config('egypt_cities.'.$this->input('governorate'), []), 'value');
 
         return [
