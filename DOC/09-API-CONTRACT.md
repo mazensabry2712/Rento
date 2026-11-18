@@ -845,3 +845,60 @@ Company paths are nested under `/api/v1/company/workspaces/{company}`. Read oper
 - Notifications use the existing database/FCM dispatcher; push delivery still depends on valid Firebase configuration and a running queue worker.
 
 **Product decisions still open:** automatic recurring availability, working hours, advance-notice limits, maximum booking horizon, cancellation cutoff/no-show handling and whether multiple visitors may share a slot. The initial API avoids inventing these rules by requiring each manager to create an explicit time window.
+
+
+## Google Sign-In — exact Flutter integration contract
+
+Google authentication uses a server-verified Google **ID token**. Flutter must not send an access token or client-supplied email as proof of identity. Configure the same Google Web OAuth Client ID in the Laravel environment as the token audience and in the Flutter Google Sign-In flow as `serverClientId`.
+
+### 1. Begin sign-in
+
+`POST /api/v1/auth/google` — public, rate limited to 10 requests/minute.
+
+JSON:
+```json
+{
+  "id_token": "<Google ID token>",
+  "device_name": "RENTO Android",
+  "fcm_token": "<optional FCM device token>"
+}
+```
+
+Possible outcomes:
+
+- `200`, `code=profile_completion_required`: a new user must complete the profile. Store the returned `onboarding_token` securely in short-lived app state and retain the optional FCM token for the completion request. The response contains required common and role-specific fields.
+- `200`, existing linked and approved account: `data.token` is the RENTO Sanctum Bearer token and `data.user` is the signed-in user.
+- `403`, `account_pending` or `account_blocked`: the linked RENTO account is not allowed normal application access. A pending account may receive a narrowly scoped 30-minute upload-only token only when a previously rejected required document needs re-submission.
+- `409`, `account_link_required`: an RENTO account already uses this email. The user must sign in through the existing method and call the authenticated link endpoint; Google sign-in never auto-links by email alone.
+- `503`, `google_auth_not_configured`: `GOOGLE_CLIENT_ID` is missing from the backend environment.
+- `401`, `google_token_invalid`: ID token signature, issuer, audience, expiry or verified-email checks failed.
+
+### 2. Complete a new profile
+
+`POST /api/v1/auth/google/complete` — public, rate limited to 10 requests/minute; send as `multipart/form-data` so private documents can be uploaded.
+
+Common required fields:
+- `onboarding_token` — one-time token returned by the start endpoint;
+- `role` — `student`, `tenant`, `owner` or `broker`;
+- `gender` — `male` or `female`;
+- `phone` — valid Egyptian mobile number;
+- `national_id` — 14 digits.
+
+Role-specific fields:
+- Student: `governorate`, `university`, `college`, `academic_year`, `identity_document` and `verification_document`. Optional: `smoking_status`, `guardian_phone`, `secondary_phone`.
+- Tenant: `governorate`; no identity or student document is required by this flow.
+- Owner/Broker: `identity_document`; no governorate or student education fields.
+
+Optional device fields: `device_name` and `fcm_token`. The FCM token from the initial request must be carried forward and sent here if the app needs device notifications before normal login.
+
+A successful completion returns `201`, `code=account_pending` and the created user. It does **not** issue a normal Bearer token. The account proceeds through Admin identity/student-document review and account approval, after which the user can call the normal Google sign-in endpoint again to receive a seven-day token.
+
+The onboarding token expires after 30 minutes, is stored only as a SHA-256 hash, and can be consumed once. If expired or already consumed, restart Google sign-in.
+
+### 3. Link Google to an existing account
+
+`POST /api/v1/auth/google/link` — authenticated approved account, JSON `{ "id_token": "<Google ID token>" }`.
+
+The verified Google email must exactly match the authenticated RENTO account email. A Google identity already linked to another RENTO account is rejected with `409`; email mismatch returns `422`.
+
+**Production configuration gate:** set `GOOGLE_CLIENT_ID` in the Hostinger `.env` and rebuild Laravel config cache. Never add a Google Client Secret or any OAuth secret to Flutter or Git. The Android OAuth client and signing SHA fingerprints must also match the released Flutter application in Google Cloud/Firebase.
