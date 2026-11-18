@@ -61,6 +61,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('/lookups/governorates', [LookupController::class, 'governorates'])->name('lookups.governorates');
+    Route::get('/lookups/religions', [LookupController::class, 'religions'])->name('lookups.religions');
     Route::get('/lookups/cities', [LookupController::class, 'cities'])->name('lookups.cities');
     Route::get('/lookups/colleges', [LookupController::class, 'colleges'])->name('lookups.colleges');
     Route::get('/lookups/universities', [LookupController::class, 'universities'])->name('lookups.universities');
