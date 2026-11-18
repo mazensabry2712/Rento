@@ -11,6 +11,7 @@ import { renderPaymentsPage } from './payments';
 import { renderRentalsPage } from './rentals';
 import { renderViewingAppointmentsPage } from './viewing-appointments';
 import { renderBrokerOffersPage } from './broker-offers';
+import { renderLookupManagementPage } from './lookups';
 
 type R = Record<string, any>;
 const role: R = { student: 'طالب', tenant: 'مستأجر', owner: 'مالك', broker: 'سمسار' };
@@ -247,6 +248,7 @@ export function renderSectionPage(root: HTMLElement, path: string): void {
     if (key === 'viewing-appointments') return renderViewingAppointmentsPage(root);
     if (key === 'contact-settings') return renderContactSettingsPage(root);
     if (key === 'identity-documents') return renderIdentityDocumentsPage(root);
+    if (key === 'lookups') return renderLookupManagementPage(root);
     if (key === 'support-tickets') return renderSupportTicketsPage(root);
     if (key === 'integrations' || key === 'firebase') return renderFirebasePage(root);
     const config = pages[key];
