@@ -12,7 +12,7 @@ final class EgyptLocationLabels
             return $canonical;
         }
 
-        foreach (config('rento.lookups.governorates', []) as $governorate) {
+        foreach (app(LookupCatalog::class)->governorates() as $governorate) {
             if (($governorate['value'] ?? null) === $canonical) {
                 return $governorate['label'] ?? $value;
             }
