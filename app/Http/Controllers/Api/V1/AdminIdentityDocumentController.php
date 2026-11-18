@@ -20,14 +20,13 @@ class AdminIdentityDocumentController extends Controller
     {
         $validated = $request->validate([
             'status' => ['sometimes', Rule::in(['pending', 'approved', 'rejected', 'all'])],
-            'role' => ['sometimes', Rule::in(['student', 'owner', 'broker'])],
+            'role' => ['sometimes', 'string', 'max:40'],
             'search' => ['sometimes', 'string', 'max:255'],
         ]);
 
         $documents = UserDocument::query()
             ->with(['user.studentProfile', 'reviewedByAdmin:id,full_name'])
             ->where('document_type', 'identity_card')
-            ->whereHas('user', fn (Builder $user) => $user->whereIn('role', ['student', 'owner', 'broker']))
             ->when(($validated['status'] ?? 'pending') !== 'all',
                 fn (Builder $query) => $query->where('review_status', $validated['status'] ?? 'pending'))
             ->when(isset($validated['role']),
