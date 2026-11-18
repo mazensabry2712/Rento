@@ -10,6 +10,7 @@ use App\Models\Rental;
 use App\Models\RentalCancellationRequest;
 use App\Models\RentalRenewalRequest;
 use App\Models\User;
+use App\Services\NotificationDispatcher;
 use App\Services\RentalLifecycleService;
 use App\Services\Workspaces\CompanyWorkspaceMutationGuard;
 use App\Services\Workspaces\PermissionTeamContext;
