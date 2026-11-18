@@ -17,7 +17,7 @@ class AdminBookingController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $governorates = array_column(config('rento.lookups.governorates', []), 'value');
+        $governorates = app(LookupCatalog::class)->governorateValues();
         $cities = array_column(
             config('egypt_cities.'.$request->input('governorate'), []),
             'value',
