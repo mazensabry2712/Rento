@@ -65,6 +65,13 @@ class UpdateProfileRequest extends FormRequest
                 Rule::in(app(LookupCatalog::class)->governorateValues()),
                 'max:100',
             ],
+            'religion' => [
+                'sometimes',
+                'nullable',
+                'string',
+                Rule::in(app(LookupCatalog::class)->religionValues()),
+                'max:100',
+            ],
         ];
 
         if ($this->user()?->role !== UserRole::Student) {
