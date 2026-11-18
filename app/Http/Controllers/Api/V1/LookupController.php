@@ -19,9 +19,9 @@ class LookupController extends Controller
         ]);
     }
 
-    public function cities(Request $request): JsonResponse
+    public function cities(Request $request, LookupCatalog $lookups): JsonResponse
     {
-        $governorates = array_column(config('rento.lookups.governorates', []), 'value');
+        $governorates = $lookups->governorateValues();
 
         $validated = $request->validate([
             'governorate' => ['required', 'string', Rule::in($governorates)],
