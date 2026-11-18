@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-18  
-**Main code implementation baseline:** `a5bec44a93d6c0eb80daf0fe278e4faac2066f3e` on `main`. The owner verified the production deployment at `8efbbd5e58f5b0759d8d6773077dc2965d6cbe24` (2026-11-18): all 12 pending migrations ran, website and published Admin asset returned HTTP 200, protected Rental/Admin Viewing APIs returned HTTP 401 unauthenticated, and no migrations remained pending. Subsequent commits added the precise Google Sign-In Flutter contract, corrected the Google onboarding completion message for tenants, and added Google authentication feature tests. The current GitHub Actions run `44273807789` failed twice before runner allocation (`runner_id=0`, zero steps in both SQLite and MySQL jobs); this is infrastructure failure, not a test result. The owner's last full local suite result was 372 tests / 2,520 assertions on `8efbbd5`; it does not cover the later Google changes.
+**Main code implementation baseline:** `a5bec44a93d6c0eb80daf0fe278e4faac2066f3e` on `main`. The owner verified the production deployment at `8efbbd5e58f5b0759d8d6773077dc2965d6cbe24` (2026-11-18): all 12 pending migrations ran, website and published Admin asset returned HTTP 200, protected Rental/Admin Viewing APIs returned HTTP 401 unauthenticated, and no migrations remained pending. Subsequent commits added the precise Google Sign-In Flutter contract, corrected the Google onboarding completion message for tenants, and added Google authentication feature tests. The GitHub Actions runs `44273807789` (attempts 1–2) and `44274311098` (attempts 1–2) all failed before runner allocation (`runner_id=0`, zero steps in both SQLite and MySQL jobs); this is infrastructure failure, not a test result. The owner's last full local suite result was 372 tests / 2,520 assertions on `8efbbd5`; it does not cover the later Google changes.
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -23,7 +23,7 @@
 
 | ID | Area | Implemented scope |
 |---|---|---|
-| CI-01 | Database CI | Workflow includes SQLite and MySQL 8.4 migrations/full Pest suite; historical CI passed at earlier company-workspace baselines. Latest current-head run `44273807789` and its rerun both failed before runner allocation (`runner_id=0`, zero steps); current head has no executed CI result. |
+| CI-01 | Database CI | Workflow includes SQLite and MySQL 8.4 migrations/full Pest suite; historical CI passed at earlier company-workspace baselines. Latest current-head runs `44273807789` and `44274311098`, including both rerun attempts, failed before runner allocation (`runner_id=0`, zero steps); current head has no executed CI result. |
 | CI-02 | Dependency security | Composer and NPM audit steps are configured; last successful audit evidence is from an earlier baseline. Re-run both audits on current main before release. |
 | AUTH-01 | Authentication | Register/Login/Logout/Me with Sanctum, role-aware validation |
 | AUTH-02 | Accounts | Account approval/block status, protected admin moderation |
@@ -505,5 +505,5 @@ Added owner-defined future viewing slots, public availability lookup, Student/Te
 - Corrected the Google completion response message: Tenant onboarding no longer says an identity document is awaiting review when that role does not submit one.
 - Expanded DOC/09 with the exact Flutter contract for ID token vs access token, `serverClientId`, onboarding token handling, multipart document uploads, FCM token carry-forward, pending-account behavior and error codes.
 - Commits: `0275f1952c88a07da6e5d18f31d9ad40ba0f75d1` (response-message fix), `33260de435edb8d9d0e7d1b5634020eca111b634` (API contract), `a5bec44a93d6c0eb80daf0fe278e4faac2066f3e` (feature tests).
-- Verification: GitHub Actions run `44273807789` and rerun attempt 2 both failed before runner allocation (`runner_id=0`, `steps=[]`) for both SQLite and MySQL jobs. No Google test has yet executed in CI. Do not mark Google Sign-In Done.
+- Verification: GitHub Actions runs `44273807789` and `44274311098`, including rerun attempts 2, failed before runner allocation (`runner_id=0`, `steps=[]`) for both SQLite and MySQL jobs. No Google test has yet executed in CI. Do not mark Google Sign-In Done.
 - Production blocker: Hostinger currently reports `services.google.client_id` missing. The real Web OAuth Client ID must be supplied from the owner's Google Cloud/Firebase project; never substitute a placeholder or commit a secret. Flutter Android OAuth client/SHA configuration and real-device E2E remain pending.
