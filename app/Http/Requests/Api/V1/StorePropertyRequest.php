@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api\V1;
 use App\Http\Requests\Api\V1\Concerns\ValidatesPropertyDeposit;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Support\LookupCatalog;
 
 class StorePropertyRequest extends FormRequest
 {
@@ -31,7 +32,7 @@ class StorePropertyRequest extends FormRequest
             'governorate' => [
                 'required',
                 'string',
-                Rule::in(array_column(config('rento.lookups.governorates', []), 'value')),
+                Rule::in(app(LookupCatalog::class)->governorateValues()),
             ],
             'city' => [
                 'required',
