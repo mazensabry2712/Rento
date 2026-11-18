@@ -303,7 +303,6 @@ it('rejects a public Google registration attempt to create an administrator', fu
     $this->assertDatabaseCount('users', 0);
 });
 
-
 it('uses the enabled Google Client ID configured from the Admin integrations page', function () {
     config(['services.google.client_id' => null]);
 

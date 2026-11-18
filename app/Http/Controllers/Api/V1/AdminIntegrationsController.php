@@ -67,7 +67,7 @@ class AdminIntegrationsController extends Controller
             'enabled' => ['required', 'boolean'],
         ]);
 
-        $integration = GoogleAuthIntegration::query()->first() ?? new GoogleAuthIntegration();
+        $integration = GoogleAuthIntegration::query()->first() ?? new GoogleAuthIntegration;
         $integration->client_id = $validated['client_id'];
         $integration->is_enabled = $request->boolean('enabled');
         $integration->last_tested_at = null;
