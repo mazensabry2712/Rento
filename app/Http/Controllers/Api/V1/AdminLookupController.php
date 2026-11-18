@@ -25,7 +25,7 @@ class AdminLookupController extends Controller
         $validated = $request->validate([
             'type' => ['required', Rule::in(['governorate', 'university', 'college'])],
             'value' => ['required', 'string', 'min:2', 'max:191'],
-            'label' => ['sometimes', 'nullable', 'string', 'min:2', 'max:191'],
+            'label' => [Rule::requiredIf($request->input('type') === 'governorate'), 'sometimes', 'nullable', 'string', 'min:2', 'max:191'],
             'university' => [
                 Rule::requiredIf($request->input('type') === 'college'),
                 Rule::prohibitedIf($request->input('type') !== 'college'),
@@ -40,6 +40,12 @@ class AdminLookupController extends Controller
         $value = trim($validated['value']);
         $label = trim((string) ($validated['label'] ?? $value));
         $university = trim((string) ($validated['university'] ?? ''));
+
+        if (mb_strlen($value) < 2) {
+            throw ValidationException::withMessages([
+                'value' => ['القيمة يجب ألا تقل عن حرفين بعد حذف المسافات.'],
+            ]);
+        }
 
         if ($label === '') {
             throw ValidationException::withMessages([
