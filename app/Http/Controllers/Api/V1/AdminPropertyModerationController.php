@@ -7,6 +7,7 @@ use App\Http\Requests\Api\V1\RejectPropertyRequest;
 use App\Http\Resources\Api\V1\PropertyResource;
 use App\Models\Property;
 use App\Services\NotificationDispatcher;
+use App\Support\LookupCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class AdminPropertyModerationController extends Controller
 
     public function all(Request $request): JsonResponse
     {
-        $governorates = array_column(config('rento.lookups.governorates', []), 'value');
+        $governorates = app(LookupCatalog::class)->governorateValues();
         $cities = array_column(
             config('egypt_cities.'.$request->input('governorate'), []),
             'value',
