@@ -48,6 +48,7 @@ interface IdentityEnvelope<T> {
 
 const roleLabels: Record<string, string> = {
     student: 'طالب',
+    tenant: 'مستأجر',
     owner: 'مالك',
     broker: 'سمسار',
 };
@@ -157,7 +158,7 @@ export function renderIdentityDocumentsPage(root: HTMLElement): void {
         + '<section class="admin-card"><form id="identity-document-filters" class="admin-toolbar">'
         + '<input class="admin-input" type="search" name="search" placeholder="اسم المستخدم أو البريد أو الهاتف">'
         + '<select class="admin-select" name="status"><option value="pending">قيد المراجعة</option><option value="approved">معتمدة</option><option value="rejected">مرفوضة</option><option value="all">كل الحالات</option></select>'
-        + '<select class="admin-select" name="role"><option value="">كل الأدوار</option><option value="student">طالب</option><option value="owner">مالك</option><option value="broker">سمسار</option></select>'
+        + '<select class="admin-select" name="role"><option value="">كل الأدوار</option><option value="student">طالب</option><option value="tenant">مستأجر</option><option value="owner">مالك</option><option value="broker">سمسار</option></select>'
         + '<button type="submit" class="admin-button admin-button-primary">تصفية</button>'
         + '<button type="reset" class="admin-button">مسح الفلاتر</button></form>'
         + '<div id="identity-document-summary" class="admin-metric-grid"><div class="admin-loading">جارٍ تحميل المستندات...</div></div>'
