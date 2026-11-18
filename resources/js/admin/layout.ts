@@ -26,6 +26,7 @@ const navigation: NavigationItem[] = [
     { label: 'موظفو المنصة', path: '/admin/platform-staff', icon: 'users', superAdminOnly: true },
     { label: 'سجل المنصة', path: '/admin/platform-audit', icon: 'activity', platformAuditOnly: true },
     { label: 'طلبات التسجيل', path: '/admin/users', icon: 'users' },
+    { label: 'المحافظات والجامعات والكليات', path: '/admin/lookups', icon: 'list' },
     { label: 'العقارات', path: '/admin/properties', icon: 'home' },
     { label: 'الحجوزات', path: '/admin/bookings', icon: 'calendar' },
     { label: 'دورة الإيجار', path: '/admin/rentals', icon: 'calendar' },
