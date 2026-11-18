@@ -23,9 +23,9 @@ class AdminLookupController extends Controller
     public function store(Request $request, LookupCatalog $lookups): JsonResponse
     {
         $validated = $request->validate([
-            'type' => ['required', Rule::in(['governorate', 'university', 'college'])],
+            'type' => ['required', Rule::in(['governorate', 'university', 'college', 'religion'])],
             'value' => ['required', 'string', 'min:2', 'max:191'],
-            'label' => [Rule::requiredIf($request->input('type') === 'governorate'), 'nullable', 'string', 'min:2', 'max:191'],
+            'label' => [Rule::requiredIf(in_array($request->input('type'), ['governorate', 'religion'], true)), 'nullable', 'string', 'min:2', 'max:191'],
             'university' => [
                 Rule::requiredIf($request->input('type') === 'college'),
                 Rule::prohibitedIf($request->input('type') !== 'college'),
@@ -68,7 +68,7 @@ class AdminLookupController extends Controller
         $option = LookupOption::query()->create([
             'type' => $type,
             'value' => $value,
-            'label' => $type === 'governorate' ? $label : $value,
+            'label' => in_array($type, ['governorate', 'religion'], true) ? $label : $value,
             'parent_value' => $university,
             'sort_order' => 0,
             'is_active' => true,
