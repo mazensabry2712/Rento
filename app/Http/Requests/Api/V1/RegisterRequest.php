@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1;
 
 use App\Rules\EgyptianMobilePhone;
+use App\Support\LookupCatalog;
 
 use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
@@ -34,7 +35,7 @@ class RegisterRequest extends FormRequest
                 return;
             }
 
-            $matchesUniversity = collect(config('rento.lookups.colleges', []))->contains(
+            $matchesUniversity = collect(app(LookupCatalog::class)->colleges())->contains(
                 fn (array $college): bool => ($college['value'] ?? null) === $this->input('college')
                     && ($college['university'] ?? null) === $this->input('university'),
             );
@@ -65,7 +66,7 @@ class RegisterRequest extends FormRequest
             'governorate' => [
                 'required_if:role,student,tenant',
                 'string',
-                Rule::in(array_column(config('rento.lookups.governorates', []), 'value')),
+                Rule::in(app(LookupCatalog::class)->governorateValues()),
                 'prohibited_if:role,owner,broker',
             ],
             'university' => ['required_if:role,student', 'string', 'max:255', 'prohibited_unless:role,student'],
@@ -74,7 +75,7 @@ class RegisterRequest extends FormRequest
             'college' => [
                 'required_if:role,student',
                 'string',
-                Rule::in(array_column(config('rento.lookups.colleges', []), 'value')),
+                Rule::in(app(LookupCatalog::class)->collegeValues()),
                 'prohibited_unless:role,student',
             ],
             'identity_document' => ['required_if:role,student,owner,broker', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_if:role,tenant'],
