@@ -82,4 +82,4 @@ The master documents are the current source of truth for roadmap, implementation
 
 ## How to keep the docs current
 
-At the start of a task, read DOC/23 and the relevant Tracker IDs. Before implementing company/workspace features, read DOC/31 and obtain approval for its open decisions. Before implementation, read related contract/design docs. At delivery, update DOC/09, DOC/18, DOC/21, DOC/28 and DOC/24 as applicable. Include PR/commit, CI, test count and staging evidence.
+At the start of a task, read DOC/23 and the relevant Tracker IDs. Before implementing company/workspace features, read DOC/31 and obtain approval for its open decisions. Before implementation, read related contract/design docs. At delivery, update DOC/08 (schema), DOC/09 (API contract), DOC/15 (Flutter integration), DOC/18 (field mapping), DOC/21 (Admin UI), DOC/24 (master tracker), DOC/28 (business decisions) and DOC/31 (Company Workspace control/UI status) as applicable. Update the Postman collection when a request/response example or test workflow changes. Include PR/commit, CI, test count and staging evidence.
