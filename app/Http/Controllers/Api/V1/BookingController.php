@@ -101,6 +101,7 @@ class BookingController extends Controller
             $activeRooms = $property->rooms()->where('is_active', true);
             $hasRooms = (clone $activeRooms)->exists();
             $roomId = $validated['room_id'] ?? null;
+            $bookingRoom = null;
             $roomBedIds = [];
             $bookingMode = null;
             $bedsCount = 1;
@@ -130,6 +131,8 @@ class BookingController extends Controller
                         'room_id' => ['The selected room is not active in this property.'],
                     ]);
                 }
+
+                $bookingRoom = $room;
 
                 $activeReservation = fn (Builder $bookings) => $bookings
                     ->whereIn('status', ['pending', 'approved'])
@@ -285,7 +288,9 @@ class BookingController extends Controller
                 'rent_snapshot' => $rentSnapshot,
                 'status' => 'pending',
                 'notes' => $validated['notes'] ?? null,
-                'deposit_snapshot' => PropertyDeposit::snapshot($property, $depositRentAmount),
+                'deposit_snapshot' => $bookingRoom !== null
+                    ? PropertyDeposit::forRoomBooking($property, $bookingRoom, $bedsCount, $depositRentAmount)
+                    : PropertyDeposit::snapshot($property, $depositRentAmount),
             ]);
 
             if ($roomBedIds !== []) {
