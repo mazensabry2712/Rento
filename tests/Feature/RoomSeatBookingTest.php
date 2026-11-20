@@ -296,6 +296,74 @@ it('charges the configured per-bed deposit for every selected bed and preserves 
     expect((float) Booking::query()->findOrFail($booking->id)->deposit_snapshot['amount'])->toBe(550.0);
 });
 
+it('rejects per-bed deposits above one month of rent after the whole-room discount', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner);
+
+    $this->withToken(roomSeatBookingTestToken($owner))
+        ->postJson('/api/v1/owner/properties/'.$property->id.'/rooms', [
+            'name' => 'Deposit at the monthly rent limit',
+            'monthly_price' => 1000,
+            'pricing_unit' => 'bed',
+            'beds_count' => 3,
+            'whole_room_discount_percent' => 10,
+            'deposit_per_bed_amount' => 900,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.room.deposit.per_bed_amount', 900);
+
+    $this->app['auth']->forgetGuards();
+
+    $otherOwner = User::factory()->owner()->create();
+    $otherProperty = roomSeatBookingTestProperty($otherOwner);
+
+    $this->withToken(roomSeatBookingTestToken($otherOwner))
+        ->postJson('/api/v1/owner/properties/'.$otherProperty->id.'/rooms', [
+            'name' => 'Deposit above the monthly rent limit',
+            'monthly_price' => 1000,
+            'pricing_unit' => 'bed',
+            'beds_count' => 3,
+            'whole_room_discount_percent' => 10,
+            'deposit_per_bed_amount' => 900.01,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('deposit_per_bed_amount');
+});
+
+it('limits a whole-room-priced deposit to the per-bed share of one monthly rent', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner);
+
+    $this->withToken(roomSeatBookingTestToken($owner))
+        ->postJson('/api/v1/owner/properties/'.$property->id.'/rooms', [
+            'name' => 'Whole room rent deposit limit',
+            'monthly_price' => 3000,
+            'pricing_unit' => 'room',
+            'beds_count' => 3,
+            'whole_room_discount_percent' => 10,
+            'deposit_per_bed_amount' => 1000,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.room.deposit.per_bed_amount', 1000);
+
+    $this->app['auth']->forgetGuards();
+
+    $otherOwner = User::factory()->owner()->create();
+    $otherProperty = roomSeatBookingTestProperty($otherOwner);
+
+    $this->withToken(roomSeatBookingTestToken($otherOwner))
+        ->postJson('/api/v1/owner/properties/'.$otherProperty->id.'/rooms', [
+            'name' => 'Whole room rent deposit above limit',
+            'monthly_price' => 3000,
+            'pricing_unit' => 'room',
+            'beds_count' => 3,
+            'whole_room_discount_percent' => 10,
+            'deposit_per_bed_amount' => 1000.01,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('deposit_per_bed_amount');
+});
+
 it('multiplies the per-bed deposit by every physical bed in a whole-room booking', function (): void {
     $owner = User::factory()->owner()->create();
     $property = roomSeatBookingTestProperty($owner);
