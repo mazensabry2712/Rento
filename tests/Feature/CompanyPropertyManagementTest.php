@@ -414,3 +414,48 @@ it('returns company property action capabilities for staff without staff-list pe
         ->assertJsonPath('capabilities.properties_delete', false)
         ->assertJsonPath('capabilities.properties_submit', false);
 });
+
+
+
+it('returns physical room beds and reservation aggregates from the company room list', function (): void {
+    $company = createRentoCompanyForPropertyTest($this, 'company-room-seat-list');
+    $manager = User::query()
+        ->where('email', 'company-room-seat-list-manager@example.com')
+        ->firstOrFail();
+    $token = createRentoPropertyAccessTokenForTest($manager, 'company-room-seat-list-test');
+
+    Auth::forgetGuards();
+
+    $property = $this->withToken($token)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/properties', rentoCompanyPropertyPayload())
+        ->assertCreated()
+        ->json('data.property');
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/properties/'.$property['id'].'/rooms', [
+            'name' => 'Three bed room',
+            'monthly_price' => 1250,
+            'pricing_unit' => 'bed',
+            'beds_count' => 3,
+            'whole_room_discount_percent' => 10,
+            'has_ac' => true,
+            'has_window' => true,
+            'has_balcony' => false,
+        ])
+        ->assertCreated();
+
+    Auth::forgetGuards();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/company/workspaces/'.$company->slug.'/properties/'.$property['id'].'/rooms')
+        ->assertOk()
+        ->assertJsonPath('data.rooms.0.beds_count', 3)
+        ->assertJsonPath('data.rooms.0.reserved_beds', 0)
+        ->assertJsonPath('data.rooms.0.available_beds', 3)
+        ->assertJsonPath('data.rooms.0.whole_room.discount_percent', 10)
+        ->assertJsonCount(3, 'data.rooms.0.beds')
+        ->assertJsonPath('data.rooms.0.beds.0.status', 'available')
+        ->assertJsonPath('data.rooms.0.beds.0.is_available', true);
+});
