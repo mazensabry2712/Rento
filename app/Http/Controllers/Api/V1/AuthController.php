@@ -258,7 +258,11 @@ class AuthController extends Controller
                 'success' => false,
                 'code' => 'account_blocked',
                 'message' => 'Your account has been blocked. Contact support.',
-                'data' => ['status' => 'blocked'],
+                'data' => [
+                    'status' => 'blocked',
+                    'blocked_reason' => $user->blocked_reason,
+                    'reason' => $user->blocked_reason,
+                ],
             ], 403);
         }
 
