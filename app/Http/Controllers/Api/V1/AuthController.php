@@ -42,6 +42,7 @@ class AuthController extends Controller
                     'guardian_phone' => $validated['guardian_phone'] ?? null,
                     'secondary_phone' => $validated['secondary_phone'] ?? null,
                     'national_id' => $validated['national_id'],
+                    'religion' => $validated['religion'],
                     'password' => $validated['password'],
                     'governorate' => $validated['governorate'] ?? null,
                     'status' => 'pending',
@@ -192,7 +193,7 @@ class AuthController extends Controller
 
             $abilities = [];
 
-            if (in_array($user->role, [UserRole::Student, UserRole::Owner, UserRole::Broker], true)
+            if (in_array($user->role, [UserRole::Student, UserRole::Tenant, UserRole::Owner, UserRole::Broker], true)
                 && $user->identity_verification_status === 'rejected') {
                 $abilities[] = 'identity-document:upload';
             }

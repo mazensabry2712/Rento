@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'property_id',
+    'room_number',
     'name',
     'monthly_price',
     'pricing_unit',
@@ -30,6 +31,7 @@ class PropertyRoom extends Model
         return [
             'monthly_price' => 'decimal:2',
             'beds_count' => 'integer',
+            'room_number' => 'integer',
             'has_window' => 'boolean',
             'has_balcony' => 'boolean',
             'has_ac' => 'boolean',

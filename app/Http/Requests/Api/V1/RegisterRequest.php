@@ -57,6 +57,7 @@ class RegisterRequest extends FormRequest
             'guardian_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
             'secondary_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
             'national_id' => ['required', 'string', 'digits:14'],
+            'religion' => ['required', 'string', Rule::in(app(LookupCatalog::class)->religionValues()), 'max:100'],
             'password' => [
                 'required',
                 'string',
@@ -78,7 +79,7 @@ class RegisterRequest extends FormRequest
                 Rule::in(app(LookupCatalog::class)->collegeValues()),
                 'prohibited_unless:role,student',
             ],
-            'identity_document' => ['required_if:role,student,owner,broker', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_if:role,tenant'],
+            'identity_document' => ['required_if:role,student,tenant,owner,broker', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'verification_document' => [
                 'required_if:role,student',
                 'file',

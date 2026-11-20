@@ -59,6 +59,7 @@ class SearchPropertiesRequest extends FormRequest
             'max_capacity' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100', ...$this->capacityAtLeastRules()],
             'property_type' => ['sometimes', 'nullable', Rule::in(['student', 'tenant'])],
             'housing_type' => ['sometimes', 'nullable', Rule::in(['boys', 'girls'])],
+            'air_conditioning' => ['sometimes', 'nullable', Rule::in(['normal', 'air_conditioned'])],
             'include_rented' => ['sometimes', 'boolean'],
             'sort' => ['sometimes', 'nullable', Rule::in(array_keys(Property::SEARCH_SORTS))],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],

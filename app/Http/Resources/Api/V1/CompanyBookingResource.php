@@ -38,6 +38,7 @@ class CompanyBookingResource extends JsonResource
             'status' => $this->status,
             'room' => $this->room ? [
                 'id' => $this->room->id,
+                'room_number' => (int) $this->room->room_number,
                 'name' => $this->room->name,
                 'pricing_unit' => $this->room->pricing_unit,
                 'monthly_price' => (float) $this->room->monthly_price,
@@ -53,6 +54,7 @@ class CompanyBookingResource extends JsonResource
                 'secondary_phone' => $canViewTenantContact ? $tenant->secondary_phone : null,
                 'role' => $roleValue,
                 'gender' => $tenant->gender,
+                'religion' => $tenant->religion,
                 'governorate' => EgyptLocationLabels::governorate($tenant->governorate),
                 'governorate_value' => $tenant->governorate,
                 ...($roleValue === 'student' ? [

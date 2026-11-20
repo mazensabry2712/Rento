@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Rules\EgyptianMobilePhone;
 use App\Services\Auth\GoogleIdTokenVerifier;
 use App\Services\FcmDeviceTokenManager;
+use App\Support\LookupCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -83,7 +84,7 @@ class GoogleAuthController extends Controller
                     'email' => $identity['email'],
                 ],
                 'required_profile_fields' => [
-                    'role', 'gender', 'phone', 'national_id',
+                    'role', 'gender', 'phone', 'national_id', 'religion',
                 ],
                 'role_required_profile_fields' => [
                     'student' => ['governorate', 'university', 'college', 'academic_year'],
@@ -91,7 +92,7 @@ class GoogleAuthController extends Controller
                     'owner' => [],
                     'broker' => [],
                 ],
-                'identity_document_required_for' => ['student', 'owner', 'broker'],
+                'identity_document_required_for' => ['student', 'tenant', 'owner', 'broker'],
                 'student_verification_document_required_for' => ['student'],
                 'role_profile_fields' => [
                     'student' => ['governorate', 'university', 'college', 'academic_year'],
@@ -117,6 +118,7 @@ class GoogleAuthController extends Controller
             'gender' => ['required', Rule::in(['male', 'female'])],
             'phone' => ['required', 'string', new EgyptianMobilePhone],
             'national_id' => ['required', 'string', 'digits:14'],
+            'religion' => ['required', 'string', Rule::in(app(LookupCatalog::class)->religionValues()), 'max:100'],
             'guardian_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone],
             'secondary_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone],
             'governorate' => [
@@ -139,7 +141,7 @@ class GoogleAuthController extends Controller
                 'prohibited_unless:role,student',
             ],
             'smoking_status' => ['sometimes', 'nullable', 'string', Rule::in(['smoker', 'non_smoker']), 'prohibited_unless:role,student'],
-            'identity_document' => ['required_if:role,student,owner,broker', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_if:role,tenant'],
+            'identity_document' => ['required_if:role,student,tenant,owner,broker', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'verification_document' => ['required_if:role,student', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120', 'prohibited_unless:role,student'],
             'device_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'fcm_token' => ['sometimes', 'nullable', 'string', 'max:4096'],
@@ -206,6 +208,7 @@ class GoogleAuthController extends Controller
                     'guardian_phone' => $validated['guardian_phone'] ?? null,
                     'secondary_phone' => $validated['secondary_phone'] ?? null,
                     'national_id' => $validated['national_id'],
+                    'religion' => $validated['religion'],
                     'governorate' => $validated['governorate'] ?? null,
                     'identity_verification_status' => $request->file('identity_document') !== null ? 'pending' : 'not_submitted',
                     'status' => 'pending',
@@ -449,7 +452,7 @@ class GoogleAuthController extends Controller
 
             $abilities = [];
 
-            if (in_array($user->role, [UserRole::Student, UserRole::Owner, UserRole::Broker], true)
+            if (in_array($user->role, [UserRole::Student, UserRole::Tenant, UserRole::Owner, UserRole::Broker], true)
                 && $user->identity_verification_status === 'rejected') {
                 $abilities[] = 'identity-document:upload';
             }

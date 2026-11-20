@@ -68,7 +68,12 @@ class CompanyPropertyRoomController extends Controller
                 );
             }
 
-            $room = $lockedProperty->rooms()->create($validated);
+            $nextRoomNumber = ((int) PropertyRoom::query()
+                ->where('property_id', $lockedProperty->id)
+                ->max('room_number')) + 1;
+            $room = $lockedProperty->rooms()->create(array_merge($validated, [
+                'room_number' => $nextRoomNumber,
+            ]));
             $this->syncPropertyRoomTotals($lockedProperty);
             $this->returnPropertyToReview($lockedProperty);
             $this->audit($request, $company, $actor, $lockedProperty, 'company.property_room_created', [
@@ -240,6 +245,7 @@ class CompanyPropertyRoomController extends Controller
 
         return [
             'id' => $room->id,
+            'room_number' => (int) $room->room_number,
             'name' => $room->name,
             'monthly_price' => (float) $room->monthly_price,
             'pricing_unit' => $room->pricing_unit,

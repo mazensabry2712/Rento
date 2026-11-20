@@ -37,7 +37,12 @@ class OwnerPropertyRoomController extends Controller
                 throw new ConflictHttpException('Room inventory must be configured before booking requests are created for this property.');
             }
 
-            $room = $lockedProperty->rooms()->create($validated);
+            $nextRoomNumber = ((int) PropertyRoom::query()
+                ->where('property_id', $lockedProperty->id)
+                ->max('room_number')) + 1;
+            $room = $lockedProperty->rooms()->create(array_merge($validated, [
+                'room_number' => $nextRoomNumber,
+            ]));
             $this->syncPropertyRoomTotals($lockedProperty);
             $this->returnPropertyToReview($lockedProperty);
 
@@ -166,6 +171,7 @@ class OwnerPropertyRoomController extends Controller
 
         return [
             'id' => $room->id,
+            'room_number' => (int) $room->room_number,
             'name' => $room->name,
             'monthly_price' => (float) $room->monthly_price,
             'pricing_unit' => $room->pricing_unit,

@@ -27,6 +27,7 @@ class ViewingAppointmentResource extends JsonResource
                 'id' => $this->requester?->id,
                 'full_name' => $this->requester?->full_name,
                 'role' => $this->requester?->role?->value ?? $this->requester?->role,
+                'religion' => $this->requester?->religion,
                 'governorate' => $this->requester?->governorate,
             ]),
             'status' => $this->status,

@@ -2,12 +2,26 @@
 
 use App\Enums\UserRole;
 use App\Models\GoogleAuthIntegration;
+use App\Models\LookupOption;
 use App\Models\User;
 use App\Services\Auth\GoogleIdTokenVerifier;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 
 uses(LazilyRefreshDatabase::class);
+
+beforeEach(function (): void {
+    LookupOption::query()->create([
+        'type' => 'religion',
+        'value' => 'muslim',
+        'label' => 'مسلم',
+        'parent_value' => '',
+        'sort_order' => 0,
+        'is_active' => true,
+    ]);
+});
 
 function bindVerifiedGoogleIdentity(string $idToken, array $identity): void
 {
@@ -76,6 +90,7 @@ it('starts Google profile completion and stores only a hash of its one-time onbo
             'gender',
             'phone',
             'national_id',
+            'religion',
         ]);
 
     $onboardingToken = $response->json('data.onboarding_token');
@@ -156,15 +171,18 @@ it('completes a tenant Google profile without issuing a full application token',
     $onboardingToken = str_repeat('g', 64);
     createGoogleOnboardingSession($onboardingToken);
 
-    $response = $this->postJson('/api/v1/auth/google/complete', [
+    Storage::fake('local');
+    $response = $this->post('/api/v1/auth/google/complete', [
         'onboarding_token' => $onboardingToken,
         'role' => UserRole::Tenant->value,
         'gender' => 'female',
         'phone' => '+201001234567',
         'national_id' => '29501011234567',
+        'religion' => 'muslim',
         'governorate' => 'Asyut',
+        'identity_document' => UploadedFile::fake()->create('google-tenant-id.pdf', 120, 'application/pdf'),
         'device_name' => 'RENTO Android',
-    ]);
+    ], ['Accept' => 'application/json']);
 
     $response
         ->assertCreated()
@@ -173,12 +191,19 @@ it('completes a tenant Google profile without issuing a full application token',
         ->assertJsonPath('data.user.email', 'new.google.user@example.com')
         ->assertJsonPath('data.user.role', 'tenant')
         ->assertJsonPath('data.user.status', 'pending')
+        ->assertJsonPath('data.user.religion', 'muslim')
         ->assertJsonMissingPath('data.token');
 
     $user = User::query()->where('email', 'new.google.user@example.com')->firstOrFail();
 
     expect($user->national_id)->toBe('29501011234567')
-        ->and($user->identity_verification_status)->toBe('not_submitted');
+        ->and($user->identity_verification_status)->toBe('pending');
+
+    $this->assertDatabaseHas('user_documents', [
+        'user_id' => $user->id,
+        'document_type' => 'identity_card',
+        'review_status' => 'pending',
+    ]);
 
     $this->assertDatabaseHas('user_social_accounts', [
         'user_id' => $user->id,
@@ -206,13 +231,19 @@ it('does not allow a Google onboarding token to create more than one account', f
         'gender' => 'male',
         'phone' => '+201001234568',
         'national_id' => '29501011234568',
+        'religion' => 'muslim',
         'governorate' => 'Asyut',
     ];
 
-    $this->postJson('/api/v1/auth/google/complete', $payload)
+    Storage::fake('local');
+    $firstPayload = $payload;
+    $firstPayload['identity_document'] = UploadedFile::fake()->create('google-tenant-first.pdf', 120, 'application/pdf');
+    $this->post('/api/v1/auth/google/complete', $firstPayload, ['Accept' => 'application/json'])
         ->assertCreated();
 
-    $this->postJson('/api/v1/auth/google/complete', $payload)
+    $secondPayload = $payload;
+    $secondPayload['identity_document'] = UploadedFile::fake()->create('google-tenant-second.pdf', 120, 'application/pdf');
+    $this->post('/api/v1/auth/google/complete', $secondPayload, ['Accept' => 'application/json'])
         ->assertUnauthorized()
         ->assertJsonPath('code', 'onboarding_token_invalid');
 
@@ -226,14 +257,17 @@ it('rejects an expired Google onboarding token', function () {
         'expires_at' => now()->subMinute(),
     ]);
 
-    $this->postJson('/api/v1/auth/google/complete', [
+    Storage::fake('local');
+    $this->post('/api/v1/auth/google/complete', [
         'onboarding_token' => $onboardingToken,
         'role' => 'tenant',
         'gender' => 'male',
         'phone' => '+201001234569',
         'national_id' => '29501011234569',
+        'religion' => 'muslim',
         'governorate' => 'Asyut',
-    ])
+        'identity_document' => UploadedFile::fake()->create('google-expired-id.pdf', 120, 'application/pdf'),
+    ], ['Accept' => 'application/json'])
         ->assertUnauthorized()
         ->assertJsonPath('code', 'onboarding_token_invalid');
 
@@ -250,6 +284,7 @@ it('requires both private identity and student verification documents for Google
         'gender' => 'female',
         'phone' => '+201001234570',
         'national_id' => '29501011234570',
+        'religion' => 'muslim',
         'governorate' => 'Asyut',
         'university' => 'جامعة أسيوط',
         'college' => 'كلية الحاسبات والمعلومات',

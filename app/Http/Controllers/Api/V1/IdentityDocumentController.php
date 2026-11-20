@@ -16,7 +16,7 @@ class IdentityDocumentController extends Controller
 {
     public function store(Request $request): JsonResponse
     {
-        abort_unless(in_array($request->user()->role?->value ?? $request->user()->role, ['student', 'owner', 'broker'], true), 403);
+        abort_unless(in_array($request->user()->role?->value ?? $request->user()->role, ['student', 'tenant', 'owner', 'broker'], true), 403);
 
         if ($request->user()->identity_verification_status === 'approved') {
             throw new ConflictHttpException('The identity document is already approved. Contact RENTO support if a verified identity update is required.');

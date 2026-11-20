@@ -26,7 +26,7 @@ function viewingAppointmentWindow(int $days, int $hour): array
 
 it('lets an approved renter request a public viewing slot that the owner confirms or rejects', function (): void {
     $owner = User::factory()->owner()->create(['status' => 'approved']);
-    $tenant = User::factory()->create(['role' => 'tenant', 'status' => 'approved']);
+    $tenant = User::factory()->create(['role' => 'tenant', 'status' => 'approved', 'religion' => 'muslim']);
     $anotherTenant = User::factory()->create(['role' => 'tenant', 'status' => 'approved']);
     $property = Property::factory()->create(['user_id' => $owner->id]);
 
@@ -57,7 +57,8 @@ it('lets an approved renter request a public viewing slot that the owner confirm
         ])
         ->assertCreated()
         ->assertJsonPath('data.appointment.status', 'pending')
-        ->assertJsonPath('data.appointment.requester.id', $tenant->id);
+        ->assertJsonPath('data.appointment.requester.id', $tenant->id)
+        ->assertJsonPath('data.appointment.requester.religion', 'muslim');
 
     $appointmentId = $appointmentResponse->json('data.appointment.id');
 

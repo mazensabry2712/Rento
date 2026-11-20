@@ -422,7 +422,18 @@ class Property extends Model
                 fn (Builder $query) => $query->whereRaw($remainingSpotsSql.' >= ?', [$minimumAvailableSpots]),
             )
             ->when(isset($filters['property_type']), fn (Builder $query) => $query->where('properties.property_type', $filters['property_type']))
-            ->when(isset($filters['housing_type']), fn (Builder $query) => $query->where('properties.housing_type', $filters['housing_type']));
+            ->when(isset($filters['housing_type']), fn (Builder $query) => $query->where('properties.housing_type', $filters['housing_type']))
+            ->when(isset($filters['air_conditioning']), function (Builder $query) use ($filters): void {
+                $roomConstraint = fn (Builder $rooms) => $rooms
+                    ->where('is_active', true)
+                    ->where('has_ac', true);
+
+                if ($filters['air_conditioning'] === 'air_conditioned') {
+                    $query->whereHas('rooms', $roomConstraint);
+                } else {
+                    $query->whereDoesntHave('rooms', $roomConstraint);
+                }
+            });
     }
 
     /**

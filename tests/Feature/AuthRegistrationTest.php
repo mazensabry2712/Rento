@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\LookupOption;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -7,6 +8,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
+
+beforeEach(function (): void {
+    LookupOption::query()->create([
+        'type' => 'religion',
+        'value' => 'muslim',
+        'label' => 'مسلم',
+        'parent_value' => '',
+        'sort_order' => 0,
+        'is_active' => true,
+    ]);
+});
 
 it('wraps API validation failures in the documented response envelope', function () {
     $this->postJson('/api/v1/auth/register', [])
@@ -16,6 +28,8 @@ it('wraps API validation failures in the documented response envelope', function
 });
 
 it('registers a tenant as pending without issuing an API token', function () {
+    Storage::fake('local');
+
     $payload = [
         'full_name' => 'Mazen Sabry',
         'role' => 'tenant',
@@ -23,13 +37,15 @@ it('registers a tenant as pending without issuing an API token', function () {
         'email' => 'tenant@example.com',
         'phone' => '+201001234567',
         'national_id' => '29501011234567',
+        'religion' => 'muslim',
         'password' => 'TenantPass123',
         'password_confirmation' => 'TenantPass123',
         'governorate' => 'Asyut',
+        'identity_document' => UploadedFile::fake()->create('tenant-id.pdf', 120, 'application/pdf'),
         'device_name' => 'Android phone',
     ];
 
-    $response = $this->postJson('/api/v1/auth/register', $payload);
+    $response = $this->post('/api/v1/auth/register', $payload, ['Accept' => 'application/json']);
 
     $response
         ->assertCreated()
@@ -37,6 +53,7 @@ it('registers a tenant as pending without issuing an API token', function () {
         ->assertJsonPath('data.user.full_name', 'Mazen Sabry')
         ->assertJsonPath('data.user.role', 'tenant')
         ->assertJsonPath('data.user.status', 'pending')
+        ->assertJsonPath('data.user.religion', 'muslim')
         ->assertJsonMissingPath('data.token')
         ->assertJsonMissingPath('data.user.national_id')
         ->assertJsonMissingPath('data.user.password');
@@ -46,7 +63,9 @@ it('registers a tenant as pending without issuing an API token', function () {
     expect($user->national_id)->toBe('29501011234567')
         ->and(DB::table('users')->where('id', $user->id)->value('national_id'))
         ->not->toBe('29501011234567')
-        ->and($user->status)->toBe('pending');
+        ->and($user->status)->toBe('pending')
+        ->and($user->religion)->toBe('muslim')
+        ->and($user->identity_verification_status)->toBe('pending');
 
     $this->assertDatabaseHas('users', [
         'id' => $user->id,
@@ -55,6 +74,12 @@ it('registers a tenant as pending without issuing an API token', function () {
         'governorate' => 'Asyut',
     ]);
 
+    $this->assertDatabaseHas('user_documents', [
+        'user_id' => $user->id,
+        'document_type' => 'identity_card',
+        'review_status' => 'pending',
+    ]);
+    Storage::disk('local')->assertExists($user->documents()->where('document_type', 'identity_card')->firstOrFail()->storage_path);
     $this->assertDatabaseCount('personal_access_tokens', 0);
 });
 
@@ -68,6 +93,7 @@ it('registers a broker with an identity document and no student-only fields', fu
         'email' => 'broker@example.com',
         'phone' => '+201001234580',
         'national_id' => '29501011234580',
+        'religion' => 'muslim',
         'password' => 'BrokerPass123',
         'password_confirmation' => 'BrokerPass123',
         'identity_document' => UploadedFile::fake()->create('broker-id.pdf', 120, 'application/pdf'),
@@ -108,6 +134,7 @@ it('registers a student with required education details and private identity and
         'email' => 'student@example.com',
         'phone' => '+201001234568',
         'national_id' => '29501011234568',
+        'religion' => 'muslim',
         'password' => 'StudentPass123',
         'password_confirmation' => 'StudentPass123',
         'governorate' => 'Asyut',
