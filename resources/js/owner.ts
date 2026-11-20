@@ -697,6 +697,7 @@ function roomForm(room?: RoomItem): string {
         + (room?.deposit?.per_bed_amount ?? '') + '" placeholder="اتركه فارغًا لاستخدام تأمين العقار"></label></div>'
         + '<label class="owner-field">شروط تأمين السرير<textarea name="deposit_per_bed_terms" maxlength="2000">'
         + escapeHtml(room?.deposit?.terms ?? '') + '</textarea></label>'
+        + '<p class="owner-field-note">يمكن أن يساوي التأمين إيجار شهر أو يقل عنه، ولا يجوز أن يزيد على إيجار الشهر المطبق على السرير.</p>'
         + '<div class="owner-check-grid">' + [
             ['has_ac', 'تكييف'], ['has_window', 'شباك'], ['has_balcony', 'بلكونة'], ['has_fan', 'مروحة'],
             ['has_private_bathroom', 'حمام خاص'], ['has_desk', 'مكتب'], ['has_wardrobe', 'دولاب'], ['is_active', 'نشطة'],
