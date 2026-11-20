@@ -80,7 +80,7 @@ function createRoomSeatBookingTestRoom($test, User $owner, Property $property, s
 
     // The next request may authenticate as a different user; do not reuse
     // the owner's cached Sanctum guard from the room-management request.
-    $test->app['auth']->forgetGuards();
+    app('auth')->forgetGuards();
 
     return $response->json('data.room');
 }
