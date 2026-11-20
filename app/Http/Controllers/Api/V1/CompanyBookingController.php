@@ -217,7 +217,7 @@ class CompanyBookingController extends Controller
                 }
             }
 
-            return $booking->load(['tenant.studentProfile', 'property']);
+            return $booking->load(['tenant.studentProfile', 'property', 'room', 'beds']);
         });
 
         if ($booking->tenant !== null) {
