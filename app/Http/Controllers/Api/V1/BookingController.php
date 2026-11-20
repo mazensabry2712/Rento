@@ -279,6 +279,12 @@ class BookingController extends Controller
                 }
             }
 
+            if ($bookingRoom !== null && $bookingRoom->deposit_per_bed_amount !== null) {
+                PropertyDeposit::assertPerBedAmountWithinRent([
+                    'deposit_per_bed_amount' => $bookingRoom->deposit_per_bed_amount,
+                ], $bookingRoom);
+            }
+
             $booking = Booking::query()->create([
                 'property_id' => $property->id,
                 'tenant_id' => $request->user()->id,
