@@ -279,7 +279,7 @@ class CompanyPropertyRoomController extends Controller
                 'per_bed_amount' => $room->deposit_per_bed_amount === null ? null : (float) $room->deposit_per_bed_amount,
                 'currency' => 'EGP',
                 'terms' => $room->deposit_per_bed_terms,
-                'is_configured' => $room->deposit_per_bed_amount !== null,
+                'is_configured' => $room->deposit_per_bed_amount !== null || filled($room->deposit_per_bed_terms),
             ],
             'beds_count' => (int) $room->beds_count,
             'occupied_beds' => $occupiedBeds,
