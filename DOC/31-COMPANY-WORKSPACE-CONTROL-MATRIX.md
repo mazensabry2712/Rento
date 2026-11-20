@@ -1,11 +1,11 @@
 # RENTO — Company Workspace Control Matrix
 
 **Document:** DOC/31 — Company Workspace, Multi-Tenancy & Permission Control Matrix  
-**Version:** 2.5 — Implementation & Verification Snapshot  
-**Prepared:** 2026-11-16  
+**Version:** 2.6 — Implementation, UI Gap & Verification Snapshot  
+**Prepared:** 2026-11-20  
 **Repository:** mazensabry2712/Rento  
-**Reviewed code baseline:** 22c52215310dee1fb56cc43514ed677dd2613872  
-**Status:** Company/Platform control implementation recorded on main; local SQLite suite passed on the prior code baseline; rollback-safety changes await local rerun; MySQL, Staging, Flutter contract and Production release gates remain open
+**Reviewed code baseline:** 74f11031b28e9991c0f166910ac407c77c8db70e  
+**Status:** Company/Platform API and initial multi-page Workspace UI are on main; Company home dashboard and several operational Workspace screens remain unbuilt; room-seat API merged but local/MySQL/Flutter/Staging/Production verification remains open
 
 > **مهم:** المستند يوثق التصميم والتنفيذ الموجودين على main، لكنه لا يُعد موافقة على القرارات المفتوحة أو تصريحًا بتشغيل Migration أو تغيير Production. أي Schema change أو نقل ملكية أو توسيع صلاحيات يتطلب اختبارات ومراجعة Staging وRollback.
 
@@ -1082,7 +1082,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 
 ---
 
-**Document Control:** DOC/31 v2.4 — Implementation & Verification Snapshot — Production Release Not Approved.  
+**Document Control:** DOC/31 v2.6 — Implementation, UI Gap & Verification Snapshot — Production Release Not Approved.  
 **يُرجع إلى القسم 17 لتمييز الموجود في الكود عن المتحقق منه، وإلى القسم 18 للقرارات المفتوحة. نجاح SQLite المحلي لا يغني عن MySQL وStaging وFlutter Contract وBackup/Rollback، ولا يجيز النشر إلى Production.**
 
  
@@ -1108,3 +1108,46 @@ Property-level rent/capacity/room-count values are treated as derived when room 
  
 
 Company room lifecycle rules: adding rooms to an existing room-based property remains allowed after bookings exist; only a legacy property with old booking records and no room inventory is prevented from transitioning. A room with booking history or linked photos cannot be deleted, and a company room-based property must keep at least one room. Inactive-room photos remain accessible only through authorized management flows and are excluded from public media.
+
+## 22. Workspace UI and dashboard implementation status — 2026-11-20
+
+**Reviewed source baseline:** `74f11031b28e9991c0f166910ac407c77c8db70e` on `main`.
+
+This section distinguishes the existing Company Workspace shell and API foundation from the operational modules that still need UI work. An API route does not mean its screen is implemented or accepted.
+
+### Existing Company Workspace web pages
+
+The current Vite/TypeScript entry point is `resources/js/company.ts`; the Blade shell is served under `/company`. The current client exposes:
+- Staff list/create, permission delegation and membership status changes.
+- Company properties list/create/edit, photos, availability, archive and submission.
+- Company booking list and approve/reject responses, including booking/rental proposal action where exposed by the current client.
+- Company settings (company name/contact details).
+- Company activity/audit log.
+
+Workspace login, active workspace selection, capability-gated navigation and logout are present. This is an operational multi-page workspace shell, not a complete business dashboard.
+
+### Missing Company Workspace screens / flows
+
+The following are not implemented in `resources/js/company.ts` at this baseline:
+1. Workspace home dashboard with company-wide KPIs and actionable summaries.
+2. Room and physical-bed management UI: create/edit rooms, bed availability, per-bed price and whole-room discount.
+3. Viewing slots and viewing appointment management.
+4. Rental lifecycle UI, check-in/check-out handovers, evidence uploads, dispute and revision flows.
+5. Financial operations: statement, collection, immutable ledger, refunds, owner settlement and reconciliation.
+6. Direct conversations/messaging.
+
+Related Company APIs already exist for some of these domains (room CRUD; viewing slots/appointments; rentals and handovers). Their API existence must not be presented as UI completion. Financial ledger/refund/settlement and messaging remain separate backend/product work, not merely missing screens.
+
+### Known Company room-list response defect
+
+`GET /api/v1/company/workspaces/{company}/properties/{property}/rooms` currently queries `$record->rooms()->with('photos')->get()`, while the payload expects the `beds` relation and the `approved_booked_beds_count` / `reserved_booked_beds_count` aggregates. The list action therefore does not load those relations/aggregates and can return an empty `beds` array and zero aggregate counts even when inventory/bookings exist. The controller's `roomQuery()` already defines the required eager loads and sums but is not used by this index action. Fix this before considering the Company room-list API ready for the seat-selection UI.
+
+### Separate Admin and individual Owner dashboards
+
+- The legacy Admin web dashboard is implemented under `/admin` using `resources/js/admin.ts` and its Admin page modules. It is not the Company Workspace dashboard.
+- Individual Owner dashboard APIs exist at `GET /api/v1/owner/dashboard` and `GET /api/v1/owner/dashboard/properties`; no separate Owner web dashboard route/page is defined in the current `routes/web.php`.
+- The Company Workspace currently opens the first authorized module (typically Staff); there is no Company dashboard summary endpoint/home screen at this baseline.
+
+### Verification and release status
+
+The room-seat feature was merged in PR #29 at `74f11031b28e9991c0f166910ac407c77c8db70e`, with a new migration and feature-test source. The current-head GitHub workflow lookup returned no PR-triggered runs for the merge commit. No successful local test/build, Flutter device E2E, Staging rehearsal or Production deployment is established by this documentation update. Production remains on the previously verified baseline until separately checked; the new seat migration is not confirmed applied there.
