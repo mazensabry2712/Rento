@@ -55,6 +55,23 @@ class PropertyRoom extends Model
         return $this->hasMany(Booking::class, 'room_id');
     }
 
+    /**
+     * Physical seats that can be selected individually or reserved together.
+     *
+     * @return HasMany<PropertyRoomBed, $this>
+     */
+    public function beds(): HasMany
+    {
+        return $this->hasMany(PropertyRoomBed::class, 'property_room_id')
+            ->where('is_active', true)
+            ->withExists([
+                'bookings as is_reserved' => fn (Builder $bookings) => $bookings
+                    ->whereIn('bookings.status', ['pending', 'approved'])
+                    ->whereNull('bookings.occupancy_released_at'),
+            ])
+            ->orderBy('bed_number');
+    }
+
     /** @return HasMany<PropertyPhoto, $this> */
     public function photos(): HasMany
     {
