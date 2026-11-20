@@ -36,7 +36,7 @@ class OwnerBookingController extends Controller
                 isset($validated['property_id']),
                 fn (Builder $query) => $query->where('property_id', $validated['property_id']),
             )
-            ->with(['tenant.studentProfile', 'property', 'room'])
+            ->with(['tenant.studentProfile', 'property', 'room', 'beds'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(20)
@@ -169,7 +169,7 @@ class OwnerBookingController extends Controller
                 }
             }
 
-            return $booking->load(['tenant.studentProfile', 'property', 'room']);
+            return $booking->load(['tenant.studentProfile', 'property', 'room', 'beds']);
         });
 
         if ($booking->tenant !== null) {
