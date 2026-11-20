@@ -119,6 +119,8 @@ These are questions for qualified Egyptian counsel, not legal conclusions. Never
 
 ## 7. Deposit simplification decision — 2026-11-15
 
+**Per-bed room deposit clarification — 2026-11-20:** Owners and authorized company staff may set an optional fixed EGP deposit amount per bed on each room. The amount is multiplied by the number of beds requested; reserving the whole room applies it to every active bed. A null per-bed amount retains the existing property-level deposit rule, and zero explicitly disables deposit for that room. Booking and Rental snapshots preserve the amount and terms as they were when the request was created. This does not authorize electronic collection, custody, deductions or refunds.
+
 The deposit form and API are intentionally simplified to two fields:
 - Required fixed amount in EGP.
 - Optional free-text terms.
