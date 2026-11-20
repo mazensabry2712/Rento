@@ -45,6 +45,14 @@ it('assigns stable sequential room numbers and returns separate A/C and window d
 
     expect($first->json('data.room.id'))->not->toBe($second->json('data.room.id'));
 
+    // Adding or changing room inventory intentionally returns submitted listings to moderation.
+    // Re-approve here because this test is specifically checking the public presentation after review.
+    $property->forceFill([
+        'status' => 'approved',
+        'is_approved' => true,
+        'reviewed_at' => now(),
+    ])->save();
+
     $this->app['auth']->forgetGuards();
 
     $this->getJson('/api/v1/properties/'.$property->id)

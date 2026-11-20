@@ -55,6 +55,14 @@ function createRoomSeatBookingTestRoom($test, User $owner, Property $property, s
         ->assertJsonPath('data.room.has_window', true)
         ->assertJsonPath('data.room.has_balcony', true);
 
+    // The room creation mutation returns a previously submitted property to review.
+    // These booking tests simulate the admin approval step before public booking is allowed.
+    $property->forceFill([
+        'status' => 'approved',
+        'is_approved' => true,
+        'reviewed_at' => now(),
+    ])->save();
+
     return $response->json('data.room');
 }
 
