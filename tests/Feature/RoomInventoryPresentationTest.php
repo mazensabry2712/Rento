@@ -8,7 +8,7 @@ uses(LazilyRefreshDatabase::class);
 
 it('assigns stable sequential room numbers and returns separate A/C and window details', function (): void {
     $owner = User::factory()->owner()->create();
-    $property = Property::factory()->create(['user_id' => $owner->id]);
+    $property = Property::factory()->create(['user_id' => $owner->id, 'is_hidden' => false]);
     $token = $owner->createToken('room-inventory-test')->plainTextToken;
     $endpoint = '/api/v1/owner/properties/'.$property->id.'/rooms';
 
@@ -47,13 +47,15 @@ it('assigns stable sequential room numbers and returns separate A/C and window d
 
     // Adding or changing room inventory intentionally returns submitted listings to moderation.
     // Re-approve here because this test is specifically checking the public presentation after review.
-    $property->forceFill([
+    $property->refresh()->forceFill([
         'status' => 'approved',
         'is_approved' => true,
+        'is_hidden' => false,
         'reviewed_at' => now(),
     ])->save();
 
     $this->app['auth']->forgetGuards();
+    $this->flushHeaders(); // Public property details must be requested as a guest, not by its owner.
 
     $this->getJson('/api/v1/properties/'.$property->id)
         ->assertOk()

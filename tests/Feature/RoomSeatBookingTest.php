@@ -28,6 +28,7 @@ function roomSeatBookingTestProperty(User $owner, string $housingType = 'boys'):
         'submitted_at' => now(),
         'reviewed_at' => now(),
         'availability_status' => 'available',
+        'is_hidden' => false,
     ]);
 }
 
@@ -57,11 +58,21 @@ function createRoomSeatBookingTestRoom($test, User $owner, Property $property, s
 
     // The room creation mutation returns a previously submitted property to review.
     // These booking tests simulate the admin approval step before public booking is allowed.
-    $property->forceFill([
+    // Refresh first: the room API changed the database row, while this model instance is stale.
+    $property->refresh()->forceFill([
         'status' => 'approved',
         'is_approved' => true,
+        'is_hidden' => false,
         'reviewed_at' => now(),
     ])->save();
+
+    $test->assertDatabaseHas('properties', [
+        'id' => $property->id,
+        'status' => 'approved',
+        'is_approved' => true,
+        'availability_status' => 'available',
+        'is_hidden' => false,
+    ]);
 
     return $response->json('data.room');
 }
@@ -76,6 +87,9 @@ it('creates numbered individual beds and shows their availability and room disco
         ->and(collect($room['beds'])->every(fn (array $bed): bool => $bed['is_available']))->toBeTrue();
 
     $this->assertDatabaseCount('property_room_beds', 3);
+
+    $this->app['auth']->forgetGuards();
+    $this->flushHeaders(); // Public property details must be requested as a guest.
 
     $this->getJson('/api/v1/properties/'.$property->id)
         ->assertOk()
