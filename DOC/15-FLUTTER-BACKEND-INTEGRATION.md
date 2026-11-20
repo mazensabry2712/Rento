@@ -97,3 +97,55 @@ Device token: fcm_token.
 
 ## Contract Changes
 كل تغيير في key/type/nullability/validation/enum/pagination/media response يحدث في DOC/09 وDOC/18 ويبلغ به الطرف الآخر قبل الدمج.
+
+## 2026-11-20 — Flutter room-bed selection contract
+
+The mobile app may now show every active room's physical bed inventory and let the requester choose specific beds or reserve a whole room. This is an additive API contract; preserve the older room booking payload during the mobile rollout.
+
+### Load room inventory
+
+Use the existing property-detail request:
+
+`GET /api/v1/properties/{id}`
+
+For each active `rooms[]` entry, read:
+- `id`, `room_number`, `name`, `pricing_unit`, `monthly_price`, `bed_price`, `beds_count`.
+- `beds[]`: `id`, `bed_number`, `status` and `is_available`.
+- `whole_room`: base price, discount percentage, discount amount and final price.
+- `available_beds`, `reserved_beds`, and the room facilities.
+
+There is no separate endpoint to fetch one room's beds; the stable bed ID returned in property details is sent back when creating the booking.
+
+### Create a selected-bed request
+
+`POST /api/v1/bookings` JSON:
+```json
+{
+  "property_id": 150,
+  "room_id": 25,
+  "booking_mode": "bed",
+  "bed_ids": [101]
+}
+```
+
+Allow selecting one or more available bed IDs (up to 50). Disable beds where `is_available=false`. The server remains authoritative: availability can change after the detail response, so handle HTTP 422 by refreshing property details and asking the user to select again.
+
+### Create an exclusive whole-room request
+
+```json
+{
+  "property_id": 150,
+  "room_id": 25,
+  "booking_mode": "whole_room"
+}
+```
+
+Show the returned `whole_room.final_price` as the preview amount. The server calculates and snapshots the price; never calculate or submit a trusted final price from Flutter.
+
+### Backward compatibility
+
+Existing app builds may continue sending `property_id`, `room_id` and `beds_count` without `booking_mode` or `bed_ids`. The server assigns available beds automatically for `pricing_unit=bed`, and treats a `pricing_unit=room` request as a whole-room booking. Keep both paths working until the supported Flutter versions have adopted explicit bed selection.
+
+### History and audience
+
+Booking list/detail responses include `booking_mode`, selected bed IDs/numbers, room information and the stored `rent` snapshot when available. Student-housing boys/girls restrictions remain server-enforced; client-side hiding is only a usability aid, not authorization.
