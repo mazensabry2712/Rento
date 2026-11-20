@@ -242,6 +242,7 @@ class CompanyAuthController extends Controller
             'name' => $company->name,
             'slug' => $company->slug,
             'membership_id' => $membership->id,
+            'user_id' => $user->id,
             'capabilities' => $capabilities,
         ];
     }
