@@ -59,3 +59,19 @@ Support attachments are stored privately. A guest has no account-owned ticket hi
 
 - **12 - Kashier Payment Monitoring**: run request 01 with the Admin token. If payment records exist, it saves the first ID in `payment_id`; run request 02 to inspect the payment and webhook-event records. This is a read-only Admin inspection flow. It does not create sessions, collect money or issue refunds.
 - **13 - Broker Commission Offer Review**: requires the approved Broker token from `01 - Owner Account Approval Cycle / 13 - Broker Login After Approval` and the Admin token. Run requests 01–03 to submit a 17.5% offer, approve it, and confirm `broker_commission_offer_approved`. Then run requests 04–06 to submit a second offer, reject it with a reason, and confirm `broker_commission_offer_rejected`. The two decisions use different offer IDs. Both notifications are in-app; FCM is queued only if configured. Approval remains case-specific and does not create a payable ledger entry or payment.
+
+
+## Room seat and whole-room booking
+
+The collection folder **14 - Room Seat & Whole-Room Booking** covers the new physical-bed API.
+
+1. Use an approved owner token and set `property_id` to an approved, available property.
+2. Run **01 - Owner List Rooms And Beds** to inspect existing room inventory. Or run **02 - Owner Create Room With Whole-Room Discount** to create a test room; copy its returned room ID and bed IDs.
+3. Run **03 - Student Get Property And Bed Availability**. Copy an available `rooms[].id` to `room_id` and one available `rooms[].beds[].id` to `room_bed_id`.
+4. Run **04 - Student Request Specific Bed** with the approved Student token. The request uses `booking_mode=bed` and explicit `bed_ids[]`.
+5. Use a separate free room for **05 - Student Request Entire Room**. A whole-room request reserves every active bed and applies the owner-configured percentage only when the room uses `pricing_unit=bed`.
+6. Run **06 - Owner List Pending Seat Bookings**, then approve the bed booking with **07** or reject the whole-room booking with **08**. A pending request already reserves its selected beds, so do not try to reuse the same bed in another active booking.
+
+Collection variables to set/capture: `property_id`, `room_id`, `room_bed_id`, `seat_booking_id` and `whole_room_booking_id`. If a request returns HTTP 422 because a bed was reserved by another pending request, refresh the property details and choose a different available bed.
+
+Legacy clients can still send `room_id` and `beds_count` without `booking_mode` or `bed_ids`; the backend automatically allocates beds for per-bed rooms. This folder tests the explicit new contract.
