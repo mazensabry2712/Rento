@@ -486,7 +486,7 @@ Deposit defaults to one applicable monthly rent. An explicitly supplied `deposit
 | GET | `/api/v1/owner/dashboard` | Returns `tabs: [my_listings, statistics]`, counts, pending requests, unique students with approved bookings and occupancy |
 | GET | `/api/v1/owner/dashboard/properties?filter=...` | Filters: `all`, `student_housing`, `hidden`, `pending_review`, `rejected` |
 
-Approved booking request counts are not represented as checked-in residents; Rental/check-in workflow does not yet exist.
+An approved Booking request is not itself a checked-in resident. The separate Rental lifecycle now handles renter confirmation and mutually confirmed check-in/check-out handovers; occupancy is released only after confirmed check-out. See the Rental lifecycle and handover sections below for the distinct status transitions.
 
 ### Support and public contact
 
