@@ -14,7 +14,7 @@
 | [28 — Business Decisions](28-BUSINESS-DECISIONS.md) | القرارات المعتمدة والأسئلة التي تمنع تنفيذ بعض المزايا |
 | [29 — Definition of Done](29-DEFINITION-OF-DONE.md) | معايير الاستلام والاختبار والنشر |
 | [30 — Launch Readiness & Go/No-Go](30-LAUNCH-READINESS-AND-GO-NO-GO.md) | شروط الإطلاق التجاري والـ Go/No-Go والأدلة المطلوبة |
-| [31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md) | المواصفة ومصفوفة الصلاحيات وسجل تنفيذ أول Backend Foundation ومراحل الاستكمال |
+| [31 — Company Workspace Control Matrix](31-COMPANY-WORKSPACE-CONTROL-MATRIX.md) | المواصفة ومصفوفة الصلاحيات وحالة واجهات Workspace والنواقص التشغيلية |
 | [32 — Company & Platform Release Runbook](32-COMPANY-PLATFORM-RELEASE-RUNBOOK.md) | أوامر التحقق المحلي وMySQL، بروفة Staging، اختبارات الأدوار، النسخ الاحتياطي وخطة Rollback وبوابات Go/No-Go |
 
 **ترتيب القراءة:** 23 → 24 → 25 → 26/27 → 28 → 29. وقبل أي تنفيذ لنظام الشركات، اقرأ DOC/31 واحسم Approval Checklist فيه.
@@ -23,15 +23,14 @@
 
 - Repository: `mazensabry2712/Rento`
 - Branch: `main`
-- Latest reviewed code baseline: `22c52215310dee1fb56cc43514ed677dd2613872`; documentation status is refreshed in following main commits.
-- All ongoing implementation work continues directly on `main`.
-- All ongoing implementation work continues directly on `main`.
+- Latest reviewed source baseline: `74f11031b28e9991c0f166910ac407c77c8db70e` (`Add seat-level room booking and whole-room discounts`).
+- Documentation-only follow-up commits update DOC files on `main`; they do not change the source baseline or establish test/deployment success.
 - Backend: Laravel 13 / PHP `^8.3`
 - API: REST JSON under `/api/v1`
 - Admin: Laravel Blade + Vite + TypeScript under `/admin`
 - Client: Flutter app is an existing API consumer; maintain compatibility and do not rebuild it as part of the Backend/Admin plan.
 
-The master documents are the current source of truth for roadmap, implementation status, package inventory and open business decisions. Company Workspace and Platform control now include the central company lifecycle, limited Platform Staff roles, delegated Company Staff, membership token revocation, property/booking operations, settings/audit and responsive dashboard slices. See DOC/24 and DOC/31 for exact scope and release gates. The MySQL 8.4 CI job is configured but the latest jobs could not allocate a GitHub Runner; do not read historical green CI snapshots as verification of the newest commits. Older phase notes below are retained as detailed history/reference and may contain historical snapshots.
+The master documents are the current source of truth for roadmap, implementation status, package inventory and open business decisions. The current Company Workspace web app has staff, property, booking, settings and audit pages, but no home dashboard summary, room/bed UI, viewing UI, rental/handover UI, finance UI or messaging UI. Company room/viewing/rental APIs exist in part; API availability is not UI completion. Owner dashboard APIs exist but there is no separate Owner web dashboard route. The legacy Admin Dashboard is a separate, implemented interface. See DOC/24 and DOC/31 for exact gaps and release gates. Seat-level booking code is merged on main, but local/Pest/Pint/MySQL/Flutter/Staging/Production verification is not established; the new seat migration is not confirmed on Production. Older phase notes below are retained as detailed history/reference and may contain historical snapshots.
 
 ## Existing product and contract documents
 
