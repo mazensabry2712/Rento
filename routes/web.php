@@ -16,6 +16,14 @@ Route::prefix('company')->name('company.')->group(function (): void {
         ->name('workspace');
 });
 
+
+Route::prefix('owner')->name('owner.')->group(function (): void {
+    Route::get('/', fn () => view('owner.app'))->name('dashboard');
+    Route::get('/{path}', fn () => view('owner.app'))
+        ->where('path', '.*')
+        ->name('app');
+});
+
 Route::get('/a/{id}', [DeepLinkController::class, 'property'])
     ->whereNumber('id')
     ->name('deep-link.property');
