@@ -841,7 +841,6 @@ function openCreatePropertyDialog(): void {
                 const payload: Record<string, unknown> = {
                     title: String(values.get('title')).trim(),
                     monthly_price: Number(values.get('monthly_price')),
-                    deposit: { amount: Number(values.get('deposit_amount') ?? 0) || null },
                     floor_number: Number(values.get('floor_number')),
                     rooms_count: Number(values.get('rooms_count')),
                     bathrooms_count: Number(values.get('bathrooms_count')),
@@ -855,6 +854,8 @@ function openCreatePropertyDialog(): void {
                     has_elevator: String(values.get('has_elevator') ?? '') === '' ? null : String(values.get('has_elevator')) === '1',
                     notes: String(values.get('notes') ?? '').trim() || null,
                 };
+                const depositAmount = Number(values.get('deposit_amount') ?? 0);
+                if (depositAmount > 0) payload.deposit = { amount: depositAmount };
                 if (propertyType === 'student') {
                     payload.capacity = Number(values.get('capacity'));
                     payload.housing_type = String(values.get('housing_type'));
