@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'monthly_price',
     'pricing_unit',
     'beds_count',
+    'whole_room_discount_percent',
     'has_window',
     'has_balcony',
     'has_ac',
@@ -31,6 +33,7 @@ class PropertyRoom extends Model
         return [
             'monthly_price' => 'decimal:2',
             'beds_count' => 'integer',
+            'whole_room_discount_percent' => 'decimal:2',
             'room_number' => 'integer',
             'has_window' => 'boolean',
             'has_balcony' => 'boolean',
