@@ -196,7 +196,7 @@ async function api<T = any>(path: string, options: RequestInit = {}): Promise<Ap
         const validation = (payload as any)?.errors
             ? Object.values((payload as any).errors).flat()[0] : undefined;
         const message = validation ?? payload?.message ?? 'تعذر تنفيذ الطلب.';
-        if (response.status === 401) {
+        if (response.status === 401 && token()) {
             sessionStorage.removeItem(tokenKey);
             renderLogin('انتهت الجلسة. سجّل الدخول مرة أخرى.');
         }
