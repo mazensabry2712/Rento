@@ -158,6 +158,7 @@ class PropertyResource extends JsonResource
             }),
             'rooms' => $this->whenLoaded('rooms', fn (): array => $this->rooms->where('is_active', true)->map(function ($room) use ($request): array {
                 $occupiedBeds = (int) ($room->approved_booked_beds_count ?? 0);
+                $reservedBeds = (int) ($room->reserved_booked_beds_count ?? 0);
 
                 $bedPrice = $room->pricing_unit === 'bed' ? (float) $room->monthly_price : null;
                 $wholeRoomBasePrice = $bedPrice !== null
@@ -187,7 +188,8 @@ class PropertyResource extends JsonResource
                         'is_available' => ! (bool) $bed->is_reserved,
                     ])->values()->all(),
                     'occupied_beds' => $occupiedBeds,
-                    'available_beds' => max(0, (int) $room->beds_count - $occupiedBeds),
+                    'reserved_beds' => $reservedBeds,
+                    'available_beds' => max(0, (int) $room->beds_count - $reservedBeds),
                     'has_window' => $room->has_window,
                     'has_balcony' => $room->has_balcony,
                     'has_ac' => $room->has_ac,
