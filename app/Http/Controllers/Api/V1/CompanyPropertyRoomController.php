@@ -251,6 +251,7 @@ class CompanyPropertyRoomController extends Controller
     private function payload(Company $company, Property $property, PropertyRoom $room): array
     {
         $occupiedBeds = (int) ($room->approved_booked_beds_count ?? 0);
+        $reservedBeds = (int) ($room->reserved_booked_beds_count ?? 0);
 
         $bedPrice = $room->pricing_unit === 'bed' ? (float) $room->monthly_price : null;
         $wholeRoomBasePrice = $bedPrice !== null
