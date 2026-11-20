@@ -35,8 +35,7 @@ class CompanyPropertyRoomController extends Controller
             ->where('company_id', $company->id)
             ->findOrFail($property);
 
-        $rooms = $record->rooms()
-            ->with('photos')
+        $rooms = $this->roomQuery($company, $record->id)
             ->get()
             ->map(fn (PropertyRoom $room): array => $this->payload($company, $record, $room))
             ->values();
