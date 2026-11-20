@@ -97,7 +97,7 @@ return new class extends Migration
                 'property_rooms.pricing_unit',
             ])
             ->orderBy('bookings.id')
-            ->chunk(100, function ($bookings): void {
+            ->chunkById(100, function ($bookings): void {
                 foreach ($bookings as $booking) {
                     $seats = DB::table('property_room_beds')
                         ->where('property_room_id', $booking->room_id)
@@ -139,7 +139,7 @@ return new class extends Migration
                         'booking_mode' => $isWholeRoom ? 'whole_room' : 'bed',
                     ]);
                 }
-            });
+            }, 'bookings.id', 'id');
     }
 
     public function down(): void
