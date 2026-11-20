@@ -924,6 +924,8 @@ Create/update fields:
 - `pricing_unit`: `bed` or `room`.
 - `beds_count`: integer 1–50.
 - `whole_room_discount_percent`: optional numeric 0–100; applied only to an entire-room reservation when `pricing_unit=bed`.
+- `deposit_per_bed_amount`: optional nullable EGP amount, numeric 0–99,999,999 with up to 2 decimals. It is applied separately to each bed included in a booking. `null` keeps the property-level deposit rule; `0` explicitly sets no deposit for this room.
+- `deposit_per_bed_terms`: optional nullable text up to 2,000 characters. When set, it overrides the property's deposit terms for bookings from this room.
 - Room facilities: `has_window`, `has_balcony`, `has_ac`, `has_fan`, `has_private_bathroom`, `has_desk`, `has_wardrobe`; plus `is_active` and optional `notes`.
 
 ### Room management — company workspace
@@ -981,6 +983,7 @@ Each active room in `PropertyResource.rooms[]` and owner/company room payloads i
 - `whole_room.base_price`, `whole_room.discount_percent`, `whole_room.discount_amount`, `whole_room.final_price`.
 - `beds_count`, `beds[]` with `id`, `bed_number`, `status=available|reserved`, `is_available`.
 - `occupied_beds`, `reserved_beds`, `available_beds`, room facilities, active flag and notes. The company room payload currently exposes the corresponding data shape; see the Workspace verification note in DOC/31 for a known eager-loading gap in its list action.
+- `deposit.per_bed_amount`, `deposit.currency=EGP`, `deposit.terms` and `deposit.is_configured` are returned in room details, owner/company room endpoints and public property details.
 
 Booking resources expose `booking_mode`, selected `beds[]` with IDs and bed numbers, `room`, and the immutable `rent` snapshot when those relations are loaded. The rent snapshot records `amount`, `base_amount`, `currency`, `pricing_unit`, `unit_price`, `beds_count`, `room_id`, `room_number`, `room_name`, `bed_numbers`, `discount_percent` and `discount_amount`.
 
@@ -992,6 +995,7 @@ Booking resources expose `booking_mode`, selected `beds[]` with IDs and bed numb
 - For `pricing_unit=bed`, whole-room base price = per-bed price × active bed count; the configured percentage discount is applied to that base.
 - For `pricing_unit=room`, `monthly_price` is already the full-room price and the whole-room discount is zero.
 - The server snapshots the final rent and discount at booking time; later room price/discount changes must not rewrite an existing booking snapshot.
+- If a room has `deposit_per_bed_amount` set, the booking deposit is `per_bed_amount × beds_count`; this applies to individually selected beds and whole-room bookings (all active beds). The booking response includes `deposit.amount` as the total plus `basis=per_bed`, `per_bed_amount`, `beds_count` and `room_id`. A null per-bed amount falls back to the existing property-level deposit/default-rent behavior. The booking snapshot is immutable after creation.
 - Student-housing eligibility remains enforced server-side: only a Student account with a valid gender may request it, and the gender must match the listing's `housing_type` (`boys` / `girls`). Tenant accounts remain limited to regular tenant listings.
 - Legacy active bookings are backfilled onto concrete beds when the migration can safely map their occupied capacity. If an active legacy booking has no seat mapping, incompatible whole-room/individual-bed choices are blocked until that request is resolved.
 
