@@ -540,9 +540,11 @@ function viewingSlotCard(slot: ViewingSlot, property: PropertyItem | undefined):
         + '<div class="company-record-meta"><span>طلبات نشطة: ' + Number(slot.active_appointments_count ?? 0) + '</span>'
         + '<span>تغييرات معلقة: ' + Number(slot.pending_reschedules_count ?? 0) + '</span>'
         + '<span>' + (slot.is_available ? 'متاح للحجز' : 'غير متاح') + '</span></div>'
-        + (slot.status === 'open' && context?.can('company.bookings.respond')
-            ? '<div class="company-record-actions"><button class="company-button company-button-quiet" data-viewing-action="close-slot" data-slot-id="'
-                + slot.id + '">إغلاق الموعد</button></div>' : '') + '</article>';
+        + (context?.can('company.bookings.respond')
+            ? '<div class="company-record-actions"><button class="company-button company-button-secondary" data-viewing-action="edit-slot" data-slot-id="'
+                + slot.id + '">تعديل الموعد</button>'
+                + (slot.status === 'open' ? '<button class="company-button company-button-quiet" data-viewing-action="close-slot" data-slot-id="'
+                    + slot.id + '">إغلاق الموعد</button>' : '') + '</div>' : '') + '</article>';
 }
 
 function appointmentCard(item: ViewingAppointment): string {
@@ -655,11 +657,53 @@ async function openViewingSlotDialog(): Promise<void> {
     }
 }
 
+function openEditViewingSlotDialog(slot: ViewingSlot): void {
+    if (!context || !context.can('company.bookings.respond')) return;
+    const asLocal = (value: string): string => {
+        const date = new Date(value);
+        const pad = (part: number) => String(part).padStart(2, '0');
+        return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+            + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+    };
+    const dialog = showDialog('تعديل فترة المعاينة',
+        '<div class="company-form-grid"><label>بداية الموعد<input name="starts_at" type="datetime-local" required value="' + e(asLocal(slot.starts_at)) + '"></label>'
+        + '<label>نهاية الموعد<input name="ends_at" type="datetime-local" required value="' + e(asLocal(slot.ends_at)) + '"></label></div>'
+        + '<label>الحالة<select name="status"><option value="open" ' + (slot.status === 'open' ? 'selected' : '') + '>مفتوح</option>'
+        + '<option value="closed" ' + (slot.status === 'closed' ? 'selected' : '') + '>مغلق</option></select></label>',
+        'حفظ التعديل');
+    dialog.querySelector<HTMLFormElement>('form')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = event.currentTarget as HTMLFormElement;
+        if (!form.reportValidity()) return;
+        const values = new FormData(form);
+        try {
+            await context?.request(workspacePath() + '/viewing-slots/' + slot.id, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    starts_at: new Date(String(values.get('starts_at'))).toISOString(),
+                    ends_at: new Date(String(values.get('ends_at'))).toISOString(),
+                    status: String(values.get('status') ?? 'open'),
+                }),
+            });
+            dialog.close();
+            context?.notice('تم تحديث فترة المعاينة.');
+            await loadViewings();
+        } catch (error) {
+            const place = form.querySelector<HTMLElement>('.company-dialog-error');
+            if (place) { place.textContent = error instanceof Error ? error.message : 'تعذر تحديث الموعد.'; place.hidden = false; }
+        }
+    });
+}
+
 async function viewingAction(action: string, appointmentId: number, rescheduleId?: number, slotId?: number): Promise<void> {
     if (!context) return;
     let path = '';
     let method = 'POST';
-    if (action === 'close-slot' && slotId) {
+    if (action === 'edit-slot' && slotId) {
+        const slot = currentViewingSlots.find(item => item.id === slotId);
+        if (slot) openEditViewingSlotDialog(slot);
+        return;
+    } else if (action === 'close-slot' && slotId) {
         path = workspacePath() + '/viewing-slots/' + slotId;
         method = 'DELETE';
     } else if (['approve', 'reject', 'cancel', 'complete'].includes(action)) {
