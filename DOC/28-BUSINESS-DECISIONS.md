@@ -197,7 +197,7 @@ Provider selection remains approved (BD-40..BD-42). The following additional dec
 ### Status of latest requested scope
 
 - Approved as requirements to design: guest browsing, Google sign-in, profile completion, private ID uploads, student education fields, optional contact numbers, per-room details/media, owner two-tab dashboard, support and public social links, Kashier as selected provider.
-- Not yet approved for implementation: religion and religious listing preference, final deposit-offer mechanics, exact release-one payable amount/trigger, release-two percentage coexistence, room/bed reservation semantics, gender eligibility policy details, guest support-ticket rules and exact-address disclosure.
+- Not yet approved for implementation: religion and religious listing preference, exact release-one payable amount/trigger, release-two percentage coexistence, room/bed reservation semantics, gender eligibility policy details, guest support-ticket rules and exact-address disclosure.
 - No item in this new brief should be marked implemented until code, migrations, tests, API contract and environment checks exist.
 
 
