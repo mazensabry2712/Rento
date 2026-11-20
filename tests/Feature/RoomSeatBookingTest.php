@@ -1,9 +1,9 @@
 <?php
 
-use App\\Models\\Property;
-use App\\Models\\PropertyRoomBed;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\LazilyRefreshDatabase;
+use App\Models\Property;
+use App\Models\PropertyRoomBed;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
 uses(LazilyRefreshDatabase::class);
 
