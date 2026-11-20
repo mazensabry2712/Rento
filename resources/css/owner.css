@@ -447,3 +447,35 @@
     .owner-dialog-body { padding: 13px; }
     .owner-dialog > header, .owner-dialog-form > footer { padding: 11px 13px; }
 }
+
+
+.owner-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+}
+.owner-photo-card {
+    overflow: hidden;
+    border: 1px solid var(--owner-border);
+    border-radius: 9px;
+    background: #FFF;
+}
+.owner-photo-card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background: var(--owner-subtle);
+}
+.owner-photo-card > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    padding: 7px;
+}
+.owner-photo-card strong { font-size: 9px; }
+.owner-photo-card .owner-button { min-height: 28px; padding: 4px 7px; font-size: 9px; }
+@media (max-width: 500px) {
+    .owner-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
