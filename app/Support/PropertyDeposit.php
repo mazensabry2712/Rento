@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Property;
+use App\Models\PropertyRoom;
 
 final class PropertyDeposit
 {
@@ -48,7 +49,7 @@ final class PropertyDeposit
         $amount = $snapshot['amount'] ?? null;
         $terms = $snapshot['terms'] ?? null;
 
-        return [
+        $normalized = [
             'amount' => is_numeric($amount) ? round((float) $amount, 2) : null,
             'currency' => 'EGP',
             'terms' => is_string($terms) && trim($terms) !== ''
@@ -56,6 +57,17 @@ final class PropertyDeposit
                 : null,
             'is_offer' => (bool) ($snapshot['is_offer'] ?? false),
         ];
+
+        if (($snapshot['basis'] ?? null) === 'per_bed') {
+            $normalized['basis'] = 'per_bed';
+            $normalized['per_bed_amount'] = is_numeric($snapshot['per_bed_amount'] ?? null)
+                ? round((float) $snapshot['per_bed_amount'], 2)
+                : null;
+            $normalized['beds_count'] = max(0, (int) ($snapshot['beds_count'] ?? 0));
+            $normalized['room_id'] = isset($snapshot['room_id']) ? (int) $snapshot['room_id'] : null;
+        }
+
+        return $normalized;
     }
 
     /**
@@ -73,5 +85,47 @@ final class PropertyDeposit
             'terms' => $property->deposit_terms,
             'is_offer' => (bool) $property->deposit_is_offer,
         ];
+    }
+
+    /**
+     * Snapshot the deposit selected for a room booking. A configured per-bed
+     * amount replaces the property-level amount and is multiplied by the
+     * concrete number of beds attached to this booking.
+     *
+     * @return array<string, mixed>
+     */
+    public static function forRoomBooking(
+        Property $property,
+        PropertyRoom $room,
+        int $bedsCount,
+        ?float $defaultRentAmount = null,
+    ): array {
+        $bedsCount = max(1, $bedsCount);
+        $perBedAmount = $room->deposit_per_bed_amount;
+
+        if ($perBedAmount !== null) {
+            $perBedAmount = round((float) $perBedAmount, 2);
+
+            return [
+                'amount' => round($perBedAmount * $bedsCount, 2),
+                'currency' => 'EGP',
+                'terms' => filled($room->deposit_per_bed_terms)
+                    ? trim((string) $room->deposit_per_bed_terms)
+                    : $property->deposit_terms,
+                'is_offer' => true,
+                'basis' => 'per_bed',
+                'per_bed_amount' => $perBedAmount,
+                'beds_count' => $bedsCount,
+                'room_id' => $room->id,
+            ];
+        }
+
+        $snapshot = self::snapshot($property, $defaultRentAmount);
+
+        if (filled($room->deposit_per_bed_terms)) {
+            $snapshot['terms'] = trim((string) $room->deposit_per_bed_terms);
+        }
+
+        return $snapshot;
     }
 }
