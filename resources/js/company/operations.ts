@@ -454,10 +454,17 @@ function openRoomDialog(room?: RoomItem): void {
         '<input type="hidden" name="room_id" value="' + (room?.id ?? '') + '">'
         + roomForm(room), room ? 'حفظ التعديلات' : 'إضافة الغرفة');
     const form = dialog.querySelector<HTMLFormElement>('form');
-    form?.querySelector<HTMLSelectElement>('[name="pricing_unit"]')?.addEventListener('change', event => {
-        const select = event.currentTarget as HTMLSelectElement;
-        const discount = form.querySelector<HTMLInputElement>('[data-discount-input]');
-        if (discount) discount.disabled = select.value !== 'bed';
+    const pricing = form?.querySelector<HTMLSelectElement>('[name="pricing_unit"]');
+    const discount = form?.querySelector<HTMLInputElement>('[data-discount-input]');
+    const syncDiscountState = (): void => {
+        if (pricing && discount) discount.disabled = pricing.value !== 'bed';
+    };
+    pricing?.addEventListener('change', syncDiscountState);
+    syncDiscountState();
+    form?.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        void saveRoom(form);
     });
 }
 
@@ -1019,13 +1026,4 @@ export function mountCompanyOperations(ctx: OperationsContext): void {
         }
     });
 
-    ctx.root.addEventListener('submit', event => {
-        const target = event.target;
-        if (!(target instanceof HTMLFormElement)) return;
-        if (target.closest('#company-operations-dialog') && target.querySelector('[name="room_id"]')) {
-            event.preventDefault();
-            if (!target.reportValidity()) return;
-            void saveRoom(target);
-        }
-    });
 }
