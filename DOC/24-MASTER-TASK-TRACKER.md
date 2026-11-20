@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
-**Snapshot date:** 2026-11-18  
-**Main code implementation baseline:** `a5bec44a93d6c0eb80daf0fe278e4faac2066f3e` on `main`. The owner verified the production deployment at `8efbbd5e58f5b0759d8d6773077dc2965d6cbe24` (2026-11-18): all 12 pending migrations ran, website and published Admin asset returned HTTP 200, protected Rental/Admin Viewing APIs returned HTTP 401 unauthenticated, and no migrations remained pending. Subsequent commits added the precise Google Sign-In Flutter contract, corrected the Google onboarding completion message for tenants, and added Google authentication feature tests. The GitHub Actions runs `44273807789` (attempts 1–2), `44274311098` (attempts 1–2), and current-head run `44274743624` all failed before runner allocation (`runner_id=0`, zero steps in both SQLite and MySQL jobs); this is infrastructure failure, not a test result. The owner's last full local suite result was 372 tests / 2,520 assertions on `8efbbd5`; it does not cover the later Google changes.
+**Snapshot date:** 2026-11-20  
+**Main code implementation baseline:** `74f11031b28e9991c0f166910ac407c77c8db70e` on `main` (PR #29: seat-level room booking and whole-room discounts). This is a source baseline only. Current-head workflow lookup returned no PR-triggered workflow runs for this commit; no successful local Pest/Pint/build or MySQL verification has been reported for it. The owner previously verified Production at `fe7276d8c4e293c9806e4fcb027a6be764684d00` and ran migration `2026_11_20_000001_add_room_numbers_to_property_rooms_table.php`; the new seat-booking migration `2026_11_20_000002_add_room_seat_booking_and_full_room_discount.php` is not confirmed on Production and must not be assumed applied.
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -66,6 +66,7 @@
 
 | ID | Area | What's implemented | Remaining |
 |---|---|---|---|
+| ROOM-BOOKING-01 | Seat-level / whole-room booking | Merged to main in `74f11031`; physical bed inventory, explicit bed IDs, exclusive whole-room reservation, configurable discount, immutable rent snapshot, legacy `beds_count` compatibility and feature-test source | Run targeted/full Pest, Pint, SQLite and MySQL 8.4 migration/tests; review concurrency/backfill behavior; update Flutter UI and verify real client flow; fix Company room-list eager loading; deploy only after fresh backup and release rehearsal |
 | FCM-02 | Real push delivery | HTTP v1 sender and queued dispatch code | Configure service-account credentials securely, keep Queue Worker running, test a real Android/iOS device and invalid-token cleanup |
 | LINK-01 | Deep links | DeepLinkController / route foundation exists | Confirm final domain, fallback behavior, Android App Links, iOS Universal Links and real installed-app routing with Flutter |
 | VIEWING-01 | Viewing appointments | Explicit owner-created slots, public availability, renter requests, owner/company approval, conflict prevention, cancellation, owner-approved rescheduling, completion and Admin read-only queue API | Local tests/Pint/CI pending; Flutter integration/device E2E and product decisions for working hours, advance notice and no-show/cancellation cutoffs remain open |
@@ -84,7 +85,7 @@
 | FIN-03 | Commission entries | Current Admin list is not a complete double-entry/settlement ledger |
 | ADMIN-13 | Fine-grained roles inside legacy Admin | Existing operational Admin pages still use `role:admin`; separate Platform Staff roles now exist for the central company console (Viewer, Operator, Auditor), but a general role builder and granular moderation/support/finance roles are not implemented. |
 | ANALYTICS-01 | Overview metrics | Current dashboard has operational counts/trends; it is not a full owner/business BI layer |
-| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Main now includes central company create/list/status controls; limited Platform Staff management; Company Staff create/list/permission delegation/status; membership-scoped token revocation; Company Property CRUD/media/submission/moderation boundary; Company Booking inbox/response/contact privacy; Company Settings (name/contact only); Company and Platform audit feeds; capability-gated responsive dashboards; and tests for cross-company access and permission escalation. | **Partial — release gates pending:** no generic custom Platform Role Builder, invitation/forced-password lifecycle, mandatory MFA, Primary Owner transfer, ownership-transfer workflow, or booking company snapshot. Local SQLite full suite passed 349 tests / 2,295 assertions on `8f7c54f` before the latest rollback-safety migration/test commits; re-run on latest main. MySQL 8.4, Flutter E2E, Staging rehearsal and Production release are not verified. |
+| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Main includes central company create/list/status controls; limited Platform Staff management; Company Staff create/list/permission delegation/status; membership-scoped token revocation; Company Property CRUD/media/submission; Company Booking inbox/response/contact privacy; Company Settings; Company/Platform audit APIs. The current Company web app exposes staff, properties, bookings, settings and audit pages. Company room, viewing, rental and handover APIs exist, but their complete Workspace UI does not. | **Partial — release gates and UI scope remain:** no Workspace home/dashboard summary, room/bed management UI, viewing management UI, rental/handover UI, finance UI or chat UI. Company room-list GET currently fails to eager-load beds and reservation aggregates (see DOC/31); fix before marking room inventory UI/API integration complete. Also open: generic custom Platform Role Builder, invitation/forced-password lifecycle, mandatory MFA, Primary Owner transfer, ownership-transfer workflow, booking company snapshot, latest-main test run, MySQL 8.4, Flutter E2E, Staging and Production. |
 | SUPPORT-01 | Support tickets | Guest/authenticated intake, categories, Admin-controlled priority/assignment/status/replies, private attachments with server SHA-256 metadata and owner/Admin-scoped downloads; Admin dashboard inbox with filters, pagination, details, attachment downloads, triage/reply form and approved-assignee lookup. | **Partial — operational/client/verification gates pending:** connect Flutter support form/history, define service owner, working hours, SLA and escalation rules, review spam/abuse protection, and run migrations/tests/Pint/Vite/CI plus browser verification. No checks or deployment were run for this additive batch at the owner's request. |
 
 ### Not started / decision required
@@ -507,3 +508,21 @@ Added owner-defined future viewing slots, public availability lookup, Student/Te
 - Commits: `0275f1952c88a07da6e5d18f31d9ad40ba0f75d1` (response-message fix), `33260de435edb8d9d0e7d1b5634020eca111b634` (API contract), `a5bec44a93d6c0eb80daf0fe278e4faac2066f3e` (feature tests).
 - Verification: GitHub Actions runs `44273807789`, `44274311098` and `44274743624`, including rerun attempts 2, failed before runner allocation (`runner_id=0`, `steps=[]`) for both SQLite and MySQL jobs. No Google test has yet executed in CI. Do not mark Google Sign-In Done.
 - Production blocker: Hostinger currently reports `services.google.client_id` missing. The real Web OAuth Client ID must be supplied from the owner's Google Cloud/Firebase project; never substitute a placeholder or commit a secret. Flutter Android OAuth client/SHA configuration and real-device E2E remain pending.
+
+## 27. Room seat booking and whole-room discount — 2026-11-20
+
+Merged to `main` in PR #29 at `74f11031b28e9991c0f166910ac407c77c8db70e` (`Add seat-level room booking and whole-room discounts`).
+
+Implemented in source:
+- Physical selectable beds are stored in `property_room_beds`; exact booking-to-bed assignments are stored in `booking_room_beds`.
+- Room owners can configure `whole_room_discount_percent` (0–100) for rooms priced per bed.
+- Booking requests can send `booking_mode=bed` with `bed_ids[]`, or `booking_mode=whole_room` to reserve every active bed.
+- Pending and approved bookings reserve their selected beds; rejected/cancelled/occupancy-released bookings no longer reserve them.
+- Whole-room rent is calculated and snapshotted by the server. `pricing_unit=room` remains a full-room price with no percentage discount.
+- Legacy clients that omit the new fields retain the `beds_count` automatic-allocation path.
+- Student housing audience checks remain server-enforced.
+- Added `tests/Feature/RoomSeatBookingTest.php`; test source exists but has not been executed successfully in the current environment.
+
+**Status: Partial — operational check pending.** The merge commit is on GitHub `main`; no current-head CI run was returned for this commit, and no local Pest/Pint/build run has been reported. The new migration `2026_11_20_000002_add_room_seat_booking_and_full_room_discount.php` has not been run on Production. Do not release or use the new contract on Production until local migration/tests, MySQL verification, a fresh Production backup, deployment and post-deploy checks are completed.
+
+**Related documentation refreshed:** DOC/08, DOC/09, DOC/15 and DOC/18.
