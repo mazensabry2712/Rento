@@ -238,6 +238,9 @@ class CompanyPropertyRoomController extends Controller
                 'bookings as approved_booked_beds_count' => fn (Builder $bookings) => $bookings
                     ->where('status', 'approved')
                     ->whereNull('occupancy_released_at'),
+                'bookings as reserved_booked_beds_count' => fn (Builder $bookings) => $bookings
+                    ->whereIn('status', ['pending', 'approved'])
+                    ->whereNull('occupancy_released_at'),
             ], 'beds_count')
             ->with(['photos', 'beds', 'property' => fn (Builder $query) => $query->where('company_id', $company->id)]);
     }
