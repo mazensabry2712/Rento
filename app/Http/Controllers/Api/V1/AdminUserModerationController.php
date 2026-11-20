@@ -228,30 +228,29 @@ class AdminUserModerationController extends Controller
             ->where('role', '!=', UserRole::Admin->value)
             ->findOrFail($user);
 
-        if ($target->status === 'blocked') {
-            return response()->json([
-                'success' => false,
-                'message' => 'This account is already blocked.',
-            ], Response::HTTP_CONFLICT);
-        }
-
+        $alreadyBlocked = $target->status === 'blocked';
         $reason = $request->validated('reason');
 
         $target->forceFill([
             'status' => 'blocked',
-            'status_changed_by_admin_id' => $request->user()->id,
-            'status_changed_at' => now(),
+            'status_changed_by_admin_id' => $alreadyBlocked
+                ? $target->status_changed_by_admin_id
+                : $request->user()->id,
+            'status_changed_at' => $alreadyBlocked
+                ? $target->status_changed_at
+                : now(),
             'blocked_reason' => $reason,
         ])->save();
 
-        // Revoke all existing sessions immediately; blocked accounts cannot reuse old tokens.
-        $target->tokens()->delete();
+        // Revoke sessions only on the initial block; editing its reason must not
+        // disturb an account that is already blocked.
 
         app(NotificationDispatcher::class)->send(
             $target,
             'account_blocked',
-            'تم إيقاف حسابك في RENTO',
-            'تم إيقاف حسابك. السبب: '.$reason.' يرجى التواصل مع الدعم لمزيد من التفاصيل.',
+            $alreadyBlocked ? 'تم تحديث سبب إيقاف حسابك في RENTO' : 'تم إيقاف حسابك في RENTO',
+            ($alreadyBlocked ? 'تم تحديث سبب إيقاف حسابك. السبب: ' : 'تم إيقاف حسابك. السبب: ')
+                .$reason.' يرجى التواصل مع الدعم لمزيد من التفاصيل.',
             [
                 'user_id' => (string) $target->id,
                 'blocked_reason' => $reason,
@@ -260,7 +259,9 @@ class AdminUserModerationController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'User account blocked successfully.',
+            'message' => $alreadyBlocked
+                ? 'User account block reason updated successfully.'
+                : 'User account blocked successfully.',
             'data' => [
                 'blocked_reason' => $reason,
                 'reason' => $reason,
