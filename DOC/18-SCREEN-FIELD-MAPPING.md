@@ -400,3 +400,27 @@ Rental screens must keep Booking and Rental as separate records. After an approv
 - Admin sees read-only rental/handover history and can download private handover photos through the Admin-protected endpoint. Company screens use the matching workspace routes and permissions.
 
 Handover checklist keys are API fields; clients should display localized labels rather than exposing raw keys. Photos are uploaded separately after creating the handover and remain private. The API allows at most 10 photos per handover, in batches of up to 5 images, each up to 10 MB. The API exposes SHA-256 for integrity review. A damage flag is evidence only; it does not calculate or deduct a deposit.
+
+## 2026-11-20 — Room seat selection / whole-room booking field mapping
+
+| Screen / concept | API field | Database source | Notes |
+|---|---|---|---|
+| Property detail — room ID | `rooms[].id` | `property_rooms.id` | Send as `room_id` when creating a booking |
+| Room number | `rooms[].room_number` | `property_rooms.room_number` | Display identifier |
+| Pricing mode | `rooms[].pricing_unit` | `property_rooms.pricing_unit` | `bed` or `room` |
+| Per-bed price | `rooms[].bed_price` | `property_rooms.monthly_price` when pricing_unit=bed | Null for room-priced inventory |
+| Whole-room discount | `rooms[].whole_room.discount_percent` | `property_rooms.whole_room_discount_percent` | Percentage only applies to bed-priced rooms |
+| Whole-room final price | `rooms[].whole_room.final_price` | Computed by Backend | Display only; server recalculates and snapshots |
+| Total physical beds | `rooms[].beds_count` | `property_rooms.beds_count` | Active configured capacity |
+| Selectable bed identifier | `rooms[].beds[].id` | `property_room_beds.id` | Send in `bed_ids[]`; never derive this ID from bed_number |
+| Visible bed number | `rooms[].beds[].bed_number` | `property_room_beds.bed_number` | Human-readable label |
+| Bed state | `rooms[].beds[].status` | Derived from pending/approved active bookings | `available` / `reserved` |
+| Bed can be selected | `rooms[].beds[].is_available` | Derived by Backend | Boolean |
+| Available count | `rooms[].available_beds` | Derived by Backend | Counts unreserved active beds |
+| Reserved count | `rooms[].reserved_beds` | Derived by Backend | Includes pending and approved active bookings |
+| Approved occupied count | `rooms[].occupied_beds` | Derived by Backend | Approved bookings only |
+| Booking mode | `booking_mode` | `bookings.booking_mode` | `bed` / `whole_room`; null for legacy property-level |
+| Selected beds on booking | `beds[].id`, `beds[].bed_number` | `booking_room_beds` + `property_room_beds` | Booking detail/history |
+| Rent snapshot | `rent.amount`, `rent.base_amount`, `rent.discount_percent`, `rent.discount_amount`, `rent.bed_numbers` | `bookings.rent_snapshot` | Immutable booking-time calculation |
+
+**Request mapping:** `booking_mode=bed` requires `bed_ids[]`; `booking_mode=whole_room` prohibits `bed_ids`. Both require `property_id` and `room_id`. Legacy clients may omit `booking_mode` and continue to use `beds_count` for automatic seat assignment.
