@@ -36,6 +36,11 @@ class CompanyBookingResource extends JsonResource
         return [
             'id' => $this->id,
             'status' => $this->status,
+            'booking_mode' => $this->booking_mode,
+            'beds' => $this->beds->map(fn ($bed): array => [
+                'id' => $bed->id,
+                'bed_number' => (int) $bed->bed_number,
+            ])->values()->all(),
             'room' => $this->room ? [
                 'id' => $this->room->id,
                 'room_number' => (int) $this->room->room_number,
