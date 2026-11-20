@@ -194,3 +194,31 @@ it('keeps student boys and girls housing separated when a student chooses a bed 
 
     $this->assertDatabaseCount('bookings', 0);
 });
+
+
+it('keeps legacy beds_count booking clients working by assigning available seat IDs automatically', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner);
+    $room = createRoomSeatBookingTestRoom($this, $owner, $property);
+    $student = User::factory()->student()->create(['gender' => 'male']);
+
+    $response = $this->withToken(roomSeatBookingTestToken($student))
+        ->postJson('/api/v1/bookings', [
+            'property_id' => $property->id,
+            'room_id' => $room['id'],
+            'beds_count' => 2,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.booking.booking_mode', 'bed')
+        ->assertJsonPath('data.booking.beds_count', 2)
+        ->assertJsonPath('data.booking.beds.0.bed_number', 1)
+        ->assertJsonPath('data.booking.beds.1.bed_number', 2)
+        ->assertJsonPath('data.booking.rent.amount', 2000);
+
+    $this->assertDatabaseCount('booking_room_beds', 2);
+    $this->assertDatabaseHas('bookings', [
+        'id' => $response->json('data.booking.id'),
+        'booking_mode' => 'bed',
+        'beds_count' => 2,
+    ]);
+});
