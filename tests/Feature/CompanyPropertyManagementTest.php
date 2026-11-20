@@ -415,8 +415,6 @@ it('returns company property action capabilities for staff without staff-list pe
         ->assertJsonPath('capabilities.properties_submit', false);
 });
 
-
-
 it('returns physical room beds and reservation aggregates from the company room list', function (): void {
     $company = createRentoCompanyForPropertyTest($this, 'company-room-seat-list');
     $manager = User::query()

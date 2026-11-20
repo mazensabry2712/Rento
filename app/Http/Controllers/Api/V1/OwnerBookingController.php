@@ -101,7 +101,7 @@ class OwnerBookingController extends Controller
                 $alreadyApprovedForRequester = $property->bookings()
                     ->where('tenant_id', $booking->tenant_id)
                     ->where('status', 'approved')
-                        ->whereNull('occupancy_released_at')
+                    ->whereNull('occupancy_released_at')
                     ->exists();
 
                 if ($alreadyApprovedForRequester) {
@@ -135,7 +135,7 @@ class OwnerBookingController extends Controller
                     if ($effectiveCapacity !== null) {
                         $approvedBookingsCount = $property->bookings()
                             ->where('status', 'approved')
-                        ->whereNull('occupancy_released_at')
+                            ->whereNull('occupancy_released_at')
                             ->count();
 
                         if ($approvedBookingsCount >= (int) $effectiveCapacity) {
@@ -151,7 +151,7 @@ class OwnerBookingController extends Controller
                 $totalActiveBeds = (int) $property->rooms()->where('is_active', true)->sum('beds_count');
                 $occupiedActiveBeds = (int) $property->bookings()
                     ->where('status', 'approved')
-                        ->whereNull('occupancy_released_at')
+                    ->whereNull('occupancy_released_at')
                     ->whereHas('room', fn (Builder $room) => $room->where('is_active', true))
                     ->sum('beds_count');
 

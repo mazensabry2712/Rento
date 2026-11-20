@@ -5,9 +5,9 @@ namespace App\Http\Requests\Api\V1;
 use App\Http\Requests\Api\V1\Concerns\ValidatesPropertyDeposit;
 use App\Models\Company;
 use App\Models\Property;
+use App\Support\LookupCatalog;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use App\Support\LookupCatalog;
 
 class UpdatePropertyRequest extends FormRequest
 {

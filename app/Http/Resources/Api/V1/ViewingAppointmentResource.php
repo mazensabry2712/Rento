@@ -35,8 +35,7 @@ class ViewingAppointmentResource extends JsonResource
             'decided_at' => $this->decided_at?->toIso8601String(),
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'completed_at' => $this->completed_at?->toIso8601String(),
-            'reschedule_requests' => $this->whenLoaded('rescheduleRequests', fn () =>
-                ViewingAppointmentRescheduleResource::collection($this->rescheduleRequests),
+            'reschedule_requests' => $this->whenLoaded('rescheduleRequests', fn () => ViewingAppointmentRescheduleResource::collection($this->rescheduleRequests),
             ),
             'created_at' => $this->created_at?->toIso8601String(),
         ];

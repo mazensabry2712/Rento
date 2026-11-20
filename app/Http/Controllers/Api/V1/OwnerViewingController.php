@@ -147,6 +147,7 @@ class OwnerViewingController extends Controller
         $record = $this->ownedAppointment($request, $appointment);
         $record = $this->service->cancelByManager($record, $request->user());
         $this->notifyRequester($record, 'viewing_appointment_cancelled', 'إلغاء موعد المعاينة', 'ألغى مدير العقار موعد المعاينة.');
+
         return $this->appointmentResponse($record, 'Viewing appointment cancelled successfully.');
     }
 
@@ -154,6 +155,7 @@ class OwnerViewingController extends Controller
     {
         $record = $this->ownedAppointment($request, $appointment);
         $record = $this->service->complete($record, $request->user());
+
         return $this->appointmentResponse($record, 'Viewing appointment marked as completed.');
     }
 
@@ -200,6 +202,7 @@ class OwnerViewingController extends Controller
             $this->mutationGuard->lockActiveWorkspace($company, $request->user());
             $this->ensurePermission($request->user(), 'company.bookings.respond');
             $propertyRecord = Property::query()->where('company_id', $company->id)->lockForUpdate()->findOrFail($property);
+
             return $this->service->createSlot($propertyRecord, $request->user(), $validated);
         });
 
@@ -220,6 +223,7 @@ class OwnerViewingController extends Controller
                 ->whereKey($slot)
                 ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
                 ->firstOrFail();
+
             return $this->service->updateSlot($slotRecord, $validated);
         });
 
@@ -239,6 +243,7 @@ class OwnerViewingController extends Controller
                 ->whereKey($slot)
                 ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
                 ->firstOrFail();
+
             return $this->service->updateSlot($slotRecord, ['status' => 'closed']);
         });
 
@@ -295,10 +300,12 @@ class OwnerViewingController extends Controller
                 ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
                 ->lockForUpdate()
                 ->findOrFail($appointment);
+
             return $this->service->cancelByManager($record, $request->user());
         });
 
         $this->notifyRequester($record, 'viewing_appointment_cancelled', 'إلغاء موعد المعاينة', 'ألغت إدارة العقار موعد المعاينة.');
+
         return $this->appointmentResponse($record, 'Viewing appointment cancelled successfully.');
     }
 
@@ -311,6 +318,7 @@ class OwnerViewingController extends Controller
                 ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
                 ->lockForUpdate()
                 ->findOrFail($appointment);
+
             return $this->service->complete($record, $request->user());
         });
 
@@ -350,6 +358,7 @@ class OwnerViewingController extends Controller
                 ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
                 ->lockForUpdate()
                 ->findOrFail($appointment);
+
             return $this->service->decideAppointment($record, $request->user(), $approve);
         });
 
@@ -393,6 +402,7 @@ class OwnerViewingController extends Controller
             $change = ViewingAppointmentReschedule::query()
                 ->where('viewing_appointment_id', $record->id)
                 ->findOrFail($reschedule);
+
             return $this->service->resolveReschedule($record, $change, $request->user(), $approve);
         });
 

@@ -76,7 +76,7 @@ class PropertyResource extends JsonResource
                 $this->cancellation_reason,
             ),
             'slug' => $this->slug,
-            'company' => $this->whenLoaded('company', function () use ($request, $viewer): ?array {
+            'company' => $this->whenLoaded('company', function () use ($request): ?array {
                 $company = $this->company;
 
                 if ($company === null) {

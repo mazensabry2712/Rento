@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1;
 
 use App\Enums\UserRole;
+use App\Models\Company;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -37,7 +38,7 @@ class StoreFavoriteRequest extends FormRequest
                         )
                         ->where(function (Builder $query): void {
                             $query->whereNull('company_id')
-                                ->orWhereIn('company_id', \App\Models\Company::query()
+                                ->orWhereIn('company_id', Company::query()
                                     ->select('id')
                                     ->where('status', 'active'));
                         })

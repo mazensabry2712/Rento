@@ -10,7 +10,6 @@ use App\Http\Resources\Api\V1\BookingResource;
 use App\Models\Booking;
 use App\Models\Company;
 use App\Models\Property;
-use App\Models\PropertyRoomBed;
 use App\Services\NotificationDispatcher;
 use App\Support\PropertyDeposit;
 use Illuminate\Database\Eloquent\Builder;

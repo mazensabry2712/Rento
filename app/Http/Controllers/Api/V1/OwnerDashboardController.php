@@ -6,11 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\PropertyResource;
 use App\Models\Booking;
 use App\Models\Property;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class OwnerDashboardController extends Controller

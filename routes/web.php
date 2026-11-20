@@ -16,7 +16,6 @@ Route::prefix('company')->name('company.')->group(function (): void {
         ->name('workspace');
 });
 
-
 Route::prefix('owner')->name('owner.')->group(function (): void {
     Route::get('/', fn () => view('owner.app'))->name('dashboard');
     Route::get('/{path}', fn () => view('owner.app'))

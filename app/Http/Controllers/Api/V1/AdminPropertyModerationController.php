@@ -13,7 +13,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class AdminPropertyModerationController extends Controller
 {
@@ -160,7 +162,7 @@ class AdminPropertyModerationController extends Controller
             $record = Property::query()->lockForUpdate()->findOrFail($property);
 
             if ($record->status !== 'pending' || $record->submitted_at === null) {
-                throw new \Symfony\Component\HttpKernel\Exception\ConflictHttpException(
+                throw new ConflictHttpException(
                     'Only pending properties can be approved.',
                 );
             }
@@ -292,11 +294,11 @@ class AdminPropertyModerationController extends Controller
             'availability_status' => ['required', Rule::in(['available', 'rented'])],
         ]);
 
-        $record = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $property, $validated): Property {
+        $record = DB::transaction(function () use ($property, $validated): Property {
             $record = Property::query()->lockForUpdate()->findOrFail($property);
 
             if ($record->status !== 'approved' || ! $record->is_approved) {
-                throw new \Symfony\Component\HttpKernel\Exception\ConflictHttpException(
+                throw new ConflictHttpException(
                     'لا يمكن تغيير توافر عقار غير معتمد.',
                 );
             }
@@ -322,7 +324,7 @@ class AdminPropertyModerationController extends Controller
                 }
 
                 if ($capacity !== null && $occupied >= (int) $capacity) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         'availability_status' => ['No available places remain in this property.'],
                     ]);
                 }

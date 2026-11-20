@@ -194,7 +194,6 @@ it('validates rental dates and lets the owner cancel only an unconfirmed proposa
     expect(Rental::query()->findOrFail($rentalId)->cancelled_at)->not->toBeNull();
 });
 
-
 it('retains a declined proposal and allows a replacement proposal for the same approved booking', function (): void {
     $owner = User::factory()->owner()->create(['status' => 'approved']);
     $tenant = User::factory()->create(['role' => 'tenant', 'status' => 'approved']);

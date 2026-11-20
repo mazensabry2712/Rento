@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class AdminPaymentController extends Controller
@@ -47,7 +48,7 @@ class AdminPaymentController extends Controller
                     'checkout_url',
                     'provider_metadata',
                 ]),
-                'events' => \Illuminate\Support\Facades\DB::table('kashier_webhook_events')
+                'events' => DB::table('kashier_webhook_events')
                     ->where('merchant_order_id', $payment->merchant_order_id)
                     ->orderBy('id')
                     ->get([

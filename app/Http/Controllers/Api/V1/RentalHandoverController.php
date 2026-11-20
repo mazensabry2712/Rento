@@ -8,6 +8,8 @@ use App\Models\Company;
 use App\Models\Rental;
 use App\Models\RentalHandover;
 use App\Models\RentalHandoverAttachment;
+use App\Models\User;
+use App\Services\NotificationDispatcher;
 use App\Services\RentalHandoverService;
 use App\Services\Workspaces\CompanyWorkspaceMutationGuard;
 use App\Services\Workspaces\PermissionTeamContext;
@@ -64,7 +66,7 @@ class RentalHandoverController extends Controller
         $validated = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:2000']]);
         $result = $this->service->dispute($handoverRecord, $record, $request->user(), $validated['reason']);
 
-        app(\App\Services\NotificationDispatcher::class)->send(
+        app(NotificationDispatcher::class)->send(
             $result->submittedBy,
             'rental_handover_disputed',
             'يوجد اعتراض على محضر الاستلام أو التسليم',
@@ -99,18 +101,21 @@ class RentalHandoverController extends Controller
     public function uploadAttachments(Request $request, int $rental, int $handover): JsonResponse
     {
         $record = $this->participantRental($request, $rental);
+
         return $this->storeAttachments($request, $record, $handover);
     }
 
     public function downloadAttachment(Request $request, int $rental, int $handover, int $attachment): StreamedResponse
     {
         $record = $this->participantRental($request, $rental);
+
         return $this->downloadForRental($record, $handover, $attachment);
     }
 
     public function adminDownloadAttachment(int $rental, int $handover, int $attachment): StreamedResponse
     {
         $record = Rental::query()->findOrFail($rental);
+
         return $this->downloadForRental($record, $handover, $attachment);
     }
 
@@ -120,6 +125,7 @@ class RentalHandoverController extends Controller
         $record = null;
         $handover = DB::transaction(function () use ($request, $company, $rental, $type, $validated, &$record): RentalHandover {
             $record = $this->companyRental($request, $company, $rental, true);
+
             return $this->service->submit($record, $request->user(), $type, $validated);
         });
         $this->notifyOtherParty($record, $request->user(), $type);
@@ -138,6 +144,7 @@ class RentalHandoverController extends Controller
             $record = $this->companyRental($request, $company, $rental, true);
             $handoverRecord = RentalHandover::query()->where('rental_id', $record->id)
                 ->with(['submittedBy', 'attachments.uploadedBy'])->findOrFail($handover);
+
             return [$record, $this->service->confirm($handoverRecord, $record, $request->user(), $validated['notes'] ?? null)];
         });
         $this->notifySubmitter($result, $record);
@@ -156,10 +163,11 @@ class RentalHandoverController extends Controller
             $record = $this->companyRental($request, $company, $rental, true);
             $handoverRecord = RentalHandover::query()->where('rental_id', $record->id)
                 ->with(['submittedBy', 'attachments.uploadedBy'])->findOrFail($handover);
+
             return [$record, $this->service->dispute($handoverRecord, $record, $request->user(), $validated['reason'])];
         });
 
-        app(\App\Services\NotificationDispatcher::class)->send(
+        app(NotificationDispatcher::class)->send(
             $result->submittedBy,
             'rental_handover_disputed',
             'يوجد اعتراض على محضر الاستلام أو التسليم',
@@ -181,6 +189,7 @@ class RentalHandoverController extends Controller
             $record = $this->companyRental($request, $company, $rental, true);
             $handoverRecord = RentalHandover::query()->where('rental_id', $record->id)->findOrFail($handover);
             $validated = $this->validateChecklist($request, $handoverRecord->type);
+
             return [$record, $this->service->revise($handoverRecord, $record, $request->user(), $validated), $handoverRecord->type];
         });
         $this->notifyOtherParty($record, $request->user(), $type);
@@ -196,6 +205,7 @@ class RentalHandoverController extends Controller
     {
         return DB::transaction(function () use ($request, $company, $rental, $handover): JsonResponse {
             $record = $this->companyRental($request, $company, $rental, true);
+
             return $this->storeAttachments($request, $record, $handover);
         });
     }
@@ -203,6 +213,7 @@ class RentalHandoverController extends Controller
     public function companyDownloadAttachment(Request $request, Company $company, int $rental, int $handover, int $attachment): StreamedResponse
     {
         $record = $this->companyRental($request, $company, $rental, false);
+
         return $this->downloadForRental($record, $handover, $attachment);
     }
 
@@ -363,14 +374,14 @@ class RentalHandoverController extends Controller
         ]);
     }
 
-    private function notifyOtherParty(Rental $rental, \App\Models\User $actor, string $type): void
+    private function notifyOtherParty(Rental $rental, User $actor, string $type): void
     {
         $recipient = $actor->id === $rental->tenant_id ? $rental->property?->owner : $rental->tenant;
         if ($recipient === null) {
             return;
         }
 
-        app(\App\Services\NotificationDispatcher::class)->send(
+        app(NotificationDispatcher::class)->send(
             $recipient,
             'rental_'.str_replace('-', '', $type).'_submitted',
             $type === 'check-in' ? 'محضر استلام وحدة جديد' : 'محضر تسليم وحدة جديد',
@@ -386,7 +397,7 @@ class RentalHandoverController extends Controller
         }
 
         $typeLabel = $handover->type === 'check-in' ? 'استلام' : 'تسليم';
-        app(\App\Services\NotificationDispatcher::class)->send(
+        app(NotificationDispatcher::class)->send(
             $handover->submittedBy,
             'rental_handover_confirmed',
             'تم تأكيد محضر '.$typeLabel,

@@ -2,14 +2,13 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Enums\UserRole;
 use App\Rules\EgyptianMobilePhone;
 use App\Support\LookupCatalog;
-
-use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Validator;
 
 class RegisterRequest extends FormRequest
 {
@@ -53,9 +52,9 @@ class RegisterRequest extends FormRequest
             'role' => ['required', 'string', Rule::in(UserRole::publicRegistrationValues())],
             'gender' => ['required', Rule::in(['male', 'female'])],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['required', 'string', new EgyptianMobilePhone()],
-            'guardian_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
-            'secondary_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
+            'phone' => ['required', 'string', new EgyptianMobilePhone],
+            'guardian_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone],
+            'secondary_phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone],
             'national_id' => ['required', 'string', 'digits:14'],
             'religion' => ['required', 'string', Rule::in(app(LookupCatalog::class)->religionValues()), 'max:100'],
             'password' => [

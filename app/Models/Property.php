@@ -80,20 +80,19 @@ class Property extends Model
     public const APPROVED_BOOKINGS_COUNT_SQL = "(select coalesce(sum(bookings.beds_count), 0) from bookings where bookings.property_id = properties.id and bookings.status = 'approved' and bookings.occupancy_released_at is null)";
 
     /** Fixed SQL expression for whether a property has any active room inventory. */
-    public const ACTIVE_ROOM_EXISTS_SQL = "exists (select 1 from property_rooms where property_rooms.property_id = properties.id and property_rooms.is_active = 1)";
+    public const ACTIVE_ROOM_EXISTS_SQL = 'exists (select 1 from property_rooms where property_rooms.property_id = properties.id and property_rooms.is_active = 1)';
 
     /** Fixed SQL expression for whether a property has a room inventory, even if all rooms are inactive. */
-    public const ROOM_INVENTORY_EXISTS_SQL = "exists (select 1 from property_rooms where property_rooms.property_id = properties.id)";
-
+    public const ROOM_INVENTORY_EXISTS_SQL = 'exists (select 1 from property_rooms where property_rooms.property_id = properties.id)';
 
     /** Fixed SQL expression for the total capacity of active rooms. */
-    public const ACTIVE_ROOM_CAPACITY_SQL = "(select coalesce(sum(property_rooms.beds_count), 0) from property_rooms where property_rooms.property_id = properties.id and property_rooms.is_active = 1)";
+    public const ACTIVE_ROOM_CAPACITY_SQL = '(select coalesce(sum(property_rooms.beds_count), 0) from property_rooms where property_rooms.property_id = properties.id and property_rooms.is_active = 1)';
 
     /** Fixed SQL expression for the approved occupied beds in active rooms only. */
     public const ACTIVE_ROOM_OCCUPIED_BEDS_SQL = "(select coalesce(sum(bookings.beds_count), 0) from bookings where bookings.property_id = properties.id and bookings.status = 'approved' and bookings.occupancy_released_at is null and bookings.room_id in (select property_rooms.id from property_rooms where property_rooms.property_id = properties.id and property_rooms.is_active = 1))";
 
     /** Remaining capacity for room-based listings, falling back to the legacy property capacity. */
-    public const REMAINING_SPOTS_SQL = "(case when ".self::ROOM_INVENTORY_EXISTS_SQL." then ".self::ACTIVE_ROOM_CAPACITY_SQL." - ".self::ACTIVE_ROOM_OCCUPIED_BEDS_SQL." else (properties.capacity - ".self::APPROVED_BOOKINGS_COUNT_SQL.") end)";
+    public const REMAINING_SPOTS_SQL = '(case when '.self::ROOM_INVENTORY_EXISTS_SQL.' then '.self::ACTIVE_ROOM_CAPACITY_SQL.' - '.self::ACTIVE_ROOM_OCCUPIED_BEDS_SQL.' else (properties.capacity - '.self::APPROVED_BOOKINGS_COUNT_SQL.') end)';
 
     protected function casts(): array
     {

@@ -447,7 +447,6 @@ it('retains central super admin tenant contact access inside a company workspace
         ->assertJsonPath('capabilities.bookings_view_tenant_contact', true);
 });
 
-
 it('allows authorized company booking staff to create a tenant-confirmed rental proposal', function (): void {
     [$company, $manager] = createRentoBookingCompany($this, 'rental-proposal-realty');
 
@@ -478,7 +477,6 @@ it('allows authorized company booking staff to create a tenant-confirmed rental 
         'status' => 'pending_confirmation',
     ]);
 });
-
 
 it('requires the renter rather than a second company staff member to confirm a company handover', function (): void {
     [$company, $manager] = createRentoBookingCompany($this, 'rental-handover-workspace');
@@ -538,7 +536,6 @@ it('requires the renter rather than a second company staff member to confirm a c
 
     expect($rental->fresh()->status)->toBe('active');
 });
-
 
 it('keeps viewing slots and appointment decisions inside the company workspace permissions', function (): void {
     [$company, $manager] = createRentoBookingCompany($this, 'company-viewing-realty');

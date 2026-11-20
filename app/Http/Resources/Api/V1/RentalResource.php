@@ -3,7 +3,6 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Models\Rental;
-use App\Http\Resources\Api\V1\RentalHandoverResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 

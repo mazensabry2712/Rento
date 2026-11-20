@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Api\V1;
 
 use App\Http\Requests\Api\V1\Concerns\ValidatesPropertyDeposit;
+use App\Support\LookupCatalog;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use App\Support\LookupCatalog;
 
 class StorePropertyRequest extends FormRequest
 {

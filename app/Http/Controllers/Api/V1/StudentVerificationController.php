@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\UserDocument;
 use App\Http\Requests\Api\V1\UploadStudentVerificationDocumentRequest;
+use App\Models\User;
+use App\Models\UserDocument;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +55,7 @@ class StudentVerificationController extends Controller
 
         try {
             DB::transaction(function () use ($user, $document, $storedDocumentPath, $disk, $checksum): void {
-                $lockedUser = \App\Models\User::query()->lockForUpdate()->findOrFail($user->id);
+                $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
 
                 $lockedProfile = $lockedUser->studentProfile()->firstOrFail();
                 if ($lockedProfile->verification_status === 'approved') {
@@ -66,7 +67,7 @@ class StudentVerificationController extends Controller
                     ->where('document_type', 'student_verification')
                     ->where('review_status', 'pending')
                     ->exists()) {
-                    throw new \Symfony\Component\HttpKernel\Exception\ConflictHttpException(
+                    throw new ConflictHttpException(
                         'A student verification document is already waiting for review.',
                     );
                 }

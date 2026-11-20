@@ -109,7 +109,7 @@ class SupportTicketController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => [$user === null ? 'required' : 'sometimes', 'string', 'min:2', 'max:150'],
             'email' => ['sometimes', 'nullable', 'email', 'max:191'],
-            'phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone()],
+            'phone' => ['sometimes', 'nullable', 'string', new EgyptianMobilePhone],
             'subject' => ['required', 'string', 'min:3', 'max:180'],
             'category' => ['sometimes', Rule::in(['general', 'account', 'verification', 'property', 'booking', 'payment', 'technical', 'other'])],
             'message' => ['required', 'string', 'min:10', 'max:5000'],

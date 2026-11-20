@@ -315,7 +315,7 @@ class CompanyPropertyRoomController extends Controller
         $minimumRoomPrice = (clone $activeRooms)->min('monthly_price');
         $occupiedBeds = (int) $property->bookings()
             ->where('status', 'approved')
-                    ->whereNull('occupancy_released_at')
+            ->whereNull('occupancy_released_at')
             ->whereIn('room_id', $activeRoomIds)
             ->sum('beds_count');
 

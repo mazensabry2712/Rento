@@ -147,7 +147,7 @@ class CompanyBookingController extends Controller
                 $alreadyApprovedForRequester = $property->bookings()
                     ->where('tenant_id', $booking->tenant_id)
                     ->where('status', 'approved')
-                        ->whereNull('occupancy_released_at')
+                    ->whereNull('occupancy_released_at')
                     ->exists();
 
                 if ($alreadyApprovedForRequester) {
@@ -196,7 +196,7 @@ class CompanyBookingController extends Controller
                 $capacity = (int) (clone $activeRooms)->sum('beds_count');
                 $occupied = (int) $property->bookings()
                     ->where('status', 'approved')
-                        ->whereNull('occupancy_released_at')
+                    ->whereNull('occupancy_released_at')
                     ->whereIn('room_id', (clone $activeRooms)->select('id'))
                     ->sum('beds_count');
 
@@ -209,7 +209,7 @@ class CompanyBookingController extends Controller
                 $effectiveCapacity = $property->capacity ?? ($property->property_type === 'tenant' ? 1 : null);
                 $occupied = (int) $property->bookings()
                     ->where('status', 'approved')
-                        ->whereNull('occupancy_released_at')
+                    ->whereNull('occupancy_released_at')
                     ->sum('beds_count');
 
                 if ($effectiveCapacity !== null && $occupied >= $effectiveCapacity) {

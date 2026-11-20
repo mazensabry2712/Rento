@@ -7,7 +7,6 @@ use App\Models\BrokerCommissionOffer;
 use App\Models\Property;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class BrokerCommissionOfferController extends Controller
 {

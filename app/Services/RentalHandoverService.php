@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
-use App\Models\Rental;
-use App\Models\RentalHandover;
 use App\Models\Booking;
 use App\Models\Property;
+use App\Models\Rental;
+use App\Models\RentalHandover;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;

@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Property;
-use App\Models\PropertyRoomBed;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
@@ -225,7 +224,6 @@ it('keeps student boys and girls housing separated when a student chooses a bed 
 
     $this->assertDatabaseCount('bookings', 0);
 });
-
 
 it('keeps legacy beds_count booking clients working by assigning available seat IDs automatically', function (): void {
     $owner = User::factory()->owner()->create();

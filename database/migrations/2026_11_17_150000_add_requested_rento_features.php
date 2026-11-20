@@ -171,7 +171,6 @@ return new class extends Migration
             });
         }
 
-
         if (! Schema::hasTable('broker_commission_offers')) {
             Schema::create('broker_commission_offers', function (Blueprint $table): void {
                 $table->id();
