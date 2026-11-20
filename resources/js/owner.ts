@@ -475,15 +475,58 @@ async function editProperty(propertyId: number): Promise<void> {
 async function openPropertyPhotos(propertyId: number): Promise<void> {
     const property = properties.find(item => item.id === propertyId);
     if (!property) { toast('العقار غير موجود في القائمة.', true); return; }
+
+    let propertyRooms: RoomItem[] = [];
+    try {
+        const roomsResponse = await api<{ rooms: RoomItem[] }>('/owner/properties/' + propertyId + '/rooms');
+        propertyRooms = roomsResponse.data?.rooms ?? [];
+    } catch {
+        // Property-level photo upload remains available when room inventory cannot be loaded.
+    }
+
+    const roomOptions = propertyRooms.map(room =>
+        '<option value="' + room.id + '">' + escapeHtml('غرفة ' + room.room_number + ' · ' + room.name) + '</option>',
+    ).join('');
+
+    const photoCards = (property.photos ?? []).map(photo =>
+        '<article class="owner-photo-card"><img alt="' + escapeHtml(photo.category) + '" data-private-photo="' + escapeHtml(photo.url) + '">'
+        + '<div><strong>' + escapeHtml(photo.category) + (photo.is_cover ? ' · رئيسية' : '') + '</strong>'
+        + '<button type="button" class="owner-button owner-button-quiet" data-delete-photo="' + photo.id + '">حذف الصورة</button></div></article>',
+    ).join('');
+
     const dialog = openDialog('صور العقار',
-        '<div class="owner-photo-list">' + (property.photos?.length
-            ? property.photos.map(photo => '<div class="owner-photo-row"><span>' + escapeHtml(photo.category) + (photo.is_cover ? ' · رئيسية' : '') + '</span>'
-                + '<button type="button" class="owner-button owner-button-quiet" data-delete-photo="' + photo.id + '">حذف</button></div>').join('')
-            : '<div class="owner-empty">لا توجد صور للعقار.</div>') + '</div>'
-        + '<label class="owner-field">نوع الصور<select name="category"><option value="main">صورة رئيسية</option><option value="bedroom">غرفة نوم</option><option value="bathroom">حمام</option><option value="kitchen">مطبخ</option><option value="elevator">مصعد</option><option value="other">أخرى</option></select></label>'
+        '<div class="owner-photo-grid">' + (photoCards || '<div class="owner-empty">لا توجد صور للعقار.</div>') + '</div>'
+        + '<label class="owner-field">نوع الصور<select name="category"><option value="main">صورة رئيسية</option><option value="bedroom">غرفة نوم</option>'
+        + '<option value="bathroom">حمام</option><option value="kitchen">مطبخ</option><option value="elevator">مصعد</option><option value="other">أخرى</option></select></label>'
+        + '<label class="owner-field">ربط الصور بغرفة (اختياري)<select name="room_id"><option value="">صور عامة للعقار</option>' + roomOptions + '</select></label>'
         + '<label class="owner-field">اختيار الصور<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>'
         + '<p class="owner-muted">من صورة إلى 30 صورة، بحد أقصى 5 ميجابايت للصورة و30 صورة إجمالًا للعقار.</p>',
         'رفع الصور');
+
+    const previewUrls: string[] = [];
+    dialog.addEventListener('close', () => previewUrls.forEach(url => URL.revokeObjectURL(url)));
+
+    const bearer = token();
+    if (bearer) {
+        for (const image of Array.from(dialog.querySelectorAll<HTMLImageElement>('[data-private-photo]'))) {
+            const photoUrl = image.dataset.privatePhoto;
+            if (!photoUrl) continue;
+            try {
+                const response = await fetch(photoUrl, {
+                    headers: { Authorization: 'Bearer ' + bearer, Accept: 'image/*' },
+                    credentials: 'omit',
+                    cache: 'no-store',
+                });
+                if (!response.ok) continue;
+                const url = URL.createObjectURL(await response.blob());
+                previewUrls.push(url);
+                image.src = url;
+            } catch {
+                image.alt = 'تعذر تحميل معاينة الصورة';
+            }
+        }
+    }
+
     const form = dialog.querySelector<HTMLFormElement>('form');
     form?.addEventListener('click', async event => {
         const target = event.target;
@@ -496,17 +539,28 @@ async function openPropertyPhotos(propertyId: number): Promise<void> {
             toast('تم حذف الصورة.');
             dialog.close();
             await loadProperties(propertyFilter);
-        } catch (error) { toast(error instanceof Error ? error.message : 'تعذر حذف الصورة.', true); }
+            await openPropertyPhotos(propertyId);
+        } catch (error) {
+            toast(error instanceof Error ? error.message : 'تعذر حذف الصورة.', true);
+        }
     });
+
     form?.addEventListener('submit', async event => {
         event.preventDefault();
         if (!form.reportValidity()) return;
         const values = new FormData(form);
         const files = Array.from(form.querySelector<HTMLInputElement>('input[name="photos"]')?.files ?? []);
-        if (!files.length || files.length > 30) { toast('اختر من صورة واحدة إلى 30 صورة.', true); return; }
+        if (!files.length || files.length > 30 || files.some(file => file.size > 5 * 1024 * 1024)) {
+            toast('اختر من صورة واحدة إلى 30 صورة، وكل صورة أقل من 5 ميجابايت.', true);
+            return;
+        }
+
         const data = new FormData();
         data.set('category', String(values.get('category') ?? 'other'));
+        const roomId = String(values.get('room_id') ?? '');
+        if (roomId) data.set('room_id', roomId);
         files.forEach((file, index) => data.append('photos[' + index + ']', file));
+
         try {
             await api('/owner/properties/' + propertyId + '/photos', { method: 'POST', body: data });
             dialog.close();
@@ -518,6 +572,7 @@ async function openPropertyPhotos(propertyId: number): Promise<void> {
         }
     });
 }
+
 async function loadBookings(): Promise<void> {
     const target = root.querySelector<HTMLElement>('#owner-content');
     if (!target) return;
