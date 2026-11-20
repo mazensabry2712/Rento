@@ -1102,9 +1102,12 @@ function rowFor(key: string, x: R): string {
         const activationButton = x.status !== 'approved'
             ? '<button type="button" class="admin-button admin-button-primary" data-user-approve="' + x.id + '" data-user-status="' + esc(x.status) + '">' + activationLabel + '</button>'
             : '';
-        const blockButton = x.status !== 'blocked'
-            ? '<button type="button" class="admin-button admin-button-danger" data-user-block="' + x.id + '">حظر</button>'
-            : '';
+        const blockButton = '<button type="button" class="admin-button admin-button-danger" data-user-block="' + x.id
+            + '" data-user-status="' + esc(x.status) + '" data-user-block-reason="' + esc(x.blocked_reason ?? '') + '">'
+            + (x.status === 'blocked'
+                ? (String(x.blocked_reason ?? '').trim() ? 'تعديل سبب الحظر' : 'إضافة سبب الحظر')
+                : 'حظر')
+            + '</button>';
         return '<tr><td><strong>' + esc(x.full_name) + '</strong><small>#' + esc(x.id) + ' · ' + esc(x.email) + '</small></td>'
             + '<td>' + esc(role[x.role] ?? x.role) + '</td><td>' + genderLabel(x.gender) + '</td>'
             + '<td dir="ltr">' + esc(x.phone) + '</td><td>' + esc(x.governorate) + '</td>'
@@ -1331,10 +1334,19 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
     }
     if (blockUser) {
         const userId = blockUser.dataset.userBlock;
-        const d = modal('حظر حساب المستخدم', '<form id="user-block-form" class="admin-form">'
-            + '<label>سبب الحظر<textarea class="admin-textarea" name="reason" minlength="3" maxlength="2000" required placeholder="اكتب سببًا واضحًا للحظر"></textarea></label>'
-            + '<p class="admin-note">سيتم إلغاء جلسات الدخول الحالية لهذا المستخدم فور تأكيد الحظر.</p>'
-            + '<button type="submit" class="admin-button admin-button-danger">تأكيد الحظر</button></form>');
+        const alreadyBlocked = blockUser.dataset.userStatus === 'blocked';
+        const previousReason = blockUser.dataset.userBlockReason ?? '';
+        const dialogTitle = alreadyBlocked
+            ? (previousReason.trim() ? 'تعديل سبب الحظر' : 'إضافة سبب الحظر')
+            : 'حظر حساب المستخدم';
+        const d = modal(dialogTitle, '<form id="user-block-form" class="admin-form">'
+            + '<label>سبب الحظر<textarea class="admin-textarea" name="reason" minlength="3" maxlength="2000" required placeholder="اكتب سببًا واضحًا للحظر">'
+            + esc(previousReason) + '</textarea></label>'
+            + '<p class="admin-note">' + (alreadyBlocked
+                ? 'سيتم تحديث السبب الذي يظهر للمستخدم عند محاولة تسجيل الدخول، دون تغيير حالة الحساب.'
+                : 'سيتم إلغاء جلسات الدخول الحالية لهذا المستخدم فور تأكيد الحظر.') + '</p>'
+            + '<button type="submit" class="admin-button admin-button-danger">'
+            + (alreadyBlocked ? 'حفظ سبب الحظر' : 'تأكيد الحظر') + '</button></form>');
         d.querySelector<HTMLFormElement>('#user-block-form')?.addEventListener('submit', async event => {
             event.preventDefault();
             const form = event.currentTarget as HTMLFormElement;
@@ -1349,7 +1361,7 @@ async function action(root: HTMLElement, key: string, t: HTMLElement, reload: ()
             try {
                 await api('/admin/users/' + userId + '/block', 'POST', { reason });
                 d.close();
-                toast(root, 'تم حظر الحساب وإلغاء جلساته.');
+                toast(root, alreadyBlocked ? 'تم تحديث سبب الحظر.' : 'تم حظر الحساب وإلغاء جلساته.');
                 await reload();
             } catch (error) {
                 if (button) button.disabled = false;
