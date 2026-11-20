@@ -7,6 +7,7 @@ interface Workspace {
     name: string;
     slug: string;
     membership_id: number;
+    user_id?: number;
     capabilities: {
         staff_view: boolean;
         staff_create?: boolean;
