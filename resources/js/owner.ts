@@ -395,6 +395,8 @@ async function loadDashboard(): Promise<void> {
 
 function propertyCard(property: PropertyItem): string {
     const actions = '<div class="owner-card-actions">'
+        + '<button class="owner-button owner-button-secondary" data-owner-action="edit-property" data-property-id="' + property.id + '">تعديل البيانات</button>'
+        + '<button class="owner-button owner-button-secondary" data-owner-action="open-photos" data-property-id="' + property.id + '">الصور (' + (property.photos?.length ?? 0) + ')</button>'
         + '<button class="owner-button owner-button-secondary" data-owner-action="open-rooms" data-property-id="' + property.id + '">الغرف والأسِرّة</button>'
         + '<button class="owner-button owner-button-secondary" data-owner-action="toggle-visibility" data-property-id="' + property.id + '" data-hidden="' + (property.is_hidden ? '1' : '0') + '">'
         + (property.is_hidden ? 'إظهار الإعلان' : 'إخفاء الإعلان') + '</button>'
@@ -438,6 +440,84 @@ async function loadProperties(filter = propertyFilter): Promise<void> {
     }
 }
 
+async function editProperty(propertyId: number): Promise<void> {
+    const property = properties.find(item => item.id === propertyId);
+    if (!property) { toast('العقار غير موجود في القائمة.', true); return; }
+    const dialog = openDialog('تعديل بيانات العقار',
+        '<label class="owner-field">عنوان العقار<input name="title" minlength="5" maxlength="255" required value="' + escapeHtml(property.title) + '"></label>'
+        + '<label class="owner-field">المنطقة / الحي<input name="district" maxlength="255" required value="' + escapeHtml(property.district) + '"></label>'
+        + '<label class="owner-field">ملاحظات<textarea name="notes" maxlength="5000">' + escapeHtml(property.notes ?? '') + '</textarea></label>',
+        'حفظ التعديلات');
+    dialog.querySelector<HTMLFormElement>('form')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = event.currentTarget as HTMLFormElement;
+        if (!form.reportValidity()) return;
+        const values = new FormData(form);
+        try {
+            await api('/owner/properties/' + propertyId, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    title: String(values.get('title')).trim(),
+                    district: String(values.get('district')).trim(),
+                    notes: String(values.get('notes') ?? '').trim() || null,
+                }),
+            });
+            dialog.close();
+            toast('تم تحديث بيانات العقار.');
+            await loadProperties(propertyFilter);
+        } catch (error) {
+            const place = form.querySelector<HTMLElement>('.owner-error');
+            if (place) { place.textContent = error instanceof Error ? error.message : 'تعذر التحديث.'; place.hidden = false; }
+        }
+    });
+}
+
+async function openPropertyPhotos(propertyId: number): Promise<void> {
+    const property = properties.find(item => item.id === propertyId);
+    if (!property) { toast('العقار غير موجود في القائمة.', true); return; }
+    const dialog = openDialog('صور العقار',
+        '<div class="owner-photo-list">' + (property.photos?.length
+            ? property.photos.map(photo => '<div class="owner-photo-row"><span>' + escapeHtml(photo.category) + (photo.is_cover ? ' · رئيسية' : '') + '</span>'
+                + '<button type="button" class="owner-button owner-button-quiet" data-delete-photo="' + photo.id + '">حذف</button></div>').join('')
+            : '<div class="owner-empty">لا توجد صور للعقار.</div>') + '</div>'
+        + '<label class="owner-field">نوع الصور<select name="category"><option value="main">صورة رئيسية</option><option value="bedroom">غرفة نوم</option><option value="bathroom">حمام</option><option value="kitchen">مطبخ</option><option value="elevator">مصعد</option><option value="other">أخرى</option></select></label>'
+        + '<label class="owner-field">اختيار الصور<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>'
+        + '<p class="owner-muted">من صورة إلى 30 صورة، بحد أقصى 5 ميجابايت للصورة و30 صورة إجمالًا للعقار.</p>',
+        'رفع الصور');
+    const form = dialog.querySelector<HTMLFormElement>('form');
+    form?.addEventListener('click', async event => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+        const photoId = Number(target.closest<HTMLElement>('[data-delete-photo]')?.dataset.deletePhoto ?? 0);
+        if (!photoId) return;
+        if (!window.confirm('حذف الصورة؟')) return;
+        try {
+            await api('/owner/properties/' + propertyId + '/photos/' + photoId, { method: 'DELETE' });
+            toast('تم حذف الصورة.');
+            dialog.close();
+            await loadProperties(propertyFilter);
+        } catch (error) { toast(error instanceof Error ? error.message : 'تعذر حذف الصورة.', true); }
+    });
+    form?.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const values = new FormData(form);
+        const files = Array.from(form.querySelector<HTMLInputElement>('input[name="photos"]')?.files ?? []);
+        if (!files.length || files.length > 30) { toast('اختر من صورة واحدة إلى 30 صورة.', true); return; }
+        const data = new FormData();
+        data.set('category', String(values.get('category') ?? 'other'));
+        files.forEach((file, index) => data.append('photos[' + index + ']', file));
+        try {
+            await api('/owner/properties/' + propertyId + '/photos', { method: 'POST', body: data });
+            dialog.close();
+            toast('تم رفع الصور بنجاح.');
+            await loadProperties(propertyFilter);
+        } catch (error) {
+            const place = form.querySelector<HTMLElement>('.owner-error');
+            if (place) { place.textContent = error instanceof Error ? error.message : 'تعذر رفع الصور.'; place.hidden = false; }
+        }
+    });
+}
 async function loadBookings(): Promise<void> {
     const target = root.querySelector<HTMLElement>('#owner-content');
     if (!target) return;
@@ -922,6 +1002,8 @@ async function ownerAction(action: string, element: HTMLElement): Promise<void> 
     if (action === 'refresh-bookings') return loadBookings();
     if (action === 'refresh-rentals') return loadRentals();
     if (action === 'create-property') return openCreatePropertyDialog();
+    if (action === 'edit-property' && propertyId) return editProperty(propertyId);
+    if (action === 'open-photos' && propertyId) return openPropertyPhotos(propertyId);
     if (action === 'open-rooms') { currentPage = 'rooms'; await loadRooms(propertyId); setActiveNav(); return; }
     if (action === 'create-room') return showRoomDialog();
     if (action === 'propose-rental') return proposeRental(bookingId);
