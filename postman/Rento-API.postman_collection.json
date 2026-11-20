@@ -156,6 +156,26 @@
     {
       "key": "broker_offer_reject_id",
       "value": ""
+    },
+    {
+      "key": "room_id",
+      "value": ""
+    },
+    {
+      "key": "room_bed_id",
+      "value": ""
+    },
+    {
+      "key": "second_room_bed_id",
+      "value": ""
+    },
+    {
+      "key": "seat_booking_id",
+      "value": ""
+    },
+    {
+      "key": "whole_room_booking_id",
+      "value": ""
     }
   ],
   "item": [
@@ -4250,6 +4270,270 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "14 - Room Seat & Whole-Room Booking",
+      "description": "Seat inventory is exposed inside room/property responses. Set property_id to an approved, available property with room inventory. Create rooms first with the Owner room API if needed. For student housing, use a Student account whose gender matches the listing. A pending booking reserves its chosen beds; use separate free beds when testing multiple requests.",
+      "item": [
+        {
+          "name": "01 - Owner List Rooms And Beds",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/owner/properties/{{property_id}}/rooms",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Lists the owner's rooms, selectable bed IDs, reserved/available counts and whole-room pricing."
+          }
+        },
+        {
+          "name": "02 - Owner Create Room With Whole-Room Discount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/owner/properties/{{property_id}}/rooms",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman test room\",\n  \"monthly_price\": 1200,\n  \"pricing_unit\": \"bed\",\n  \"beds_count\": 3,\n  \"whole_room_discount_percent\": 15,\n  \"has_ac\": true,\n  \"has_window\": true,\n  \"has_balcony\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates a 3-bed room priced per bed and applies 15% only when the whole room is booked. Capture the returned room ID and bed IDs for subsequent requests."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Room created', function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Student Get Property And Bed Availability",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/properties/{{property_id}}"
+          },
+          "description": "Public property detail includes active rooms, beds, bed availability and whole-room pricing. Copy an available rooms[].beds[].id into room_bed_id and set room_id to the parent rooms[].id."
+        },
+        {
+          "name": "04 - Student Request Specific Bed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/bookings",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"property_id\": {{property_id}},\n  \"room_id\": {{room_id}},\n  \"booking_mode\": \"bed\",\n  \"bed_ids\": [{{room_bed_id}}],\n  \"notes\": \"Postman selected-bed booking test.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Requires a free bed ID that belongs to room_id. The server checks availability again under locks and snapshots the rent."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Selected-bed booking created', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.booking) pm.collectionVariables.set('seat_booking_id', String(json.data.booking.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Student Request Entire Room",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/bookings",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"property_id\": {{property_id}},\n  \"room_id\": {{room_id}},\n  \"booking_mode\": \"whole_room\",\n  \"notes\": \"Postman whole-room booking test.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Reserves every active bed in the room. Use a different unreserved room for this test, or cancel/reject the earlier active booking first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Whole-room booking created', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.booking) pm.collectionVariables.set('whole_room_booking_id', String(json.data.booking.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Owner List Pending Seat Bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/owner/bookings?status=pending",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Lists owner booking requests with booking_mode, selected bed IDs/numbers, room details and the rent snapshot."
+        },
+        {
+          "name": "07 - Owner Approve Selected-Bed Booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/owner/bookings/{{seat_booking_id}}/approve",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Approves the selected-bed booking. Use this only after creating seat_booking_id."
+        },
+        {
+          "name": "08 - Owner Reject Whole-Room Booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/owner/bookings/{{whole_room_booking_id}}/reject",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Rejects the pending whole-room request and releases its reserved beds."
         }
       ]
     }
