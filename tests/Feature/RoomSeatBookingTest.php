@@ -297,6 +297,18 @@ it('charges the configured per-bed deposit for every selected bed and preserves 
     expect((float) Booking::query()->findOrFail($booking->id)->deposit_snapshot['amount'])->toBe(550.0);
 });
 
+it('rejects a property-level fixed deposit above one month of rent', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner);
+
+    $this->withToken(roomSeatBookingTestToken($owner))
+        ->patchJson('/api/v1/owner/properties/'.$property->id, [
+            'deposit' => ['amount' => 1000.01],
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('deposit.amount');
+});
+
 it('rejects per-bed deposits above one month of rent after the whole-room discount', function (): void {
     $owner = User::factory()->owner()->create();
     $property = roomSeatBookingTestProperty($owner);
