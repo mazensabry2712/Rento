@@ -23,14 +23,14 @@
 
 - Repository: `mazensabry2712/Rento`
 - Branch: `main`
-- Latest reviewed source baseline: `74f11031b28e9991c0f166910ac407c77c8db70e` (`Add seat-level room booking and whole-room discounts`).
+- Latest reviewed source baseline: 9c0c9b77a58387089c41d6f4fc41705921f837b9 (Company Workspace operations UI and individual Owner/Broker dashboard added after the seat-booking merge).
 - Documentation-only follow-up commits update DOC files on `main`; they do not change the source baseline or establish test/deployment success.
 - Backend: Laravel 13 / PHP `^8.3`
 - API: REST JSON under `/api/v1`
 - Admin: Laravel Blade + Vite + TypeScript under `/admin`
 - Client: Flutter app is an existing API consumer; maintain compatibility and do not rebuild it as part of the Backend/Admin plan.
 
-The master documents are the current source of truth for roadmap, implementation status, package inventory and open business decisions. The current Company Workspace web app has staff, property, booking, settings and audit pages, but no home dashboard summary, room/bed UI, viewing UI, rental/handover UI, finance UI or messaging UI. Company room/viewing/rental APIs exist in part; API availability is not UI completion. Owner dashboard APIs exist but there is no separate Owner web dashboard route. The legacy Admin Dashboard is a separate, implemented interface. See DOC/24 and DOC/31 for exact gaps and release gates. Seat-level booking code is merged on main, but local/Pest/Pint/MySQL/Flutter/Staging/Production verification is not established; the new seat migration is not confirmed on Production. Older phase notes below are retained as detailed history/reference and may contain historical snapshots.
+The master documents are the current source of truth for roadmap, implementation status, package inventory and open business decisions. The current Company Workspace web app now includes a home dashboard, staff, properties, rooms/beds, bookings, viewings, rentals/handovers, settings and audit pages. The individual Owner/Broker web portal is available under /owner with dashboard, properties, rooms/beds, bookings, viewings and rentals/handovers. The legacy Admin Dashboard remains a separate implemented interface under /admin. Company/Owner finance ledger, collection/refund/settlement and direct messaging remain unimplemented because complete backing APIs are not available. See DOC/24 and DOC/31 for exact gaps and release gates. Seat-level booking code is merged on main, but local/Pest/Pint/MySQL/Flutter/Staging/Production verification is not established; the new seat migration is not confirmed on Production. Older phase notes below are retained as detailed history/reference and may contain historical snapshots.
 
 ## Existing product and contract documents
 
@@ -82,4 +82,4 @@ The master documents are the current source of truth for roadmap, implementation
 
 ## How to keep the docs current
 
-At the start of a task, read DOC/23 and the relevant Tracker IDs. Before implementing company/workspace features, read DOC/31 and obtain approval for its open decisions. Before implementation, read related contract/design docs. At delivery, update DOC/08 (schema), DOC/09 (API contract), DOC/15 (Flutter integration), DOC/18 (field mapping), DOC/21 (Admin UI), DOC/24 (master tracker), DOC/28 (business decisions) and DOC/31 (Company Workspace control/UI status) as applicable. Update the Postman collection when a request/response example or test workflow changes. Include PR/commit, CI, test count and staging evidence.
+At the start of a task, read DOC/23 and the relevant Tracker IDs. Before implementing company/workspace features, read DOC/31 and obtain approval for its open decisions. Before implementation, read related contract/design docs. At delivery, update DOC/08 (schema), DOC/09 (API contract), DOC/15 (Flutter integration), DOC/18 (field mapping), DOC/21 (Admin UI), DOC/24 (master tracker), DOC/28 (business decisions) and DOC/31 (Company Workspace and Owner UI status) as applicable. Update the Postman collection when a request/response example or test workflow changes. Include PR/commit, CI, test count and staging evidence.
