@@ -14,6 +14,7 @@ interface Workspace {
     id: number;
     name: string;
     slug: string;
+    user_id?: number;
 }
 
 interface PropertyItem {
@@ -115,7 +116,7 @@ interface HandoverItem {
     confirmation_notes?: string | null;
     dispute_reason?: string | null;
     confirmed_at?: string | null;
-    submitted_by?: { id: number; full_name: string } | null;
+    submitted_by?: { id: number; full_name: string; role?: string } | null;
     confirmed_by?: { id: number; full_name: string } | null;
     attachments?: Array<{ id: number; name: string; mime_type: string; size_bytes: number; uploaded_by: string; created_at: string }>;
 }
@@ -693,23 +694,29 @@ async function viewingAction(action: string, appointmentId: number, rescheduleId
 function rentalCard(rental: RentalItem): string {
     const property = rental.property?.title ?? 'عقار';
     const handovers = rental.handovers ?? [];
-    const handoverMarkup = handovers.map(handover =>
-        '<div class="company-handover-row"><div><strong>' + (handover.type === 'check-in' ? 'محضر استلام الوحدة' : 'محضر تسليم الوحدة')
+    const handoverMarkup = handovers.map(handover => {
+        const submittedByCurrentMember = handover.submitted_by?.id === context?.workspace()?.user_id;
+        const submittedByCompanySide = handover.submitted_by?.role === 'business';
+        return '<div class="company-handover-row"><div><strong>' + (handover.type === 'check-in' ? 'محضر استلام الوحدة' : 'محضر تسليم الوحدة')
         + '</strong><small>' + e(dateTime(handover.recorded_at)) + ' · ' + e(handover.submitted_by?.full_name ?? 'مستخدم') + '</small>'
         + (handover.dispute_reason ? '<small class="company-error-text">سبب الاعتراض: ' + e(handover.dispute_reason) + '</small>' : '')
         + '</div>' + badge(handover.status) + '</div>'
         + '<div class="company-handover-actions">'
-        + (handover.status === 'pending_confirmation' ? '<button class="company-button company-button-primary" data-rental-action="confirm-handover" data-rental-id="'
+        + (handover.status === 'pending_confirmation' && !submittedByCompanySide ? '<button class="company-button company-button-primary" data-rental-action="confirm-handover" data-rental-id="'
             + rental.id + '" data-handover-id="' + handover.id + '">تأكيد المحضر</button>'
             + '<button class="company-button company-button-quiet" data-rental-action="dispute-handover" data-rental-id="' + rental.id
             + '" data-handover-id="' + handover.id + '">اعتراض</button>' : '')
-        + (handover.status === 'disputed' ? '<button class="company-button company-button-secondary" data-rental-action="revise-handover" data-rental-id="'
+        + (handover.status === 'pending_confirmation' && submittedByCompanySide ? '<span class="company-inline-note">في انتظار تأكيد الطرف الآخر</span>' : '')
+        + (handover.status === 'disputed' && submittedByCurrentMember ? '<button class="company-button company-button-secondary" data-rental-action="revise-handover" data-rental-id="'
             + rental.id + '" data-handover-id="' + handover.id + '">تعديل المحضر وإعادة الإرسال</button>' : '')
         + ((handover.status === 'pending_confirmation' || handover.status === 'disputed')
             ? '<button class="company-button company-button-quiet" data-rental-action="upload-handover-photos" data-rental-id="' + rental.id
                 + '" data-handover-id="' + handover.id + '">رفع صور إثبات</button>' : '')
-        + '</div>',
-    ).join('');
+        + (handover.attachments ?? []).map(attachment => '<button class="company-text-button" data-rental-action="download-handover-photo" data-rental-id="'
+            + rental.id + '" data-handover-id="' + handover.id + '" data-attachment-id="' + attachment.id + '" data-attachment-name="' + e(attachment.name) + '">تنزيل '
+            + e(attachment.name) + '</button>').join('')
+        + '</div>';
+    }).join('');
 
     const hasCheckIn = handovers.some(item => item.type === 'check-in');
     const hasCheckOut = handovers.some(item => item.type === 'check-out');
@@ -886,11 +893,44 @@ async function handoverAction(action: string, rentalId: number, handoverId: numb
         } else if (action === 'upload-handover-photos') {
             openHandoverAttachmentDialog(rentalId, handoverId);
             return;
+        } else if (action === 'download-handover-photo') {
+            const attachment = currentRentals
+                .flatMap(item => item.handovers ?? [])
+                .find(item => item.id === handoverId)?.attachments
+                ?.find(item => item.id === Number((document.activeElement as HTMLElement | null)?.getAttribute('data-attachment-id')));
+            const attachmentId = Number((document.activeElement as HTMLElement | null)?.getAttribute('data-attachment-id'));
+            if (attachmentId) await downloadCompanyHandoverAttachment(rentalId, handoverId, attachmentId, attachment?.name ?? 'handover-evidence');
+            return;
         }
         context.notice('تم تحديث محضر الاستلام أو التسليم.');
         await loadRentals();
     } catch (error) {
         context.notice(error instanceof Error ? error.message : 'تعذر تحديث المحضر.', true);
+    }
+}
+
+async function downloadCompanyHandoverAttachment(rentalId: number, handoverId: number, attachmentId: number, name: string): Promise<void> {
+    if (!context) return;
+    const bearer = sessionStorage.getItem('rento_company_token');
+    if (!bearer) { context.notice('انتهت الجلسة. سجّل الدخول مرة أخرى.', true); return; }
+    try {
+        const response = await fetch(workspacePath() + '/rentals/' + rentalId + '/handovers/' + handoverId
+            + '/attachments/' + attachmentId, {
+            headers: { Accept: 'application/octet-stream', Authorization: 'Bearer ' + bearer },
+            credentials: 'omit',
+            cache: 'no-store',
+        });
+        if (!response.ok) throw new Error('تعذر تنزيل صورة الإثبات.');
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = name || 'handover-evidence';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    } catch (error) {
+        context.notice(error instanceof Error ? error.message : 'تعذر تنزيل صورة الإثبات.', true);
     }
 }
 
