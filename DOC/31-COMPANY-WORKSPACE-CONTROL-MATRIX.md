@@ -1,11 +1,11 @@
 # RENTO — Company Workspace Control Matrix
 
 **Document:** DOC/31 — Company Workspace, Multi-Tenancy & Permission Control Matrix  
-**Version:** 2.6 — Implementation, UI Gap & Verification Snapshot  
+**Version:** 2.7 — Workspace UI Delivery & Verification Snapshot  
 **Prepared:** 2026-11-20  
 **Repository:** mazensabry2712/Rento  
-**Reviewed code baseline:** 74f11031b28e9991c0f166910ac407c77c8db70e  
-**Status:** Company/Platform API and initial multi-page Workspace UI are on main; Company home dashboard and several operational Workspace screens remain unbuilt; room-seat API merged but local/MySQL/Flutter/Staging/Production verification remains open
+**Reviewed code baseline:** 9c0c9b77a58387089c41d6f4fc41705921f837b9  
+**Status:** Company Workspace dashboard, rooms/beds, viewing and rental/handover UI modules are on main; individual Owner/Broker web portal added at /owner; finance/chat modules remain unimplemented and current-head verification is pending
 
 > **مهم:** المستند يوثق التصميم والتنفيذ الموجودين على main، لكنه لا يُعد موافقة على القرارات المفتوحة أو تصريحًا بتشغيل Migration أو تغيير Production. أي Schema change أو نقل ملكية أو توسيع صلاحيات يتطلب اختبارات ومراجعة Staging وRollback.
 
@@ -1082,7 +1082,7 @@ Platform API لا تستخدم Team ID قادمًا من Company Dashboard.
 
 ---
 
-**Document Control:** DOC/31 v2.6 — Implementation, UI Gap & Verification Snapshot — Production Release Not Approved.  
+**Document Control:** DOC/31 v2.7 — Implementation, UI Gap & Verification Snapshot — Production Release Not Approved.  
 **يُرجع إلى القسم 17 لتمييز الموجود في الكود عن المتحقق منه، وإلى القسم 18 للقرارات المفتوحة. نجاح SQLite المحلي لا يغني عن MySQL وStaging وFlutter Contract وBackup/Rollback، ولا يجيز النشر إلى Production.**
 
  
@@ -1109,45 +1109,52 @@ Property-level rent/capacity/room-count values are treated as derived when room 
 
 Company room lifecycle rules: adding rooms to an existing room-based property remains allowed after bookings exist; only a legacy property with old booking records and no room inventory is prevented from transitioning. A room with booking history or linked photos cannot be deleted, and a company room-based property must keep at least one room. Inactive-room photos remain accessible only through authorized management flows and are excluded from public media.
 
-## 22. Workspace UI and dashboard implementation status — 2026-11-20
 
-**Reviewed source baseline:** `74f11031b28e9991c0f166910ac407c77c8db70e` on `main`.
+## 22. Company Workspace UI implementation — 2026-11-20
 
-This section distinguishes the existing Company Workspace shell and API foundation from the operational modules that still need UI work. An API route does not mean its screen is implemented or accepted.
+**Reviewed source baseline:** 9c0c9b77a58387089c41d6f4fc41705921f837b9 on main.
 
-### Existing Company Workspace web pages
+The Company Workspace now has the following web modules in resources/js/company.ts and resources/js/company/operations.ts:
+- Home dashboard with property, pending/approved booking, confirmed/active rental and pending viewing summaries, recent property/viewing items and quick navigation.
+- Staff list/create, delegated permission management and membership status controls.
+- Company properties list/create/edit, photo upload, availability, archive and submission.
+- Room and physical-bed management: create/edit/delete room, per-bed/per-room pricing, whole-room discount, bed availability and room facilities.
+- Booking inbox and approve/reject actions, plus creation of a Rental proposal from an approved Booking.
+- Viewing slots and appointments: create/close slot, approve/reject/cancel/complete appointment and approve/reject reschedules.
+- Rental lifecycle: list rentals, cancel an unconfirmed proposal, check-in/check-out handover submission, opposite-party confirmation/dispute, original-submitter revision, private evidence upload and protected download.
+- Company settings and activity/audit feed.
 
-The current Vite/TypeScript entry point is `resources/js/company.ts`; the Blade shell is served under `/company`. The current client exposes:
-- Staff list/create, permission delegation and membership status changes.
-- Company properties list/create/edit, photos, availability, archive and submission.
-- Company booking list and approve/reject responses, including booking/rental proposal action where exposed by the current client.
-- Company settings (company name/contact details).
-- Company activity/audit log.
+The current member ID is included in the active Workspace context. Handover resources include submitter role so the client can avoid showing same-side confirmation/dispute actions. Revision is shown only to the original submitting member.
 
-Workspace login, active workspace selection, capability-gated navigation and logout are present. This is an operational multi-page workspace shell, not a complete business dashboard.
+### Company room inventory correction
 
-### Missing Company Workspace screens / flows
+GET /api/v1/company/workspaces/{company}/properties/{property}/rooms now uses the controller roomQuery() and eager-loads photos, physical beds, approved booking count and reserved booking count. A Feature regression test was added to tests/Feature/CompanyPropertyManagementTest.php for three available beds and a 10% whole-room discount. The test source exists but has not been executed successfully.
 
-The following are not implemented in `resources/js/company.ts` at this baseline:
-1. Workspace home dashboard with company-wide KPIs and actionable summaries.
-2. Room and physical-bed management UI: create/edit rooms, bed availability, per-bed price and whole-room discount.
-3. Viewing slots and viewing appointment management.
-4. Rental lifecycle UI, check-in/check-out handovers, evidence uploads, dispute and revision flows.
-5. Financial operations: statement, collection, immutable ledger, refunds, owner settlement and reconciliation.
-6. Direct conversations/messaging.
+### Remaining Company Workspace scope
 
-Related Company APIs already exist for some of these domains (room CRUD; viewing slots/appointments; rentals and handovers). Their API existence must not be presented as UI completion. Financial ledger/refund/settlement and messaging remain separate backend/product work, not merely missing screens.
+1. Financial operations UI backed by company-scoped statement, immutable ledger, collection, refunds, owner settlements and reconciliation APIs. These complete endpoints are not available yet; the UI must not display estimated figures as actual financial balances.
+2. Direct company/customer conversations or messaging. Conversation authorization, message APIs and realtime hosting are not implemented.
+3. Generic custom Platform Role Builder, invitation/forced-password lifecycle, mandatory MFA, Primary Owner transfer and property ownership-transfer workflow remain separate release gaps.
+4. The legacy Admin Dashboard remains the separate /admin application; it was not replaced by the Company Workspace.
 
-### Known Company room-list response defect
+---
 
-`GET /api/v1/company/workspaces/{company}/properties/{property}/rooms` currently queries `$record->rooms()->with('photos')->get()`, while the payload expects the `beds` relation and the `approved_booked_beds_count` / `reserved_booked_beds_count` aggregates. The list action therefore does not load those relations/aggregates and can return an empty `beds` array and zero aggregate counts even when inventory/bookings exist. The controller's `roomQuery()` already defines the required eager loads and sums but is not used by this index action. Fix this before considering the Company room-list API ready for the seat-selection UI.
+## 23. Individual Owner web dashboard implementation — 2026-11-20
 
-### Separate Admin and individual Owner dashboards
+An individual Owner/Broker web portal is now wired under /owner using resources/views/owner/app.blade.php, resources/js/owner.ts and resources/css/owner.css. The owner TypeScript entry is included in vite.config.js.
 
-- The legacy Admin web dashboard is implemented under `/admin` using `resources/js/admin.ts` and its Admin page modules. It is not the Company Workspace dashboard.
-- Individual Owner dashboard APIs exist at `GET /api/v1/owner/dashboard` and `GET /api/v1/owner/dashboard/properties`; no separate Owner web dashboard route/page is defined in the current `routes/web.php`.
-- The Company Workspace currently opens the first authorized module (typically Staff); there is no Company dashboard summary endpoint/home screen at this baseline.
+The portal authenticates through existing POST /api/v1/auth/login and GET /api/v1/auth/me endpoints, stores the Bearer token in sessionStorage, and restricts the web experience to approved Owner/Broker accounts. Existing Flutter API contracts have not been changed.
+
+Implemented screens and actions:
+- Owner home dashboard: summary metrics, occupancy percentage, property status counts, pending booking requests and active rentals.
+- Property list and filters; create property; edit core title/district/notes; hide/restore; submit for moderation; upload/delete property photos.
+- Room/bed inventory management with per-bed/per-room prices, whole-room discount, room features and availability.
+- Booking inbox and approve/reject actions, plus Rental proposal creation.
+- Viewing slot creation/closure and appointment approve/reject/cancel/complete/reschedule decisions.
+- Rental list, pending proposal cancellation, check-in/check-out handover submission, correct opposite-party confirmation/dispute visibility, disputed handover revision by original submitter, private photo upload and protected evidence download.
+
+Full property editing for every field, reorder/cover-photo controls, room-specific photo assignment, finance ledger/refund/settlement and direct messaging are not yet implemented in this portal.
 
 ### Verification and release status
 
-The room-seat feature was merged in PR #29 at `74f11031b28e9991c0f166910ac407c77c8db70e`, with a new migration and feature-test source. The current-head GitHub workflow lookup returned no PR-triggered runs for the merge commit. No successful local test/build, Flutter device E2E, Staging rehearsal or Production deployment is established by this documentation update. Production remains on the previously verified baseline until separately checked; the new seat migration is not confirmed applied there.
+The Owner web shell route test was added at tests/Feature/OwnerDashboardWebTest.php. GitHub Actions run 44686434914 for current main reported failed jobs with steps=null and no step/runner evidence. This is not a successful or failed source test result. No successful current-head Vite build, Pest suite, Pint, MySQL verification, browser E2E, Staging rehearsal or Production deployment is established. The new room-seat migration is still not confirmed applied to Production.
