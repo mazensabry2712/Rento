@@ -296,6 +296,8 @@ Religion is intentionally not collected and has no API field pending legal/priva
 | AC/fan | `has_ac`, `has_fan` | Boolean |
 | Private bathroom | `has_private_bathroom` | Boolean |
 | Desk/wardrobe | `has_desk`, `has_wardrobe` | Boolean |
+| Deposit per bed | `deposit_per_bed_amount` | Optional nullable fixed EGP amount on the room; null falls back to property deposit, zero disables it for that room |
+| Per-bed deposit terms | `deposit_per_bed_terms` | Optional room-level terms, up to 2,000 characters |
 | Room photos | `room_id`, `space_label`, `category`, `photos[]` | Multiple property/room photos; each photo remains attached to its property |
 
 Booking requests for room-based listings require `room_id`; bed pricing uses `beds_count`. The server snapshots selected rent and deposit. Legacy listings without rooms keep the property-only booking path.
@@ -422,5 +424,6 @@ Handover checklist keys are API fields; clients should display localized labels 
 | Booking mode | `booking_mode` | `bookings.booking_mode` | `bed` / `whole_room`; null for legacy property-level |
 | Selected beds on booking | `beds[].id`, `beds[].bed_number` | `booking_room_beds` + `property_room_beds` | Booking detail/history |
 | Rent snapshot | `rent.amount`, `rent.base_amount`, `rent.discount_percent`, `rent.discount_amount`, `rent.bed_numbers` | `bookings.rent_snapshot` | Immutable booking-time calculation |
+| Deposit snapshot | `deposit.amount`, `deposit.basis`, `deposit.per_bed_amount`, `deposit.beds_count`, `deposit.terms` | `bookings.deposit_snapshot` | Total per-bed deposit = configured amount × selected bed count; whole-room booking uses all active beds |
 
 **Request mapping:** `booking_mode=bed` requires `bed_ids[]`; `booking_mode=whole_room` prohibits `bed_ids`. Both require `property_id` and `room_id`. Legacy clients may omit `booking_mode` and continue to use `beds_count` for automatic seat assignment.
