@@ -198,6 +198,9 @@ class Property extends Model
                 'bookings as approved_booked_beds_count' => fn (Builder $bookings) => $bookings
                     ->where('status', 'approved')
                     ->whereNull('occupancy_released_at'),
+                'bookings as reserved_booked_beds_count' => fn (Builder $bookings) => $bookings
+                    ->whereIn('status', ['pending', 'approved'])
+                    ->whereNull('occupancy_released_at'),
             ], 'beds_count')
             ->with('beds')
             ->orderBy('id');
