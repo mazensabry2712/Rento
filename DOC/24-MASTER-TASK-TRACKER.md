@@ -66,7 +66,8 @@
 
 | ID | Area | What's implemented | Remaining |
 |---|---|---|---|
-| ROOM-BOOKING-01 | Seat-level / whole-room booking | Merged to main in `74f11031`; physical bed inventory, explicit bed IDs, exclusive whole-room reservation, configurable discount, immutable rent snapshot, legacy `beds_count` compatibility and feature-test source | Run targeted/full Pest, Pint, SQLite and MySQL 8.4 migration/tests; review concurrency/backfill behavior; update Flutter UI and verify real client flow; fix Company room-list eager loading; deploy only after fresh backup and release rehearsal |
+| ROOM-BOOKING-01 | Seat-level / whole-room booking | Merged to main in `74f11031`; physical bed inventory, explicit bed IDs, exclusive whole-room reservation, configurable discount, immutable rent snapshot and legacy `beds_count` compatibility | Run targeted/full Pest, Pint, SQLite and MySQL 8.4 migration/tests; review concurrency/backfill behavior; Flutter UI/device verification; deploy only after fresh backup and release rehearsal |
+| OWNER-WEB-DASHBOARD-01 | Individual Owner/Broker web portal | /owner Blade + Vite/TypeScript shell; API login/me Bearer session; home metrics/occupancy, property list/filter/create/edit/photo upload/delete/visibility/submit, rooms/beds, booking decisions, viewing appointments, Rentals and check-in/out evidence workflows | Source and route test are committed; no successful current-head Vite/Pest/Pint/browser verification. No financial ledger/refund/settlement or direct messaging UI; production deployment not performed |
 | FCM-02 | Real push delivery | HTTP v1 sender and queued dispatch code | Configure service-account credentials securely, keep Queue Worker running, test a real Android/iOS device and invalid-token cleanup |
 | LINK-01 | Deep links | DeepLinkController / route foundation exists | Confirm final domain, fallback behavior, Android App Links, iOS Universal Links and real installed-app routing with Flutter |
 | VIEWING-01 | Viewing appointments | Explicit owner-created slots, public availability, renter requests, owner/company approval, conflict prevention, cancellation, owner-approved rescheduling, completion and Admin read-only queue API | Local tests/Pint/CI pending; Flutter integration/device E2E and product decisions for working hours, advance notice and no-show/cancellation cutoffs remain open |
@@ -80,7 +81,6 @@
 ### Partial — scope limited
 
 | ID | Area | Current limit |
-| OWNER-WEB-DASHBOARD-01 | Individual Owner/Broker web portal | /owner Blade + Vite/TypeScript shell; API login/me Bearer session; home metrics/occupancy, property list/filter/create/edit/photo upload/delete/visibility/submit, rooms/beds, booking decisions, viewing appointments, Rentals and check-in/out evidence workflows | Source and route test are committed; no successful current-head Vite/Pest/Pint/browser verification. No financial ledger/refund/settlement or direct messaging UI; production deployment not performed |
 |---|---|---|
 | FIN-02 | Deposit | Fixed EGP amount and optional terms are stored and snapshotted in bookings; no electronic collection/refund lifecycle |
 | FIN-03 | Commission entries | Current Admin list is not a complete double-entry/settlement ledger |
