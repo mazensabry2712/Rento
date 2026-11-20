@@ -893,14 +893,6 @@ async function handoverAction(action: string, rentalId: number, handoverId: numb
         } else if (action === 'upload-handover-photos') {
             openHandoverAttachmentDialog(rentalId, handoverId);
             return;
-        } else if (action === 'download-handover-photo') {
-            const attachment = currentRentals
-                .flatMap(item => item.handovers ?? [])
-                .find(item => item.id === handoverId)?.attachments
-                ?.find(item => item.id === Number((document.activeElement as HTMLElement | null)?.getAttribute('data-attachment-id')));
-            const attachmentId = Number((document.activeElement as HTMLElement | null)?.getAttribute('data-attachment-id'));
-            if (attachmentId) await downloadCompanyHandoverAttachment(rentalId, handoverId, attachmentId, attachment?.name ?? 'handover-evidence');
-            return;
         }
         context.notice('تم تحديث محضر الاستلام أو التسليم.');
         await loadRentals();
@@ -971,8 +963,19 @@ function openHandoverAttachmentDialog(rentalId: number, handoverId: number): voi
     });
 }
 
-async function rentalClick(action: string, rentalId: number, type?: string, handoverId?: number): Promise<void> {
+async function rentalClick(
+    action: string,
+    rentalId: number,
+    type?: string,
+    handoverId?: number,
+    attachmentId?: number,
+    attachmentName?: string,
+): Promise<void> {
     if (!context) return;
+    if (action === 'download-handover-photo' && handoverId && attachmentId) {
+        await downloadCompanyHandoverAttachment(rentalId, handoverId, attachmentId, attachmentName ?? 'handover-evidence');
+        return;
+    }
     if (action === 'submit-handover' && (type === 'check-in' || type === 'check-out')) {
         openHandoverDialog(rentalId, type);
         return;
@@ -1048,6 +1051,8 @@ export function mountCompanyOperations(ctx: OperationsContext): void {
                 Number(rentalButton.dataset.rentalId),
                 rentalButton.dataset.rentalType,
                 Number(rentalButton.dataset.handoverId ?? 0) || undefined,
+                Number(rentalButton.dataset.attachmentId ?? 0) || undefined,
+                rentalButton.dataset.attachmentName,
             );
             return;
         }
