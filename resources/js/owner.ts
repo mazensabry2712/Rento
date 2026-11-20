@@ -765,14 +765,54 @@ async function loadViewings(): Promise<void> {
                 + escapeHtml(dateTime(slot.starts_at) + ' — ' + dateTime(slot.ends_at)) + '</small></div>' + badge(slot.status) + '</div>'
                 + '<div class="owner-record-meta"><span>' + (slot.active_appointments_count ?? 0) + ' طلب نشط</span><span>'
                 + (slot.pending_reschedules_count ?? 0) + ' تغيير معلق</span></div>'
+                + '<div class="owner-card-actions"><button class="owner-button owner-button-secondary" data-viewing-action="edit-slot" data-slot-id="' + slot.id + '">تعديل</button>'
                 + (slot.status === 'open' ? '<button class="owner-button owner-button-quiet" data-viewing-action="close-slot" data-slot-id="' + slot.id + '">إغلاق</button>' : '')
-                + '</article>').join('') : '<div class="owner-empty">لا توجد فترات معاينة.</div>') + '</div></section>'
+                + '</div></article>').join('') : '<div class="owner-empty">لا توجد فترات معاينة.</div>') + '</div></section>'
             + '<section class="owner-panel"><h3>طلبات المعاينة</h3><div class="owner-record-list">'
             + (viewingAppointments.length ? viewingAppointments.map(item => viewingCard(item)).join('') : '<div class="owner-empty">لا توجد طلبات معاينة.</div>')
             + '</div></section>';
     } catch (error) {
         target.innerHTML = '<div class="owner-empty owner-error">' + escapeHtml(error instanceof Error ? error.message : 'تعذر تحميل المعاينات.') + '</div>';
     }
+}
+
+function editViewingSlot(slotId: number): void {
+    const slot = viewingSlots.find(item => item.id === slotId);
+    if (!slot) return;
+    const localValue = (value: string): string => {
+        const date = new Date(value);
+        const pad = (part: number) => String(part).padStart(2, '0');
+        return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+            + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+    };
+    const dialog = openDialog('تعديل فترة المعاينة',
+        '<div class="owner-form-grid"><label>بداية الموعد<input name="starts_at" type="datetime-local" required value="' + escapeHtml(localValue(slot.starts_at)) + '"></label>'
+        + '<label>نهاية الموعد<input name="ends_at" type="datetime-local" required value="' + escapeHtml(localValue(slot.ends_at)) + '"></label></div>'
+        + '<label class="owner-field">الحالة<select name="status"><option value="open" ' + (slot.status === 'open' ? 'selected' : '') + '>مفتوح</option>'
+        + '<option value="closed" ' + (slot.status === 'closed' ? 'selected' : '') + '>مغلق</option></select></label>',
+        'حفظ التعديل');
+    dialog.querySelector<HTMLFormElement>('form')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = event.currentTarget as HTMLFormElement;
+        if (!form.reportValidity()) return;
+        const values = new FormData(form);
+        try {
+            await api('/owner/viewing-slots/' + slot.id, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    starts_at: new Date(String(values.get('starts_at'))).toISOString(),
+                    ends_at: new Date(String(values.get('ends_at'))).toISOString(),
+                    status: String(values.get('status') ?? 'open'),
+                }),
+            });
+            dialog.close();
+            toast('تم تحديث فترة المعاينة.');
+            await loadViewings();
+        } catch (error) {
+            const place = form.querySelector<HTMLElement>('.owner-error');
+            if (place) { place.textContent = error instanceof Error ? error.message : 'تعذر تحديث الموعد.'; place.hidden = false; }
+        }
+    });
 }
 
 function viewingCard(item: ViewingAppointment): string {
@@ -1105,8 +1145,7 @@ function proposeRental(bookingId: number): void {
             });
             dialog.close();
             toast('تم إرسال مقترح الإيجار للمستأجر.');
-            await loadRentals();
-            currentPage = 'rentals';
+            await navigate('rentals');
         } catch (error) {
             const place = form.querySelector<HTMLElement>('.owner-error');
             if (place) { place.textContent = error instanceof Error ? error.message : 'تعذر إنشاء المقترح.'; place.hidden = false; }
@@ -1253,6 +1292,10 @@ root.addEventListener('click', async event => {
         const appointmentId = Number(viewingButton.dataset.appointmentId);
         const slotId = Number(viewingButton.dataset.slotId);
         const rescheduleId = Number(viewingButton.dataset.rescheduleId);
+        if (action === 'edit-slot') {
+            editViewingSlot(slotId);
+            return;
+        }
         const path = action === 'close-slot' ? '/owner/viewing-slots/' + slotId
             : action === 'approve-reschedule' || action === 'reject-reschedule'
                 ? '/owner/viewing-appointments/' + appointmentId + '/reschedules/' + rescheduleId + '/' + (action === 'approve-reschedule' ? 'approve' : 'reject')
