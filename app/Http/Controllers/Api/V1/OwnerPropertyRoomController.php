@@ -174,6 +174,10 @@ class OwnerPropertyRoomController extends Controller
             ? (int) $room->approved_booked_beds_count
             : (int) $room->bookings()->where('status', 'approved')
                     ->whereNull('occupancy_released_at')->sum('beds_count');
+        $reserved = array_key_exists('reserved_booked_beds_count', $room->getAttributes())
+            ? (int) $room->reserved_booked_beds_count
+            : (int) $room->bookings()->whereIn('status', ['pending', 'approved'])
+                    ->whereNull('occupancy_released_at')->sum('beds_count');
 
         $bedPrice = $room->pricing_unit === 'bed' ? (float) $room->monthly_price : null;
         $wholeRoomBasePrice = $bedPrice !== null
@@ -197,7 +201,8 @@ class OwnerPropertyRoomController extends Controller
             ],
             'beds_count' => (int) $room->beds_count,
             'occupied_beds' => $occupied,
-            'available_beds' => max(0, (int) $room->beds_count - $occupied),
+            'reserved_beds' => $reserved,
+            'available_beds' => max(0, (int) $room->beds_count - $reserved),
             'beds' => $room->relationLoaded('beds') ? $room->beds->map(fn ($bed): array => [
                 'id' => $bed->id,
                 'bed_number' => (int) $bed->bed_number,
