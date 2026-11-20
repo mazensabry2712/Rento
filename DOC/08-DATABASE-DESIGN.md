@@ -224,3 +224,58 @@ Table: property_reports
 ويضاف إلى جدول `bookings` حقل JSON nullable باسم `deposit_snapshot` يحفظ إعداد التأمين المحسوب وقت إنشاء الطلب. بذلك لا تتغير الطلبات السابقة عند تعديل إعداد العقار، وتظل السجلات القديمة المتوافقة مع nullable.
 
 لا ينفذ هذا التصميم تحصيلًا ماليًا أو تحويلات أو تقسيم عمولة للمنصة.
+
+## 2026-11-20 — Room seat inventory tables
+
+The seat-level booking feature extends the existing `property_rooms` and `bookings` tables. These are implemented by migration `2026_11_20_000002_add_room_seat_booking_and_full_room_discount.php`; do not treat this logical schema as proof that the migration has run in every environment.
+
+### property_rooms additions
+
+| Column | Type / rule | Meaning |
+|---|---|---|
+| `whole_room_discount_percent` | DECIMAL(5,2), default 0 | Owner-configured discount percentage for whole-room bookings when the room is priced per bed |
+
+The existing `beds_count` remains the configured active capacity. `monthly_price` remains the per-bed amount for `pricing_unit=bed`, or the full-room amount for `pricing_unit=room`.
+
+### property_room_beds
+
+One row represents one physical selectable bed in a room.
+
+| Column | Type / rule | Meaning |
+|---|---|---|
+| `id` | BIGINT primary key | Stable bed identifier sent to Flutter |
+| `property_room_id` | FK to `property_rooms.id`, cascade delete | Parent room |
+| `bed_number` | UNSIGNED SMALLINT; unique with room | Human-readable sequential bed number |
+| `is_active` | BOOLEAN, default true | Whether the physical bed belongs to current active inventory |
+| `created_at`, `updated_at` | Timestamps | Audit timestamps |
+
+Indexes: unique `(property_room_id, bed_number)`; index `(property_room_id, is_active)`.
+
+### booking_room_beds
+
+Pivot table connecting one booking to the exact physical beds it reserves.
+
+| Column | Type / rule | Meaning |
+|---|---|---|
+| `id` | BIGINT primary key | Pivot row |
+| `booking_id` | FK to `bookings.id`, cascade delete | Booking |
+| `property_room_bed_id` | FK to `property_room_beds.id`, cascade delete | Selected physical bed |
+| `created_at`, `updated_at` | Timestamps | Link timestamps |
+
+Constraints: unique `(booking_id, property_room_bed_id)`; index on `property_room_bed_id`.
+
+### bookings addition and lifecycle
+
+| Column | Type / rule | Meaning |
+|---|---|---|
+| `booking_mode` | Nullable string(24) | `bed` or `whole_room`; remains null for legacy property-level bookings without room inventory |
+
+The existing `beds_count` is the number of concrete beds attached to the booking; selected IDs are stored in `booking_room_beds`. The `rent_snapshot` JSON stores the final amount, base amount, discount percentage/amount, room identity and selected bed numbers so historical bookings do not change when inventory pricing changes.
+
+### Migration behavior
+
+1. Adds the room discount and booking mode columns if missing.
+2. Creates the physical bed rows needed to represent every configured room bed, preserving existing bed numbers and appending missing numbers.
+3. Backfills pending/approved bookings whose occupancy has not been released. Room-priced historical bookings map to all active beds; bed-priced bookings map to the requested `beds_count` when enough free beds exist.
+4. If legacy active bookings cannot be mapped safely, the affected room is guarded against conflicting new booking modes until the old request is resolved.
+5. Down migration drops the pivot and bed tables and the two added columns. Review the rollback impact before running it after real reservations have been created.
