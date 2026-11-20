@@ -37,6 +37,7 @@ interface PropertyItem {
     governorate?: string;
     city?: string;
     district: string;
+    notes?: string | null;
     photos?: Array<{ id: number; category: string; url: string; is_cover: boolean }>;
 }
 
@@ -148,8 +149,11 @@ interface LookupItem {
 }
 
 const tokenKey = 'rento_owner_dashboard_token';
-const root = document.querySelector<HTMLElement>('#owner-app');
-if (!root) throw new Error('Owner dashboard root not found.');
+const root = (() => {
+    const element = document.querySelector<HTMLElement>('#owner-app');
+    if (!element) throw new Error('Owner dashboard root not found.');
+    return element;
+})();
 
 let currentUser: OwnerUser | null = null;
 let currentPage: 'dashboard' | 'properties' | 'rooms' | 'bookings' | 'viewings' | 'rentals' = 'dashboard';
@@ -695,7 +699,8 @@ function roomForm(room?: RoomItem): string {
 }
 
 function showRoomDialog(room?: RoomItem): void {
-    if (!selectedPropertyId) return;
+    const propertyId = selectedPropertyId;
+    if (propertyId === null) return;
     const dialog = openDialog(room ? 'تعديل الغرفة' : 'إضافة غرفة', '<input type="hidden" name="room_id" value="' + (room?.id ?? '') + '">'
         + roomForm(room), room ? 'حفظ التعديلات' : 'إضافة الغرفة');
     dialog.querySelector<HTMLFormElement>('form')?.addEventListener('submit', async event => {
@@ -717,13 +722,13 @@ function showRoomDialog(room?: RoomItem): void {
         };
         const error = form.querySelector<HTMLElement>('.owner-error');
         try {
-            await api('/owner/properties/' + selectedPropertyId + '/rooms' + (roomId ? '/' + roomId : ''), {
+            await api('/owner/properties/' + propertyId + '/rooms' + (roomId ? '/' + roomId : ''), {
                 method: roomId ? 'PATCH' : 'POST',
                 body: JSON.stringify(payload),
             });
             dialog.close();
             toast('تم حفظ بيانات الغرفة والأسِرّة.');
-            await loadRooms(selectedPropertyId);
+            await loadRooms(propertyId);
         } catch (exception) {
             if (error) { error.textContent = exception instanceof Error ? exception.message : 'تعذر حفظ الغرفة.'; error.hidden = false; }
         }

@@ -12,6 +12,7 @@ use App\Services\RoomBedInventory;
 use App\Services\Workspaces\CompanyWorkspaceMutationGuard;
 use App\Services\Workspaces\PermissionTeamContext;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -241,7 +242,7 @@ class CompanyPropertyRoomController extends Controller
                     ->whereIn('status', ['pending', 'approved'])
                     ->whereNull('occupancy_released_at'),
             ], 'beds_count')
-            ->with(['photos', 'beds', 'property' => fn (Builder $query) => $query->where('company_id', $company->id)]);
+            ->with(['photos', 'beds', 'property' => fn (BelongsTo $query) => $query->where('company_id', $company->id)]);
     }
 
     /**
