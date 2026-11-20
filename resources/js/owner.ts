@@ -815,11 +815,76 @@ function rentalCard(rental: RentalItem): string {
             + (item.status === 'pending_confirmation' ? '<button data-rental-action="confirm-handover" data-rental-id="' + rental.id + '" data-handover-id="' + item.id + '">تأكيد المحضر</button>'
                 + '<button data-rental-action="dispute-handover" data-rental-id="' + rental.id + '" data-handover-id="' + item.id + '">اعتراض</button>' : '')
             + (item.status === 'disputed' ? '<button data-rental-action="revise-handover" data-rental-id="' + rental.id + '" data-handover-id="' + item.id + '">تعديل المحضر</button>' : '')
+            + ((item.status === 'pending_confirmation' || item.status === 'disputed') ? '<button data-rental-action="upload-handover-photos" data-rental-id="' + rental.id + '" data-handover-id="' + item.id + '">رفع صور</button>' : '')
+            + (item.attachments ?? []).map(photo => '<button type="button" data-rental-action="download-handover-photo" data-rental-id="' + rental.id
+                + '" data-handover-id="' + item.id + '" data-attachment-id="' + photo.id + '" data-attachment-name="' + escapeHtml(photo.name) + '">تنزيل ' + escapeHtml(photo.name) + '</button>').join('')
             + '</div>' + (item.dispute_reason ? '<p class="owner-error">الاعتراض: ' + escapeHtml(item.dispute_reason) + '</p>' : '') + '</div>'
         ).join('')
         + '<div class="owner-card-actions">' + next
         + (rental.status === 'pending_confirmation' ? '<button class="owner-button owner-button-quiet" data-owner-action="cancel-rental" data-rental-id="' + rental.id + '">إلغاء المقترح</button>' : '')
         + '</div></article>';
+}
+
+async function uploadHandoverPhotos(rentalId: number, handoverId: number): Promise<void> {
+    const dialog = openDialog('رفع صور محضر الاستلام أو التسليم',
+        '<label class="owner-field">الصور<input type="file" name="attachments" accept="image/jpeg,image/png,image/webp" multiple required></label>'
+        + '<p class="owner-muted">من صورة إلى 5 صور في كل مرة، بحد أقصى 10 ميجابايت للصورة و10 صور للمحضر.</p>',
+        'رفع الصور');
+    dialog.querySelector<HTMLFormElement>('form')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = event.currentTarget as HTMLFormElement;
+        const input = form.querySelector<HTMLInputElement>('input[name="attachments"]');
+        const files = Array.from(input?.files ?? []);
+        if (files.length < 1 || files.length > 5 || files.some(file => file.size > 10 * 1024 * 1024)) {
+            toast('اختر من صورة واحدة إلى خمس صور، وكل صورة أقل من 10 ميجابايت.', true);
+            return;
+        }
+        const data = new FormData();
+        files.forEach((file, index) => data.append('attachments[' + index + ']', file));
+        try {
+            await api('/rentals/' + rentalId + '/handovers/' + handoverId + '/attachments', {
+                method: 'POST',
+                body: data,
+            });
+            dialog.close();
+            toast('تم رفع صور الإثبات بشكل خاص.');
+            await loadRentals();
+        } catch (error) {
+            const place = form.querySelector<HTMLElement>('.owner-error');
+            if (place) { place.textContent = error instanceof Error ? error.message : 'تعذر رفع الصور.'; place.hidden = false; }
+        }
+    });
+}
+
+async function downloadHandoverPhoto(rentalId: number, handoverId: number, attachmentId: number, name: string): Promise<void> {
+    const bearer = token();
+    if (!bearer) { renderLogin('انتهت الجلسة. سجّل الدخول مرة أخرى.'); return; }
+    try {
+        const response = await fetch('/api/v1/rentals/' + rentalId + '/handovers/' + handoverId
+            + '/attachments/' + attachmentId, {
+            headers: { Accept: 'application/octet-stream', Authorization: 'Bearer ' + bearer },
+            credentials: 'omit',
+            cache: 'no-store',
+        });
+        if (!response.ok) {
+            if (response.status === 401) {
+                sessionStorage.removeItem(tokenKey);
+                renderLogin('انتهت الجلسة. سجّل الدخول مرة أخرى.');
+            }
+            throw new Error('تعذر تنزيل صورة الإثبات.');
+        }
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = name || 'handover-evidence';
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        URL.revokeObjectURL(url);
+    } catch (error) {
+        toast(error instanceof Error ? error.message : 'تعذر تنزيل صورة الإثبات.', true);
+    }
 }
 
 function handoverForm(type: 'check-in' | 'check-out', existing?: HandoverItem): string {
@@ -1059,6 +1124,19 @@ async function ownerAction(action: string, element: HTMLElement): Promise<void> 
         const rental = rentals.find(item => item.id === rentalId);
         const handover = rental?.handovers.find(item => item.id === itemId);
         if (handover) openHandoverDialog(rentalId, handover.type, handover);
+        return;
+    }
+    if (action === 'upload-handover-photos' && rentalId && itemId) {
+        await uploadHandoverPhotos(rentalId, itemId);
+        return;
+    }
+    if (action === 'download-handover-photo' && rentalId && itemId) {
+        await downloadHandoverPhoto(
+            rentalId,
+            itemId,
+            Number(element.dataset.attachmentId),
+            element.dataset.attachmentName ?? 'handover-evidence',
+        );
     }
 }
 
