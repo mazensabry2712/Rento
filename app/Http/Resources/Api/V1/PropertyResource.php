@@ -184,6 +184,12 @@ class PropertyResource extends JsonResource
                         'discount_amount' => $wholeRoomDiscountAmount,
                         'final_price' => round($wholeRoomBasePrice - $wholeRoomDiscountAmount, 2),
                     ],
+                    'deposit' => [
+                        'per_bed_amount' => $room->deposit_per_bed_amount === null ? null : (float) $room->deposit_per_bed_amount,
+                        'currency' => 'EGP',
+                        'terms' => $room->deposit_per_bed_terms,
+                        'is_configured' => $room->deposit_per_bed_amount !== null,
+                    ],
                     'beds_count' => (int) $room->beds_count,
                     'beds' => $room->beds->map(fn ($bed): array => [
                         'id' => $bed->id,
