@@ -242,8 +242,11 @@ class AdminUserModerationController extends Controller
             'blocked_reason' => $reason,
         ])->save();
 
-        // Revoke sessions only on the initial block; editing its reason must not
-        // disturb an account that is already blocked.
+        // Revoke all sessions on the initial block; changing the reason for an
+        // already blocked account must not affect its blocked state or sessions.
+        if (! $alreadyBlocked) {
+            $target->tokens()->delete();
+        }
 
         app(NotificationDispatcher::class)->send(
             $target,
