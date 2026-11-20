@@ -9,9 +9,19 @@ interface Workspace {
     membership_id: number;
     capabilities: {
         staff_view: boolean;
+        staff_create?: boolean;
+        permissions_delegate?: boolean;
+        staff_suspend?: boolean;
         properties_view: boolean;
+        properties_create?: boolean;
+        properties_update?: boolean;
+        properties_delete?: boolean;
+        properties_submit?: boolean;
         bookings_view: boolean;
+        bookings_respond?: boolean;
+        bookings_view_tenant_contact?: boolean;
         settings_view: boolean;
+        settings_update?: boolean;
         audit_view: boolean;
     };
 }
@@ -340,6 +350,11 @@ function canWorkspacePermission(permission: string): boolean {
         'company.bookings.respond': 'bookings_respond',
     };
     const key = capabilityKey[permission];
+
+    if (key && activeWorkspace?.capabilities
+        && Object.prototype.hasOwnProperty.call(activeWorkspace.capabilities, key)) {
+        return activeWorkspace.capabilities[key as keyof Workspace['capabilities']] === true;
+    }
 
     if (key && Object.prototype.hasOwnProperty.call(endpointCapabilities, key)) {
         return endpointCapabilities[key] === true;
