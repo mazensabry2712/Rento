@@ -49,6 +49,7 @@ interface RoomItem {
     pricing_unit: 'bed' | 'room';
     beds_count: number;
     whole_room: { base_price: number; discount_percent: number; discount_amount: number; final_price: number };
+    deposit: { per_bed_amount: number | null; currency: string; terms: string | null; is_configured: boolean };
     beds: Array<{ id: number; bed_number: number; status: string; is_available: boolean }>;
     available_beds: number;
     reserved_beds: number;
@@ -658,7 +659,8 @@ function roomCard(room: RoomItem): string {
         + '</p><strong>' + escapeHtml(room.name) + '</strong></div>' + badge(room.is_active ? 'available' : 'closed') + '</div>'
         + '<div class="owner-room-prices"><span>سعر الوحدة: <strong>' + money(room.monthly_price) + '</strong></span>'
         + '<span>سعر الغرفة: <strong>' + money(room.whole_room?.final_price) + '</strong></span>'
-        + '<span>الخصم: <strong>' + room.whole_room?.discount_percent + '%</strong></span></div>'
+        + '<span>الخصم: <strong>' + room.whole_room?.discount_percent + '%</strong></span>'
+        + '<span>تأمين السرير: <strong>' + (room.deposit?.per_bed_amount === null || room.deposit?.per_bed_amount === undefined ? 'حسب تأمين العقار' : money(room.deposit.per_bed_amount)) + '</strong></span></div>'
         + '<div class="owner-record-meta"><span>متاح ' + room.available_beds + '</span><span>محجوز ' + room.reserved_beds + '</span><span>الإجمالي ' + room.beds_count + '</span></div>'
         + '<div class="owner-bed-list">' + beds + '</div>'
         + '<div class="owner-card-actions"><button class="owner-button owner-button-secondary" data-room-action="edit" data-room-id="' + room.id + '">تعديل</button>'
@@ -690,7 +692,11 @@ function roomForm(room?: RoomItem): string {
         + '<option value="room" ' + (room?.pricing_unit === 'room' ? 'selected' : '') + '>بالغرفة</option></select></label>'
         + '<label>السعر الشهري<input name="monthly_price" type="number" min="0.01" step="0.01" required value="' + (room?.monthly_price ?? 1000) + '"></label>'
         + '<label>خصم الغرفة بالكامل %<input name="whole_room_discount_percent" type="number" min="0" max="100" step="0.01" value="'
-        + (room?.whole_room?.discount_percent ?? 0) + '"></label></div>'
+        + (room?.whole_room?.discount_percent ?? 0) + '"></label>'
+        + '<label>تأمين السرير الواحد بالجنيه<input name="deposit_per_bed_amount" type="number" min="0" step="0.01" value="'
+        + (room?.deposit?.per_bed_amount ?? '') + '" placeholder="اتركه فارغًا لاستخدام تأمين العقار"></label></div>'
+        + '<label class="owner-field">شروط تأمين السرير<textarea name="deposit_per_bed_terms" maxlength="2000">'
+        + escapeHtml(room?.deposit?.terms ?? '') + '</textarea></label>'
         + '<div class="owner-check-grid">' + [
             ['has_ac', 'تكييف'], ['has_window', 'شباك'], ['has_balcony', 'بلكونة'], ['has_fan', 'مروحة'],
             ['has_private_bathroom', 'حمام خاص'], ['has_desk', 'مكتب'], ['has_wardrobe', 'دولاب'], ['is_active', 'نشطة'],
@@ -715,6 +721,8 @@ function showRoomDialog(room?: RoomItem): void {
             pricing_unit: String(values.get('pricing_unit')),
             monthly_price: Number(values.get('monthly_price')),
             whole_room_discount_percent: Number(values.get('whole_room_discount_percent') ?? 0),
+            deposit_per_bed_amount: String(values.get('deposit_per_bed_amount') ?? '').trim() === '' ? null : Number(values.get('deposit_per_bed_amount')),
+            deposit_per_bed_terms: String(values.get('deposit_per_bed_terms') ?? '').trim() || null,
             has_ac: values.has('has_ac'), has_window: values.has('has_window'), has_balcony: values.has('has_balcony'),
             has_fan: values.has('has_fan'), has_private_bathroom: values.has('has_private_bathroom'),
             has_desk: values.has('has_desk'), has_wardrobe: values.has('has_wardrobe'), is_active: values.has('is_active'),
