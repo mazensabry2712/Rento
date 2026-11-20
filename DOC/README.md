@@ -23,7 +23,7 @@
 
 - Repository: `mazensabry2712/Rento`
 - Branch: `main`
-- Latest reviewed source baseline: 9c0c9b77a58387089c41d6f4fc41705921f837b9 (Company Workspace operations UI and individual Owner/Broker dashboard added after the seat-booking merge).
+- Latest reviewed source baseline: d4bb0272d154001f3923cc443eb1069bf81bfca4 (Company Workspace operations UI and individual Owner/Broker dashboard added after the seat-booking merge).
 - Documentation-only follow-up commits update DOC files on `main`; they do not change the source baseline or establish test/deployment success.
 - Backend: Laravel 13 / PHP `^8.3`
 - API: REST JSON under `/api/v1`
