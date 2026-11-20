@@ -9,6 +9,7 @@ use App\Models\PropertyRoom;
 use App\Models\User;
 use App\Models\WorkspaceAuditLog;
 use App\Services\RoomBedInventory;
+use App\Support\PropertyDeposit;
 use App\Services\Workspaces\CompanyWorkspaceMutationGuard;
 use App\Services\Workspaces\PermissionTeamContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,6 +53,7 @@ class CompanyPropertyRoomController extends Controller
         $actor = $request->user();
         $this->ensurePermission($actor, 'company.properties.update');
         $validated = $this->validatedRoom($request, true);
+        PropertyDeposit::assertPerBedAmountWithinRent($validated);
 
         $room = DB::transaction(function () use ($request, $company, $actor, $property, $validated): PropertyRoom {
             $this->mutationGuard->lockActiveWorkspace($company, $actor);
@@ -113,6 +115,16 @@ class CompanyPropertyRoomController extends Controller
                 ->where('property_id', $lockedProperty->id)
                 ->lockForUpdate()
                 ->findOrFail($room);
+
+            if (array_intersect([
+                'deposit_per_bed_amount',
+                'monthly_price',
+                'pricing_unit',
+                'beds_count',
+                'whole_room_discount_percent',
+            ], array_keys($validated)) !== []) {
+                PropertyDeposit::assertPerBedAmountWithinRent($validated, $lockedRoom);
+            }
 
             if (isset($validated['pricing_unit'])
                 && $validated['pricing_unit'] !== $lockedRoom->pricing_unit
