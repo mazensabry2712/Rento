@@ -40,9 +40,10 @@ final class PropertyDeposit
 
     /**
      * Normalize current and historical booking snapshots to the public API contract.
+     * Per-bed snapshots include their calculation basis and selected bed count.
      *
      * @param  array<string, mixed>|null  $snapshot
-     * @return array{amount: float|null, currency: string, terms: string|null, is_offer: bool}
+     * @return array<string, mixed>
      */
     public static function normalizeSnapshot(?array $snapshot): array
     {
