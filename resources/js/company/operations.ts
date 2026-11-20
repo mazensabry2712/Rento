@@ -136,6 +136,22 @@ let currentViewingSlots: ViewingSlot[] = [];
 let currentViewingAppointments: ViewingAppointment[] = [];
 let currentRentals: RentalItem[] = [];
 let selectedRentalId: number | null = null;
+let activeOperationsWorkspaceSlug: string | null = null;
+
+function setContext(ctx: OperationsContext): void {
+    const slug = ctx.workspace()?.slug ?? null;
+    if (slug !== activeOperationsWorkspaceSlug) {
+        activeOperationsWorkspaceSlug = slug;
+        selectedRoomPropertyId = null;
+        roomProperties = [];
+        currentRooms = [];
+        currentViewingSlots = [];
+        currentViewingAppointments = [];
+        currentRentals = [];
+        selectedRentalId = null;
+    }
+    context = ctx;
+}
 
 function e(value: unknown): string {
     return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -255,7 +271,7 @@ function renderDashboardShell(): void {
 }
 
 export async function loadCompanyDashboard(ctx: OperationsContext): Promise<void> {
-    context = ctx;
+    setContext(ctx);
     renderDashboardShell();
     const target = ctx.root.querySelector<HTMLElement>('#company-dashboard-content');
     if (!target) return;
@@ -418,7 +434,7 @@ function roomForm(room?: RoomItem): string {
         + '<option value="room" ' + (room?.pricing_unit === 'room' ? 'selected' : '') + '>بالغرفة بالكامل</option></select></label>'
         + '<label>السعر الشهري بالجنيه<input name="monthly_price" type="number" min="0.01" step="0.01" required value="' + value('monthly_price', 1000) + '"></label>'
         + '<label>خصم حجز الغرفة بالكامل (%)<input name="whole_room_discount_percent" type="number" min="0" max="100" step="0.01" value="'
-        + value('whole_room', '') + '" data-discount-input></label></div>'
+        + e(room?.whole_room?.discount_percent ?? 0) + '" data-discount-input></label></div>'
         + '<p class="company-inline-note">يُطبق الخصم فقط عند اختيار التسعير بالسرير وحجز الغرفة بالكامل.</p>'
         + '<div class="company-feature-checks">'
         + '<label><input type="checkbox" name="has_ac" ' + checked('has_ac') + '> تكييف</label>'
@@ -594,9 +610,10 @@ async function openViewingSlotDialog(): Promise<void> {
     if (!context || !context.can('company.bookings.respond')) return;
     try {
         const properties = await loadProperties();
-        if (!properties.length) throw new Error('يجب إضافة عقار وإرساله للمراجعة أولًا.');
+        const eligibleProperties = properties.filter(item => item.status === 'approved');
+        if (!eligibleProperties.length) throw new Error('لا يوجد عقار معتمد لإضافة فترة معاينة له.');
         const dialog = showDialog('إضافة فترة معاينة',
-            '<label>العقار<select name="property_id" required>' + options(properties.filter(item => item.status === 'approved')) + '</select></label>'
+            '<label>العقار<select name="property_id" required>' + options(eligibleProperties) + '</select></label>'
             + '<div class="company-form-grid"><label>بداية الموعد<input type="datetime-local" name="starts_at" required></label>'
             + '<label>نهاية الموعد<input type="datetime-local" name="ends_at" required></label></div>'
             + '<p class="company-inline-note">اختر فترة مستقبلية. لا ينشئ النظام مواعيد تلقائية أو ساعات عمل افتراضية.</p>',
@@ -687,8 +704,8 @@ function rentalCard(rental: RentalItem): string {
         + '</div>',
     ).join('');
 
-    const hasCheckIn = handovers.some(item => item.type === 'check-in' && item.status === 'confirmed');
-    const hasCheckOut = handovers.some(item => item.type === 'check-out' && item.status === 'confirmed');
+    const hasCheckIn = handovers.some(item => item.type === 'check-in');
+    const hasCheckOut = handovers.some(item => item.type === 'check-out');
     const nextHandover = rental.status === 'confirmed' && !hasCheckIn
         ? '<button class="company-button company-button-primary" data-rental-action="submit-handover" data-rental-type="check-in" data-rental-id="' + rental.id + '">تسجيل استلام الوحدة</button>'
         : rental.status === 'active' && !hasCheckOut
@@ -934,7 +951,7 @@ export async function loadCompanyOperationsPage(
     page: 'dashboard' | 'rooms' | 'viewings' | 'rentals',
     ctx: OperationsContext,
 ): Promise<void> {
-    context = ctx;
+    setContext(ctx);
     if (page === 'dashboard') return loadCompanyDashboard(ctx);
     if (page === 'rooms') return renderRooms();
     if (page === 'viewings') return loadViewings();
@@ -942,7 +959,7 @@ export async function loadCompanyOperationsPage(
 }
 
 export function mountCompanyOperations(ctx: OperationsContext): void {
-    context = ctx;
+    setContext(ctx);
 
     ctx.root.addEventListener('click', async event => {
         const target = event.target;
@@ -1007,6 +1024,7 @@ export function mountCompanyOperations(ctx: OperationsContext): void {
         if (!(target instanceof HTMLFormElement)) return;
         if (target.closest('#company-operations-dialog') && target.querySelector('[name="room_id"]')) {
             event.preventDefault();
+            if (!target.reportValidity()) return;
             void saveRoom(target);
         }
     });
