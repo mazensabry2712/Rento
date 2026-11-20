@@ -4,8 +4,8 @@
 **Version:** 2.7 — Workspace UI Delivery & Verification Snapshot  
 **Prepared:** 2026-11-20  
 **Repository:** mazensabry2712/Rento  
-**Reviewed code baseline:** 9c0c9b77a58387089c41d6f4fc41705921f837b9  
-**Status:** Company Workspace dashboard, rooms/beds, viewing and rental/handover UI modules are on main; individual Owner/Broker web portal added at /owner; finance/chat modules remain unimplemented and current-head verification is pending
+**Reviewed code baseline:** d4bb0272d154001f3923cc443eb1069bf81bfca4  
+**Status:** Company Workspace dashboard, rooms/beds, viewing and rental/handover UI modules are on main; individual Owner/Broker web portal added at /owner; both portals support viewing-slot editing; finance/chat modules remain unimplemented and current-head verification is pending
 
 > **مهم:** المستند يوثق التصميم والتنفيذ الموجودين على main، لكنه لا يُعد موافقة على القرارات المفتوحة أو تصريحًا بتشغيل Migration أو تغيير Production. أي Schema change أو نقل ملكية أو توسيع صلاحيات يتطلب اختبارات ومراجعة Staging وRollback.
 
@@ -1157,4 +1157,4 @@ Full property editing for every field, reorder/cover-photo controls, room-specif
 
 ### Verification and release status
 
-The Owner web shell route test was added at tests/Feature/OwnerDashboardWebTest.php. GitHub Actions run 44686434914 for current main reported failed jobs with steps=null and no step/runner evidence. This is not a successful or failed source test result. No successful current-head Vite build, Pest suite, Pint, MySQL verification, browser E2E, Staging rehearsal or Production deployment is established. The new room-seat migration is still not confirmed applied to Production.
+The Owner web shell route test was added at tests/Feature/OwnerDashboardWebTest.php. GitHub Actions run 44687045322 for current main reported failed jobs with steps=null and no step/runner evidence. This is not a successful or failed source test result. No successful current-head Vite build, Pest suite, Pint, MySQL verification, browser E2E, Staging rehearsal or Production deployment is established. The new room-seat migration is still not confirmed applied to Production.
