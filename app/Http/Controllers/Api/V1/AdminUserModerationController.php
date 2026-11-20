@@ -235,11 +235,13 @@ class AdminUserModerationController extends Controller
             ], Response::HTTP_CONFLICT);
         }
 
+        $reason = $request->validated('reason');
+
         $target->forceFill([
             'status' => 'blocked',
             'status_changed_by_admin_id' => $request->user()->id,
             'status_changed_at' => now(),
-            'blocked_reason' => $request->validated('reason'),
+            'blocked_reason' => $reason,
         ])->save();
 
         // Revoke all existing sessions immediately; blocked accounts cannot reuse old tokens.
@@ -249,14 +251,19 @@ class AdminUserModerationController extends Controller
             $target,
             'account_blocked',
             'تم إيقاف حسابك في RENTO',
-            'تم إيقاف حسابك. يرجى التواصل مع الدعم لمزيد من التفاصيل.',
-            ['user_id' => (string) $target->id],
+            'تم إيقاف حسابك. السبب: '.$reason.' يرجى التواصل مع الدعم لمزيد من التفاصيل.',
+            [
+                'user_id' => (string) $target->id,
+                'blocked_reason' => $reason,
+            ],
         );
 
         return response()->json([
             'success' => true,
             'message' => 'User account blocked successfully.',
             'data' => [
+                'blocked_reason' => $reason,
+                'reason' => $reason,
                 'user' => new UserResource($target->fresh()),
             ],
         ]);
