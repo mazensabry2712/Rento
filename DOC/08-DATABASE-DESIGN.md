@@ -234,8 +234,10 @@ The seat-level booking feature extends the existing `property_rooms` and `bookin
 | Column | Type / rule | Meaning |
 |---|---|---|
 | `whole_room_discount_percent` | DECIMAL(5,2), default 0 | Owner-configured discount percentage for whole-room bookings when the room is priced per bed |
+| `deposit_per_bed_amount` | DECIMAL(12,2), nullable | Fixed EGP deposit applied to each bed booked from this room; null keeps the property-level deposit rule, zero explicitly disables deposit for the room |
+| `deposit_per_bed_terms` | TEXT, nullable | Room-level deposit terms; when present they override property deposit terms for bookings from this room |
 
-The existing `beds_count` remains the configured active capacity. `monthly_price` remains the per-bed amount for `pricing_unit=bed`, or the full-room amount for `pricing_unit=room`.
+The existing `beds_count` remains the configured active capacity. `monthly_price` remains the per-bed amount for `pricing_unit=bed`, or the full-room amount for `pricing_unit=room`. Migration `2026_11_20_000003_add_per_bed_deposit_to_property_rooms.php` adds the optional per-bed deposit amount and terms; a null amount preserves the existing property-level fallback.
 
 ### property_room_beds
 
