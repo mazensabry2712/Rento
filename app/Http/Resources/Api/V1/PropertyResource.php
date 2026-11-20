@@ -71,9 +71,13 @@ class PropertyResource extends JsonResource
                     'count' => (int) ($this->reviews_count ?? 0),
                 ],
             ),
+            'rejection_reason' => $this->when(
+                $this->status === 'cancelled',
+                $this->cancellation_reason ?? $this->rejection_reason,
+            ),
             'cancellation_reason' => $this->when(
                 $this->status === 'cancelled',
-                $this->cancellation_reason,
+                $this->cancellation_reason ?? $this->rejection_reason,
             ),
             'slug' => $this->slug,
             'company' => $this->whenLoaded('company', function () use ($request): ?array {
