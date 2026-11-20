@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use App\Support\EgyptLocationLabels;
 use Illuminate\Http\Request;
@@ -38,6 +39,12 @@ class UserResource extends JsonResource
                 : route('api.v1.users.avatar', $this->id),
             'role' => $this->role->value,
             'status' => $this->status,
+            'blocked_reason' => $this->when(
+                $this->status === 'blocked'
+                    && ($request->user()?->is($this->resource)
+                        || $request->user()?->role === UserRole::Admin),
+                $this->blocked_reason,
+            ),
             'last_login_at' => $this->last_login_at,
             'governorate' => EgyptLocationLabels::governorate($this->governorate),
             'governorate_value' => $this->governorate,
