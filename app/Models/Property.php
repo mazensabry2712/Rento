@@ -199,6 +199,7 @@ class Property extends Model
                     ->where('status', 'approved')
                     ->whereNull('occupancy_released_at'),
             ], 'beds_count')
+            ->with('beds')
             ->orderBy('id');
     }
 
