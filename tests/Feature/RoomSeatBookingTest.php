@@ -78,6 +78,10 @@ function createRoomSeatBookingTestRoom($test, User $owner, Property $property, s
         'is_hidden' => false,
     ]);
 
+    // The next request may authenticate as a different user; do not reuse
+    // the owner's cached Sanctum guard from the room-management request.
+    $test->app['auth']->forgetGuards();
+
     return $response->json('data.room');
 }
 
@@ -216,7 +220,8 @@ it('keeps student boys and girls housing separated when a student chooses a bed 
             'bed_ids' => [$room['beds'][0]['id']],
         ])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors('property_id');
+        ->assertJsonValidationErrors('property_id')
+        ->assertJsonPath('message', 'This student housing is not available for your gender.');
 
     $this->assertDatabaseCount('bookings', 0);
 });
