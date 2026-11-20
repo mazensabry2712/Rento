@@ -111,7 +111,7 @@ interface HandoverItem {
     checklist: Record<string, any>;
     notes: string | null;
     dispute_reason?: string | null;
-    submitted_by?: { id: number; full_name: string } | null;
+    submitted_by?: { id: number; full_name: string; role?: string } | null;
     attachments?: Array<{ id: number; name: string; mime_type: string; size_bytes: number }>;
 }
 
@@ -809,17 +809,20 @@ function rentalCard(rental: RentalItem): string {
         + '<small>' + escapeHtml(rental.tenant?.full_name ?? 'مستأجر') + ' · إيجار #' + rental.id + '</small></div>' + badge(rental.status) + '</div>'
         + '<div class="owner-record-meta"><span>من ' + escapeHtml(rental.starts_on) + '</span><span>إلى ' + escapeHtml(rental.ends_on ?? 'مفتوح') + '</span>'
         + '<span>الإيجار ' + money(rental.rent?.amount) + '</span><span>التأمين ' + money(rental.deposit?.amount) + '</span></div>'
-        + handovers.map(item => '<div class="owner-handover"><div><strong>' + (item.type === 'check-in' ? 'محضر استلام' : 'محضر تسليم') + '</strong>'
-            + '<small>' + escapeHtml(dateTime(item.recorded_at)) + '</small></div>' + badge(item.status)
+        + handovers.map(item => {
+            const isSubmitter = item.submitted_by?.id === currentUser?.id;
+            return '<div class="owner-handover"><div><strong>' + (item.type === 'check-in' ? 'محضر استلام' : 'محضر تسليم') + '</strong>'
+            + '<small>' + escapeHtml(dateTime(item.recorded_at)) + ' · ' + escapeHtml(item.submitted_by?.full_name ?? '') + '</small></div>' + badge(item.status)
             + '<div class="owner-card-actions">'
-            + (item.status === 'pending_confirmation' ? '<button data-rental-action="confirm-handover" data-rental-id="' + rental.id + '" data-handover-id="' + item.id + '">تأكيد المحضر</button>'
+            + (item.status === 'pending_confirmation' && !isSubmitter ? '<button data-rental-action="confirm-handover" data-rental-id="' + rental.id + '" data-handover-id="' + item.id + '">تأكيد المحضر</button>'
                 + '<button data-rental-action="dispute-handover" data-rental-id="' + rental.id + '" data-handover-id="' + item.id + '">اعتراض</button>' : '')
-            + (item.status === 'disputed' ? '<button data-rental-action="revise-handover" data-rental-id="' + rental.id + '" data-handover-id="' + item.id + '">تعديل المحضر</button>' : '')
+            + (item.status === 'pending_confirmation' && isSubmitter ? '<span class="owner-muted">في انتظار تأكيد الطرف الآخر</span>' : '')
+            + (item.status === 'disputed' && isSubmitter ? '<button data-rental-action="revise-handover" data-rental-id="' + rental.id + '" data-handover-id="' + item.id + '">تعديل المحضر</button>' : '')
             + ((item.status === 'pending_confirmation' || item.status === 'disputed') ? '<button data-rental-action="upload-handover-photos" data-rental-id="' + rental.id + '" data-handover-id="' + item.id + '">رفع صور</button>' : '')
             + (item.attachments ?? []).map(photo => '<button type="button" data-rental-action="download-handover-photo" data-rental-id="' + rental.id
                 + '" data-handover-id="' + item.id + '" data-attachment-id="' + photo.id + '" data-attachment-name="' + escapeHtml(photo.name) + '">تنزيل ' + escapeHtml(photo.name) + '</button>').join('')
-            + '</div>' + (item.dispute_reason ? '<p class="owner-error">الاعتراض: ' + escapeHtml(item.dispute_reason) + '</p>' : '') + '</div>'
-        ).join('')
+            + '</div>' + (item.dispute_reason ? '<p class="owner-error">الاعتراض: ' + escapeHtml(item.dispute_reason) + '</p>' : '') + '</div>';
+        }).join('')
         + '<div class="owner-card-actions">' + next
         + (rental.status === 'pending_confirmation' ? '<button class="owner-button owner-button-quiet" data-owner-action="cancel-rental" data-rental-id="' + rental.id + '">إلغاء المقترح</button>' : '')
         + '</div></article>';
