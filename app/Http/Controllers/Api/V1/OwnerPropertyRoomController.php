@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Property;
 use App\Models\PropertyRoom;
 use App\Services\RoomBedInventory;
+use App\Support\PropertyDeposit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,7 @@ class OwnerPropertyRoomController extends Controller
     {
         $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
         $validated = $this->validatedRoom($request, true);
+        PropertyDeposit::assertPerBedAmountWithinRent($validated);
 
         $room = DB::transaction(function () use ($property, $validated): PropertyRoom {
             $lockedProperty = Property::query()->lockForUpdate()->findOrFail($property->id);
@@ -68,6 +70,16 @@ class OwnerPropertyRoomController extends Controller
             $lockedProperty = Property::query()->lockForUpdate()->findOrFail($property->id);
             $lockedRoom = PropertyRoom::query()->where('property_id', $property->id)
                 ->lockForUpdate()->findOrFail($room->id);
+
+            if (array_intersect([
+                'deposit_per_bed_amount',
+                'monthly_price',
+                'pricing_unit',
+                'beds_count',
+                'whole_room_discount_percent',
+            ], array_keys($validated)) !== []) {
+                PropertyDeposit::assertPerBedAmountWithinRent($validated, $lockedRoom);
+            }
 
             if (isset($validated['pricing_unit'])
                 && $validated['pricing_unit'] !== $lockedRoom->pricing_unit
