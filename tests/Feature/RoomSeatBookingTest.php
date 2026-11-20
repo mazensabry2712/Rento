@@ -2,6 +2,7 @@
 
 use App\Models\Booking;
 use App\Models\Property;
+use App\Models\PropertyRoom;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
@@ -386,7 +387,7 @@ it('does not create a booking from a legacy per-bed deposit above the rent limit
         'deposit_per_bed_amount' => 275,
     ]);
 
-    \\App\\Models\\PropertyRoom::query()->findOrFail($room['id'])
+    PropertyRoom::query()->findOrFail($room['id'])
         ->forceFill(['deposit_per_bed_amount' => 1500])
         ->save();
 
