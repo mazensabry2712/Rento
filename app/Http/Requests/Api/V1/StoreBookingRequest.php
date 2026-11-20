@@ -36,7 +36,10 @@ class StoreBookingRequest extends FormRequest
                         ),
                 ),
             ],
-            'room_id' => ['sometimes', 'nullable', 'integer', 'exists:property_rooms,id'],
+            'room_id' => ['sometimes', 'nullable', 'integer', 'exists:property_rooms,id', 'required_with:booking_mode'],
+            'booking_mode' => ['sometimes', 'string', Rule::in(['bed', 'whole_room'])],
+            'bed_ids' => ['required_if:booking_mode,bed', 'array', 'min:1', 'max:50', 'prohibited_if:booking_mode,whole_room'],
+            'bed_ids.*' => ['integer', 'distinct', 'exists:property_room_beds,id'],
             'beds_count' => ['sometimes', 'integer', 'between:1,50'],
             'notes' => ['sometimes', 'nullable', 'string'],
         ];
