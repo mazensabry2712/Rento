@@ -1,7 +1,7 @@
 # RENTO — Master Task Tracker
 
 **Snapshot date:** 2026-11-20  
-**Main code implementation baseline:** `74f11031b28e9991c0f166910ac407c77c8db70e` on `main` (PR #29: seat-level room booking and whole-room discounts). This is a source baseline only. Current-head workflow lookup returned no PR-triggered workflow runs for this commit; no successful local Pest/Pint/build or MySQL verification has been reported for it. The owner previously verified Production at `fe7276d8c4e293c9806e4fcb027a6be764684d00` and ran migration `2026_11_20_000001_add_room_numbers_to_property_rooms_table.php`; the new seat-booking migration `2026_11_20_000002_add_room_seat_booking_and_full_room_discount.php` is not confirmed on Production and must not be assumed applied.
+**Main code implementation baseline:** 9c0c9b77a58387089c41d6f4fc41705921f837b9 on main. This source baseline includes the room-seat booking feature, Company Workspace operations dashboard modules, Owner web dashboard portal and related regression-test source. The latest GitHub Actions run 44686434914 failed with both jobs reporting steps=null; no test/build steps ran, so the code is not CI-verified. Production was last verified earlier at fe7276d8c4e293c9806e4fcb027a6be764684d00; the seat-booking migration 2026_11_20_000002_add_room_seat_booking_and_full_room_discount.php and the new dashboard frontend have not been confirmed on Production.
 **Rule:** الحالة هنا تصف ما تدعمه ملفات الكود والاختبارات والتوثيق المتاحة، ولا تعني أن Production أو Flutter device flow تم اختباره تلقائيًا.
 
 > حدّث هذا الملف عند بداية/نهاية كل Feature. أضف Commit/PR ونتيجة CI ونتيجة Staging في سجل التحديثات. لا تغيّر الحالة إلى Done لمجرد وجود Route أو شاشة.
@@ -80,12 +80,13 @@
 ### Partial — scope limited
 
 | ID | Area | Current limit |
+| OWNER-WEB-DASHBOARD-01 | Individual Owner/Broker web portal | /owner Blade + Vite/TypeScript shell; API login/me Bearer session; home metrics/occupancy, property list/filter/create/edit/photo upload/delete/visibility/submit, rooms/beds, booking decisions, viewing appointments, Rentals and check-in/out evidence workflows | Source and route test are committed; no successful current-head Vite/Pest/Pint/browser verification. No financial ledger/refund/settlement or direct messaging UI; production deployment not performed |
 |---|---|---|
 | FIN-02 | Deposit | Fixed EGP amount and optional terms are stored and snapshotted in bookings; no electronic collection/refund lifecycle |
 | FIN-03 | Commission entries | Current Admin list is not a complete double-entry/settlement ledger |
 | ADMIN-13 | Fine-grained roles inside legacy Admin | Existing operational Admin pages still use `role:admin`; separate Platform Staff roles now exist for the central company console (Viewer, Operator, Auditor), but a general role builder and granular moderation/support/finance roles are not implemented. |
 | ANALYTICS-01 | Overview metrics | Current dashboard has operational counts/trends; it is not a full owner/business BI layer |
-| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Main includes central company create/list/status controls; limited Platform Staff management; Company Staff create/list/permission delegation/status; membership-scoped token revocation; Company Property CRUD/media/submission; Company Booking inbox/response/contact privacy; Company Settings; Company/Platform audit APIs. The current Company web app exposes staff, properties, bookings, settings and audit pages. Company room, viewing, rental and handover APIs exist, but their complete Workspace UI does not. | **Partial — release gates and UI scope remain:** no Workspace home/dashboard summary, room/bed management UI, viewing management UI, rental/handover UI, finance UI or chat UI. Company room-list GET currently fails to eager-load beds and reservation aggregates (see DOC/31); fix before marking room inventory UI/API integration complete. Also open: generic custom Platform Role Builder, invitation/forced-password lifecycle, mandatory MFA, Primary Owner transfer, ownership-transfer workflow, booking company snapshot, latest-main test run, MySQL 8.4, Flutter E2E, Staging and Production. |
+| COMPANY-WORKSPACE-01 | Company Workspaces & delegated RBAC | Main includes central company lifecycle, delegated staff/permissions, property and booking management, settings/audit, plus a Company home dashboard, room/bed UI, viewing management, Rental/check-in/check-out/handover UI and private handover evidence upload/download. Company room-list API now eager-loads bed inventory and reservation aggregates; a regression test was added. | **Partial — verification and product scope remain:** latest main has no successful current-head Pest/Pint/Vite/MySQL/browser run; no Staging/Production release evidence. Financial ledger/collection/refunds/owner settlement/reconciliation and direct messaging are not implemented. Also open: generic custom Platform Role Builder, invitation/forced-password lifecycle, mandatory MFA, Primary Owner transfer, ownership-transfer workflow and booking company snapshot. |
 | SUPPORT-01 | Support tickets | Guest/authenticated intake, categories, Admin-controlled priority/assignment/status/replies, private attachments with server SHA-256 metadata and owner/Admin-scoped downloads; Admin dashboard inbox with filters, pagination, details, attachment downloads, triage/reply form and approved-assignee lookup. | **Partial — operational/client/verification gates pending:** connect Flutter support form/history, define service owner, working hours, SLA and escalation rules, review spam/abuse protection, and run migrations/tests/Pint/Vite/CI plus browser verification. No checks or deployment were run for this additive batch at the owner's request. |
 
 ### Not started / decision required
@@ -526,3 +527,16 @@ Implemented in source:
 **Status: Partial — operational check pending.** The merge commit is on GitHub `main`; no current-head CI run was returned for this commit, and no local Pest/Pint/build run has been reported. The new migration `2026_11_20_000002_add_room_seat_booking_and_full_room_discount.php` has not been run on Production. Do not release or use the new contract on Production until local migration/tests, MySQL verification, a fresh Production backup, deployment and post-deploy checks are completed.
 
 **Related documentation refreshed:** DOC/08, DOC/09, DOC/15 and DOC/18.
+
+
+## 28. Company and Owner dashboard UI delivery — 2026-11-20
+
+Main source baseline: 9c0c9b77a58387089c41d6f4fc41705921f837b9.
+
+- Company Workspace now includes the home dashboard, rooms/beds, viewings and Rental/handover modules alongside the existing Staff, Properties, Bookings, Settings and Audit pages.
+- Fixed Company room listing to eager-load beds and reservation aggregates; added a Feature regression test.
+- Added an individual Owner/Broker web portal at /owner, including authentication via existing API, property CRUD basics/media, room inventory, bookings, viewings and Rental/handover workflows.
+- Added tests/Feature/OwnerDashboardWebTest.php for the Owner web shell and login path.
+- Admin remains the existing separate /admin application.
+- Company/Owner finance ledger, collection/refund/settlement operations and direct chat remain unimplemented; no mock UI was added.
+- Verification: latest Actions run 44686434914 reported failed jobs with no steps (steps=null). This gives no test/build evidence. Local Vite/Pest/Pint/MySQL and browser verification remain pending; no Production deployment or migration execution was performed.
