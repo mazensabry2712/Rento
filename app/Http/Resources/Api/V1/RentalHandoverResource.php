@@ -31,6 +31,7 @@ class RentalHandoverResource extends JsonResource
             'submitted_by' => $this->whenLoaded('submittedBy', fn (): ?array => $this->submittedBy ? [
                 'id' => $this->submittedBy->id,
                 'full_name' => $this->submittedBy->full_name,
+                'role' => $this->submittedBy->role?->value ?? $this->submittedBy->role,
             ] : null),
             'confirmed_by' => $this->whenLoaded('confirmedBy', fn (): ?array => $this->confirmedBy ? [
                 'id' => $this->confirmedBy->id,
