@@ -23,6 +23,11 @@ class BookingResource extends JsonResource
         return [
             'id' => $this->id,
             'status' => $this->status,
+            'booking_mode' => $this->booking_mode,
+            'beds' => $this->whenLoaded('beds', fn (): array => $this->beds->map(fn ($bed): array => [
+                'id' => $bed->id,
+                'bed_number' => (int) $bed->bed_number,
+            ])->values()->all()),
             'property_id' => $this->property_id,
             'notes' => $this->notes,
             'room' => $this->whenLoaded('room', fn (): ?array => $this->room ? [

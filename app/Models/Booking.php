@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'tenant_id',
     'room_id',
     'beds_count',
+    'booking_mode',
     'rent_snapshot',
     'status',
     'notes',
@@ -67,6 +69,22 @@ class Booking extends Model
     public function room(): BelongsTo
     {
         return $this->belongsTo(PropertyRoom::class, 'room_id');
+    }
+
+    /**
+     * Individual seats reserved by this booking. A bed booking has one or more seats;
+     * a whole-room booking has every active seat in the room.
+     *
+     * @return BelongsToMany<PropertyRoomBed, $this>
+     */
+    public function beds(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            PropertyRoomBed::class,
+            'booking_room_beds',
+            'booking_id',
+            'property_room_bed_id',
+        )->withTimestamps()->orderBy('bed_number');
     }
 
     /**

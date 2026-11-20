@@ -8,6 +8,7 @@ use App\Models\Property;
 use App\Models\PropertyRoom;
 use App\Models\User;
 use App\Models\WorkspaceAuditLog;
+use App\Services\RoomBedInventory;
 use App\Services\Workspaces\CompanyWorkspaceMutationGuard;
 use App\Services\Workspaces\PermissionTeamContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -74,6 +75,7 @@ class CompanyPropertyRoomController extends Controller
             $room = $lockedProperty->rooms()->create(array_merge($validated, [
                 'room_number' => $nextRoomNumber,
             ]));
+            app(RoomBedInventory::class)->sync($room, (int) $room->beds_count);
             $this->syncPropertyRoomTotals($lockedProperty);
             $this->returnPropertyToReview($lockedProperty);
             $this->audit($request, $company, $actor, $lockedProperty, 'company.property_room_created', [
@@ -126,7 +128,7 @@ class CompanyPropertyRoomController extends Controller
 
             if (isset($validated['beds_count'])) {
                 $occupiedBeds = (int) $lockedRoom->bookings()
-                    ->where('status', 'approved')
+                    ->whereIn('status', ['pending', 'approved'])
                     ->whereNull('occupancy_released_at')
                     ->sum('beds_count');
 
@@ -138,6 +140,9 @@ class CompanyPropertyRoomController extends Controller
             }
 
             $lockedRoom->fill($validated)->save();
+            if (isset($validated['beds_count'])) {
+                app(RoomBedInventory::class)->sync($lockedRoom, (int) $validated['beds_count']);
+            }
             $this->syncPropertyRoomTotals($lockedProperty);
             $this->returnPropertyToReview($lockedProperty);
             $this->audit($request, $company, $actor, $lockedProperty, 'company.property_room_updated', [
@@ -212,6 +217,7 @@ class CompanyPropertyRoomController extends Controller
             'monthly_price' => [$presence, 'numeric', 'gt:0', 'max:99999999'],
             'pricing_unit' => [$presence, 'string', 'in:bed,room'],
             'beds_count' => [$presence, 'integer', 'min:1', 'max:50'],
+            'whole_room_discount_percent' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'has_window' => ['sometimes', 'boolean'],
             'has_balcony' => ['sometimes', 'boolean'],
             'has_ac' => ['sometimes', 'boolean'],
@@ -232,8 +238,11 @@ class CompanyPropertyRoomController extends Controller
                 'bookings as approved_booked_beds_count' => fn (Builder $bookings) => $bookings
                     ->where('status', 'approved')
                     ->whereNull('occupancy_released_at'),
+                'bookings as reserved_booked_beds_count' => fn (Builder $bookings) => $bookings
+                    ->whereIn('status', ['pending', 'approved'])
+                    ->whereNull('occupancy_released_at'),
             ], 'beds_count')
-            ->with(['photos', 'property' => fn (Builder $query) => $query->where('company_id', $company->id)]);
+            ->with(['photos', 'beds', 'property' => fn (Builder $query) => $query->where('company_id', $company->id)]);
     }
 
     /**
@@ -242,6 +251,14 @@ class CompanyPropertyRoomController extends Controller
     private function payload(Company $company, Property $property, PropertyRoom $room): array
     {
         $occupiedBeds = (int) ($room->approved_booked_beds_count ?? 0);
+        $reservedBeds = (int) ($room->reserved_booked_beds_count ?? 0);
+
+        $bedPrice = $room->pricing_unit === 'bed' ? (float) $room->monthly_price : null;
+        $wholeRoomBasePrice = $bedPrice !== null
+            ? round($bedPrice * (int) $room->beds_count, 2)
+            : (float) $room->monthly_price;
+        $wholeRoomDiscountPercent = $bedPrice !== null ? (float) $room->whole_room_discount_percent : 0.0;
+        $wholeRoomDiscountAmount = round($wholeRoomBasePrice * $wholeRoomDiscountPercent / 100, 2);
 
         return [
             'id' => $room->id,
@@ -249,9 +266,23 @@ class CompanyPropertyRoomController extends Controller
             'name' => $room->name,
             'monthly_price' => (float) $room->monthly_price,
             'pricing_unit' => $room->pricing_unit,
+            'bed_price' => $bedPrice,
+            'whole_room' => [
+                'base_price' => $wholeRoomBasePrice,
+                'discount_percent' => $wholeRoomDiscountPercent,
+                'discount_amount' => $wholeRoomDiscountAmount,
+                'final_price' => round($wholeRoomBasePrice - $wholeRoomDiscountAmount, 2),
+            ],
             'beds_count' => (int) $room->beds_count,
             'occupied_beds' => $occupiedBeds,
-            'available_beds' => max(0, (int) $room->beds_count - $occupiedBeds),
+            'reserved_beds' => $reservedBeds,
+            'beds' => $room->relationLoaded('beds') ? $room->beds->map(fn ($bed): array => [
+                'id' => $bed->id,
+                'bed_number' => (int) $bed->bed_number,
+                'status' => (bool) $bed->is_reserved ? 'reserved' : 'available',
+                'is_available' => ! (bool) $bed->is_reserved,
+            ])->values()->all() : [],
+            'available_beds' => max(0, (int) $room->beds_count - $reservedBeds),
             'has_window' => (bool) $room->has_window,
             'has_balcony' => (bool) $room->has_balcony,
             'has_ac' => (bool) $room->has_ac,

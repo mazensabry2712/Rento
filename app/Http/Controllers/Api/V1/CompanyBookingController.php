@@ -48,7 +48,7 @@ class CompanyBookingController extends Controller
                 isset($validated['property_id']),
                 fn (Builder $query) => $query->where('property_id', $validated['property_id']),
             )
-            ->with(['tenant.studentProfile', 'property', 'room'])
+            ->with(['tenant.studentProfile', 'property', 'room', 'beds'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(20)
@@ -77,7 +77,7 @@ class CompanyBookingController extends Controller
 
         $booking = Booking::query()
             ->whereHas('property', fn (Builder $query) => $query->where('company_id', $company->id))
-            ->with(['tenant.studentProfile', 'property', 'room'])
+            ->with(['tenant.studentProfile', 'property', 'room', 'beds'])
             ->findOrFail($booking);
 
         return response()->json([
@@ -217,7 +217,7 @@ class CompanyBookingController extends Controller
                 }
             }
 
-            return $booking->load(['tenant.studentProfile', 'property']);
+            return $booking->load(['tenant.studentProfile', 'property', 'room', 'beds']);
         });
 
         if ($booking->tenant !== null) {

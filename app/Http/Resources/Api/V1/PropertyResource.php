@@ -158,6 +158,14 @@ class PropertyResource extends JsonResource
             }),
             'rooms' => $this->whenLoaded('rooms', fn (): array => $this->rooms->where('is_active', true)->map(function ($room) use ($request): array {
                 $occupiedBeds = (int) ($room->approved_booked_beds_count ?? 0);
+                $reservedBeds = (int) ($room->reserved_booked_beds_count ?? 0);
+
+                $bedPrice = $room->pricing_unit === 'bed' ? (float) $room->monthly_price : null;
+                $wholeRoomBasePrice = $bedPrice !== null
+                    ? round($bedPrice * (int) $room->beds_count, 2)
+                    : (float) $room->monthly_price;
+                $wholeRoomDiscountPercent = $bedPrice !== null ? (float) $room->whole_room_discount_percent : 0.0;
+                $wholeRoomDiscountAmount = round($wholeRoomBasePrice * $wholeRoomDiscountPercent / 100, 2);
 
                 return [
                     'id' => $room->id,
@@ -165,9 +173,23 @@ class PropertyResource extends JsonResource
                     'name' => $room->name,
                     'monthly_price' => (float) $room->monthly_price,
                     'pricing_unit' => $room->pricing_unit,
+                    'bed_price' => $bedPrice,
+                    'whole_room' => [
+                        'base_price' => $wholeRoomBasePrice,
+                        'discount_percent' => $wholeRoomDiscountPercent,
+                        'discount_amount' => $wholeRoomDiscountAmount,
+                        'final_price' => round($wholeRoomBasePrice - $wholeRoomDiscountAmount, 2),
+                    ],
                     'beds_count' => (int) $room->beds_count,
+                    'beds' => $room->beds->map(fn ($bed): array => [
+                        'id' => $bed->id,
+                        'bed_number' => (int) $bed->bed_number,
+                        'status' => (bool) $bed->is_reserved ? 'reserved' : 'available',
+                        'is_available' => ! (bool) $bed->is_reserved,
+                    ])->values()->all(),
                     'occupied_beds' => $occupiedBeds,
-                    'available_beds' => max(0, (int) $room->beds_count - $occupiedBeds),
+                    'reserved_beds' => $reservedBeds,
+                    'available_beds' => max(0, (int) $room->beds_count - $reservedBeds),
                     'has_window' => $room->has_window,
                     'has_balcony' => $room->has_balcony,
                     'has_ac' => $room->has_ac,
