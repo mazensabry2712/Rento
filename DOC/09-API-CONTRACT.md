@@ -902,3 +902,99 @@ The onboarding token expires after 30 minutes, is stored only as a SHA-256 hash,
 The verified Google email must exactly match the authenticated RENTO account email. A Google identity already linked to another RENTO account is rejected with `409`; email mismatch returns `422`.
 
 **Production configuration gate:** set `GOOGLE_CLIENT_ID` in the Hostinger `.env` and rebuild Laravel config cache. Never add a Google Client Secret or any OAuth secret to Flutter or Git. The Android OAuth client and signing SHA fingerprints must also match the released Flutter application in Google Cloud/Firebase.
+
+## 2026-11-20 — Physical room seats and exclusive whole-room booking
+
+This section extends the room-inventory contract. It does not introduce a separate public seat endpoint: the active room's concrete seat inventory is embedded in the room data returned by property details and by the owner/company room-management endpoints.
+
+### Room management — individual owner / broker
+
+All routes require an approved Sanctum account with role `owner` or `broker`, scoped to the owner's own property.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/owner/properties/{property}/rooms` | List rooms, physical bed IDs, availability, reservation counts and whole-room pricing |
+| POST | `/api/v1/owner/properties/{property}/rooms` | Create a room and generate its physical bed inventory |
+| PATCH | `/api/v1/owner/properties/{property}/rooms/{room}` | Update room fields and synchronize its bed inventory |
+| DELETE | `/api/v1/owner/properties/{property}/rooms/{room}` | Delete a room only when the existing booking/history guards permit it |
+
+Create/update fields:
+- `name`: required on create, 1–120 characters.
+- `monthly_price`: required on create, numeric and greater than zero. It is the per-bed price when `pricing_unit=bed`, or the configured entire-room price when `pricing_unit=room`.
+- `pricing_unit`: `bed` or `room`.
+- `beds_count`: integer 1–50.
+- `whole_room_discount_percent`: optional numeric 0–100; applied only to an entire-room reservation when `pricing_unit=bed`.
+- Room facilities: `has_window`, `has_balcony`, `has_ac`, `has_fan`, `has_private_bathroom`, `has_desk`, `has_wardrobe`; plus `is_active` and optional `notes`.
+
+### Room management — company workspace
+
+All routes are nested below the active company workspace and require the matching company-scoped permissions and membership.
+
+| Method | Endpoint | Permission / purpose |
+|---|---|---|
+| GET | `/api/v1/company/workspaces/{company}/properties/{property}/rooms` | `company.properties.view`; list company rooms and seat inventory |
+| POST | `/api/v1/company/workspaces/{company}/properties/{property}/rooms` | `company.properties.update`; create a room |
+| PATCH | `/api/v1/company/workspaces/{company}/properties/{property}/rooms/{room}` | `company.properties.update`; update a room |
+| DELETE | `/api/v1/company/workspaces/{company}/properties/{property}/rooms/{room}` | `company.properties.update`; delete an eligible unused room |
+
+`{company}` is the company route-bound workspace identifier (normally its slug in dashboard requests); `{property}` and `{room}` are numeric IDs.
+
+### Student / Tenant room booking
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/properties/{id}` | Public property details; when rooms are loaded, each active room contains physical beds and their availability |
+| POST | `/api/v1/bookings` | Request selected bed(s) or reserve the entire room |
+| GET | `/api/v1/bookings` | List the authenticated requester's bookings |
+| GET | `/api/v1/bookings/{booking}` | Show one booking belonging to the requester |
+| DELETE | `/api/v1/bookings/{booking}` | Cancel an eligible booking under the existing cancellation rules |
+
+A selected-bed request:
+```json
+{
+  "property_id": 150,
+  "room_id": 25,
+  "booking_mode": "bed",
+  "bed_ids": [101, 103],
+  "notes": "Optional note"
+}
+```
+
+An exclusive whole-room request:
+```json
+{
+  "property_id": 150,
+  "room_id": 25,
+  "booking_mode": "whole_room",
+  "notes": "Optional note"
+}
+```
+
+For `booking_mode=bed`, `bed_ids` is required (1–50 distinct IDs). Every selected ID must belong to the specified active room and be available. For `booking_mode=whole_room`, `bed_ids` is prohibited; the server attaches all active physical beds to the booking. `room_id` is required whenever `booking_mode` is supplied.
+
+Backward compatibility: older Flutter clients may omit `booking_mode` and `bed_ids` and continue sending `room_id` plus optional `beds_count`. For `pricing_unit=bed`, the server assigns that many first available concrete beds. For `pricing_unit=room`, the legacy request is interpreted as an exclusive whole-room booking. Do not remove this compatibility path without coordinating a mobile release.
+
+### Room and booking response fields
+
+Each active room in `PropertyResource.rooms[]` and owner/company room payloads includes:
+- `id`, `room_number`, `name`, `monthly_price`, `pricing_unit`, `bed_price`.
+- `whole_room.base_price`, `whole_room.discount_percent`, `whole_room.discount_amount`, `whole_room.final_price`.
+- `beds_count`, `beds[]` with `id`, `bed_number`, `status=available|reserved`, `is_available`.
+- `occupied_beds`, `reserved_beds`, `available_beds`, room facilities, active flag and notes. The company room payload currently exposes the corresponding data shape; see the Workspace verification note in DOC/31 for a known eager-loading gap in its list action.
+
+Booking resources expose `booking_mode`, selected `beds[]` with IDs and bed numbers, `room`, and the immutable `rent` snapshot when those relations are loaded. The rent snapshot records `amount`, `base_amount`, `currency`, `pricing_unit`, `unit_price`, `beds_count`, `room_id`, `room_number`, `room_name`, `bed_numbers`, `discount_percent` and `discount_amount`.
+
+### Reservation, pricing and audience rules
+
+- A bed is reserved while an associated booking is `pending` or `approved` and `occupancy_released_at` is null. Rejected, cancelled or occupancy-released bookings no longer reserve it.
+- The property row, room and selected physical beds are locked during booking creation to prevent two requests from taking the same bed.
+- An exclusive whole-room booking attaches every active bed and conflicts with any active reservation in that room.
+- For `pricing_unit=bed`, whole-room base price = per-bed price × active bed count; the configured percentage discount is applied to that base.
+- For `pricing_unit=room`, `monthly_price` is already the full-room price and the whole-room discount is zero.
+- The server snapshots the final rent and discount at booking time; later room price/discount changes must not rewrite an existing booking snapshot.
+- Student-housing eligibility remains enforced server-side: only a Student account with a valid gender may request it, and the gender must match the listing's `housing_type` (`boys` / `girls`). Tenant accounts remain limited to regular tenant listings.
+- Legacy active bookings are backfilled onto concrete beds when the migration can safely map their occupied capacity. If an active legacy booking has no seat mapping, incompatible whole-room/individual-bed choices are blocked until that request is resolved.
+
+### Persistence / release note
+
+Migration `2026_11_20_000002_add_room_seat_booking_and_full_room_discount.php` adds `property_rooms.whole_room_discount_percent`, `bookings.booking_mode`, `property_room_beds` and `booking_room_beds`, creates missing physical bed rows from configured `beds_count`, and backfills eligible pending/approved legacy room bookings. It is a new migration: its presence on GitHub does not mean it has run on Local, Staging or Production.
