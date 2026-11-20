@@ -66,8 +66,12 @@ function createRoomSeatBookingTestRoom($test, User $owner, Property $property, s
         'reviewed_at' => now(),
     ])->save();
 
-    $test->assertDatabaseHas('properties', [
-        'id' => $property->id,
+    expect($property->fresh()->only([
+        'status',
+        'is_approved',
+        'availability_status',
+        'is_hidden',
+    ]))->toMatchArray([
         'status' => 'approved',
         'is_approved' => true,
         'availability_status' => 'available',
