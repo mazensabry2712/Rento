@@ -242,7 +242,8 @@ it('keeps legacy beds_count booking clients working by assigning available seat 
         ->assertJsonPath('data.booking.beds_count', 2)
         ->assertJsonPath('data.booking.beds.0.bed_number', 1)
         ->assertJsonPath('data.booking.beds.1.bed_number', 2)
-        ->assertJsonPath('data.booking.rent.amount', 2000);
+        ->assertJsonPath('data.booking.rent.amount', 2000)
+        ->assertJsonPath('data.booking.deposit.amount', 2000);
 
     $this->assertDatabaseCount('booking_room_beds', 2);
     $this->assertDatabaseHas('bookings', [
@@ -333,5 +334,32 @@ it('exposes the configured per-bed deposit in public property room details', fun
         ->assertJsonPath('data.rooms.0.deposit.currency', 'EGP')
         ->assertJsonPath('data.rooms.0.deposit.terms', 'تأمين السرير الواحد.')
         ->assertJsonPath('data.rooms.0.deposit.is_configured', true);
+});
+
+it('lets a room explicitly disable the property-level deposit with a zero per-bed amount', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner);
+    $property->forceFill([
+        'deposit_amount' => 1500,
+        'deposit_is_offer' => true,
+        'deposit_terms' => 'Property-level terms.',
+    ])->save();
+
+    $room = createRoomSeatBookingTestRoom($this, $owner, $property, 'No deposit room', [
+        'deposit_per_bed_amount' => 0,
+    ]);
+    $student = User::factory()->student()->create(['gender' => 'male']);
+
+    $this->withToken(roomSeatBookingTestToken($student))
+        ->postJson('/api/v1/bookings', [
+            'property_id' => $property->id,
+            'room_id' => $room['id'],
+            'booking_mode' => 'bed',
+            'bed_ids' => [$room['beds'][0]['id']],
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.booking.deposit.amount', 0)
+        ->assertJsonPath('data.booking.deposit.basis', 'per_bed')
+        ->assertJsonPath('data.booking.deposit.per_bed_amount', 0);
 });
 
