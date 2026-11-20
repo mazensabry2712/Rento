@@ -1,5 +1,6 @@
 import '../css/app.css';
 import '../css/company.css';
+import { loadCompanyOperationsPage, mountCompanyOperations } from './company/operations';
 
 interface Workspace {
     id: number;
@@ -135,7 +136,7 @@ const permissionLabels: Record<string, string> = {
 };
 
 let activeWorkspace: Workspace | null = null;
-let activePage: 'staff' | 'properties' | 'bookings' | 'settings' | 'audit' = 'staff';
+let activePage: 'dashboard' | 'staff' | 'properties' | 'rooms' | 'bookings' | 'viewings' | 'rentals' | 'settings' | 'audit' = 'dashboard';
 let currentStaff: StaffMember[] = [];
 let currentProperties: CompanyProperty[] = [];
 let currentBookings: CompanyBooking[] = [];
@@ -148,6 +149,14 @@ let totalMemberships = 0;
 const rootElement = document.querySelector<HTMLElement>('#company-app');
 if (!rootElement) throw new Error('The company dashboard root was not found.');
 const root: HTMLElement = rootElement;
+
+mountCompanyOperations({
+    root,
+    workspace: () => activeWorkspace,
+    request: api,
+    can: permission => canWorkspacePermission(permission),
+    notice: (message, bad = false) => showNotice(message, bad),
+});
 
 function applicationBase(): string {
     const path = window.location.pathname;
@@ -377,7 +386,7 @@ function staffCard(member: StaffMember): string {
 
 function renderWorkspace(workspace: Workspace): void {
     activeWorkspace = workspace;
-    activePage = 'staff';
+    activePage = 'dashboard';
     currentStaff = [];
     currentProperties = [];
     currentBookings = [];
@@ -388,17 +397,25 @@ function renderWorkspace(workspace: Workspace): void {
     totalMemberships = 0;
 
     const pageCapabilities: Record<string, boolean> = {
+        dashboard: Object.values(workspace.capabilities ?? {}).some(Boolean),
         staff: workspace.capabilities?.staff_view === true,
         properties: workspace.capabilities?.properties_view === true,
+        rooms: workspace.capabilities?.properties_view === true,
         bookings: workspace.capabilities?.bookings_view === true,
+        viewings: workspace.capabilities?.bookings_view === true,
+        rentals: workspace.capabilities?.bookings_view === true,
         settings: workspace.capabilities?.settings_view === true,
         audit: workspace.capabilities?.audit_view === true,
     };
     root.className = 'company-app company-workspace-view';
     const navLink = [
+        ['dashboard', 'الرئيسية'],
         ['staff', 'الموظفون والصلاحيات'],
         ['properties', 'العقارات'],
+        ['rooms', 'الغرف والأسِرّة'],
         ['bookings', 'الحجوزات'],
+        ['viewings', 'المعاينات'],
+        ['rentals', 'دورة الإيجار'],
         ['settings', 'إعدادات الشركة'],
         ['audit', 'سجل النشاط'],
     ].map(([page, label]) => '<button type="button" class="company-nav-link company-nav-button '
@@ -417,7 +434,12 @@ function renderWorkspace(workspace: Workspace): void {
         + '<div><p class="company-eyebrow">RENTO / WORKSPACE</p><h1>' + escapeHtml(workspace.name) + '</h1></div></div>'
         + '<div class="company-topbar-meta"><span class="company-badge company-badge-success">مساحة نشطة</span>'
         + '<span>' + escapeHtml(new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' }).format(new Date())) + '</span></div></header>'
-        + '<section class="company-content"><div id="company-notice" class="company-notice" role="status" hidden></div><div id="company-staff-page">'
+        + '<section class="company-content"><div id="company-notice" class="company-notice" role="status" hidden></div>'
+        + '<section id="company-dashboard-page"><div id="company-dashboard-content"></div></section>'
+        + '<section id="company-rooms-page" hidden><div id="company-rooms-content"></div></section>'
+        + '<section id="company-viewings-page" hidden><div id="company-viewings-content"></div></section>'
+        + '<section id="company-rentals-page" hidden><div id="company-rentals-content"></div></section>'
+        + '<div id="company-staff-page" hidden>'
         + '<div class="company-page-heading"><div><p class="company-eyebrow">إدارة الفريق</p><h2>الموظفون والصلاحيات</h2>'
         + '<p>أنشئ حسابات فريقك وحدد صلاحيات كل موظف في حدود ما هو ممنوح لك.</p></div>'
         + '<div class="company-heading-actions"><button class="company-button company-button-secondary" data-action="reload-staff">تحديث</button>'
@@ -461,7 +483,7 @@ function renderWorkspace(workspace: Workspace): void {
         + '<div id="company-audit-pager" class="company-heading-actions"></div></section></section>'
         + '</section><footer class="company-footer"><span>RENTO</span><span>مساحة عمل الشركات</span></footer></main></div>';
 
-    const firstAvailablePage = (['staff', 'properties', 'bookings', 'settings', 'audit'] as const)
+    const firstAvailablePage = (['dashboard', 'staff', 'properties', 'rooms', 'bookings', 'viewings', 'rentals', 'settings', 'audit'] as const)
         .find(page => pageCapabilities[page]);
     if (firstAvailablePage) {
         activePage = firstAvailablePage;
@@ -693,7 +715,8 @@ root.addEventListener('click', async event => {
     if (!(target instanceof HTMLElement)) return;
 
     const page = target.closest<HTMLElement>('[data-page]')?.dataset.page;
-    if (page === 'staff' || page === 'properties' || page === 'bookings' || page === 'settings' || page === 'audit') {
+    if (page === 'dashboard' || page === 'staff' || page === 'properties' || page === 'rooms'
+        || page === 'bookings' || page === 'viewings' || page === 'rentals' || page === 'settings' || page === 'audit') {
         await navigateToPage(page);
         return;
     }
@@ -966,9 +989,9 @@ root.addEventListener('submit', async event => {
     await saveCompanySettings(target);
 });
 
-async function navigateToPage(page: 'staff' | 'properties' | 'bookings' | 'settings' | 'audit'): Promise<void> {
+async function navigateToPage(page: 'dashboard' | 'staff' | 'properties' | 'rooms' | 'bookings' | 'viewings' | 'rentals' | 'settings' | 'audit'): Promise<void> {
     activePage = page;
-    const pageNames = ['staff', 'properties', 'bookings', 'settings', 'audit'] as const;
+    const pageNames = ['dashboard', 'staff', 'properties', 'rooms', 'bookings', 'viewings', 'rentals', 'settings', 'audit'] as const;
     for (const pageName of pageNames) {
         const section = root.querySelector<HTMLElement>('#company-' + pageName + '-page');
         if (section) section.hidden = pageName !== page;
@@ -978,6 +1001,15 @@ async function navigateToPage(page: 'staff' | 'properties' | 'bookings' | 'setti
     });
     root.querySelector('.company-sidebar')?.classList.remove('company-sidebar-open');
 
+    if (page === 'dashboard' || page === 'rooms' || page === 'viewings' || page === 'rentals') {
+        await loadCompanyOperationsPage(page, {
+            root,
+            workspace: () => activeWorkspace,
+            request: api,
+            can: permission => canWorkspacePermission(permission),
+            notice: (message, bad = false) => showNotice(message, bad),
+        });
+    }
     if (page === 'staff') await loadStaff();
     if (page === 'properties') await loadProperties();
     if (page === 'bookings') await loadBookings();
@@ -1417,6 +1449,9 @@ function bookingCard(booking: CompanyBooking): string {
         + '<div class="company-record-meta"><span>' + escapeHtml(tenant?.governorate ?? 'المحافظة غير مسجلة') + '</span>'
         + '<span>' + escapeHtml(tenant?.college ?? (tenant?.role === 'student' ? 'الكلية غير مسجلة' : 'مستأجر')) + '</span></div>'
         + (booking.notes ? '<p class="company-record-note">' + escapeHtml(booking.notes) + '</p>' : '')
+        + (booking.status === 'approved' && canWorkspacePermission('company.bookings.respond')
+            ? '<div class="company-record-actions"><button type="button" class="company-button company-button-secondary" data-company-rental-proposal="' + booking.id + '">إنشاء مقترح إيجار</button></div>'
+            : '')
         + (booking.status === 'pending' && canWorkspacePermission('company.bookings.respond')
             ? '<div class="company-record-actions"><button type="button" class="company-button company-button-primary" data-booking-action="approve" data-booking-id="'
                 + booking.id + '">قبول الطلب</button><button type="button" class="company-button company-button-secondary" data-booking-action="reject" data-booking-id="'
