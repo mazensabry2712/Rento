@@ -31,10 +31,10 @@ function roomSeatBookingTestProperty(User $owner, string $housingType = 'boys'):
     ]);
 }
 
-function createRoomSeatBookingTestRoom($test, User $owner, Property $property, string $name = 'Room 1'): array
+function createRoomSeatBookingTestRoom($test, User $owner, Property $property, string $name = 'Room 1', array $overrides = []): array
 {
     $response = $test->withToken(roomSeatBookingTestToken($owner))
-        ->postJson('/api/v1/owner/properties/'.$property->id.'/rooms', [
+        ->postJson('/api/v1/owner/properties/'.$property->id.'/rooms', array_merge([
             'name' => $name,
             'monthly_price' => 1000,
             'pricing_unit' => 'bed',
@@ -43,7 +43,7 @@ function createRoomSeatBookingTestRoom($test, User $owner, Property $property, s
             'has_ac' => true,
             'has_window' => true,
             'has_balcony' => true,
-        ])
+        ], $overrides))
         ->assertCreated()
         ->assertJsonPath('data.room.room_number', 1)
         ->assertJsonPath('data.room.beds_count', 3)
@@ -251,3 +251,87 @@ it('keeps legacy beds_count booking clients working by assigning available seat 
         'beds_count' => 2,
     ]);
 });
+
+it('charges the configured per-bed deposit for every selected bed and preserves the booking snapshot', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner);
+    $room = createRoomSeatBookingTestRoom($this, $owner, $property, 'Room with per-bed deposit', [
+        'deposit_per_bed_amount' => 275,
+        'deposit_per_bed_terms' => 'تأمين كل سرير مستقل ويرد بعد التسوية.',
+    ]);
+    $student = User::factory()->student()->create(['gender' => 'male']);
+
+    $response = $this->withToken(roomSeatBookingTestToken($student))
+        ->postJson('/api/v1/bookings', [
+            'property_id' => $property->id,
+            'room_id' => $room['id'],
+            'booking_mode' => 'bed',
+            'bed_ids' => [$room['beds'][0]['id'], $room['beds'][1]['id']],
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.booking.beds_count', 2)
+        ->assertJsonPath('data.booking.deposit.amount', 550)
+        ->assertJsonPath('data.booking.deposit.basis', 'per_bed')
+        ->assertJsonPath('data.booking.deposit.per_bed_amount', 275)
+        ->assertJsonPath('data.booking.deposit.beds_count', 2)
+        ->assertJsonPath('data.booking.deposit.terms', 'تأمين كل سرير مستقل ويرد بعد التسوية.');
+
+    $booking = Booking::query()->findOrFail($response->json('data.booking.id'));
+
+    expect((float) $booking->deposit_snapshot['amount'])->toBe(550.0)
+        ->and((float) $booking->deposit_snapshot['per_bed_amount'])->toBe(275.0);
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken(roomSeatBookingTestToken($owner))
+        ->patchJson('/api/v1/owner/properties/'.$property->id.'/rooms/'.$room['id'], [
+            'deposit_per_bed_amount' => 400,
+            'deposit_per_bed_terms' => 'شروط تأمين جديدة.',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.room.deposit.per_bed_amount', 400);
+
+    expect((float) Booking::query()->findOrFail($booking->id)->deposit_snapshot['amount'])->toBe(550.0);
+});
+
+it('multiplies the per-bed deposit by every physical bed in a whole-room booking', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner);
+    $room = createRoomSeatBookingTestRoom($this, $owner, $property, 'Whole room with per-bed deposit', [
+        'deposit_per_bed_amount' => 125,
+    ]);
+    $student = User::factory()->student()->create(['gender' => 'male']);
+
+    $this->withToken(roomSeatBookingTestToken($student))
+        ->postJson('/api/v1/bookings', [
+            'property_id' => $property->id,
+            'room_id' => $room['id'],
+            'booking_mode' => 'whole_room',
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.booking.booking_mode', 'whole_room')
+        ->assertJsonPath('data.booking.beds_count', 3)
+        ->assertJsonPath('data.booking.deposit.amount', 375)
+        ->assertJsonPath('data.booking.deposit.per_bed_amount', 125)
+        ->assertJsonPath('data.booking.deposit.beds_count', 3);
+});
+
+it('exposes the configured per-bed deposit in public property room details', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner);
+    createRoomSeatBookingTestRoom($this, $owner, $property, 'Public per-bed deposit room', [
+        'deposit_per_bed_amount' => 180,
+        'deposit_per_bed_terms' => 'تأمين السرير الواحد.',
+    ]);
+
+    $this->app['auth']->forgetGuards();
+    $this->flushHeaders();
+
+    $this->getJson('/api/v1/properties/'.$property->id)
+        ->assertOk()
+        ->assertJsonPath('data.rooms.0.deposit.per_bed_amount', 180)
+        ->assertJsonPath('data.rooms.0.deposit.currency', 'EGP')
+        ->assertJsonPath('data.rooms.0.deposit.terms', 'تأمين السرير الواحد.')
+        ->assertJsonPath('data.rooms.0.deposit.is_configured', true);
+});
+
