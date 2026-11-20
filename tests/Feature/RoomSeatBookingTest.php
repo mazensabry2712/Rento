@@ -364,6 +364,71 @@ it('limits a whole-room-priced deposit to the per-bed share of one monthly rent'
         ->assertJsonValidationErrors('deposit_per_bed_amount');
 });
 
+it('prevents lowering monthly rent below an already configured per-bed deposit', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner);
+    $room = createRoomSeatBookingTestRoom($this, $owner, $property, 'Room with existing deposit', [
+        'deposit_per_bed_amount' => 900,
+    ]);
+
+    $this->withToken(roomSeatBookingTestToken($owner))
+        ->patchJson('/api/v1/owner/properties/'.$property->id.'/rooms/'.$room['id'], [
+            'monthly_price' => 800,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('deposit_per_bed_amount');
+});
+
+it('does not create a booking from a legacy per-bed deposit above the rent limit', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner);
+    $room = createRoomSeatBookingTestRoom($this, $owner, $property, 'Legacy over-limit deposit', [
+        'deposit_per_bed_amount' => 275,
+    ]);
+
+    \\App\\Models\\PropertyRoom::query()->findOrFail($room['id'])
+        ->forceFill(['deposit_per_bed_amount' => 1500])
+        ->save();
+
+    $student = User::factory()->student()->create(['gender' => 'male']);
+
+    $this->withToken(roomSeatBookingTestToken($student))
+        ->postJson('/api/v1/bookings', [
+            'property_id' => $property->id,
+            'room_id' => $room['id'],
+            'booking_mode' => 'bed',
+            'bed_ids' => [$room['beds'][0]['id']],
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('deposit_per_bed_amount');
+
+    $this->assertDatabaseCount('bookings', 0);
+});
+
+it('caps a legacy property-level deposit offer at the selected monthly rent', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner);
+    $property->forceFill([
+        'deposit_amount' => 1500,
+        'deposit_is_offer' => true,
+        'deposit_terms' => 'Legacy property deposit terms.',
+    ])->save();
+
+    $room = createRoomSeatBookingTestRoom($this, $owner, $property, 'Room using property deposit');
+    $student = User::factory()->student()->create(['gender' => 'male']);
+
+    $this->withToken(roomSeatBookingTestToken($student))
+        ->postJson('/api/v1/bookings', [
+            'property_id' => $property->id,
+            'room_id' => $room['id'],
+            'booking_mode' => 'bed',
+            'bed_ids' => [$room['beds'][0]['id']],
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.booking.rent.amount', 1000)
+        ->assertJsonPath('data.booking.deposit.amount', 1000);
+});
+
 it('multiplies the per-bed deposit by every physical bed in a whole-room booking', function (): void {
     $owner = User::factory()->owner()->create();
     $property = roomSeatBookingTestProperty($owner);
