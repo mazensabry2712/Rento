@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Property;
 use App\Models\PropertyRoom;
@@ -17,13 +18,50 @@ class OwnerPropertyRoomController extends Controller
 {
     public function index(Request $request, int $property): JsonResponse
     {
-        $property = $request->user()->properties()->whereNull('company_id')->findOrFail($property);
+        $user = $request->user();
+        $isPropertyManager = $user->role->canManageProperties();
+
+        // Owners and brokers can inspect their own listings, including drafts.
+        // They can also browse other owners' public inventory through this read-only endpoint.
+        $ownedProperty = $isPropertyManager
+            ? $user->properties()->whereNull('company_id')->find($property)
+            : null;
+
+        if ($ownedProperty !== null) {
+            $property = $ownedProperty;
+        } else {
+            $property = Property::query()
+                ->visibleTo($user)
+                ->activeCompany()
+                ->where('is_approved', true)
+                ->where('status', 'approved')
+                ->where('is_hidden', false)
+                ->findOrFail($property);
+
+            // Student room inventory follows the same boys/girls visibility rule as public
+            // property discovery. Tenant visibility is restricted by visibleTo() to regular
+            // apartments, so a tenant cannot inspect student rooms or beds.
+            if ($user->role === UserRole::Student && $property->property_type === 'student') {
+                $housingType = match ($user->gender) {
+                    'male' => 'boys',
+                    'female' => 'girls',
+                    default => null,
+                };
+
+                abort_unless($housingType !== null && $property->housing_type === $housingType, 404);
+            }
+        }
+
+        $rooms = $property->rooms()
+            ->with(['photos', 'property'])
+            ->with('beds')
+            ->when($ownedProperty === null, fn ($query) => $query->where('is_active', true))
+            ->get()
+            ->map(fn (PropertyRoom $room): array => $this->payload($room, $ownedProperty === null));
 
         return response()->json([
             'success' => true,
-            'data' => ['rooms' => $property->rooms()->with(['photos', 'property'])->with('beds')->get()->map(
-                fn (PropertyRoom $room): array => $this->payload($room),
-            )],
+            'data' => ['rooms' => $rooms],
         ]);
     }
 
@@ -182,7 +220,7 @@ class OwnerPropertyRoomController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function payload(PropertyRoom $room): array
+    private function payload(PropertyRoom $room, bool $publicAccess = false): array
     {
         $occupied = array_key_exists('approved_booked_beds_count', $room->getAttributes())
             ? (int) $room->approved_booked_beds_count
@@ -242,7 +280,9 @@ class OwnerPropertyRoomController extends Controller
                 'id' => $photo->id,
                 'category' => $photo->category,
                 'space_label' => $photo->space_label,
-                'url' => route('api.v1.owner.properties.photos.show', [$room->property->id, $photo->id]),
+                'url' => $publicAccess
+                    ? route('api.v1.properties.photos.show', [$room->property->slug, $photo->id])
+                    : route('api.v1.owner.properties.photos.show', [$room->property->id, $photo->id]),
             ])->values()->all() : [],
         ];
     }

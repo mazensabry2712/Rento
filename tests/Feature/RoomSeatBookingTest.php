@@ -510,3 +510,60 @@ it('lets a room explicitly disable the property-level deposit with a zero per-be
         ->assertJsonPath('data.booking.deposit.per_bed_amount', 0);
 });
 
+
+
+it('allows matching students to read public student room and bed inventory without management access', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner, 'boys');
+    $room = createRoomSeatBookingTestRoom($this, $owner, $property);
+
+    $student = User::factory()->student()->create(['gender' => 'male']);
+    $studentToken = roomSeatBookingTestToken($student);
+
+    $this->withToken($studentToken)
+        ->getJson('/api/v1/owner/properties/'.$property->id.'/rooms')
+        ->assertOk()
+        ->assertJsonPath('data.rooms.0.id', $room['id'])
+        ->assertJsonPath('data.rooms.0.beds.0.is_available', true);
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($studentToken)
+        ->postJson('/api/v1/owner/properties/'.$property->id.'/rooms', [
+            'name' => 'Unauthorized room',
+            'monthly_price' => 900,
+            'pricing_unit' => 'bed',
+            'beds_count' => 2,
+        ])
+        ->assertForbidden();
+});
+
+it('hides student rooms from regular tenants and students of the other housing gender', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner, 'boys');
+    createRoomSeatBookingTestRoom($this, $owner, $property);
+
+    $tenant = User::factory()->create(['role' => 'tenant']);
+    $this->withToken(roomSeatBookingTestToken($tenant))
+        ->getJson('/api/v1/owner/properties/'.$property->id.'/rooms')
+        ->assertNotFound();
+
+    $this->app['auth']->forgetGuards();
+
+    $femaleStudent = User::factory()->student()->create(['gender' => 'female']);
+    $this->withToken(roomSeatBookingTestToken($femaleStudent))
+        ->getJson('/api/v1/owner/properties/'.$property->id.'/rooms')
+        ->assertNotFound();
+});
+
+it('allows brokers to read another owners approved student room inventory', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = roomSeatBookingTestProperty($owner, 'girls');
+    $room = createRoomSeatBookingTestRoom($this, $owner, $property);
+
+    $broker = User::factory()->create(['role' => 'broker']);
+    $this->withToken(roomSeatBookingTestToken($broker))
+        ->getJson('/api/v1/owner/properties/'.$property->id.'/rooms')
+        ->assertOk()
+        ->assertJsonPath('data.rooms.0.id', $room['id']);
+});

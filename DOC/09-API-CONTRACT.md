@@ -468,14 +468,15 @@ When a pending account has a rejected identity/student document, password or lin
 | POST | `/api/v1/owner/properties` | Create listing; new submissions require governorate, city, district, detailed address and floor |
 | GET/PATCH/DELETE | `/api/v1/owner/properties/{property}` | Existing owner-scoped property management |
 | POST | `/api/v1/owner/properties/{property}/submit` | Submit for moderation; detailed address and floor are checked |
-| GET/POST | `/api/v1/owner/properties/{property}/rooms` | List/create individually priced rooms |
-| PATCH/DELETE | `/api/v1/owner/properties/{property}/rooms/{room}` | Update/delete room; historic booking rules apply |
+| GET | `/api/v1/owner/properties/{property}/rooms` | Read room/bed inventory: Student sees matching public student housing, Tenant sees regular apartments only, Owner/Broker see their own drafts and other approved public listings |
+| POST | `/api/v1/owner/properties/{property}/rooms` | Owner/Broker create rooms only on their own listing |
+| PATCH/DELETE | `/api/v1/owner/properties/{property}/rooms/{room}` | Owner/Broker update/delete rooms on their own listing; historic booking rules apply |
 | POST | `/api/v1/owner/properties/{property}/photos` | Multiple categorized photos; optional `room_id` and `space_label` |
 | PATCH | `/api/v1/owner/properties/{property}/visibility` | Owner hide/restore |
 | POST | `/api/v1/bookings` | Optional `room_id` and `beds_count`; server prices and snapshots rent/deposit |
 | PATCH | `/api/v1/owner/bookings/{booking}/approve` | Owner approval rechecks room/gender/capacity under locks |
 
-Room payload: `name`, `monthly_price`, `pricing_unit=bed|room`, `beds_count`, `has_window`, `has_balcony`, `has_ac`, `has_fan`, `has_private_bathroom`, `has_desk`, `has_wardrobe`, `is_active`, `notes`, and linked photos. Existing property-only bookings remain supported for listings without room inventory. A room-based listing must retain at least one room; a room with booking history cannot be deleted.
+Room payload: `name`, `monthly_price`, `pricing_unit=bed|room`, `beds_count`, `has_window`, `has_balcony`, `has_ac`, `has_fan`, `has_private_bathroom`, `has_desk`, `has_wardrobe`, `is_active`, `notes`, and linked photos. The GET inventory endpoint is read-only for students/tenants: regular tenants cannot resolve student listings or their beds; students are restricted to the matching boys/girls inventory. Owner/Broker room mutations remain owner-scoped. Existing property-only bookings remain supported for listings without room inventory. A room-based listing must retain at least one room; a room with booking history cannot be deleted.
 
 Deposit defaults to one applicable monthly rent. An explicitly supplied `deposit.amount` is treated as an owner offer and retained; booking snapshots capture the selected room/bed rent and default deposit basis. Existing deposit fields and response envelope remain.
 
@@ -913,7 +914,7 @@ All routes require an approved Sanctum account with role `owner` or `broker`, sc
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/v1/owner/properties/{property}/rooms` | List rooms, physical bed IDs, availability, reservation counts and whole-room pricing |
+| GET | `/api/v1/owner/properties/{property}/rooms` | Role-aware inventory: Student (matching housing gender), Broker/Owner (public listings and own drafts), Tenant (regular apartments only) |
 | POST | `/api/v1/owner/properties/{property}/rooms` | Create a room and generate its physical bed inventory |
 | PATCH | `/api/v1/owner/properties/{property}/rooms/{room}` | Update room fields and synchronize its bed inventory |
 | DELETE | `/api/v1/owner/properties/{property}/rooms/{room}` | Delete a room only when the existing booking/history guards permit it |

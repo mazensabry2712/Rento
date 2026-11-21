@@ -246,6 +246,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 ->whereNumber('rental')->name('cancel');
         });
 
+    Route::middleware(['auth:sanctum', 'account.approved', 'role:student,tenant,owner,broker'])
+        ->get('/owner/properties/{property}/rooms', [OwnerPropertyRoomController::class, 'index'])
+        ->whereNumber('property')->name('owner.properties.rooms.index');
+
     Route::middleware(['auth:sanctum', 'account.approved', 'role:owner,broker'])
         ->prefix('owner/properties')->name('owner.properties.')->controller(OwnerPropertyController::class)
         ->group(function (): void {
@@ -256,7 +260,6 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::delete('/{property}', 'destroy')->whereNumber('property')->name('destroy');
             Route::post('/{property}/submit', 'submit')->whereNumber('property')->name('submit');
             Route::post('/{property}/photos', 'uploadPhotos')->whereNumber('property')->middleware('throttle:10,1')->name('photos.store');
-            Route::get('/{property}/rooms', [OwnerPropertyRoomController::class, 'index'])->whereNumber('property')->name('rooms.index');
             Route::post('/{property}/rooms', [OwnerPropertyRoomController::class, 'store'])->whereNumber('property')->middleware('throttle:30,1')->name('rooms.store');
             Route::patch('/{property}/rooms/{room}', [OwnerPropertyRoomController::class, 'update'])->whereNumber('property')->whereNumber('room')->middleware('throttle:30,1')->name('rooms.update');
             Route::delete('/{property}/rooms/{room}', [OwnerPropertyRoomController::class, 'destroy'])->whereNumber('property')->whereNumber('room')->middleware('throttle:30,1')->name('rooms.destroy');
