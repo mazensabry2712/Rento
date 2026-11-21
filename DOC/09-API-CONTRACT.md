@@ -910,7 +910,7 @@ This section extends the room-inventory contract. It does not introduce a separa
 
 ### Room management — individual owner / broker
 
-All routes require an approved Sanctum account with role `owner` or `broker`, scoped to the owner's own property.
+All routes require an approved Sanctum account. The GET route is read-only for `student`, `tenant`, `owner` and `broker`, with public-visibility and student-housing gender checks; regular tenants can access regular apartments only. POST/PATCH/DELETE require role `owner` or `broker` and are scoped to the authenticated manager's own property.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
