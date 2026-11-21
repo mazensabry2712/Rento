@@ -276,8 +276,8 @@ Religion is intentionally not collected and has no API field pending legal/priva
 
 | Screen field | Actual API key | Rule |
 |---|---|---|
-| Monthly rent | `monthly_price` | Existing field retained; with room inventory it is derived from the lowest active room price |
-| Deposit | `deposit.amount` | Optional owner-supplied offer; otherwise the API defaults to one applicable month of rent |
+| Monthly rent | `monthly_price` | Existing field retained; required for `tenant` listings and nullable for `student` listings. With room inventory it is derived from the lowest active room price |
+| Deposit | `deposit.amount` | Optional owner-supplied offer; for `student` listings explicit `null` disables the property-level deposit. Otherwise the API defaults to one applicable month of rent |
 | Deposit terms | `deposit.terms` | Optional free text |
 | Deposit offer marker | `deposit.is_offer` | Response-only flag; not a client-authoritative field |
 | Governorate/city/district | `governorate`, `city`, `district` | Required on create |
