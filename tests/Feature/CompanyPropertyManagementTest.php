@@ -32,7 +32,7 @@ uses(LazilyRefreshDatabase::class);
 
 function rentoCompanyPropertyPayload(array $overrides = []): array
 {
-    return array_merge([
+    $payload = array_merge([
         'title' => 'Company apartment near campus',
         'monthly_price' => 4200,
         'deposit' => ['amount' => 1800],
