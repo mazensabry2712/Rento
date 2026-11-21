@@ -336,6 +336,30 @@
     {
       "key": "public_property_filter",
       "value": ""
+    },
+    {
+      "key": "governorate_value",
+      "value": ""
+    },
+    {
+      "key": "university_value",
+      "value": ""
+    },
+    {
+      "key": "college_value",
+      "value": ""
+    },
+    {
+      "key": "academic_year_value",
+      "value": ""
+    },
+    {
+      "key": "religion_value",
+      "value": ""
+    },
+    {
+      "key": "company_staff_email",
+      "value": ""
     }
   ],
   "item": [
@@ -510,22 +534,69 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
               }
             ],
             "url": "{{base_url}}/auth/register",
-            "description": "",
+            "description": "Multipart registration. Select a JPG/JPEG/PNG/PDF identity_document up to 5 MB. Use an exact religion value from Get Religions. Account starts pending.",
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Postman Test Owner\",\n  \"role\": \"owner\",\n  \"gender\": \"male\",\n  \"email\": \"{{owner_email}}\",\n  \"phone\": \"01000000001\",\n  \"national_id\": \"{{owner_national_id}}\",\n  \"password\": \"{{owner_password}}\",\n  \"password_confirmation\": \"{{owner_password}}\",\n  \"device_name\": \"RENTO Postman Owner\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "full_name",
+                  "value": "Postman Test Owner",
+                  "type": "text"
+                },
+                {
+                  "key": "role",
+                  "value": "owner",
+                  "type": "text"
+                },
+                {
+                  "key": "gender",
+                  "value": "male",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{owner_email}}",
+                  "type": "text"
+                },
+                {
+                  "key": "phone",
+                  "value": "{{owner_phone}}",
+                  "type": "text"
+                },
+                {
+                  "key": "national_id",
+                  "value": "{{owner_national_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "religion",
+                  "value": "{{religion_value}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{owner_password}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password_confirmation",
+                  "value": "{{owner_password}}",
+                  "type": "text"
+                },
+                {
+                  "key": "device_name",
+                  "value": "RENTO Postman Owner",
+                  "type": "text"
+                },
+                {
+                  "key": "identity_document",
+                  "value": "",
+                  "type": "file"
                 }
-              }
+              ]
             }
           },
           "event": [
@@ -840,22 +911,69 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
               }
             ],
             "url": "{{base_url}}/auth/register",
-            "description": "",
+            "description": "Multipart registration. Select a JPG/JPEG/PNG/PDF identity_document up to 5 MB. Do not send governorate/university fields for a broker.",
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Postman Test Broker\",\n  \"role\": \"broker\",\n  \"gender\": \"male\",\n  \"email\": \"{{broker_email}}\",\n  \"phone\": \"01000000001\",\n  \"national_id\": \"{{broker_national_id}}\",\n  \"password\": \"{{broker_password}}\",\n  \"password_confirmation\": \"{{broker_password}}\",\n  \"device_name\": \"RENTO Postman Broker\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "full_name",
+                  "value": "Postman Test Broker",
+                  "type": "text"
+                },
+                {
+                  "key": "role",
+                  "value": "broker",
+                  "type": "text"
+                },
+                {
+                  "key": "gender",
+                  "value": "male",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{broker_email}}",
+                  "type": "text"
+                },
+                {
+                  "key": "phone",
+                  "value": "01000000001",
+                  "type": "text"
+                },
+                {
+                  "key": "national_id",
+                  "value": "{{broker_national_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "religion",
+                  "value": "{{religion_value}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{broker_password}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password_confirmation",
+                  "value": "{{broker_password}}",
+                  "type": "text"
+                },
+                {
+                  "key": "device_name",
+                  "value": "RENTO Postman Broker",
+                  "type": "text"
+                },
+                {
+                  "key": "identity_document",
+                  "value": "",
+                  "type": "file"
                 }
-              }
+              ]
             }
           },
           "event": [
@@ -1601,22 +1719,74 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
               }
             ],
             "url": "{{base_url}}/auth/register",
-            "description": "",
+            "description": "Multipart registration. Set governorate_value and religion_value from lookup responses; select a JPG/JPEG/PNG/PDF identity_document up to 5 MB.",
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Postman Test Tenant\",\n  \"role\": \"tenant\",\n  \"gender\": \"female\",\n  \"email\": \"{{tenant_email}}\",\n  \"phone\": \"01000000002\",\n  \"national_id\": \"{{tenant_national_id}}\",\n  \"governorate\": \"Beheira\",\n  \"password\": \"{{tenant_password}}\",\n  \"password_confirmation\": \"{{tenant_password}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "full_name",
+                  "value": "Postman Test Tenant",
+                  "type": "text"
+                },
+                {
+                  "key": "role",
+                  "value": "tenant",
+                  "type": "text"
+                },
+                {
+                  "key": "gender",
+                  "value": "female",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{tenant_email}}",
+                  "type": "text"
+                },
+                {
+                  "key": "phone",
+                  "value": "{{tenant_phone}}",
+                  "type": "text"
+                },
+                {
+                  "key": "national_id",
+                  "value": "{{tenant_national_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "religion",
+                  "value": "{{religion_value}}",
+                  "type": "text"
+                },
+                {
+                  "key": "governorate",
+                  "value": "{{governorate_value}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{tenant_password}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password_confirmation",
+                  "value": "{{tenant_password}}",
+                  "type": "text"
+                },
+                {
+                  "key": "device_name",
+                  "value": "RENTO Postman Tenant",
+                  "type": "text"
+                },
+                {
+                  "key": "identity_document",
+                  "value": "",
+                  "type": "file"
                 }
-              }
+              ]
             }
           },
           "event": [
@@ -1736,7 +1906,7 @@
               }
             ],
             "url": "{{base_url}}/auth/register",
-            "description": "",
+            "description": "Multipart registration. Set governorate, university, college, academic-year and religion values from lookups. Select both identity_document and verification_document (JPG/JPEG/PNG/PDF, up to 5 MB each). Account approval and student verification approval are separate.",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -1762,7 +1932,7 @@
                 },
                 {
                   "key": "phone",
-                  "value": "01000000003",
+                  "value": "{{student_phone}}",
                   "type": "text"
                 },
                 {
@@ -1771,13 +1941,33 @@
                   "type": "text"
                 },
                 {
+                  "key": "religion",
+                  "value": "{{religion_value}}",
+                  "type": "text"
+                },
+                {
                   "key": "governorate",
-                  "value": "Asyut",
+                  "value": "{{governorate_value}}",
+                  "type": "text"
+                },
+                {
+                  "key": "university",
+                  "value": "{{university_value}}",
                   "type": "text"
                 },
                 {
                   "key": "college",
-                  "value": "كلية الحاسبات والمعلومات",
+                  "value": "{{college_value}}",
+                  "type": "text"
+                },
+                {
+                  "key": "academic_year",
+                  "value": "{{academic_year_value}}",
+                  "type": "text"
+                },
+                {
+                  "key": "smoking_status",
+                  "value": "non_smoker",
                   "type": "text"
                 },
                 {
@@ -1791,9 +1981,19 @@
                   "type": "text"
                 },
                 {
+                  "key": "device_name",
+                  "value": "RENTO Postman Student",
+                  "type": "text"
+                },
+                {
+                  "key": "identity_document",
+                  "value": "",
+                  "type": "file"
+                },
+                {
                   "key": "verification_document",
-                  "type": "file",
-                  "src": ""
+                  "value": "",
+                  "type": "file"
                 }
               ]
             }
@@ -9452,7 +9652,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Postman Company Staff\",\n  \"email\": \"company.staff.{{timestamp}}@rento.test\",\n  \"password\": \"CompanyStaffPass123\",\n  \"phone\": \"01000000000\",\n  \"job_title\": \"Property manager\",\n  \"permissions\": [\n    \"company.properties.view\",\n    \"company.properties.create\"\n  ]\n}",
+              "raw": "{\n  \"full_name\": \"Postman Company Staff\",\n  \"email\": \"company.staff.{{company_staff_email}}@rento.test\",\n  \"password\": \"CompanyStaffPass123\",\n  \"phone\": \"01000000000\",\n  \"job_title\": \"Property manager\",\n  \"permissions\": [\n    \"company.properties.view\",\n    \"company.properties.create\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -11694,6 +11894,165 @@
                   "pm.test(\"HTTP response is successful\", function () {",
                   "  pm.expect(pm.response.code).to.be.within(200, 299);",
                   "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "25 - Remaining Route Coverage",
+      "description": "Remaining API routes not duplicated elsewhere in the collection.",
+      "item": [
+        {
+          "name": "01 - Owner View Private Property Photo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/owner/properties/{{property_id}}/photos/{{photo_id}}",
+            "description": "Streams a private photo to its owning owner/broker account.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 photo response\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Admin List Bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/bookings?status=all&per_page=20",
+            "description": "Admin-only booking inbox. Use the supported status and search filters.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Admin Show Booking",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/bookings/{{booking_id}}",
+            "description": "Admin-only booking detail. Includes the saved deposit snapshot when present.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Change Password (Flutter-Compatible Alias)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/profile/change-password",
+            "description": "Alias of /auth/password/change. Use only one of the two routes for a single password-change operation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"{{tenant_password}}\",\n  \"new_password\": \"{{tenant_new_password}}\",\n  \"new_password_confirmation\": \"{{tenant_new_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tenant_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
                 ]
               }
             }
