@@ -388,6 +388,30 @@ it('rejects an Arabic city that does not belong to the selected governorate', fu
         ->assertJsonValidationErrors('city');
 });
 
+it('filters regular apartments by property-level air conditioning', function (): void {
+    Property::factory()->create([
+        'title' => 'Air-conditioned family flat',
+        'property_type' => 'tenant',
+        'air_conditioning' => 'air_conditioned',
+    ]);
+    Property::factory()->create([
+        'title' => 'Regular family flat',
+        'property_type' => 'tenant',
+        'air_conditioning' => 'normal',
+    ]);
+    Property::factory()->create([
+        'title' => 'Unknown cooling flat',
+        'property_type' => 'tenant',
+        'air_conditioning' => null,
+    ]);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?air_conditioning=air_conditioned')))
+        ->toBe(['Air-conditioned family flat']);
+
+    expect(searchTitles($this->getJson('/api/v1/properties?air_conditioning=normal')))
+        ->toBe(['Regular family flat']);
+});
+
 it('filters by number of occupants', function () {
     Property::factory()->student('boys', 2)->create(['title' => 'Two', 'monthly_price' => 1000]);
     Property::factory()->student('boys', 4)->create(['title' => 'Four', 'monthly_price' => 2000]);

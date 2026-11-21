@@ -39,6 +39,7 @@ function rentoCompanyPropertyPayload(array $overrides = []): array
         'rooms_count' => 3,
         'bathrooms_count' => 1,
         'property_type' => 'tenant',
+        'air_conditioning' => 'normal',
         'district' => 'Asyut',
         'governorate' => 'Asyut',
         'city' => 'Assuit',
@@ -48,6 +49,12 @@ function rentoCompanyPropertyPayload(array $overrides = []): array
         'latitude' => 27.18096,
         'longitude' => 31.18368,
     ], $overrides);
+
+    if ($payload['property_type'] === 'student') {
+        unset($payload['air_conditioning']);
+    }
+
+    return $payload;
 }
 
 function createRentoCompanyForPropertyTest($test, string $slug): Company
@@ -103,7 +110,8 @@ it('allows a company manager to create, list, view and submit a company property
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.company.id', $company->id)
         ->assertJsonPath('data.company.slug', $company->slug)
-        ->assertJsonPath('data.property.status', 'pending');
+        ->assertJsonPath('data.property.status', 'pending')
+        ->assertJsonPath('data.property.air_conditioning', 'normal');
 
     $propertyId = $created->json('data.property.id');
     $property = Property::query()->findOrFail($propertyId);
@@ -184,6 +192,29 @@ it('allows a company workspace to create student housing without property-level 
         'monthly_price' => null,
         'deposit_amount' => null,
         'deposit_is_offer' => true,
+    ]);
+});
+
+it('allows a company property manager to select air conditioning for a regular apartment', function (): void {
+    $company = createRentoCompanyForPropertyTest($this, 'company-air-conditioned-realty');
+    $manager = User::query()
+        ->where('email', 'company-air-conditioned-realty-manager@example.com')
+        ->firstOrFail();
+    $token = createRentoPropertyAccessTokenForTest($manager, 'company-air-conditioning-test');
+
+    Auth::forgetGuards();
+
+    $created = $this->withToken($token)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/properties', rentoCompanyPropertyPayload([
+            'air_conditioning' => 'air_conditioned',
+        ]))
+        ->assertCreated()
+        ->assertJsonPath('data.property.air_conditioning', 'air_conditioned');
+
+    $this->assertDatabaseHas('properties', [
+        'id' => $created->json('data.property.id'),
+        'company_id' => $company->id,
+        'air_conditioning' => 'air_conditioned',
     ]);
 });
 

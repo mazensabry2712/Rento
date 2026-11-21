@@ -36,9 +36,13 @@ class PropertyResource extends JsonResource
             'floor_label' => $this->floorLabel(),
             'deposit' => PropertyDeposit::snapshot($this->resource),
             'rooms_count' => $this->rooms_count,
-            'air_conditioning' => $this->whenLoaded('rooms', fn (): string => $this->rooms->contains(
-                fn ($room): bool => (bool) $room->is_active && (bool) $room->has_ac,
-            ) ? 'air_conditioned' : 'normal'),
+            'air_conditioning' => $this->resource->relationLoaded('rooms') && $this->rooms->contains(
+                fn ($room): bool => (bool) $room->is_active,
+            )
+                ? ($this->rooms->contains(
+                    fn ($room): bool => (bool) $room->is_active && (bool) $room->has_ac,
+                ) ? 'air_conditioned' : 'normal')
+                : $this->air_conditioning,
             'bathrooms_count' => $this->bathrooms_count,
             'property_type' => $this->property_type,
             'district' => $this->district,

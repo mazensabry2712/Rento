@@ -69,8 +69,9 @@ interface CompanyProperty {
     id: number;
     code: string;
     title: string;
-    monthly_price: number;
+    monthly_price: number | null;
     property_type: 'student' | 'tenant';
+    air_conditioning?: 'normal' | 'air_conditioned' | null;
     status: string;
     availability_status: string;
     submitted_at: string | null;
@@ -1126,10 +1127,11 @@ async function openCreatePropertyDialog(): Promise<void> {
         const dialog = openDialog('إضافة عقار للشركة',
             '<label>اسم / عنوان العقار<input name="title" minlength="5" maxlength="255" required></label>'
             + '<div class="company-form-grid"><label>الإيجار الشهري بالجنيه<input name="monthly_price" type="number" min="1" step="0.01" required></label>'
-            + '<label>مبلغ التأمين بالجنيه<input name="deposit_amount" type="number" min="0.01" step="0.01" required></label></div>'
+            + '<label>مبلغ التأمين بالجنيه<input name="deposit_amount" type="number" min="0.01" step="0.01"></label></div>'
             + '<div class="company-form-grid"><label>عدد الغرف<input name="rooms_count" type="number" min="0" max="100" required></label>'
             + '<label>عدد الحمامات<input name="bathrooms_count" type="number" min="0" max="100" required></label></div>'
             + '<label>نوع العقار<select name="property_type"><option value="tenant">سكن عادي</option><option value="student">سكن طلاب</option></select></label>'
+            + '<div id="company-tenant-fields" class="company-form-grid"><label>حالة التكييف<select name="air_conditioning" required><option value="">اختر حالة التكييف</option><option value="normal">عادية بدون تكييف</option><option value="air_conditioned">مكيفة</option></select></label></div>'
             + '<div id="company-student-fields" class="company-form-grid" hidden><label>السعة (عدد الأفراد)<input name="capacity" type="number" min="1" max="100"></label>'
             + '<label>نوع السكن الطلابي<select name="housing_type"><option value="boys">طلاب</option><option value="girls">طالبات</option></select></label></div>'
             + '<div class="company-form-grid"><label>المحافظة<select name="governorate">' + options(governorates) + '</select></label>'
@@ -1147,6 +1149,9 @@ async function openCreatePropertyDialog(): Promise<void> {
         const city = form?.querySelector<HTMLSelectElement>('[name="city"]');
         const propertyType = form?.querySelector<HTMLSelectElement>('[name="property_type"]');
         const studentFields = form?.querySelector<HTMLElement>('#company-student-fields');
+        const tenantFields = form?.querySelector<HTMLElement>('#company-tenant-fields');
+        const airConditioning = form?.querySelector<HTMLSelectElement>('[name="air_conditioning"]');
+        const monthlyPrice = form?.querySelector<HTMLInputElement>('[name="monthly_price"]');
 
         governorate?.addEventListener('change', async () => {
             if (!governorate || !city) return;
@@ -1162,22 +1167,29 @@ async function openCreatePropertyDialog(): Promise<void> {
             }
         });
 
-        propertyType?.addEventListener('change', () => {
-            if (studentFields && propertyType) studentFields.hidden = propertyType.value !== 'student';
-        });
+        const syncPropertyTypeFields = (): void => {
+            if (!propertyType) return;
+            const isStudent = propertyType.value === 'student';
+            if (studentFields) studentFields.hidden = !isStudent;
+            if (tenantFields) tenantFields.hidden = isStudent;
+            if (airConditioning) {
+                airConditioning.required = !isStudent;
+                airConditioning.disabled = isStudent;
+            }
+            if (monthlyPrice) monthlyPrice.required = !isStudent;
+        };
+        syncPropertyTypeFields();
+        propertyType?.addEventListener('change', syncPropertyTypeFields);
 
         form?.addEventListener('submit', async event => {
             event.preventDefault();
             if (!form || !error || !submit || !activeWorkspace || submit.disabled) return;
             const values = new FormData(form);
             const type = String(values.get('property_type') ?? 'tenant');
+            const monthlyPriceValue = String(values.get('monthly_price') ?? '').trim();
             const payload: Record<string, unknown> = {
                 title: String(values.get('title') ?? '').trim(),
-                monthly_price: Number(values.get('monthly_price')),
-                deposit: {
-                    amount: Number(values.get('deposit_amount')),
-                    terms: String(values.get('deposit_terms') ?? '').trim() || null,
-                },
+                monthly_price: monthlyPriceValue === '' ? null : Number(monthlyPriceValue),
                 rooms_count: Number(values.get('rooms_count')),
                 bathrooms_count: Number(values.get('bathrooms_count')),
                 property_type: type,
@@ -1187,9 +1199,19 @@ async function openCreatePropertyDialog(): Promise<void> {
                 latitude: Number(values.get('latitude')),
                 longitude: Number(values.get('longitude')),
             };
+            const depositAmount = Number(values.get('deposit_amount') ?? 0);
+            const depositTerms = String(values.get('deposit_terms') ?? '').trim();
+            if (depositAmount > 0 || depositTerms !== '') {
+                payload.deposit = {
+                    ...(depositAmount > 0 ? { amount: depositAmount } : {}),
+                    terms: depositTerms || null,
+                };
+            }
             if (type === 'student') {
                 payload.capacity = Number(values.get('capacity'));
                 payload.housing_type = String(values.get('housing_type') ?? 'boys');
+            } else {
+                payload.air_conditioning = String(values.get('air_conditioning') ?? '');
             }
 
             submit.disabled = true;
@@ -1227,11 +1249,14 @@ async function openEditCompanyPropertyDialog(property: CompanyProperty): Promise
 
     const dialog = openDialog('تعديل بيانات العقار',
         '<label>اسم / عنوان العقار<input name="title" minlength="5" maxlength="255" required value="' + escapeHtml(property.title) + '"></label>'
-        + '<div class="company-form-grid"><label>الإيجار الشهري بالجنيه<input name="monthly_price" type="number" min="1" step="0.01" required value="' + escapeHtml(property.monthly_price) + '"></label>'
-        + '<label>مبلغ التأمين بالجنيه<input name="deposit_amount" type="number" min="0.01" step="0.01" required value="' + escapeHtml(property.deposit?.amount ?? '') + '"></label></div>'
+        + '<div class="company-form-grid"><label>الإيجار الشهري بالجنيه<input name="monthly_price" type="number" min="1" step="0.01" ' + (property.property_type === 'tenant' ? 'required ' : '') + 'value="' + escapeHtml(property.monthly_price ?? '') + '"></label>'
+        + '<label>مبلغ التأمين بالجنيه<input name="deposit_amount" type="number" min="0.01" step="0.01" value="' + escapeHtml(property.deposit?.amount ?? '') + '"></label></div>'
         + '<div class="company-form-grid"><label>عدد الغرف<input name="rooms_count" type="number" min="0" max="100" required value="' + escapeHtml(property.rooms_count) + '"></label>'
         + '<label>عدد الحمامات<input name="bathrooms_count" type="number" min="0" max="100" required value="' + escapeHtml(property.bathrooms_count) + '"></label></div>'
         + '<label>المنطقة / الحي<input name="district" maxlength="255" required value="' + escapeHtml(property.district) + '"></label>'
+        + (property.property_type === 'tenant'
+            ? '<label>حالة التكييف<select name="air_conditioning" required><option value="">اختر حالة التكييف</option><option value="normal" ' + (property.air_conditioning === 'normal' ? 'selected' : '') + '>عادية بدون تكييف</option><option value="air_conditioned" ' + (property.air_conditioning === 'air_conditioned' ? 'selected' : '') + '>مكيفة</option></select></label>'
+            : '')
         + '<label>تفاصيل التأمين (اختياري)<input name="deposit_terms" maxlength="2000" value="' + escapeHtml(property.deposit?.terms ?? '') + '"></label>'
         + '<label>ملاحظات<textarea name="notes" rows="3" maxlength="5000">' + escapeHtml(property.notes ?? '') + '</textarea></label>',
         'حفظ التعديلات');
@@ -1243,18 +1268,26 @@ async function openEditCompanyPropertyDialog(property: CompanyProperty): Promise
         event.preventDefault();
         if (!form || !error || !submit || submit.disabled) return;
         const values = new FormData(form);
-        const payload = {
+        const monthlyPriceValue = String(values.get('monthly_price') ?? '').trim();
+        const depositAmount = Number(values.get('deposit_amount') ?? 0);
+        const depositTerms = String(values.get('deposit_terms') ?? '').trim();
+        const payload: Record<string, unknown> = {
             title: String(values.get('title') ?? '').trim(),
-            monthly_price: Number(values.get('monthly_price')),
-            deposit: {
-                amount: Number(values.get('deposit_amount')),
-                terms: String(values.get('deposit_terms') ?? '').trim() || null,
-            },
+            monthly_price: monthlyPriceValue === '' ? null : Number(monthlyPriceValue),
             rooms_count: Number(values.get('rooms_count')),
             bathrooms_count: Number(values.get('bathrooms_count')),
             district: String(values.get('district') ?? '').trim(),
             notes: String(values.get('notes') ?? '').trim() || null,
+            ...(property.property_type === 'tenant'
+                ? { air_conditioning: String(values.get('air_conditioning') ?? '') }
+                : {}),
         };
+        if (depositAmount > 0 || depositTerms !== '') {
+            payload.deposit = {
+                ...(depositAmount > 0 ? { amount: depositAmount } : {}),
+                terms: depositTerms || null,
+            };
+        }
 
         submit.disabled = true;
         submit.textContent = 'جارٍ حفظ التعديلات...';

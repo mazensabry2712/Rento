@@ -29,6 +29,11 @@ class StorePropertyRequest extends FormRequest
             'rooms_count' => ['required', 'integer', 'min:0', 'max:100'],
             'bathrooms_count' => ['required', 'integer', 'min:0', 'max:100'],
             'property_type' => ['required', Rule::in(['student', 'tenant'])],
+            'air_conditioning' => [
+                'required_if:property_type,tenant',
+                'prohibited_unless:property_type,tenant',
+                Rule::in(['normal', 'air_conditioned']),
+            ],
             'governorate' => [
                 'required',
                 'string',

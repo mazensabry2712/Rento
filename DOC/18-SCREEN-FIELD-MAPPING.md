@@ -47,7 +47,7 @@ PATCH /api/v1/profile يرسل full_name وphone، ويمكنه إرسال gover
 Login Request يضيف fcm_token اختياريًا، وLogin Response يعيده داخل data عند إرساله. Logout Request يرسل fcm_token الخاص بالجهاز الحالي كي يحذفه Backend مع إبطال Sanctum Token.
 
 ## 6. Add Property
-Common: title، monthly_price، rooms_count، bathrooms_count، property_type (student/tenant)، has_elevator اختياري، floor_number مطلوب، governorate، city، district، address_description مطلوب، notes اختياري، latitude، longitude. `monthly_price` مطلوب للعقار العادي `tenant`، لكنه اختياري ويقبل `null` لعقار الطلبة `student`.
+Common: title، monthly_price، rooms_count، bathrooms_count، property_type (student/tenant)، `air_conditioning`، has_elevator اختياري، floor_number مطلوب، governorate، city، district، address_description مطلوب، notes اختياري، latitude، longitude. `air_conditioning` مطلوب للعقار العادي `tenant`: `normal` أو `air_conditioned`. لا يُرسل لسكن الطلبة لأن اختيار التكييف فيه يكون على مستوى الغرفة باستخدام `has_ac`. `monthly_price` مطلوب للعقار العادي `tenant`، لكنه اختياري ويقبل `null` لعقار الطلبة `student`.
 - المحافظة: GET /api/v1/lookups/governorates.
 - المدينة: GET /api/v1/lookups/cities?governorate={selectedGovernorateValue}؛ لا تعرض Flutter مدن محافظة أخرى.
 - يرسل Flutter قيمتي governorate وcity من حقل value، وليس label.
@@ -283,6 +283,7 @@ Religion is intentionally not collected and has no API field pending legal/priva
 | Governorate/city/district | `governorate`, `city`, `district` | Required on create |
 | Detailed address | `address_description` | Required on create and before submit; private in public guest resource |
 | Floor | `floor_number` | Required on create and before submit |
+| Air conditioning | `air_conditioning` | Required for regular `tenant` apartments: `normal` or `air_conditioned`. When rooms exist, the returned value is derived from active room `has_ac` values | 
 | Student housing audience | `housing_type` | `boys` / `girls`; server checks matching Student gender |
 
 ### Room and media

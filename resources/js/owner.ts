@@ -21,8 +21,9 @@ interface PropertyItem {
     id: number;
     code: string;
     title: string;
-    monthly_price: number;
+    monthly_price: number | null;
     property_type: 'student' | 'tenant';
+    air_conditioning?: 'normal' | 'air_conditioned' | null;
     status: string;
     availability_status: string;
     submitted_at: string | null;
@@ -412,7 +413,9 @@ function propertyCard(property: PropertyItem): string {
         + '<div class="owner-record-copy"><strong>' + escapeHtml(property.title) + '</strong><span dir="ltr">' + escapeHtml(property.code) + '</span>'
         + '<small>' + escapeHtml((property.governorate ?? '') + ' · ' + (property.city ?? '') + ' · ' + property.district) + '</small></div>'
         + badge(property.status) + '</div><div class="owner-record-meta"><span>' + money(property.monthly_price) + ' / شهر</span>'
-        + '<span>' + property.rooms_count + ' غرف</span><span>' + (property.available_spots ?? 0) + ' مكان متاح</span>'
+        + '<span>' + property.rooms_count + ' غرف</span>'
+        + (property.air_conditioning ? '<span>' + (property.air_conditioning === 'air_conditioned' ? 'مكيفة' : 'عادية') + '</span>' : '')
+        + '<span>' + (property.available_spots ?? 0) + ' مكان متاح</span>'
         + '<span>' + (property.views_count ?? 0) + ' مشاهدة</span></div>'
         + (property.cancellation_reason ? '<p class="owner-error">' + escapeHtml(property.cancellation_reason) + '</p>' : '')
         + actions + '</article>';
@@ -451,6 +454,9 @@ async function editProperty(propertyId: number): Promise<void> {
     const dialog = openDialog('تعديل بيانات العقار',
         '<label class="owner-field">عنوان العقار<input name="title" minlength="5" maxlength="255" required value="' + escapeHtml(property.title) + '"></label>'
         + '<label class="owner-field">المنطقة / الحي<input name="district" maxlength="255" required value="' + escapeHtml(property.district) + '"></label>'
+        + (property.property_type === 'tenant'
+            ? '<label class="owner-field">حالة التكييف<select name="air_conditioning" required><option value="">اختر حالة التكييف</option><option value="normal" ' + (property.air_conditioning === 'normal' ? 'selected' : '') + '>عادية بدون تكييف</option><option value="air_conditioned" ' + (property.air_conditioning === 'air_conditioned' ? 'selected' : '') + '>مكيفة</option></select></label>'
+            : '')
         + '<label class="owner-field">ملاحظات<textarea name="notes" maxlength="5000">' + escapeHtml(property.notes ?? '') + '</textarea></label>',
         'حفظ التعديلات');
     dialog.querySelector<HTMLFormElement>('form')?.addEventListener('submit', async event => {
@@ -459,13 +465,17 @@ async function editProperty(propertyId: number): Promise<void> {
         if (!form.reportValidity()) return;
         const values = new FormData(form);
         try {
+            const payload: Record<string, unknown> = {
+                title: String(values.get('title')).trim(),
+                district: String(values.get('district')).trim(),
+                notes: String(values.get('notes') ?? '').trim() || null,
+            };
+            if (property.property_type === 'tenant') {
+                payload.air_conditioning = String(values.get('air_conditioning') ?? '');
+            }
             await api('/owner/properties/' + propertyId, {
                 method: 'PATCH',
-                body: JSON.stringify({
-                    title: String(values.get('title')).trim(),
-                    district: String(values.get('district')).trim(),
-                    notes: String(values.get('notes') ?? '').trim() || null,
-                }),
+                body: JSON.stringify(payload),
             });
             dialog.close();
             toast('تم تحديث بيانات العقار.');
@@ -1065,6 +1075,7 @@ function openCreatePropertyDialog(): void {
                 + '<label>مبلغ التأمين<input type="number" name="deposit_amount" min="0" step="0.01"></label></div>'
                 + '<div class="owner-form-grid"><label>نوع العقار<select name="property_type"><option value="tenant">سكن عادي</option><option value="student">سكن طلاب</option></select></label>'
                 + '<label>الدور<input name="floor_number" type="number" min="-2" max="200" value="0" required></label></div>'
+                + '<div id="owner-tenant-fields" class="owner-form-grid"><label>حالة التكييف<select name="air_conditioning" required><option value="">اختر حالة التكييف</option><option value="normal">عادية بدون تكييف</option><option value="air_conditioned">مكيفة</option></select></label></div>'
                 + '<div class="owner-form-grid"><label>الغرف<input name="rooms_count" type="number" min="0" max="100" value="2" required></label>'
                 + '<label>الحمامات<input name="bathrooms_count" type="number" min="0" max="100" value="1" required></label></div>'
                 + '<div id="owner-student-fields" class="owner-form-grid" hidden><label>السعة<input name="capacity" type="number" min="1" max="100"></label>'
@@ -1083,21 +1094,37 @@ function openCreatePropertyDialog(): void {
             const city = form?.querySelector<HTMLSelectElement>('[name="city"]');
             const type = form?.querySelector<HTMLSelectElement>('[name="property_type"]');
             const studentFields = form?.querySelector<HTMLElement>('#owner-student-fields');
+            const tenantFields = form?.querySelector<HTMLElement>('#owner-tenant-fields');
+            const airConditioning = form?.querySelector<HTMLSelectElement>('[name="air_conditioning"]');
+            const monthlyPrice = form?.querySelector<HTMLInputElement>('[name="monthly_price"]');
             governorate?.addEventListener('change', async () => {
                 if (!governorate || !city) return;
                 const response = await api<LookupItem[]>('/lookups/cities?governorate=' + encodeURIComponent(governorate.value));
                 cities = records<LookupItem>(response);
                 city.innerHTML = opts(cities);
             });
-            type?.addEventListener('change', () => { if (studentFields && type) studentFields.hidden = type.value !== 'student'; });
+            const syncPropertyTypeFields = (): void => {
+                if (!type) return;
+                const isStudent = type.value === 'student';
+                if (studentFields) studentFields.hidden = !isStudent;
+                if (tenantFields) tenantFields.hidden = isStudent;
+                if (airConditioning) {
+                    airConditioning.required = !isStudent;
+                    airConditioning.disabled = isStudent;
+                }
+                if (monthlyPrice) monthlyPrice.required = !isStudent;
+            };
+            syncPropertyTypeFields();
+            type?.addEventListener('change', syncPropertyTypeFields);
             form?.addEventListener('submit', async event => {
                 event.preventDefault();
                 if (!form.reportValidity()) return;
                 const values = new FormData(form);
                 const propertyType = String(values.get('property_type'));
+                const monthlyPriceValue = String(values.get('monthly_price') ?? '').trim();
                 const payload: Record<string, unknown> = {
                     title: String(values.get('title')).trim(),
-                    monthly_price: Number(values.get('monthly_price')),
+                    monthly_price: monthlyPriceValue === '' ? null : Number(monthlyPriceValue),
                     floor_number: Number(values.get('floor_number')),
                     rooms_count: Number(values.get('rooms_count')),
                     bathrooms_count: Number(values.get('bathrooms_count')),
@@ -1116,6 +1143,8 @@ function openCreatePropertyDialog(): void {
                 if (propertyType === 'student') {
                     payload.capacity = Number(values.get('capacity'));
                     payload.housing_type = String(values.get('housing_type'));
+                } else {
+                    payload.air_conditioning = String(values.get('air_conditioning') ?? '');
                 }
                 try {
                     await api('/owner/properties', { method: 'POST', body: JSON.stringify(payload) });

@@ -11,13 +11,14 @@ uses(LazilyRefreshDatabase::class);
 
 function propertyPayload(array $overrides = []): array
 {
-    return array_merge([
+    $payload = array_merge([
         'title' => 'Student apartment near campus',
         'monthly_price' => 3500,
         'deposit' => ['amount' => 1500],
         'rooms_count' => 3,
         'bathrooms_count' => 1,
         'property_type' => 'tenant',
+        'air_conditioning' => 'normal',
         'district' => 'Asyut',
         'governorate' => 'Asyut',
         'city' => 'Assuit',
@@ -27,6 +28,12 @@ function propertyPayload(array $overrides = []): array
         'latitude' => 27.18096,
         'longitude' => 31.18368,
     ], $overrides);
+
+    if ($payload['property_type'] === 'student') {
+        unset($payload['air_conditioning']);
+    }
+
+    return $payload;
 }
 
 it('allows student housing to be created without a property-level rent or deposit', function (): void {
@@ -66,6 +73,46 @@ it('still requires a rent amount for regular tenant listings', function (): void
         ->assertJsonValidationErrors('monthly_price');
 
     $this->assertDatabaseCount('properties', 0);
+});
+
+it('requires a cooling choice when creating a regular tenant apartment', function (): void {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('property-air-conditioning-required-test')->plainTextToken;
+    $payload = propertyPayload();
+    unset($payload['air_conditioning']);
+
+    $this->withToken($token)
+        ->postJson('/api/v1/owner/properties', $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('air_conditioning');
+
+    $this->assertDatabaseCount('properties', 0);
+});
+
+it('allows an owner to create an air-conditioned regular apartment and update its cooling choice', function (): void {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('property-air-conditioning-test')->plainTextToken;
+
+    $created = $this->withToken($token)
+        ->postJson('/api/v1/owner/properties', propertyPayload([
+            'air_conditioning' => 'air_conditioned',
+        ]))
+        ->assertCreated()
+        ->assertJsonPath('data.property.air_conditioning', 'air_conditioned');
+
+    $propertyId = $created->json('data.property.id');
+
+    $this->withToken($token)
+        ->patchJson('/api/v1/owner/properties/'.$propertyId, [
+            'air_conditioning' => 'normal',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.air_conditioning', 'normal');
+
+    $this->assertDatabaseHas('properties', [
+        'id' => $propertyId,
+        'air_conditioning' => 'normal',
+    ]);
 });
 
 it('allows an owner to create a property draft with its amenities', function () {
@@ -554,6 +601,7 @@ it('allows partial edits for an existing student property and clears student-onl
     $this->withToken($token->plainTextToken)
         ->patchJson('/api/v1/owner/properties/'.$property->id, [
             'property_type' => 'tenant',
+            'air_conditioning' => 'normal',
         ])
         ->assertOk()
         ->assertJsonPath('data.property.property_type', 'tenant')

@@ -30,6 +30,7 @@ use Illuminate\Support\Str;
     'user_id',
     'title',
     'monthly_price',
+    'air_conditioning',
     'has_elevator',
     'floor_number',
     'deposit_amount',
@@ -427,15 +428,32 @@ class Property extends Model
             ->when(isset($filters['property_type']), fn (Builder $query) => $query->where('properties.property_type', $filters['property_type']))
             ->when(isset($filters['housing_type']), fn (Builder $query) => $query->where('properties.housing_type', $filters['housing_type']))
             ->when(isset($filters['air_conditioning']), function (Builder $query) use ($filters): void {
-                $roomConstraint = fn (Builder $rooms) => $rooms
+                $activeRooms = fn (Builder $rooms) => $rooms->where('is_active', true);
+                $roomsWithAc = fn (Builder $rooms) => $rooms
                     ->where('is_active', true)
                     ->where('has_ac', true);
 
                 if ($filters['air_conditioning'] === 'air_conditioned') {
-                    $query->whereHas('rooms', $roomConstraint);
-                } else {
-                    $query->whereDoesntHave('rooms', $roomConstraint);
+                    $query->where(function (Builder $query) use ($activeRooms, $roomsWithAc): void {
+                        $query->whereHas('rooms', $roomsWithAc)
+                            ->orWhere(function (Builder $propertyQuery) use ($activeRooms): void {
+                                $propertyQuery->whereDoesntHave('rooms', $activeRooms)
+                                    ->where('properties.air_conditioning', 'air_conditioned');
+                            });
+                    });
+
+                    return;
                 }
+
+                $query->where(function (Builder $query) use ($activeRooms, $roomsWithAc): void {
+                    $query->where(function (Builder $roomQuery) use ($activeRooms, $roomsWithAc): void {
+                        $roomQuery->whereHas('rooms', $activeRooms)
+                            ->whereDoesntHave('rooms', $roomsWithAc);
+                    })->orWhere(function (Builder $propertyQuery) use ($activeRooms): void {
+                        $propertyQuery->whereDoesntHave('rooms', $activeRooms)
+                            ->where('properties.air_conditioning', 'normal');
+                    });
+                });
             });
     }
 
