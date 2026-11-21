@@ -104,6 +104,24 @@ it('rejects a non-positive or excessive deposit amount', function (): void {
     $this->assertDatabaseCount('properties', 0);
 });
 
+it('rejects a positive student property deposit when monthly rent is null', function (): void {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('student-deposit-without-rent-test')->plainTextToken;
+
+    $this->withToken($token)
+        ->postJson('/api/v1/owner/properties', propertyDepositTestPayload([
+            'property_type' => 'student',
+            'capacity' => 3,
+            'housing_type' => 'boys',
+            'monthly_price' => null,
+            'deposit' => ['amount' => 500],
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('deposit.amount');
+
+    $this->assertDatabaseCount('properties', 0);
+});
+
 it('allows partial deposit updates without overwriting the omitted field', function (): void {
     $owner = User::factory()->owner()->create();
     $token = $owner->createToken('deposit-test')->plainTextToken;

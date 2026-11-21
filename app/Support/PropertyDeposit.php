@@ -23,7 +23,9 @@ final class PropertyDeposit
         $attributes = [];
 
         if (array_key_exists('amount', $configuration)) {
-            $attributes['deposit_amount'] = round((float) $configuration['amount'], 2);
+            $attributes['deposit_amount'] = $configuration['amount'] === null
+                ? null
+                : round((float) $configuration['amount'], 2);
         }
 
         if (array_key_exists('terms', $configuration)) {
@@ -155,13 +157,15 @@ final class PropertyDeposit
      */
     public static function snapshot(Property $property, ?float $defaultRentAmount = null): array
     {
-        $rentAmount = round($defaultRentAmount ?? (float) $property->monthly_price, 2);
+        $rentAmount = $defaultRentAmount !== null
+            ? round($defaultRentAmount, 2)
+            : ($property->monthly_price === null ? null : round((float) $property->monthly_price, 2));
         $configuredAmount = $property->deposit_is_offer
             ? ($property->deposit_amount === null ? null : round((float) $property->deposit_amount, 2))
             : $rentAmount;
 
         return [
-            'amount' => $configuredAmount === null
+            'amount' => $configuredAmount === null || $rentAmount === null
                 ? null
                 : min(max(0, $configuredAmount), max(0, $rentAmount)),
             'currency' => 'EGP',

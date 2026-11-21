@@ -47,7 +47,7 @@ class OwnerPropertyController extends Controller
         $property = DB::transaction(function () use ($request, $validated, $amenityIds, $deposit): Property {
             $depositAttributes = PropertyDeposit::toAttributes($deposit);
             $depositAttributes += [
-                'deposit_amount' => $validated['monthly_price'],
+                'deposit_amount' => $validated['monthly_price'] ?? null,
                 'deposit_is_offer' => false,
             ];
 

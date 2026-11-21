@@ -30,7 +30,7 @@ class PropertyResource extends JsonResource
             'id' => $this->id,
             'code' => $this->code,
             'title' => $this->title,
-            'monthly_price' => (float) $this->monthly_price,
+            'monthly_price' => $this->monthly_price === null ? null : (float) $this->monthly_price,
             'has_elevator' => $this->has_elevator,
             'floor_number' => $this->floor_number,
             'floor_label' => $this->floorLabel(),

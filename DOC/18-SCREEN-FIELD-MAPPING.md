@@ -47,7 +47,7 @@ PATCH /api/v1/profile يرسل full_name وphone، ويمكنه إرسال gover
 Login Request يضيف fcm_token اختياريًا، وLogin Response يعيده داخل data عند إرساله. Logout Request يرسل fcm_token الخاص بالجهاز الحالي كي يحذفه Backend مع إبطال Sanctum Token.
 
 ## 6. Add Property
-Common: title، monthly_price، rooms_count، bathrooms_count، property_type (student/tenant)، has_elevator اختياري، floor_number مطلوب، governorate، city، district، address_description مطلوب، notes اختياري، latitude، longitude.
+Common: title، monthly_price، rooms_count، bathrooms_count، property_type (student/tenant)، has_elevator اختياري، floor_number مطلوب، governorate، city، district، address_description مطلوب، notes اختياري، latitude، longitude. `monthly_price` مطلوب للعقار العادي `tenant`، لكنه اختياري ويقبل `null` لعقار الطلبة `student`.
 - المحافظة: GET /api/v1/lookups/governorates.
 - المدينة: GET /api/v1/lookups/cities?governorate={selectedGovernorateValue}؛ لا تعرض Flutter مدن محافظة أخرى.
 - يرسل Flutter قيمتي governorate وcity من حقل value، وليس label.
@@ -167,7 +167,7 @@ booking_received, booking_approved, booking_rejected, booking_cancelled, propert
 
 | Field | API key | Type / Requirement |
 |---|---|---|
-| قيمة التأمين على مستوى العقار | `deposit.amount` | Number، optional، مبلغ ثابت بالجنيه المصري؛ عند عدم تحديد عرض يستخدم Backend قيمة الإيجار الشهري المناسب |
+| قيمة التأمين على مستوى العقار | `deposit.amount` | Number، optional؛ يقبل `null` في عقارات الطلبة لتعطيل تأمين العقار، وعند عدم تحديد عرض مع وجود إيجار يستخدم Backend إيجار شهر واحد كقيمة افتراضية |
 | شروط التأمين | `deposit.terms` | String، optional، حتى 2,000 حرف |
 
 Request:

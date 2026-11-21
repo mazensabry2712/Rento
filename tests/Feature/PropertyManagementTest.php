@@ -29,6 +29,45 @@ function propertyPayload(array $overrides = []): array
     ], $overrides);
 }
 
+it('allows student housing to be created without a property-level rent or deposit', function (): void {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('student-property-nullable-test')->plainTextToken;
+
+    $response = $this->withToken($token)
+        ->postJson('/api/v1/owner/properties', propertyPayload([
+            'property_type' => 'student',
+            'capacity' => 4,
+            'housing_type' => 'boys',
+            'monthly_price' => null,
+            'deposit' => ['amount' => null],
+        ]))
+        ->assertCreated()
+        ->assertJsonPath('data.property.property_type', 'student')
+        ->assertJsonPath('data.property.monthly_price', null)
+        ->assertJsonPath('data.property.deposit.amount', null);
+
+    $this->assertDatabaseHas('properties', [
+        'id' => $response->json('data.property.id'),
+        'monthly_price' => null,
+        'deposit_amount' => null,
+        'deposit_is_offer' => true,
+    ]);
+});
+
+it('still requires a rent amount for regular tenant listings', function (): void {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('tenant-property-required-price-test')->plainTextToken;
+
+    $this->withToken($token)
+        ->postJson('/api/v1/owner/properties', propertyPayload([
+            'monthly_price' => null,
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('monthly_price');
+
+    $this->assertDatabaseCount('properties', 0);
+});
+
 it('allows an owner to create a property draft with its amenities', function () {
     $owner = User::factory()->owner()->create();
     $amenity = Amenity::query()->create([
@@ -523,6 +562,32 @@ it('allows partial edits for an existing student property and clears student-onl
 
     expect($property->fresh()->capacity)->toBeNull()
         ->and($property->fresh()->housing_type)->toBeNull();
+});
+
+it('allows an owner to clear rent and deposit on an existing student listing', function (): void {
+    $owner = User::factory()->owner()->create();
+    $token = $owner->createToken('student-property-update-nullable-test')->plainTextToken;
+    $property = $owner->properties()->create(propertyPayload([
+        'property_type' => 'student',
+        'capacity' => 4,
+        'housing_type' => 'girls',
+    ]));
+
+    $this->withToken($token->plainTextToken)
+        ->patchJson('/api/v1/owner/properties/'.$property->id, [
+            'monthly_price' => null,
+            'deposit' => ['amount' => null],
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.property.monthly_price', null)
+        ->assertJsonPath('data.property.deposit.amount', null);
+
+    $this->assertDatabaseHas('properties', [
+        'id' => $property->id,
+        'monthly_price' => null,
+        'deposit_amount' => null,
+        'deposit_is_offer' => true,
+    ]);
 });
 
 it('requires student capacity and housing type when changing a tenant property to student', function () {

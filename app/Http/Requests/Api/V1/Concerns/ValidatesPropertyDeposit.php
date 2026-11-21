@@ -23,7 +23,12 @@ trait ValidatesPropertyDeposit
                 ? $deposit['amount']
                 : (($property?->deposit_is_offer ?? false) ? $property->deposit_amount : null);
 
-            if (is_numeric($amount)
+            if (is_numeric($amount) && $monthlyPrice === null) {
+                $validator->errors()->add(
+                    'deposit.amount',
+                    'Set the monthly rent before configuring a property-level deposit amount.',
+                );
+            } elseif (is_numeric($amount)
                 && is_numeric($monthlyPrice)
                 && (float) $amount > (float) $monthlyPrice) {
                 $validator->errors()->add(
@@ -54,20 +59,22 @@ trait ValidatesPropertyDeposit
         return $query->first(['id', 'monthly_price', 'deposit_is_offer', 'deposit_amount']);
     }
 
-    protected function propertyDepositRules(bool $amountRequired): array
+    protected function propertyDepositRules(bool $amountRequired, bool $allowNullableAmount = false): array
     {
+        $amountRules = [$amountRequired ? 'required' : 'sometimes'];
+
+        if ($allowNullableAmount) {
+            $amountRules[] = 'nullable';
+        }
+
+        array_push($amountRules, 'numeric', 'gt:0', 'decimal:0,2', 'max:99999999');
+
         return [
             'deposit' => [
                 'sometimes',
                 'array:amount,terms',
             ],
-            'deposit.amount' => [
-                'sometimes',
-                'numeric',
-                'gt:0',
-                'decimal:0,2',
-                'max:99999999',
-            ],
+            'deposit.amount' => $amountRules,
             'deposit.terms' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ];
     }

@@ -41,6 +41,24 @@ it('requires authentication for requester and owner booking endpoints', function
     $this->patchJson('/api/v1/owner/bookings/1/approve')->assertUnauthorized();
 });
 
+it('rejects property-only bookings when a student listing has no configured monthly rent', function (): void {
+    $owner = User::factory()->owner()->create();
+    $property = bookingTestProperty($owner, [
+        'monthly_price' => null,
+        'property_type' => 'student',
+        'capacity' => 2,
+        'housing_type' => 'girls',
+    ]);
+    $student = User::factory()->student()->create(['gender' => 'female']);
+
+    $this->withToken(bookingTestToken($student))
+        ->postJson('/api/v1/bookings', ['property_id' => $property->id])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('property_id');
+
+    $this->assertDatabaseCount('bookings', 0);
+});
+
 it('allows students and tenants to create bookings and derives tenant_id from authentication', function () {
     $owner = User::factory()->owner()->create();
     $property = bookingTestProperty($owner);

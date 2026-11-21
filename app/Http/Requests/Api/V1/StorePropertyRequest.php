@@ -23,7 +23,7 @@ class StorePropertyRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'min:5', 'max:255'],
-            'monthly_price' => ['required', 'numeric', 'gt:0', 'max:99999999'],
+            'monthly_price' => ['required_unless:property_type,student', 'nullable', 'numeric', 'gt:0', 'max:99999999'],
             'has_elevator' => ['sometimes', 'nullable', 'boolean'],
             'floor_number' => ['required', 'integer', 'between:-2,200'],
             'rooms_count' => ['required', 'integer', 'min:0', 'max:100'],
@@ -58,6 +58,9 @@ class StorePropertyRequest extends FormRequest
             ],
             'amenities' => ['sometimes', 'array', 'max:50'],
             'amenities.*' => ['integer', 'distinct', 'exists:amenities,id'],
-        ] + $this->propertyDepositRules(amountRequired: false);
+        ] + $this->propertyDepositRules(
+            amountRequired: false,
+            allowNullableAmount: $this->input('property_type') === 'student',
+        );
     }
 }

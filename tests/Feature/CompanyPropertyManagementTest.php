@@ -157,6 +157,36 @@ it('allows a company manager to create, list, view and submit a company property
     ]);
 });
 
+it('allows a company workspace to create student housing without property-level rent or deposit', function (): void {
+    $company = createRentoCompanyForPropertyTest($this, 'student-nullable-company');
+    $manager = User::query()
+        ->where('email', 'student-nullable-company-manager@example.com')
+        ->firstOrFail();
+    $managerToken = createRentoPropertyAccessTokenForTest($manager, 'company-student-nullable-test');
+
+    Auth::forgetGuards();
+
+    $response = $this->withToken($managerToken)
+        ->postJson('/api/v1/company/workspaces/'.$company->slug.'/properties', rentoCompanyPropertyPayload([
+            'property_type' => 'student',
+            'capacity' => 3,
+            'housing_type' => 'girls',
+            'monthly_price' => null,
+            'deposit' => ['amount' => null],
+        ]))
+        ->assertCreated()
+        ->assertJsonPath('data.property.monthly_price', null)
+        ->assertJsonPath('data.property.deposit.amount', null);
+
+    $this->assertDatabaseHas('properties', [
+        'id' => $response->json('data.property.id'),
+        'company_id' => $company->id,
+        'monthly_price' => null,
+        'deposit_amount' => null,
+        'deposit_is_offer' => true,
+    ]);
+});
+
 it('allows delegated staff to create company properties', function (): void {
     $company = createRentoCompanyForPropertyTest($this, 'delegated-property-realty');
     $manager = User::query()

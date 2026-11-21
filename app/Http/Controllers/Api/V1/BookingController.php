@@ -105,12 +105,14 @@ class BookingController extends Controller
             $roomBedIds = [];
             $bookingMode = null;
             $bedsCount = 1;
-            $depositRentAmount = (float) $property->monthly_price;
+            $depositRentAmount = $property->monthly_price === null
+                ? null
+                : (float) $property->monthly_price;
             $rentSnapshot = [
-                'amount' => (float) $property->monthly_price,
+                'amount' => $depositRentAmount,
                 'currency' => 'EGP',
                 'pricing_unit' => 'property',
-                'unit_price' => (float) $property->monthly_price,
+                'unit_price' => $depositRentAmount,
                 'beds_count' => 1,
                 'room_name' => null,
                 'bed_numbers' => [],
@@ -261,6 +263,12 @@ class BookingController extends Controller
                 if ($roomId !== null || isset($validated['beds_count']) || isset($validated['bed_ids']) || isset($validated['booking_mode'])) {
                     throw ValidationException::withMessages([
                         'room_id' => ['This property does not use room-based bookings.'],
+                    ]);
+                }
+
+                if ($property->monthly_price === null) {
+                    throw ValidationException::withMessages([
+                        'property_id' => ['This property is not ready for booking until its monthly rent is configured.'],
                     ]);
                 }
 

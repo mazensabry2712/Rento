@@ -115,7 +115,7 @@ class CompanyPropertyController extends Controller
 
             $depositAttributes = PropertyDeposit::toAttributes($deposit);
             $depositAttributes += [
-                'deposit_amount' => $validated['monthly_price'],
+                'deposit_amount' => $validated['monthly_price'] ?? null,
                 'deposit_is_offer' => false,
             ];
 

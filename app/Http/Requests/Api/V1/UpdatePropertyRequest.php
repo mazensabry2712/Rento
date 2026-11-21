@@ -27,7 +27,7 @@ class UpdatePropertyRequest extends FormRequest
 
         return [
             'title' => ['sometimes', 'required', 'string', 'min:5', 'max:255'],
-            'monthly_price' => ['sometimes', 'required', 'numeric', 'gt:0', 'max:99999999'],
+            'monthly_price' => ['sometimes', Rule::requiredIf($effectivePropertyType !== 'student'), 'nullable', 'numeric', 'gt:0', 'max:99999999'],
             'has_elevator' => ['sometimes', 'nullable', 'boolean'],
             'floor_number' => ['sometimes', 'nullable', 'integer', 'between:-2,200'],
             'rooms_count' => ['sometimes', 'required', 'integer', 'min:0', 'max:100'],
@@ -64,7 +64,10 @@ class UpdatePropertyRequest extends FormRequest
             ],
             'amenities' => ['sometimes', 'array', 'max:50'],
             'amenities.*' => ['integer', 'distinct', 'exists:amenities,id'],
-        ] + $this->propertyDepositRules(amountRequired: false);
+        ] + $this->propertyDepositRules(
+            amountRequired: false,
+            allowNullableAmount: $effectivePropertyType === 'student',
+        );
     }
 
     private function effectiveGovernorate(): ?string
