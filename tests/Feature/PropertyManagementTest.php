@@ -573,7 +573,7 @@ it('allows an owner to clear rent and deposit on an existing student listing', f
         'housing_type' => 'girls',
     ]));
 
-    $this->withToken($token->plainTextToken)
+    $this->withToken($token)
         ->patchJson('/api/v1/owner/properties/'.$property->id, [
             'monthly_price' => null,
             'deposit' => ['amount' => null],
