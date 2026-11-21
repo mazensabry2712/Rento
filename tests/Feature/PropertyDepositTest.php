@@ -8,12 +8,13 @@ uses(LazilyRefreshDatabase::class);
 
 function propertyDepositTestPayload(array $overrides = []): array
 {
-    return array_merge([
+    $payload = array_merge([
         'title' => 'Apartment with fixed deposit',
         'monthly_price' => 3500,
         'rooms_count' => 3,
         'bathrooms_count' => 1,
         'property_type' => 'tenant',
+        'air_conditioning' => 'normal',
         'district' => 'Asyut',
         'governorate' => 'Asyut',
         'city' => 'Assuit',
@@ -23,6 +24,12 @@ function propertyDepositTestPayload(array $overrides = []): array
         'latitude' => 27.18096,
         'longitude' => 31.18368,
     ], $overrides);
+
+    if ($payload['property_type'] !== 'tenant') {
+        unset($payload['air_conditioning']);
+    }
+
+    return $payload;
 }
 
 it('requires a fixed EGP deposit amount and returns optional terms', function (): void {
