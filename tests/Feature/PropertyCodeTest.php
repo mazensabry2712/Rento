@@ -30,6 +30,7 @@ it('assigns a different automatic code to every owner listing category', functio
         '/api/v1/owner/properties',
         array_merge($sharedPayload, [
             'property_type' => 'tenant',
+            'air_conditioning' => 'normal',
             'code' => 'OWNER-CUSTOM-CODE',
         ]),
     );
