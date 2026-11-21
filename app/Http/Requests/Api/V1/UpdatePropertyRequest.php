@@ -34,7 +34,6 @@ class UpdatePropertyRequest extends FormRequest
             'bathrooms_count' => ['sometimes', 'required', 'integer', 'min:0', 'max:100'],
             'property_type' => ['sometimes', 'required', Rule::in(['student', 'tenant'])],
             'air_conditioning' => [
-                'sometimes',
                 Rule::prohibitedIf($effectivePropertyType !== 'tenant'),
                 Rule::requiredIf($this->input('property_type') === 'tenant'),
                 Rule::in(['normal', 'air_conditioned']),
