@@ -360,6 +360,22 @@
     {
       "key": "company_staff_email",
       "value": ""
+    },
+    {
+      "key": "owner_phone",
+      "value": ""
+    },
+    {
+      "key": "broker_phone",
+      "value": ""
+    },
+    {
+      "key": "tenant_phone",
+      "value": ""
+    },
+    {
+      "key": "student_phone",
+      "value": ""
     }
   ],
   "item": [
@@ -524,7 +540,7 @@
     },
     {
       "name": "01 - Owner Account Approval Cycle",
-      "description": "نفّذ الطلبات بالترتيب. التسجيل ينشئ حساب pending، ثم موافقة الإدارة تتيح تسجيل الدخول.",
+      "description": "نفّذ الطلبات بالترتيب. التسجيل ينشئ حساب pending، ثم موافقة الإدارة تتيح تسجيل الدخول. Identity card review is required before Admin Approve Owner. Identity card review is required before Admin Approve Broker.",
       "item": [
         {
           "name": "01 - Register Owner (starts pending)",
@@ -608,7 +624,8 @@
                   "const suffix = Date.now().toString();",
                   "pm.collectionVariables.set(\"owner_email\", \"owner.\" + suffix + \"@rento.test\");",
                   "pm.collectionVariables.set(\"owner_password\", \"RentoTest123\");",
-                  "pm.collectionVariables.set(\"owner_national_id\", \"3\" + suffix.slice(-13));"
+                  "pm.collectionVariables.set(\"owner_national_id\", \"3\" + suffix.slice(-13));",
+                  "pm.collectionVariables.set(\"owner_phone\", \"010\" + suffix.slice(-8));"
                 ]
               }
             },
@@ -745,6 +762,117 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "pm.test(\"User status is pending\", () => pm.expect(pm.response.json().data.user.status).to.eql(\"pending\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin List Owner Identity Document",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents?status=pending&role=owner&search={{owner_email}}",
+            "description": "Finds the pending identity card for the account created in this workflow and stores identity_document_id.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const payload = body.data || {};",
+                  "const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.data) ? payload.data : []);",
+                  "const doc = rows.find(row => row.user && String(row.user.email).toLowerCase() === String(pm.collectionVariables.get(\"owner_email\")).toLowerCase());",
+                  "pm.test(\"Owner identity document is listed\", function () { pm.expect(doc, \"Run registration first and confirm the document upload\").to.be.ok; });",
+                  "if (doc) pm.collectionVariables.set(\"identity_document_id\", String(doc.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Download Owner Identity Document",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents/{{identity_document_id}}/file",
+            "description": "Private identity-card file download.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 file download\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Approve Owner Identity Document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents/{{identity_document_id}}/approve",
+            "description": "Must run before account approval for student, owner and broker roles.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
                 ]
               }
             }
@@ -940,7 +1068,7 @@
                 },
                 {
                   "key": "phone",
-                  "value": "01000000001",
+                  "value": "{{broker_phone}}",
                   "type": "text"
                 },
                 {
@@ -985,7 +1113,8 @@
                   "const suffix = Date.now().toString();",
                   "pm.collectionVariables.set(\"broker_email\", \"broker.\" + suffix + \"@rento.test\");",
                   "pm.collectionVariables.set(\"broker_password\", \"RentoTest123\");",
-                  "pm.collectionVariables.set(\"broker_national_id\", \"3\" + suffix.slice(-13));"
+                  "pm.collectionVariables.set(\"broker_national_id\", \"3\" + suffix.slice(-13));",
+                  "pm.collectionVariables.set(\"broker_phone\", \"010\" + suffix.slice(-8));"
                 ]
               }
             },
@@ -1082,6 +1211,117 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "pm.test(\"User status is pending\", () => pm.expect(pm.response.json().data.user.status).to.eql(\"pending\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin List Broker Identity Document",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents?status=pending&role=broker&search={{broker_email}}",
+            "description": "Finds the pending identity card for the account created in this workflow and stores identity_document_id.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const payload = body.data || {};",
+                  "const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.data) ? payload.data : []);",
+                  "const doc = rows.find(row => row.user && String(row.user.email).toLowerCase() === String(pm.collectionVariables.get(\"broker_email\")).toLowerCase());",
+                  "pm.test(\"Broker identity document is listed\", function () { pm.expect(doc, \"Run registration first and confirm the document upload\").to.be.ok; });",
+                  "if (doc) pm.collectionVariables.set(\"identity_document_id\", String(doc.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Download Broker Identity Document",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents/{{identity_document_id}}/file",
+            "description": "Private identity-card file download.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 file download\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Approve Broker Identity Document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents/{{identity_document_id}}/approve",
+            "description": "Must run before account approval for student, owner and broker roles.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
                 ]
               }
             }
@@ -1274,7 +1514,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Postman Student Housing Test\",\n  \"monthly_price\": 3500,\n  \"rooms_count\": 3,\n  \"bathrooms_count\": 1,\n  \"property_type\": \"student\",\n  \"district\": \"Asyut\",\n  \"notes\": \"Temporary test property created from Postman.\",\n  \"latitude\": 27.18096,\n  \"longitude\": 31.18368,\n  \"capacity\": 4,\n  \"housing_type\": \"girls\",\n  \"governorate\": \"Asyut\",\n  \"city\": \"Assuit\",\n  \"address_description\": \"Near the university main gate.\"\n}",
+              "raw": "{\n  \"title\": \"Postman Student Housing Test\",\n  \"monthly_price\": 3500,\n  \"rooms_count\": 3,\n  \"bathrooms_count\": 1,\n  \"property_type\": \"student\",\n  \"district\": \"Asyut\",\n  \"notes\": \"Temporary test property created from Postman.\",\n  \"latitude\": 27.18096,\n  \"longitude\": 31.18368,\n  \"capacity\": 4,\n  \"housing_type\": \"girls\",\n  \"governorate\": \"Asyut\",\n  \"city\": \"Assuit\",\n  \"address_description\": \"Near the university main gate.\",\n  \"floor_number\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1599,7 +1839,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Postman Property Cancellation Test\",\n  \"monthly_price\": 2800,\n  \"rooms_count\": 2,\n  \"bathrooms_count\": 1,\n  \"property_type\": \"tenant\",\n  \"district\": \"Damanhur\",\n  \"notes\": \"Temporary cancellation test.\",\n  \"latitude\": 31.034,\n  \"longitude\": 30.468,\n  \"governorate\": \"Asyut\",\n  \"city\": \"Assuit\"\n}",
+              "raw": "{\n  \"title\": \"Postman Property Cancellation Test\",\n  \"monthly_price\": 2800,\n  \"rooms_count\": 2,\n  \"bathrooms_count\": 1,\n  \"property_type\": \"tenant\",\n  \"district\": \"Asyut\",\n  \"notes\": \"Temporary cancellation test.\",\n  \"latitude\": 31.034,\n  \"longitude\": 30.468,\n  \"governorate\": \"Asyut\",\n  \"city\": \"Assuit\",\n  \"air_conditioning\": \"normal\",\n  \"floor_number\": 1,\n  \"address_description\": \"Apartment near the university main gate.\",\n  \"deposit\": {\n    \"amount\": 1000\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1709,7 +1949,7 @@
     },
     {
       "name": "03 - Tenant Account Approval Cycle",
-      "description": "الـTenant يتطلب governorate في التسجيل ولا يتلقى Token قبل موافقة الإدارة.",
+      "description": "الـTenant يتطلب governorate في التسجيل ولا يتلقى Token قبل موافقة الإدارة. Identity card must be uploaded during registration; review it before account approval.",
       "item": [
         {
           "name": "01 - Register Tenant (starts pending)",
@@ -1798,7 +2038,8 @@
                   "const suffix = Date.now().toString();",
                   "pm.collectionVariables.set(\"tenant_email\", \"tenant.\" + suffix + \"@rento.test\");",
                   "pm.collectionVariables.set(\"tenant_password\", \"RentoTest123\");",
-                  "pm.collectionVariables.set(\"tenant_national_id\", \"3\" + suffix.slice(-13));"
+                  "pm.collectionVariables.set(\"tenant_national_id\", \"3\" + suffix.slice(-13));",
+                  "pm.collectionVariables.set(\"tenant_phone\", \"010\" + suffix.slice(-8));"
                 ]
               }
             },
@@ -1809,6 +2050,117 @@
                 "exec": [
                   "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
                   "pm.test(\"Tenant begins pending\", function () { const u = pm.response.json().data.user; pm.expect(u.role).to.eql(\"tenant\"); pm.expect(u.status).to.eql(\"pending\"); pm.collectionVariables.set(\"tenant_id\", String(u.id)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin List Tenant Identity Document",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents?status=pending&role=tenant&search={{tenant_email}}",
+            "description": "Finds the pending identity card for the account created in this workflow and stores identity_document_id.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "const payload = body.data || {};",
+                  "const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.data) ? payload.data : []);",
+                  "const doc = rows.find(row => row.user && String(row.user.email).toLowerCase() === String(pm.collectionVariables.get(\"tenant_email\")).toLowerCase());",
+                  "pm.test(\"Tenant identity document is listed\", function () { pm.expect(doc, \"Run registration first and confirm the document upload\").to.be.ok; });",
+                  "if (doc) pm.collectionVariables.set(\"identity_document_id\", String(doc.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Download Tenant Identity Document",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents/{{identity_document_id}}/file",
+            "description": "Private identity-card file download.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 file download\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Approve Tenant Identity Document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents/{{identity_document_id}}/approve",
+            "description": "Must run before account approval for student, owner and broker roles.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
                 ]
               }
             }
@@ -1893,7 +2245,7 @@
     },
     {
       "name": "04 - Student Registration & Document Review",
-      "description": "فيه خطوتان مستقلتان: اعتماد الحساب، واعتماد مستند إثبات الطالب. اختَر ملفًا في طلب التسجيل قبل الإرسال.",
+      "description": "Student registration uploads both identity_document and verification_document. Run identity review and student verification review before approving the user account; then log in.",
       "item": [
         {
           "name": "01 - Register Student (select verification file)",
@@ -2007,7 +2359,8 @@
                   "const suffix = Date.now().toString();",
                   "pm.collectionVariables.set(\"student_email\", \"student.\" + suffix + \"@rento.test\");",
                   "pm.collectionVariables.set(\"student_password\", \"RentoTest123\");",
-                  "pm.collectionVariables.set(\"student_national_id\", \"3\" + suffix.slice(-13));"
+                  "pm.collectionVariables.set(\"student_national_id\", \"3\" + suffix.slice(-13));",
+                  "pm.collectionVariables.set(\"student_phone\", \"010\" + suffix.slice(-8));"
                 ]
               }
             },
@@ -2024,17 +2377,17 @@
           ]
         },
         {
-          "name": "02 - Admin Approve Student Account",
+          "name": "Admin List Student Identity Document",
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [
               {
                 "key": "Accept",
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/admin/users/{{student_id}}/approve",
-            "description": "",
+            "url": "{{base_url}}/admin/identity-documents?status=pending&role=student&search={{student_email}}",
+            "description": "Finds the pending identity card for the account created in this workflow and stores identity_document_id.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2053,7 +2406,82 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"Student account is approved\", () => pm.expect(pm.response.json().data.user.status).to.eql(\"approved\"));"
+                  "const body = pm.response.json();",
+                  "const payload = body.data || {};",
+                  "const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.data) ? payload.data : []);",
+                  "const doc = rows.find(row => row.user && String(row.user.email).toLowerCase() === String(pm.collectionVariables.get(\"student_email\")).toLowerCase());",
+                  "pm.test(\"Student identity document is listed\", function () { pm.expect(doc, \"Run registration first and confirm the document upload\").to.be.ok; });",
+                  "if (doc) pm.collectionVariables.set(\"identity_document_id\", String(doc.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Download Student Identity Document",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents/{{identity_document_id}}/file",
+            "description": "Private identity-card file download.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 file download\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Approve Student Identity Document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/identity-documents/{{identity_document_id}}/approve",
+            "description": "Must run before account approval for student, owner and broker roles.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
                 ]
               }
             }
@@ -2169,6 +2597,42 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "pm.test(\"Document verification approved\", () => pm.expect(pm.response.json().data.verification_status).to.eql(\"approved\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Admin Approve Student Account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/users/{{student_id}}/approve",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Student account is approved\", () => pm.expect(pm.response.json().data.user.status).to.eql(\"approved\"));"
                 ]
               }
             }
@@ -9652,7 +10116,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Postman Company Staff\",\n  \"email\": \"company.staff.{{company_staff_email}}@rento.test\",\n  \"password\": \"CompanyStaffPass123\",\n  \"phone\": \"01000000000\",\n  \"job_title\": \"Property manager\",\n  \"permissions\": [\n    \"company.properties.view\",\n    \"company.properties.create\"\n  ]\n}",
+              "raw": "{\n  \"full_name\": \"Postman Company Staff\",\n  \"email\": \"{{company_staff_email}}\",\n  \"password\": \"CompanyStaffPass123\",\n  \"phone\": \"01000000000\",\n  \"job_title\": \"Property manager\",\n  \"permissions\": [\n    \"company.properties.view\",\n    \"company.properties.create\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -9671,6 +10135,16 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now().toString();",
+                  "pm.collectionVariables.set(\"company_staff_email\", \"company.staff.\" + suffix + \"@rento.test\");"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
