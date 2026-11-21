@@ -376,6 +376,46 @@
     {
       "key": "student_phone",
       "value": ""
+    },
+    {
+      "key": "admin_id",
+      "value": ""
+    },
+    {
+      "key": "broker_email",
+      "value": ""
+    },
+    {
+      "key": "broker_national_id",
+      "value": ""
+    },
+    {
+      "key": "broker_password",
+      "value": ""
+    },
+    {
+      "key": "broker_token",
+      "value": ""
+    },
+    {
+      "key": "pending_broker_id",
+      "value": ""
+    },
+    {
+      "key": "photo_id",
+      "value": ""
+    },
+    {
+      "key": "amenity_id",
+      "value": ""
+    },
+    {
+      "key": "tenant_new_password",
+      "value": "TenantChanged123"
+    },
+    {
+      "key": "tenant_reset_password",
+      "value": "TenantReset123"
     }
   ],
   "item": [
