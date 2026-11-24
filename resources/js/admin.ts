@@ -1,5 +1,6 @@
 import '../css/app.css';
 import '../css/admin.css';
+import '../css/admin-responsive.css';
 
 import { adminRoutePath, appPath, csrfToken, HttpError, requestJson, type ApiEnvelope } from './admin/utils';
 import { renderDashboardPage } from './admin/pages/dashboard';
